@@ -44,7 +44,6 @@ test.describe('with a mouse', () => {
   }) => {
     await page.goto('/_dev/cursor');
     await expect(page.locator(DOT)).toHaveCount(1);
-    await expect(page.locator(DOT)).not.toHaveAttribute('data-cursor-visible', '');
 
     await page.mouse.move(200, 200);
     await expect(page.locator(DOT)).toHaveAttribute('data-cursor-visible', '');

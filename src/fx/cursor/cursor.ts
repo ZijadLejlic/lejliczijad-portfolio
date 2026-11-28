@@ -4,7 +4,7 @@
 //
 // The system cursor is never hidden by this module (hiding it on `[data-cursor]` targets is
 // P1.FX.17). The cursor does not depend on WebGL or the FX tier: it works at every tier, is absent
-// with reduced motion, and `?fx=off` only keeps it out of sight until the pointer moves.
+// with reduced motion, and `?fx=off` does not disable it; it stays out of sight until the browser reports a pointer move.
 //
 // Lifecycle: `initCursor()` is idempotent per document. It follows the two media queries live, so
 // the elements exist only while a hovering fine pointer is the primary input and reduced motion is
