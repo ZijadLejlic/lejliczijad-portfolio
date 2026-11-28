@@ -387,6 +387,11 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 - Zaključan skrol: `data-scroll-lock` na `<html>` (`overflow: hidden`); `gutter` (+ `scrollbar-gutter: stable`) samo kad je stranica imala klasični scrollbar, inače `plain`, pa nema bočnog pomaka. Brojač dozvoljava ugniježđene modale. Čišćenje (`teardown`) je sinhrono i idempotentno; zakašnjeli `close` događaj ne dira modal koji je u međuvremenu ponovo otvoren.
 - Animacija: panel i backdrop fade + panel se podigne `--space-4` (`opacity` i `transform`, `@starting-style`; izlaz preko `transition-behavior: allow-discrete` gdje je podržano). Dialog ima `data-motion="fade"`, pa uz reduced motion ostaje samo fade ulaza, a zatvaranje je trenutno.
 
+**SkipLink (P1.DS.25)**, `src/components/layout/SkipLink.astro` + `skip-link.ts`; testovi u `tests/unit/components/skip-link.test.ts` i `tests/e2e/skip-link.spec.ts`.
+- Prvi fokusabilni element svake stranice (WCAG 2.4.1). Props: `target` (id cilja, default `main-content`) i default slot za tekst (`Skip to main content`).
+- Parkiran je iznad viewporta preko `transform` (ne `display: none` ni `visibility`, jer bi ga to izbacilo iz tab redoslijeda); na `:focus` (ne samo `:focus-visible`, da fokusiran link nikad nije nevidljiv) klizi unutra. Pozicija je `fixed` s `--z-skip-link`; akcentna pozadina s tamnim tekstom (5,47:1), visina `--control-height-md`. Uz reduced motion klizanje je trenutno (`motion.css`).
+- **Ugovor s layoutom:** `<main>` mora dobiti `mainContentAttributes` iz `skip-link.ts` (`id="main-content"`, `tabindex="-1"`). `tabindex="-1"` je potreban da fokus stvarno ode u `<main>`, pa sljedeći Tab počinje unutar sadržaja (Safari i stariji browseri samo skroluju na fragment). BaseLayout (P1.LAY.01) renderuje `SkipLink` prvi u `<body>`; do tada to radi `/_dev/ui`.
+
 | Sloj | Token | Vrijednost | Ko ga koristi |
 |---|---|---|---|
 | FX canvas | `--z-fx` | −1 | `FxCanvas` i poster vortexa (iza sadržaja) |
