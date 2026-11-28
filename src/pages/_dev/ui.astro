@@ -154,6 +154,11 @@ const COMPONENTS: GalleryEntry[] = [
       { name: 'disabled', values: 'true, false', fallback: 'false' },
       { name: 'loading', values: 'true, false', fallback: 'false' },
       { name: 'loadingLabel', values: 'text spoken while loading', fallback: 'Loading' },
+      {
+        name: 'magnetic',
+        values: 'true, false (label leans toward a mouse pointer, springs back)',
+        fallback: 'false',
+      },
     ],
   },
   {
@@ -528,6 +533,26 @@ const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte'
                       </Button>
                       <Button variant="ghost" href="https://example.com" target="_blank">
                         Opens in a new tab
+                      </Button>
+                    </Cluster>
+                  </Stack>
+
+                  <Stack gap={2}>
+                    <Eyebrow>Magnetic (mouse only)</Eyebrow>
+                    <Cluster gap={3}>
+                      <Button magnetic size="lg" data-testid="magnetic-primary">
+                        Book a call
+                      </Button>
+                      <Button
+                        magnetic
+                        variant="secondary"
+                        size="lg"
+                        data-testid="magnetic-secondary"
+                      >
+                        View work
+                      </Button>
+                      <Button magnetic disabled data-testid="magnetic-disabled">
+                        Disabled
                       </Button>
                     </Cluster>
                   </Stack>

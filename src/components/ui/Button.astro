@@ -18,6 +18,8 @@ interface CommonProps {
   loading?: boolean;
   /** Spoken after the label while loading. */
   loadingLabel?: string;
+  /** Inner label leans toward a fine pointer and springs back (P1.FX.18); off on touch and reduced motion. */
+  magnetic?: boolean;
 }
 
 type ButtonProps = CommonProps &
@@ -39,6 +41,7 @@ const {
   disabled = false,
   loading = false,
   loadingLabel = 'Loading',
+  magnetic = false,
   class: className,
   ...rest
 } = Astro.props;
@@ -67,8 +70,13 @@ const attributes: Record<string, unknown> =
       };
 ---
 
-<Tag {...attributes} class:list={classes} data-loading={busy ? '' : undefined}>
-  <span class="button__inner">
+<Tag
+  {...attributes}
+  class:list={classes}
+  data-loading={busy ? '' : undefined}
+  data-magnetic={magnetic ? '' : undefined}
+>
+  <span class="button__inner" data-magnetic-inner={magnetic ? '' : undefined}>
     {Astro.slots.has('icon-start') && (
       <span class="button__icon" aria-hidden="true">
         <slot name="icon-start" />
@@ -88,7 +96,11 @@ const attributes: Record<string, unknown> =
 </Tag>
 
 <script>
+  import { initMagnetic } from '@/fx/cursor/magnetic';
+
   import { installButtonGuard } from './button-guard';
 
   installButtonGuard(document);
+  // Delegated and idempotent: costs one listener, and does nothing unless a [data-magnetic] exists.
+  initMagnetic();
 </script>

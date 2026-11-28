@@ -495,7 +495,16 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 - Dva DOM elementa (`.cursor-dot`, `.cursor-ring`) s `position: fixed` i `transform: translate3d` u rAF petlji. Lerp 0,2 za ring i 1,0 za dot.
 - Aktivira se samo ako `matchMedia('(hover: hover) and (pointer: fine)')` vrati true i nema reduced motion.
 - Stanja preko `data-cursor` na elementima (event delegation, `pointerover`/`pointerout`). Labela je samo vizuelna (`aria-hidden`); pravi tekst linka ostaje.
-- Magnetic: `[data-magnetic]` → pomak `(pointer - center) * 0.3`, max 12 px, povratak preko GSAP `elastic.out`. Pomak ide na unutrašnji wrapper, nikad na element koji utiče na layout.
+- Magnetic: `[data-magnetic]` → pomak `(pointer - center) * 0.3`, max 12 px, povratak oprugom s prebačajem (elastic). Pomak ide na unutrašnji wrapper, nikad na element koji utiče na layout.
+
+**Magnetic (P1.FX.18)**, `src/fx/cursor/magnetic.ts`; testovi u `tests/unit/fx/magnetic.test.ts` i `tests/e2e/magnetic.spec.ts`.
+- Element nosi `data-magnetic`, a unutrašnji wrapper koji se pomjera `data-magnetic-inner`. `Button` ih postavlja kad je `magnetic` prop uključen (`.button__inner`); element bez unutrašnjeg wrappera se ignoriše. Pomjera se samo wrapper (`transform: translate3d`), pa se layout i zona pogotka ne mijenjaju.
+- Pomak je `(pointer − centar) × 0.3`, vektor ograničen na 12 px (`MAGNETIC_STRENGTH`, `MAGNETIC_MAX_OFFSET`). Centar se mjeri na elementu koji miruje, pa nema povratne sprege.
+- Kretanje je opruga u vanilla TS (ne GSAP): dok pointer prati element `FOLLOW_SPRING` (skoro kritično prigušena), pri izlasku `RELEASE_SPRING` (podprigušena, prebačaj). Odluka: efekat mora raditi i bez FX bundlea, a GSAP bi za jedan efekat dodao ~25 KB; GSAP ostaje za scroll animacije (§8).
+- Ne koristi WebGL petlju (`loop.ts`), jer mora raditi s `?fx=off` i na `static` tieru. Vlastiti rAF lanac postoji samo dok je element pod pointerom ili se još vraća; u mirovanju nema nijednog zahtjeva. `will-change: transform` je postavljen samo tada, a nakon povratka se `transform` skida, ne ostavlja na `0`.
+- Uključen samo uz `(hover: hover) and (pointer: fine)`, `pointerType === 'mouse'` i bez reduced motiona; promjena preferencija usred hovera vraća element odmah. Tastaturni fokus ne pomjera ništa. `disabled` i `aria-disabled="true"` elementi (uključujući loading dugme) se ne pomjeraju.
+- Jedan delegiran `pointerover` listener po dokumentu (`initMagnetic()` je idempotentan), pa elementi dodani navigacijom ili u islandima rade bez inicijalizacije; `pointermove` se sluša samo dok je neki element aktivan. Kad se element skrolom izmakne ispod mirnog pointera, frame provjera ga otpušta.
+- Povlačenje samog kursora prema dugmetu (prd.md §6.3) je dio P1.FX.16/17 i čita isti `data-magnetic`.
 - Sistemski kursor se ne skriva (`cursor: none` se ne koristi globalno). Moguće je samo na `[data-cursor]` elementima, a nikad na tekstu, inputima ni `[contenteditable]`.
 
 ### 7.6 Fallback matrica
