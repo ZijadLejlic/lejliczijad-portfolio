@@ -16,86 +16,72 @@ import Container from '@/components/ui/Container.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
-import FontPreload from '@/components/layout/FontPreload.astro';
-import '@/styles/tokens.css';
-import '@/styles/fonts.css';
-import '@/styles/reset.css';
-import '@/styles/base.css';
-import '@/styles/motion.css';
+import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex,nofollow" />
-    <title>FX renderer — dev</title>
-    <FontPreload />
-  </head>
-  <body>
-    <canvas id="fx" class="fx-canvas" aria-hidden="true"></canvas>
-    <main class="panel">
-      <Container>
-        <Stack gap={5}>
-          <Heading level={1} size="h2">
-            FX renderer
-          </Heading>
-          <Text tone="muted">
-            Draws a spinning triangle with the site renderer and render loop. Lose and restore the
-            WebGL context to check recovery: one restore is allowed, a second loss ends in "failed".
-            The loop stops while the tab is hidden, while the canvas is hidden and while the context
-            is lost. Without a forced tier, slow frames step the tier down (high, medium, low, then
-            static). With <code>?scene=vortex</code> it runs the vortex simulation instead, at the
-            tier's particle count.
-          </Text>
-          <dl class="status" aria-live="polite">
-            <dt>Status</dt>
-            <dd data-fx="status">starting</dd>
-            <dt>Quality</dt>
-            <dd data-fx="quality">–</dd>
-            <dt>Adaptive</dt>
-            <dd data-fx="adaptive">–</dd>
-            <dt>FPS (2 s avg)</dt>
-            <dd data-fx="fps">–</dd>
-            <dt>Tier changes</dt>
-            <dd data-fx="tier-changes">–</dd>
-            <dt>Size</dt>
-            <dd data-fx="size">–</dd>
-            <dt>Restores</dt>
-            <dd data-fx="restores">0</dd>
-            <dt>Loop</dt>
-            <dd data-fx="loop">idle</dd>
-            <dt>Paused by</dt>
-            <dd data-fx="paused-by">–</dd>
-            <dt>Frames</dt>
-            <dd data-fx="frames">0</dd>
-            <dt>Particles</dt>
-            <dd data-fx="particles">–</dd>
-            <dt>Sim steps</dt>
-            <dd data-fx="sim-steps">–</dd>
-            <dt>Sim build</dt>
-            <dd data-fx="sim-build">–</dd>
+<BaseLayout title="FX renderer — dev" noindex>
+  <canvas id="fx" class="fx-canvas" aria-hidden="true"></canvas>
+  <div class="panel">
+    <Container>
+      <Stack gap={5}>
+        <Heading level={1} size="h2">
+          FX renderer
+        </Heading>
+        <Text tone="muted">
+          Draws a spinning triangle with the site renderer and render loop. Lose and restore the
+          WebGL context to check recovery: one restore is allowed, a second loss ends in "failed".
+          The loop stops while the tab is hidden, while the canvas is hidden and while the context
+          is lost. Without a forced tier, slow frames step the tier down (high, medium, low, then
+          static). With <code>?scene=vortex</code> it runs the vortex simulation instead, at the
+          tier's particle count.
+        </Text>
+        <dl class="status" aria-live="polite">
+          <dt>Status</dt>
+          <dd data-fx="status">starting</dd>
+          <dt>Quality</dt>
+          <dd data-fx="quality">–</dd>
+          <dt>Adaptive</dt>
+          <dd data-fx="adaptive">–</dd>
+          <dt>FPS (2 s avg)</dt>
+          <dd data-fx="fps">–</dd>
+          <dt>Tier changes</dt>
+          <dd data-fx="tier-changes">–</dd>
+          <dt>Size</dt>
+          <dd data-fx="size">–</dd>
+          <dt>Restores</dt>
+          <dd data-fx="restores">0</dd>
+          <dt>Loop</dt>
+          <dd data-fx="loop">idle</dd>
+          <dt>Paused by</dt>
+          <dd data-fx="paused-by">–</dd>
+          <dt>Frames</dt>
+          <dd data-fx="frames">0</dd>
+          <dt>Particles</dt>
+          <dd data-fx="particles">–</dd>
+          <dt>Sim steps</dt>
+          <dd data-fx="sim-steps">–</dd>
+          <dt>Sim build</dt>
+          <dd data-fx="sim-build">–</dd>
             <dt>Mouse</dt>
             <dd data-fx="mouse">–</dd>
-            <dt>GL error</dt>
-            <dd data-fx="gl-error">–</dd>
-          </dl>
-          <div class="actions">
-            <button type="button" data-fx-action="lose">
-              Lose context
-            </button>
-            <button type="button" data-fx-action="restore">
-              Restore context
-            </button>
-            <button type="button" data-fx-action="toggle-canvas" aria-pressed="false">
-              Hide canvas
-            </button>
-          </div>
-        </Stack>
-      </Container>
-    </main>
-  </body>
-</html>
+          <dt>GL error</dt>
+          <dd data-fx="gl-error">–</dd>
+        </dl>
+        <div class="actions">
+          <button type="button" data-fx-action="lose">
+            Lose context
+          </button>
+          <button type="button" data-fx-action="restore">
+            Restore context
+          </button>
+          <button type="button" data-fx-action="toggle-canvas" aria-pressed="false">
+            Hide canvas
+          </button>
+        </div>
+      </Stack>
+    </Container>
+  </div>
+</BaseLayout>
 
 <script>
   import {
