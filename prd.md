@@ -489,7 +489,7 @@ Svaka stranica usluge:
 - [ ] **P1.DS.22** `Breadcrumbs` (+ JSON-LD BreadcrumbList) · Ko: A · Gotovo kad: validan u Rich Results Testu.
 - [ ] **P1.DS.23** `Picture`/`Image` wrapper (Astro Image, AVIF + WebP, `sizes`, lazy, blur placeholder, obavezan `alt`) · Ko: A · Gotovo kad: build pada ako fali `alt` (prazan `alt` je dozvoljen samo eksplicitno, za dekoraciju).
 - [ ] **P1.DS.24** `BeforeAfter` slider (tastatura: strelice; `role="slider"` s vrijednostima) · Ko: A · Gotovo kad: radi mišem, prstom i tastaturom.
-- [~] **P1.DS.25** `SkipLink` · Ko: A · Gotovo kad: prvi Tab ga prikaže i on vodi na `<main>`. (agent: claude, 2026-11-28)
+- [x] **P1.DS.25** `SkipLink` · Ko: A · Gotovo kad: prvi Tab ga prikaže i on vodi na `<main>`. · **Bilješka (2026-11-28):** `src/components/layout/SkipLink.astro` + `skip-link.ts`; parkiran iznad viewporta (`transform`, ne `display: none`), na fokus klizi unutra, akcentna pozadina s tamnim tekstom (5,47:1), cilj 48 px. `mainContentAttributes` (`id="main-content"`, `tabindex="-1"`) je ugovor za `<main>`; BaseLayout (P1.LAY.01) ga samo spreda i renderuje `SkipLink` prvi u `<body>`. Do tada ga koristi `/_dev/ui`. E2E prolazi u chromium, firefox i webkit (WebKit uz Option+Tab, kao Safari); mobilni projekti preskaču test tastature. VoiceOver nije testiran (P1.QA.05).
 - [ ] **P1.DS.26** Dev stranica `/_dev/ui` s prikazom svih komponenti (isključena iz produkcijskog builda i sitemapa) · Ko: A · Gotovo kad: ne postoji u `dist/` produkcije.
 
 #### P1.LAY: Layout, navigacija, prelazi
