@@ -1,29 +1,10 @@
 ---
-// Minimal placeholder page for the scaffold. Real Home content arrives in P1.HOME.*, and the
-// global style imports move into BaseLayout in P1.LAY.01 (order matters: tokens first).
-import FontPreload from '@/components/layout/FontPreload.astro';
+// Minimal placeholder page for the scaffold. Real Home content arrives in P1.HOME.*.
 import { site } from '@/data/site';
-import { ROBOTS_META } from '@/lib/deploy-env';
-import '@/styles/tokens.css';
-import '@/styles/fonts.css';
-import '@/styles/reset.css';
-import '@/styles/base.css';
-import '@/styles/motion.css';
+import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content={ROBOTS_META} />
-    <title>{site.name}</title>
-    <FontPreload />
-  </head>
-  <body>
-    <main>
-      <h1>{site.name}</h1>
-      <!-- TODO(content): hero copy is chosen in P1.HOME.01 -->
-    </main>
-  </body>
-</html>
+<BaseLayout title={site.name}>
+  <h1>{site.name}</h1>
+  <!-- TODO(content): hero copy is chosen in P1.HOME.01 -->
+</BaseLayout>
