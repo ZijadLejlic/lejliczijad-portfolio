@@ -9,97 +9,88 @@
 // 6× CPU throttle (tests/e2e/fx-quality.spec.ts).
 // `?scene=vortex` replaces the triangle with the vortex simulation (P1.FX.08) at the tier's particle
 // count; adaptive tier changes rebuild it, and `?fx=off|static` there starts nothing (as on the
-// site). `?panel=off` hides the status panel for screenshots and video. The vortex scene makes the
-// page tall, so scrolling drives the scroll reaction (P1.FX.11, tests/e2e/fx-scroll.spec.ts).
+// site). `?panel=off` hides the status panel for screenshots and video. In the vortex scene a mouse
+// or pen pushes the particles away (P1.FX.10); the "Mouse" field shows the field's amount and where
+// it sits on the disk (tests/e2e/fx-mouse.spec.ts).
+// The vortex scene also makes the page tall, so scrolling drives the scroll reaction (P1.FX.11,
+// tests/e2e/fx-scroll.spec.ts).
 import Container from '@/components/ui/Container.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
-import FontPreload from '@/components/layout/FontPreload.astro';
-import '@/styles/tokens.css';
-import '@/styles/fonts.css';
-import '@/styles/reset.css';
-import '@/styles/base.css';
-import '@/styles/motion.css';
+import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex,nofollow" />
-    <title>FX renderer — dev</title>
-    <FontPreload />
-  </head>
-  <body>
-    <canvas id="fx" class="fx-canvas" aria-hidden="true"></canvas>
-    <main class="panel">
-      <Container>
-        <Stack gap={5}>
-          <Heading level={1} size="h2">
-            FX renderer
-          </Heading>
-          <Text tone="muted">
-            Draws a spinning triangle with the site renderer and render loop. Lose and restore the
-            WebGL context to check recovery: one restore is allowed, a second loss ends in "failed".
-            The loop stops while the tab is hidden, while the canvas is hidden and while the context
-            is lost. Without a forced tier, slow frames step the tier down (high, medium, low, then
-            static). With <code>?scene=vortex</code> it runs the vortex simulation instead, at the
-            tier's particle count.
-          </Text>
-          <dl class="status" aria-live="polite">
-            <dt>Status</dt>
-            <dd data-fx="status">starting</dd>
-            <dt>Quality</dt>
-            <dd data-fx="quality">–</dd>
-            <dt>Adaptive</dt>
-            <dd data-fx="adaptive">–</dd>
-            <dt>FPS (2 s avg)</dt>
-            <dd data-fx="fps">–</dd>
-            <dt>Tier changes</dt>
-            <dd data-fx="tier-changes">–</dd>
-            <dt>Size</dt>
-            <dd data-fx="size">–</dd>
-            <dt>Restores</dt>
-            <dd data-fx="restores">0</dd>
-            <dt>Loop</dt>
-            <dd data-fx="loop">idle</dd>
-            <dt>Paused by</dt>
-            <dd data-fx="paused-by">–</dd>
-            <dt>Frames</dt>
-            <dd data-fx="frames">0</dd>
-            <dt>Particles</dt>
-            <dd data-fx="particles">–</dd>
-            <dt>Sim steps</dt>
-            <dd data-fx="sim-steps">–</dd>
-            <dt>Sim build</dt>
-            <dd data-fx="sim-build">–</dd>
-            <dt>Scroll</dt>
-            <dd data-fx="scroll">–</dd>
-            <dt>Scroll peak</dt>
-            <dd data-fx="scroll-peak">–</dd>
-            <dt>Scroll max step</dt>
-            <dd data-fx="scroll-max-step">–</dd>
-            <dt>GL error</dt>
-            <dd data-fx="gl-error">–</dd>
-          </dl>
-          <div class="actions">
-            <button type="button" data-fx-action="lose">
-              Lose context
-            </button>
-            <button type="button" data-fx-action="restore">
-              Restore context
-            </button>
-            <button type="button" data-fx-action="toggle-canvas" aria-pressed="false">
-              Hide canvas
-            </button>
-          </div>
-        </Stack>
-      </Container>
-    </main>
-    <div class="scroll-space" aria-hidden="true"></div>
-  </body>
-</html>
+<BaseLayout title="FX renderer — dev" noindex>
+  <canvas id="fx" class="fx-canvas" aria-hidden="true"></canvas>
+  <div class="panel">
+    <Container>
+      <Stack gap={5}>
+        <Heading level={1} size="h2">
+          FX renderer
+        </Heading>
+        <Text tone="muted">
+          Draws a spinning triangle with the site renderer and render loop. Lose and restore the
+          WebGL context to check recovery: one restore is allowed, a second loss ends in "failed".
+          The loop stops while the tab is hidden, while the canvas is hidden and while the context
+          is lost. Without a forced tier, slow frames step the tier down (high, medium, low, then
+          static). With <code>?scene=vortex</code> it runs the vortex simulation instead, at the
+          tier's particle count.
+        </Text>
+        <dl class="status" aria-live="polite">
+          <dt>Status</dt>
+          <dd data-fx="status">starting</dd>
+          <dt>Quality</dt>
+          <dd data-fx="quality">–</dd>
+          <dt>Adaptive</dt>
+          <dd data-fx="adaptive">–</dd>
+          <dt>FPS (2 s avg)</dt>
+          <dd data-fx="fps">–</dd>
+          <dt>Tier changes</dt>
+          <dd data-fx="tier-changes">–</dd>
+          <dt>Size</dt>
+          <dd data-fx="size">–</dd>
+          <dt>Restores</dt>
+          <dd data-fx="restores">0</dd>
+          <dt>Loop</dt>
+          <dd data-fx="loop">idle</dd>
+          <dt>Paused by</dt>
+          <dd data-fx="paused-by">–</dd>
+          <dt>Frames</dt>
+          <dd data-fx="frames">0</dd>
+          <dt>Particles</dt>
+          <dd data-fx="particles">–</dd>
+          <dt>Sim steps</dt>
+          <dd data-fx="sim-steps">–</dd>
+          <dt>Sim build</dt>
+          <dd data-fx="sim-build">–</dd>
+          <dt>Mouse</dt>
+          <dd data-fx="mouse">–</dd>
+          <dt>Scroll</dt>
+          <dd data-fx="scroll">–</dd>
+          <dt>Scroll peak</dt>
+          <dd data-fx="scroll-peak">–</dd>
+          <dt>Scroll max step</dt>
+          <dd data-fx="scroll-max-step">–</dd>
+          <dt>GL error</dt>
+          <dd data-fx="gl-error">–</dd>
+        </dl>
+        <div class="actions">
+          <button type="button" data-fx-action="lose">
+            Lose context
+          </button>
+          <button type="button" data-fx-action="restore">
+            Restore context
+          </button>
+          <button type="button" data-fx-action="toggle-canvas" aria-pressed="false">
+            Hide canvas
+          </button>
+        </div>
+      </Stack>
+    </Container>
+  </div>
+  <div class="scroll-space" aria-hidden="true"></div>
+</BaseLayout>
 
 <script>
   import {
@@ -117,7 +108,9 @@ import '@/styles/motion.css';
   import { initLoop, type RenderLoop } from '@/fx/core/loop';
   import { attachAdaptiveQuality, type QualityChange } from '@/fx/core/quality';
   import { initRenderer, type RenderQuality } from '@/fx/core/renderer';
+  import { createPointerInput } from '@/fx/core/input';
   import { createStateController } from '@/fx/core/state';
+  import { attachMouseField, type MouseField } from '@/fx/vortex/mouse';
   import { createVortexParticles, type VortexParticles } from '@/fx/vortex/particles';
   import { attachScrollReaction } from '@/fx/vortex/scroll';
   import { createVortexSimulation, type VortexSimulation } from '@/fx/vortex/simulation';
@@ -205,6 +198,7 @@ import '@/styles/motion.css';
       let mesh: Mesh | null = null;
       let simulation: VortexSimulation | null = null;
       let particles: VortexParticles | null = null;
+      let mouseField: MouseField | null = null;
       const fxState = createStateController();
 
       if (isVortex) {
@@ -220,6 +214,15 @@ import '@/styles/motion.css';
         particles = createVortexParticles({ simulation, state: fxState });
         particles.points.rotation.set(VORTEX_TILT_X, 0, VORTEX_TURN_Z);
         scene.add(particles.points);
+        const pointer = createPointerInput();
+        mouseField = attachMouseField({
+          pointer,
+          loop,
+          camera: perspective,
+          object: particles.points,
+          inputs: simulation.inputs,
+          viewportHeight: () => fx.size.height,
+        });
         const sim = simulation;
         sim.ready.then(
           () =>
@@ -292,6 +295,15 @@ import '@/styles/motion.css';
         const fps = adaptive.governor.fps;
         show('fps', fps === null ? '–' : fps.toFixed(1));
         if (simulation) show('sim-steps', simulation.steps);
+        if (mouseField) {
+          const { amount, position } = mouseField.state;
+          show(
+            'mouse',
+            amount === 0
+              ? 'off'
+              : `${amount.toFixed(2)} at ${position.x.toFixed(2)}, ${position.z.toFixed(2)}`,
+          );
+        }
       };
       setInterval(showLoop, 100);
 
@@ -322,6 +334,7 @@ import '@/styles/motion.css';
           if (change.to === 'static') {
             isStatic = true;
             stopDrawing();
+            mouseField?.dispose();
             simulation?.dispose();
             particles?.dispose();
           } else {
@@ -346,6 +359,7 @@ import '@/styles/motion.css';
       });
       fx.on('failed', () => {
         stopDrawing();
+        mouseField?.dispose();
         simulation?.dispose();
         particles?.dispose();
         adaptive.dispose();
