@@ -111,6 +111,129 @@ test.describe('with a mouse', () => {
     await expect(page.locator(RING)).toHaveCSS('opacity', '1');
   });
 
+  test.describe('states (P1.FX.17)', () => {
+    const LABEL = '.cursor-label';
+    const cases = [
+      { selector: '#state-view', state: 'view', label: 'View' },
+      { selector: '#state-play', state: 'play', label: 'Play' },
+      { selector: '#state-drag', state: 'drag', label: 'Drag' },
+      { selector: '#state-open', state: 'open', label: 'Open' },
+    ] as const;
+
+    async function moveOnto(page: Page, selector: string): Promise<void> {
+      // The targets sit below the fold, and a mouse move outside the viewport hits nothing.
+      await page.locator(selector).scrollIntoViewIfNeeded();
+      const box = await page.locator(selector).boundingBox();
+      expect(box, selector).not.toBeNull();
+      await page.mouse.move((box?.x ?? 0) + 12, (box?.y ?? 0) + 12);
+    }
+
+    for (const { selector, state, label } of cases) {
+      test(`${state}: grows the ring, shows "${label}" and leaves again`, async ({ page }) => {
+        await page.goto('/_dev/cursor');
+        await page.mouse.move(5, 5);
+        await expect(page.locator(RING)).not.toHaveAttribute('data-cursor-state', /.*/);
+        await expect(page.locator(LABEL)).toHaveCSS('opacity', '0');
+
+        await moveOnto(page, selector);
+        for (const part of [DOT, RING, LABEL]) {
+          await expect(page.locator(part)).toHaveAttribute('data-cursor-state', state);
+        }
+        await expect(page.locator(LABEL)).toHaveText(label);
+        await expect(page.locator(LABEL)).toHaveCSS('opacity', '1');
+        await expect(page.locator(DOT)).toHaveCSS('opacity', '0');
+        // The ring box itself must not grow: scaling it would multiply its translate3d position.
+        await expect
+          .poll(async () => {
+            const box = await page.locator(RING).boundingBox();
+            const at = await translate(page, RING);
+            return box && at ? { w: box.width, x: box.x - at.x } : null;
+          })
+          .toEqual({ w: 36, x: -18 });
+        await expect
+          .poll(() => page.locator(RING).evaluate((el) => getComputedStyle(el, '::after').scale))
+          .toBe('2.4');
+
+        await page.mouse.move(5, 5);
+        await expect(page.locator(RING)).not.toHaveAttribute('data-cursor-state', /.*/);
+        await expect(page.locator(LABEL)).toHaveCSS('opacity', '0');
+        await expect(page.locator(DOT)).toHaveCSS('opacity', '1');
+        await expect
+          .poll(() => page.locator(RING).evaluate((el) => getComputedStyle(el, '::after').scale))
+          .toBe('1');
+      });
+    }
+
+    test('the label is decorative and follows the ring with transform only', async ({ page }) => {
+      await page.goto('/_dev/cursor');
+      await moveOnto(page, '#state-view');
+      await expect(page.locator(LABEL)).toHaveAttribute('aria-hidden', 'true');
+      await expect(page.locator(LABEL)).toHaveCSS('pointer-events', 'none');
+      await expect.poll(() => translate(page, LABEL)).toEqual(await translate(page, RING));
+      expect(await page.locator(LABEL).getAttribute('style')).toMatch(
+        /^transform: translate3d\([^)]*\);?$/,
+      );
+    });
+
+    test('the nearest [data-cursor] wins, and an unknown value means no state', async ({
+      page,
+    }) => {
+      await page.goto('/_dev/cursor');
+      await moveOnto(page, '#state-nested');
+      await expect(page.locator(RING)).toHaveAttribute('data-cursor-state', 'drag');
+      await moveOnto(page, '#state-view');
+      await expect(page.locator(RING)).toHaveAttribute('data-cursor-state', 'view');
+      await moveOnto(page, '#state-invalid');
+      await expect(page.locator(RING)).not.toHaveAttribute('data-cursor-state', /.*/);
+      await moveOnto(page, '#state-plain');
+      await expect(page.locator(RING)).not.toHaveAttribute('data-cursor-state', /.*/);
+    });
+
+    test('hides the native pointer on play and drag targets only, and only while running', async ({
+      page,
+    }) => {
+      await page.goto('/_dev/cursor');
+      await page.mouse.move(5, 5);
+      const nativeCursor = (selector: string): Promise<string> =>
+        page.locator(selector).evaluate((el) => getComputedStyle(el).cursor);
+
+      expect(await nativeCursor('#state-play')).toBe('none');
+      expect(await nativeCursor('#state-drag')).toBe('none');
+      expect(await nativeCursor('#state-view')).not.toBe('none');
+      expect(await nativeCursor('#state-open')).not.toBe('none');
+
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await expect(page.locator(DOT)).toHaveCount(0);
+      expect(await nativeCursor('#state-play')).not.toBe('none');
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await expect(page.locator(DOT)).toHaveCount(1);
+      expect(await nativeCursor('#state-play')).toBe('none');
+    });
+
+    test('the state clears when the pointer leaves the window', async ({ page }) => {
+      await page.goto('/_dev/cursor');
+      await moveOnto(page, '#state-play');
+      await expect(page.locator(RING)).toHaveAttribute('data-cursor-state', 'play');
+      await page.evaluate(() =>
+        document.documentElement.dispatchEvent(new PointerEvent('pointerleave')),
+      );
+      await expect(page.locator(RING)).not.toHaveAttribute('data-cursor-state', /.*/);
+    });
+
+    test('a state never appears over a text field inside a target', async ({ page }) => {
+      await page.goto('/_dev/cursor');
+      await page.evaluate(() => {
+        const field = document.createElement('input');
+        field.id = 'state-field';
+        field.type = 'text';
+        document.querySelector('#state-view')?.append(field);
+      });
+      await moveOnto(page, '#state-field');
+      await expect(page.locator(RING)).toHaveAttribute('data-cursor-hidden', '');
+      await expect(page.locator(RING)).not.toHaveAttribute('data-cursor-state', /.*/);
+    });
+  });
+
   test('fades out when the pointer leaves the window', async ({ page }) => {
     await page.goto('/_dev/cursor');
     await page.mouse.move(300, 300);

@@ -2,10 +2,12 @@
 // Custom cursor harness (P1.FX.16). Served at /_dev/cursor by `astro dev` and in preview builds
 // only (src/lib/dev-pages.ts). It starts the real cursor and gives it something to move over: a
 // large area, links, buttons and every kind of field, so the "steps aside over inputs" rule and
-// the media-query behavior can be checked by hand and by tests/e2e/cursor.spec.ts. The cursor
+// the media-query behavior can be checked by hand and by tests/e2e/cursor.spec.ts. The "States"
+// block (P1.FX.17) has one target per `data-cursor` value, plus a nested and an invalid one. The cursor
 // itself is not tied to the vortex, so no canvas runs here.
 import Container from '@/components/ui/Container.astro';
 import Heading from '@/components/ui/Heading.astro';
+import Link from '@/components/ui/Link.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
 import FontPreload from '@/components/layout/FontPreload.astro';
@@ -66,6 +68,30 @@ import '@/styles/cursor.css';
               A button
             </button>
           </div>
+          <section class="states" aria-labelledby="states-title">
+            <Heading level={2} size="h3" id="states-title">
+              States
+            </Heading>
+            <div class="targets">
+              <article class="card" id="state-view" data-cursor="view">
+                <p>Project card</p>
+                <div class="handle" id="state-nested" data-cursor="drag">
+                  Nested drag handle
+                </div>
+              </article>
+              <div class="poster" id="state-play" data-cursor="play"></div>
+              <div class="slider" id="state-drag" data-cursor="drag"></div>
+              <Link href="https://example.com/" id="state-open">
+                External link
+              </Link>
+              <div class="card" id="state-invalid" data-cursor="zoom">
+                Unknown value: no state
+              </div>
+              <div class="card" id="state-plain">
+                No data-cursor
+              </div>
+            </div>
+          </section>
         </Stack>
       </Container>
     </main>
@@ -99,6 +125,39 @@ import '@/styles/cursor.css';
     color: var(--color-text);
     background: var(--color-surface-1);
     border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+  }
+
+  .targets {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--space-5);
+    align-items: start;
+  }
+
+  .card,
+  .poster,
+  .slider {
+    min-inline-size: 0;
+    padding: var(--space-5);
+    background: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+  }
+
+  .poster {
+    aspect-ratio: 16 / 9;
+    background: var(--color-surface-2);
+  }
+
+  .slider {
+    block-size: 4rem;
+  }
+
+  .handle {
+    padding: var(--space-4);
+    margin-block-start: var(--space-4);
+    background: var(--color-surface-2);
     border-radius: var(--radius-sm);
   }
 

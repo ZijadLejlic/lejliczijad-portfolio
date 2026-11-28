@@ -1,17 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  CURSOR_STATES,
+  CURSOR_STATE_LABELS,
+  CURSOR_TARGET_ATTR,
   DOT_LERP,
   MAX_DELTA_S,
   RING_LERP,
   SETTLE_DISTANCE_PX,
   TEXT_ENTRY_SELECTOR,
   clampDelta,
+  cursorStateFor,
   followStep,
   hasSettled,
   isCursorEnabled,
   isHoverPointer,
   isTextEntryTarget,
+  parseCursorState,
   smoothingFactor,
 } from '@/fx/cursor/cursor-math';
 
@@ -127,5 +132,53 @@ describe('isTextEntryTarget', () => {
     }
     expect(TEXT_ENTRY_SELECTOR).toContain('textarea');
     expect(TEXT_ENTRY_SELECTOR).toContain('[contenteditable]');
+  });
+});
+
+describe('parseCursorState', () => {
+  it('accepts exactly the four states from prd.md §6.3', () => {
+    expect([...CURSOR_STATES]).toEqual(['view', 'play', 'drag', 'open']);
+    for (const state of CURSOR_STATES) expect(parseCursorState(state)).toBe(state);
+  });
+
+  it('rejects anything else, including other letter case and empty values', () => {
+    for (const value of ['', 'View', 'zoom', ' view', 'view ', null, undefined]) {
+      expect(parseCursorState(value)).toBeNull();
+    }
+  });
+
+  it('has a short label for every state', () => {
+    expect(CURSOR_STATE_LABELS).toEqual({ view: 'View', play: 'Play', drag: 'Drag', open: 'Open' });
+  });
+});
+
+describe('cursorStateFor', () => {
+  // A stand-in that only implements `closest`: the text-entry selector never matches, and the
+  // `[data-cursor]` selector resolves to the given value (or to nothing).
+  const target = (cursor: string | null, textEntry = false): EventTarget =>
+    ({
+      closest: (selector: string) => {
+        if (selector === TEXT_ENTRY_SELECTOR) return textEntry ? {} : null;
+        if (selector === `[${CURSOR_TARGET_ATTR}]`) {
+          return cursor === null ? null : { getAttribute: () => cursor };
+        }
+        return null;
+      },
+    }) as unknown as EventTarget;
+
+  it('reads the state of the nearest [data-cursor] element', () => {
+    expect(cursorStateFor(target('play'))).toBe('play');
+    expect(cursorStateFor(target('open'))).toBe('open');
+  });
+
+  it('is null without a target element and for unknown values', () => {
+    expect(cursorStateFor(target(null))).toBeNull();
+    expect(cursorStateFor(target('zoom'))).toBeNull();
+    expect(cursorStateFor(null)).toBeNull();
+    expect(cursorStateFor({} as EventTarget)).toBeNull();
+  });
+
+  it('never gives a state inside a text field, where the system cursor stays', () => {
+    expect(cursorStateFor(target('drag', true))).toBeNull();
   });
 });
