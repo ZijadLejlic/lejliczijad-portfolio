@@ -399,6 +399,12 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 - Parkiran je iznad viewporta preko `transform` (ne `display: none` ni `visibility`, jer bi ga to izbacilo iz tab redoslijeda); na `:focus` (ne samo `:focus-visible`, da fokusiran link nikad nije nevidljiv) klizi unutra. Pozicija je `fixed` s `--z-skip-link`; akcentna pozadina s tamnim tekstom (5,47:1), visina `--control-height-md`. Uz reduced motion klizanje je trenutno (`motion.css`).
 - **Ugovor s layoutom:** `<main>` mora dobiti `mainContentAttributes` iz `skip-link.ts` (`id="main-content"`, `tabindex="-1"`). `tabindex="-1"` je potreban da fokus stvarno ode u `<main>`, pa sljedeći Tab počinje unutar sadržaja (Safari i stariji browseri samo skroluju na fragment). BaseLayout (P1.LAY.01) renderuje `SkipLink` prvi u `<body>`; do tada to radi `/_dev/ui`.
 
+**BaseLayout (P1.LAY.01)**, `src/layouts/BaseLayout.astro`; test u `tests/unit/layouts/base-layout.test.ts`.
+- Jedini omotač dokumenta: `<html lang="en">`, charset i viewport, `robots` iz `ROBOTS_META` (§4; prop `noindex` ga forsira za dev stranice i 404), `<title>`, opcioni `description`, `FontPreload`, a zatim `SkipLink` prvi u `<body>`, `<main {...mainContentAttributes}>` i slotovi.
+- Globalni stilovi se uvoze samo ovdje, redom `tokens` → `fonts` → `reset` → `base` → `motion`; stranice ne uvoze globalni CSS.
+- Slotovi za naredne taskove, da se stranice ne diraju: `head` (SEO.astro, P1.LAY.02), `header` (P1.LAY.03), `footer` (P1.LAY.06). Do tada `title` je cijeli naslov kako ga stranica formatira (pravilo iz §12.1 preuzima SEO.astro).
+- Props: `title` (obavezan), `description?`, `noindex?`. Pozicija canvasa vortexa (P1.FX.02) nije ovdje; `FxCanvas` ulazi kroz layout u tom tasku.
+
 | Sloj | Token | Vrijednost | Ko ga koristi |
 |---|---|---|---|
 | FX canvas | `--z-fx` | −1 | `FxCanvas` i poster vortexa (iza sadržaja) |

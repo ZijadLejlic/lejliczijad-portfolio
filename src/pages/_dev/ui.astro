@@ -1,7 +1,7 @@
 ---
 // Component gallery (P1.DS.08–12, completed by P1.DS.26). Served at /_dev/ui by `astro dev` and in
 // preview builds only; the route is injected in astro.config.ts and never exists in production
-// (src/lib/dev-pages.ts). Global styles are imported here until BaseLayout exists (P1.LAY.01).
+// (src/lib/dev-pages.ts).
 import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
 import Badge from '@/components/ui/Badge.astro';
 import Button from '@/components/ui/Button.astro';
@@ -16,20 +16,13 @@ import Link from '@/components/ui/Link.astro';
 import Modal from '@/components/ui/Modal.astro';
 import { MODAL_CLOSE_ATTR, modalTriggerAttributes } from '@/components/ui/modal';
 import LiteYouTube from '@/components/media/LiteYouTube.astro';
+import poster from '../../../tests/fixtures/case-study/images/poster.png';
 import Prose from '@/components/ui/Prose.astro';
 import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Tag from '@/components/ui/Tag.astro';
 import Text from '@/components/ui/Text.astro';
-import poster from '../../../tests/fixtures/case-study/images/poster.png';
-import FontPreload from '@/components/layout/FontPreload.astro';
-import SkipLink from '@/components/layout/SkipLink.astro';
-import { mainContentAttributes } from '@/components/layout/skip-link';
-import '@/styles/tokens.css';
-import '@/styles/fonts.css';
-import '@/styles/reset.css';
-import '@/styles/base.css';
-import '@/styles/motion.css';
+import BaseLayout from '@/layouts/BaseLayout.astro';
 
 interface PropRow {
   name: string;
@@ -281,558 +274,542 @@ const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte'
 ---
 
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content="noindex,nofollow" />
-    <title>UI components — dev</title>
-    <FontPreload />
-  </head>
-  <body>
-    <SkipLink />
-    <main {...mainContentAttributes}>
-      <Section spacing="compact" aria-labelledby="ui-title">
-        <Stack gap={4}>
-          <Eyebrow>/_dev/ui · not in production</Eyebrow>
-          <Heading level={1} id="ui-title">
-            UI components
-          </Heading>
-          <Text size="lead" tone="muted" measure>
-            Every design-system component with its props. Shrink the window to check that nothing
-            overflows.
-          </Text>
-          <nav aria-label="Components">
-            <Cluster as="ul" gap={4}>
-              {COMPONENTS.map((primitive) => (
-                <li>
-                  <a href={`#${primitive.id}`}>{primitive.name}</a>
-                </li>
-              ))}
-            </Cluster>
-          </nav>
-        </Stack>
-      </Section>
+<BaseLayout title="UI components — dev" noindex>
+  <Section spacing="compact" aria-labelledby="ui-title">
+    <Stack gap={4}>
+      <Eyebrow>/_dev/ui · not in production</Eyebrow>
+      <Heading level={1} id="ui-title">
+        UI components
+      </Heading>
+      <Text size="lead" tone="muted" measure>
+        Every design-system component with its props. Shrink the window to check that nothing
+        overflows.
+      </Text>
+      <nav aria-label="Components">
+        <Cluster as="ul" gap={4}>
+          {COMPONENTS.map((primitive) => (
+            <li>
+              <a href={`#${primitive.id}`}>{primitive.name}</a>
+            </li>
+          ))}
+        </Cluster>
+      </nav>
+    </Stack>
+  </Section>
 
-      {COMPONENTS.map((primitive) => (
-        <Section id={primitive.id} spacing="compact" aria-labelledby={`${primitive.id}-title`}>
-          <Stack gap={6}>
-            <Stack gap={3}>
-              <Heading level={2} id={`${primitive.id}-title`}>
-                {primitive.name}
+  {COMPONENTS.map((primitive) => (
+    <Section id={primitive.id} spacing="compact" aria-labelledby={`${primitive.id}-title`}>
+      <Stack gap={6}>
+        <Stack gap={3}>
+          <Heading level={2} id={`${primitive.id}-title`}>
+            {primitive.name}
+          </Heading>
+          <Text tone="muted" measure>
+            {primitive.purpose}
+          </Text>
+        </Stack>
+
+        <div class="props">
+          <table>
+            <caption class="visually-hidden">{primitive.name} props</caption>
+            <thead>
+              <tr>
+                <th scope="col">Prop</th>
+                <th scope="col">Values</th>
+                <th scope="col">Default</th>
+              </tr>
+            </thead>
+            <tbody>
+              {primitive.props.map((row) => (
+                <tr>
+                  <th scope="row">
+                    <code>{row.name}</code>
+                  </th>
+                  <td>{row.values}</td>
+                  <td>
+                    <code>{row.fallback}</code>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="demo" data-demo={primitive.id}>
+          {primitive.id === 'container' && (
+            <Stack gap={4}>
+              <Container class="outline">
+                <p class="box">Container (default)</p>
+              </Container>
+              <Container width="prose" class="outline">
+                <p class="box">Container width="prose"</p>
+              </Container>
+            </Stack>
+          )}
+
+          {primitive.id === 'section' && (
+            <Stack gap={4}>
+              <Section as="div" spacing="compact" class="outline">
+                <p class="box">Section spacing="compact"</p>
+              </Section>
+              <Section as="div" spacing="none" contained={false} class="outline">
+                <p class="box">Section spacing="none" contained=false</p>
+              </Section>
+            </Stack>
+          )}
+
+          {primitive.id === 'grid' && (
+            <Stack gap={5}>
+              {(['sm', 'md', 'lg'] as const).map((min) => (
+                <Stack gap={2}>
+                  <Eyebrow>min="{min}"</Eyebrow>
+                  <Grid as="ul" min={min} gap={4}>
+                    {CARDS.map((card) => (
+                      <li class="box">{card}</li>
+                    ))}
+                  </Grid>
+                </Stack>
+              ))}
+            </Stack>
+          )}
+
+          {primitive.id === 'stack' && (
+            <Grid min="sm" gap={5}>
+              {([2, 5, 7] as const).map((gap) => (
+                <Stack gap={2}>
+                  <Eyebrow>gap={gap}</Eyebrow>
+                  <Stack gap={gap}>
+                    <p class="box">First</p>
+                    <p class="box">Second</p>
+                    <p class="box">Third</p>
+                  </Stack>
+                </Stack>
+              ))}
+              <Stack gap={2}>
+                <Eyebrow>align="start"</Eyebrow>
+                <Stack gap={3} align="start">
+                  <p class="box">Short</p>
+                  <p class="box">A longer item</p>
+                </Stack>
+              </Stack>
+            </Grid>
+          )}
+
+          {primitive.id === 'cluster' && (
+            <Stack gap={5}>
+              {(['start', 'center', 'between'] as const).map((justify) => (
+                <Stack gap={2}>
+                  <Eyebrow>justify="{justify}"</Eyebrow>
+                  <Cluster as="ul" justify={justify} gap={2}>
+                    {CHIPS.map((chip) => (
+                      <li class="chip">{chip}</li>
+                    ))}
+                  </Cluster>
+                </Stack>
+              ))}
+            </Stack>
+          )}
+
+          {primitive.id === 'heading' && (
+            <Stack gap={5}>
+              <Heading level={3} size="display">
+                Display
               </Heading>
-              <Text tone="muted" measure>
-                {primitive.purpose}
+              <Heading level={3} size="h1">
+                Heading h1 size
+              </Heading>
+              <Heading level={3} size="h2">
+                Heading h2 size
+              </Heading>
+              <Heading level={3}>Heading h3 size</Heading>
+              <Heading level={4}>Heading level 4 (body size)</Heading>
+              <Text size="small" tone="muted">
+                All demo headings are level 3–4, so this page keeps a single h1.
               </Text>
             </Stack>
+          )}
 
-            <div class="props">
+          {primitive.id === 'eyebrow' && (
+            <Stack gap={4}>
+              <Eyebrow>Selected work</Eyebrow>
+              <Eyebrow tone="accent">Available for new projects</Eyebrow>
+              <Cluster gap={2}>
+                <Eyebrow as="span">Full-stack developer</Eyebrow>
+                <Eyebrow as="span">·</Eyebrow>
+                <Eyebrow as="span">CET 14:05</Eyebrow>
+              </Cluster>
+            </Stack>
+          )}
+
+          {primitive.id === 'text' && (
+            <Stack gap={5}>
+              {(['lead', 'body', 'small'] as const).map((size) => (
+                <Stack gap={2}>
+                  <Eyebrow>size="{size}"</Eyebrow>
+                  <Text size={size} measure>
+                    I build web apps and websites for small and mid-sized businesses, from the first
+                    call to launch and support.
+                  </Text>
+                </Stack>
+              ))}
+              <Stack gap={2}>
+                <Eyebrow>tone</Eyebrow>
+                <Text>Default text color.</Text>
+                <Text tone="muted">Muted text color.</Text>
+                <Text tone="subtle">Subtle text color (page background only).</Text>
+              </Stack>
+            </Stack>
+          )}
+
+          {primitive.id === 'link' && (
+            <Stack gap={6}>
+              <Stack gap={2}>
+                <Eyebrow>variant="inline" · in running text</Eyebrow>
+                <Text measure>
+                  Read the <Link href="#link">internal case study</Link>, check the code on{' '}
+                  <Link href="https://github.com/ZijadLejlic">GitHub</Link>, or write to{' '}
+                  <Link href="mailto:support@lejliczijad.com">support@lejliczijad.com</Link>.
+                </Text>
+                <Text measure>
+                  <Link href="https://developer.mozilla.org/en-US/docs/Web/CSS/box-decoration-break">
+                    MDN on box-decoration-break and how it clones decorations across lines
+                  </Link>{' '}
+                  is a long external label: it wraps and keeps its underline on every line
+                </Text>
+              </Stack>
+              <Stack gap={2}>
+                <Eyebrow>variant="quiet" · nav and footer</Eyebrow>
+                <Cluster gap={5} as="ul">
+                  <li>
+                    <Link href="#link" variant="quiet">
+                      Work
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="#link" variant="quiet">
+                      About
+                    </Link>
+                  </li>
+                  <li>
+                    <Link href="https://github.com/ZijadLejlic" variant="quiet">
+                      GitHub
+                    </Link>
+                  </li>
+                </Cluster>
+              </Stack>
+              <Stack gap={2}>
+                <Eyebrow>External, same tab · absolute URL on this site</Eyebrow>
+                <Text>
+                  <Link href="https://example.com" newTab={false}>
+                    Same-tab external
+                  </Link>{' '}
+                  · <Link href="https://lejliczijad.com/work">lejliczijad.com/work (internal)</Link>
+                </Text>
+              </Stack>
+            </Stack>
+          )}
+
+          {primitive.id === 'button' && (
+            <Stack gap={6}>
+              {(['primary', 'secondary', 'ghost'] as const).map((variant) => (
+                <Stack gap={2}>
+                  <Eyebrow>variant="{variant}"</Eyebrow>
+                  <Cluster gap={3}>
+                    <Button variant={variant} size="sm">
+                      Small
+                    </Button>
+                    <Button variant={variant}>Medium</Button>
+                    <Button variant={variant} size="lg">
+                      Large
+                    </Button>
+                  </Cluster>
+                </Stack>
+              ))}
+
+              <Stack gap={2}>
+                <Eyebrow>With icons · as links</Eyebrow>
+                <Cluster gap={3}>
+                  <Button href="#button">
+                    Book a call
+                    <Icon slot="icon-end" name="arrow-right" />
+                  </Button>
+                  <Button variant="secondary" href="#button-form">
+                    <Icon slot="icon-start" name="play" />
+                    Meet me
+                  </Button>
+                  <Button variant="ghost" href="https://example.com" target="_blank">
+                    Opens in a new tab
+                  </Button>
+                </Cluster>
+              </Stack>
+
+              <Stack gap={2}>
+                <Eyebrow>Disabled · loading</Eyebrow>
+                <Cluster gap={3}>
+                  <Button disabled>Disabled button</Button>
+                  <Button variant="secondary" href="#button" disabled>
+                    Disabled link
+                  </Button>
+                  <Button loading loadingLabel="Sending">
+                    Send message
+                  </Button>
+                  <Button variant="secondary" loading>
+                    Loading
+                  </Button>
+                </Cluster>
+              </Stack>
+
+              <Stack gap={2}>
+                <Eyebrow>Busy submit button blocks the form</Eyebrow>
+                <form action="/_dev/ui" method="get" id="button-form">
+                  <Stack gap={3} align="start">
+                    <label for="button-form-name">Name</label>
+                    <input id="button-form-name" name="name" type="text" class="demo-input" />
+                    <Button type="submit" loading loadingLabel="Sending">
+                      Submit form
+                    </Button>
+                  </Stack>
+                </form>
+              </Stack>
+
+              <Stack gap={2}>
+                <Eyebrow>block · long label</Eyebrow>
+                <Button block>Full-width button</Button>
+                <Button variant="secondary">
+                  A deliberately long button label that has to wrap on a narrow phone screen
+                </Button>
+              </Stack>
+            </Stack>
+          )}
+
+          {primitive.id === 'tag' && (
+            <Stack gap={4}>
+              <Stack gap={2}>
+                <Eyebrow>Stack list · tone="default"</Eyebrow>
+                <Cluster as="ul" gap={2} aria-label="Stack">
+                  {CHIPS.map((chip) => (
+                    <Tag as="li">{chip}</Tag>
+                  ))}
+                </Cluster>
+              </Stack>
+              <Stack gap={2}>
+                <Eyebrow>tone="accent" · long label</Eyebrow>
+                <Cluster gap={2}>
+                  <Tag tone="accent">Full case study</Tag>
+                  <Tag>A deliberately long tag label that has to wrap on a narrow phone</Tag>
+                </Cluster>
+              </Stack>
+            </Stack>
+          )}
+
+          {primitive.id === 'badge' && (
+            <Stack gap={2}>
+              <Eyebrow>tone · dot · pulse</Eyebrow>
+              <Cluster gap={3}>
+                <Badge>Neutral</Badge>
+                <Badge tone="accent">Accent</Badge>
+                <Badge tone="success">Success</Badge>
+                <Badge tone="success" pulse>
+                  Success, pulsing
+                </Badge>
+                <Badge dot={false}>No dot</Badge>
+              </Cluster>
+            </Stack>
+          )}
+
+          {primitive.id === 'icon' && (
+            <Stack gap={4}>
+              <Stack gap={2}>
+                <Eyebrow>Every icon in the set (size lg)</Eyebrow>
+                <Grid as="ul" min="sm" gap={3}>
+                  {ICON_NAMES.map((iconName) => (
+                    <li class="demo-icon">
+                      <Icon name={iconName} size="lg" />
+                      <code>{iconName}</code>
+                    </li>
+                  ))}
+                </Grid>
+              </Stack>
+              <Stack gap={2}>
+                <Eyebrow>Sizes · inherit follows the text</Eyebrow>
+                <Cluster gap={4}>
+                  <Icon name="check" size="sm" />
+                  <Icon name="check" size="md" />
+                  <Icon name="check" size="lg" />
+                  <Text size="lead">
+                    <Icon name="mail" /> support@lejliczijad.com
+                  </Text>
+                </Cluster>
+              </Stack>
+              <Stack gap={2}>
+                <Eyebrow>Meaningful icon (label) · accent color via currentColor</Eyebrow>
+                <Text tone="muted">
+                  Status:{' '}
+                  <span class="demo-icon-accent">
+                    <Icon name="check" size="md" label="Done" />
+                  </span>
+                </Text>
+              </Stack>
+            </Stack>
+          )}
+
+          {primitive.id === 'modal' && (
+            <Stack gap={4}>
+              <Cluster gap={3}>
+                <Button {...modalTriggerAttributes('demo-modal')}>Open dialog</Button>
+                <Button variant="secondary" {...modalTriggerAttributes('demo-modal-form')}>
+                  Open form dialog
+                </Button>
+              </Cluster>
+              <Text size="small" tone="muted">
+                The first closes on a backdrop click, the form dialog only with Esc or a button.
+              </Text>
+              <Modal
+                id="demo-modal"
+                title="Meet Zijad"
+                description="A 60-second intro video will live here (P1.HOME.03)."
+                size="lg"
+              >
+                <Stack gap={4}>
+                  <Text>
+                    Demo content. Tab moves between the controls below and wraps back to the close
+                    button; Shift+Tab goes the other way.
+                  </Text>
+                  <Text>
+                    <Link href="#modal">A link inside the dialog</Link>
+                  </Text>
+                </Stack>
+                <Cluster slot="footer" gap={3}>
+                  <Button variant="ghost" {...{ [MODAL_CLOSE_ATTR]: '' }}>
+                    Cancel
+                  </Button>
+                  <Button href="#modal">Book a call</Button>
+                </Cluster>
+              </Modal>
+              <Modal
+                id="demo-modal-form"
+                title="Email me this estimate"
+                size="sm"
+                closeOnBackdrop={false}
+              >
+                <form method="dialog" id="demo-modal-form-fields">
+                  <Stack gap={3}>
+                    <label for="demo-modal-email">Email</label>
+                    <input
+                      id="demo-modal-email"
+                      name="email"
+                      type="email"
+                      autocomplete="email"
+                      class="demo-input"
+                      data-modal-autofocus
+                    />
+                    <div>
+                      <Button type="submit">Send</Button>
+                    </div>
+                  </Stack>
+                </form>
+              </Modal>
+            </Stack>
+          )}
+
+          {primitive.id === 'lite-youtube' && (
+            <Stack gap={4}>
+              <Stack gap={2}>
+                <Eyebrow>Landscape with poster · demo ID, no real video</Eyebrow>
+                <LiteYouTube youtubeId="aaaaaaaaaaa" title="Demo walkthrough" poster={poster} />
+              </Stack>
+              <Stack gap={2}>
+                <Eyebrow>Portrait, no poster</Eyebrow>
+                <LiteYouTube youtubeId="bbbbbbbbbbb" title="Demo reel" aspect="portrait" />
+              </Stack>
+              <div>
+                <Button variant="secondary" {...modalTriggerAttributes('demo-modal-video')}>
+                  Open video in a dialog
+                </Button>
+              </div>
+              <Modal id="demo-modal-video" title="Video in a dialog" size="lg">
+                <LiteYouTube youtubeId="ccccccccccc" title="Demo dialog video" />
+              </Modal>
+            </Stack>
+          )}
+
+          {primitive.id === 'availability-badge' && (
+            <Stack gap={4}>
+              <Stack gap={2}>
+                <Eyebrow>From site.ts (what pages render)</Eyebrow>
+                <div>
+                  <AvailabilityBadge />
+                </div>
+              </Stack>
+              <Stack gap={2}>
+                <Eyebrow>Every status (preview values, not real availability)</Eyebrow>
+                <Cluster gap={3}>
+                  <AvailabilityBadge availability={{ status: 'available', from: '2027-01' }} />
+                  <AvailabilityBadge availability={{ status: 'limited' }} />
+                  <AvailabilityBadge availability={{ status: 'booked', from: '2027-03' }} />
+                </Cluster>
+              </Stack>
+            </Stack>
+          )}
+
+          {primitive.id === 'prose' && (
+            <Prose>
+              <h2 id="prose-sample">The challenge</h2>
+              <p>
+                Staff tracked appointments in a shared spreadsheet. Two people could book the same
+                slot, and nobody knew until the patient arrived. This sample shows{' '}
+                <strong>strong text</strong>, <a href="#prose">a link</a> and{' '}
+                <code>inline code</code>.
+              </p>
+              <h3>What changed</h3>
+              <ul>
+                <li>One calendar for every doctor and room</li>
+                <li>
+                  Reminders by email
+                  <ul>
+                    <li>A nested list item</li>
+                  </ul>
+                </li>
+                <li>
+                  A very long item with a URL https://example.com/a/very/long/path/that/should/wrap
+                </li>
+              </ul>
+              <ol>
+                <li>Discovery call</li>
+                <li>Proposal and estimate</li>
+                <li>Weekly demos</li>
+              </ol>
+              <blockquote>
+                <p>A sample quote, to show the blockquote style.</p>
+              </blockquote>
+              <pre><code>{`const slots = await getFreeSlots({ doctorId, day });\nif (slots.length === 0) notifyWaitlist(doctorId);`}</code></pre>
               <table>
-                <caption class="visually-hidden">{primitive.name} props</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Prop</th>
-                    <th scope="col">Values</th>
-                    <th scope="col">Default</th>
+                    <th scope="col">Role</th>
+                    <th scope="col">Uses it for</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {primitive.props.map((row) => (
-                    <tr>
-                      <th scope="row">
-                        <code>{row.name}</code>
-                      </th>
-                      <td>{row.values}</td>
-                      <td>
-                        <code>{row.fallback}</code>
-                      </td>
-                    </tr>
-                  ))}
+                  <tr>
+                    <td>Reception</td>
+                    <td>Booking and check-in</td>
+                  </tr>
+                  <tr>
+                    <td>Doctor</td>
+                    <td>Daily schedule</td>
+                  </tr>
                 </tbody>
               </table>
-            </div>
-
-            <div class="demo" data-demo={primitive.id}>
-              {primitive.id === 'container' && (
-                <Stack gap={4}>
-                  <Container class="outline">
-                    <p class="box">Container (default)</p>
-                  </Container>
-                  <Container width="prose" class="outline">
-                    <p class="box">Container width="prose"</p>
-                  </Container>
-                </Stack>
-              )}
-
-              {primitive.id === 'section' && (
-                <Stack gap={4}>
-                  <Section as="div" spacing="compact" class="outline">
-                    <p class="box">Section spacing="compact"</p>
-                  </Section>
-                  <Section as="div" spacing="none" contained={false} class="outline">
-                    <p class="box">Section spacing="none" contained=false</p>
-                  </Section>
-                </Stack>
-              )}
-
-              {primitive.id === 'grid' && (
-                <Stack gap={5}>
-                  {(['sm', 'md', 'lg'] as const).map((min) => (
-                    <Stack gap={2}>
-                      <Eyebrow>min="{min}"</Eyebrow>
-                      <Grid as="ul" min={min} gap={4}>
-                        {CARDS.map((card) => (
-                          <li class="box">{card}</li>
-                        ))}
-                      </Grid>
-                    </Stack>
-                  ))}
-                </Stack>
-              )}
-
-              {primitive.id === 'stack' && (
-                <Grid min="sm" gap={5}>
-                  {([2, 5, 7] as const).map((gap) => (
-                    <Stack gap={2}>
-                      <Eyebrow>gap={gap}</Eyebrow>
-                      <Stack gap={gap}>
-                        <p class="box">First</p>
-                        <p class="box">Second</p>
-                        <p class="box">Third</p>
-                      </Stack>
-                    </Stack>
-                  ))}
-                  <Stack gap={2}>
-                    <Eyebrow>align="start"</Eyebrow>
-                    <Stack gap={3} align="start">
-                      <p class="box">Short</p>
-                      <p class="box">A longer item</p>
-                    </Stack>
-                  </Stack>
-                </Grid>
-              )}
-
-              {primitive.id === 'cluster' && (
-                <Stack gap={5}>
-                  {(['start', 'center', 'between'] as const).map((justify) => (
-                    <Stack gap={2}>
-                      <Eyebrow>justify="{justify}"</Eyebrow>
-                      <Cluster as="ul" justify={justify} gap={2}>
-                        {CHIPS.map((chip) => (
-                          <li class="chip">{chip}</li>
-                        ))}
-                      </Cluster>
-                    </Stack>
-                  ))}
-                </Stack>
-              )}
-
-              {primitive.id === 'heading' && (
-                <Stack gap={5}>
-                  <Heading level={3} size="display">
-                    Display
-                  </Heading>
-                  <Heading level={3} size="h1">
-                    Heading h1 size
-                  </Heading>
-                  <Heading level={3} size="h2">
-                    Heading h2 size
-                  </Heading>
-                  <Heading level={3}>Heading h3 size</Heading>
-                  <Heading level={4}>Heading level 4 (body size)</Heading>
-                  <Text size="small" tone="muted">
-                    All demo headings are level 3–4, so this page keeps a single h1.
-                  </Text>
-                </Stack>
-              )}
-
-              {primitive.id === 'eyebrow' && (
-                <Stack gap={4}>
-                  <Eyebrow>Selected work</Eyebrow>
-                  <Eyebrow tone="accent">Available for new projects</Eyebrow>
-                  <Cluster gap={2}>
-                    <Eyebrow as="span">Full-stack developer</Eyebrow>
-                    <Eyebrow as="span">·</Eyebrow>
-                    <Eyebrow as="span">CET 14:05</Eyebrow>
-                  </Cluster>
-                </Stack>
-              )}
-
-              {primitive.id === 'text' && (
-                <Stack gap={5}>
-                  {(['lead', 'body', 'small'] as const).map((size) => (
-                    <Stack gap={2}>
-                      <Eyebrow>size="{size}"</Eyebrow>
-                      <Text size={size} measure>
-                        I build web apps and websites for small and mid-sized businesses, from the
-                        first call to launch and support.
-                      </Text>
-                    </Stack>
-                  ))}
-                  <Stack gap={2}>
-                    <Eyebrow>tone</Eyebrow>
-                    <Text>Default text color.</Text>
-                    <Text tone="muted">Muted text color.</Text>
-                    <Text tone="subtle">Subtle text color (page background only).</Text>
-                  </Stack>
-                </Stack>
-              )}
-
-              {primitive.id === 'link' && (
-                <Stack gap={6}>
-                  <Stack gap={2}>
-                    <Eyebrow>variant="inline" · in running text</Eyebrow>
-                    <Text measure>
-                      Read the <Link href="#link">internal case study</Link>, check the code on{' '}
-                      <Link href="https://github.com/ZijadLejlic">GitHub</Link>, or write to{' '}
-                      <Link href="mailto:support@lejliczijad.com">support@lejliczijad.com</Link>.
-                    </Text>
-                    <Text measure>
-                      <Link href="https://developer.mozilla.org/en-US/docs/Web/CSS/box-decoration-break">
-                        MDN on box-decoration-break and how it clones decorations across lines
-                      </Link>{' '}
-                      is a long external label: it wraps and keeps its underline on every line
-                    </Text>
-                  </Stack>
-                  <Stack gap={2}>
-                    <Eyebrow>variant="quiet" · nav and footer</Eyebrow>
-                    <Cluster gap={5} as="ul">
-                      <li>
-                        <Link href="#link" variant="quiet">
-                          Work
-                        </Link>
-                      </li>
-                      <li>
-                        <Link href="#link" variant="quiet">
-                          About
-                        </Link>
-                      </li>
-                      <li>
-                        <Link href="https://github.com/ZijadLejlic" variant="quiet">
-                          GitHub
-                        </Link>
-                      </li>
-                    </Cluster>
-                  </Stack>
-                  <Stack gap={2}>
-                    <Eyebrow>External, same tab · absolute URL on this site</Eyebrow>
-                    <Text>
-                      <Link href="https://example.com" newTab={false}>
-                        Same-tab external
-                      </Link>{' '}
-                      ·{' '}
-                      <Link href="https://lejliczijad.com/work">
-                        lejliczijad.com/work (internal)
-                      </Link>
-                    </Text>
-                  </Stack>
-                </Stack>
-              )}
-
-              {primitive.id === 'button' && (
-                <Stack gap={6}>
-                  {(['primary', 'secondary', 'ghost'] as const).map((variant) => (
-                    <Stack gap={2}>
-                      <Eyebrow>variant="{variant}"</Eyebrow>
-                      <Cluster gap={3}>
-                        <Button variant={variant} size="sm">
-                          Small
-                        </Button>
-                        <Button variant={variant}>Medium</Button>
-                        <Button variant={variant} size="lg">
-                          Large
-                        </Button>
-                      </Cluster>
-                    </Stack>
-                  ))}
-
-                  <Stack gap={2}>
-                    <Eyebrow>With icons · as links</Eyebrow>
-                    <Cluster gap={3}>
-                      <Button href="#button">
-                        Book a call
-                        <Icon slot="icon-end" name="arrow-right" />
-                      </Button>
-                      <Button variant="secondary" href="#button-form">
-                        <Icon slot="icon-start" name="play" />
-                        Meet me
-                      </Button>
-                      <Button variant="ghost" href="https://example.com" target="_blank">
-                        Opens in a new tab
-                      </Button>
-                    </Cluster>
-                  </Stack>
-
-                  <Stack gap={2}>
-                    <Eyebrow>Disabled · loading</Eyebrow>
-                    <Cluster gap={3}>
-                      <Button disabled>Disabled button</Button>
-                      <Button variant="secondary" href="#button" disabled>
-                        Disabled link
-                      </Button>
-                      <Button loading loadingLabel="Sending">
-                        Send message
-                      </Button>
-                      <Button variant="secondary" loading>
-                        Loading
-                      </Button>
-                    </Cluster>
-                  </Stack>
-
-                  <Stack gap={2}>
-                    <Eyebrow>Busy submit button blocks the form</Eyebrow>
-                    <form action="/_dev/ui" method="get" id="button-form">
-                      <Stack gap={3} align="start">
-                        <label for="button-form-name">Name</label>
-                        <input id="button-form-name" name="name" type="text" class="demo-input" />
-                        <Button type="submit" loading loadingLabel="Sending">
-                          Submit form
-                        </Button>
-                      </Stack>
-                    </form>
-                  </Stack>
-
-                  <Stack gap={2}>
-                    <Eyebrow>block · long label</Eyebrow>
-                    <Button block>Full-width button</Button>
-                    <Button variant="secondary">
-                      A deliberately long button label that has to wrap on a narrow phone screen
-                    </Button>
-                  </Stack>
-                </Stack>
-              )}
-
-              {primitive.id === 'tag' && (
-                <Stack gap={4}>
-                  <Stack gap={2}>
-                    <Eyebrow>Stack list · tone="default"</Eyebrow>
-                    <Cluster as="ul" gap={2} aria-label="Stack">
-                      {CHIPS.map((chip) => (
-                        <Tag as="li">{chip}</Tag>
-                      ))}
-                    </Cluster>
-                  </Stack>
-                  <Stack gap={2}>
-                    <Eyebrow>tone="accent" · long label</Eyebrow>
-                    <Cluster gap={2}>
-                      <Tag tone="accent">Full case study</Tag>
-                      <Tag>A deliberately long tag label that has to wrap on a narrow phone</Tag>
-                    </Cluster>
-                  </Stack>
-                </Stack>
-              )}
-
-              {primitive.id === 'badge' && (
-                <Stack gap={2}>
-                  <Eyebrow>tone · dot · pulse</Eyebrow>
-                  <Cluster gap={3}>
-                    <Badge>Neutral</Badge>
-                    <Badge tone="accent">Accent</Badge>
-                    <Badge tone="success">Success</Badge>
-                    <Badge tone="success" pulse>
-                      Success, pulsing
-                    </Badge>
-                    <Badge dot={false}>No dot</Badge>
-                  </Cluster>
-                </Stack>
-              )}
-
-              {primitive.id === 'icon' && (
-                <Stack gap={4}>
-                  <Stack gap={2}>
-                    <Eyebrow>Every icon in the set (size lg)</Eyebrow>
-                    <Grid as="ul" min="sm" gap={3}>
-                      {ICON_NAMES.map((iconName) => (
-                        <li class="demo-icon">
-                          <Icon name={iconName} size="lg" />
-                          <code>{iconName}</code>
-                        </li>
-                      ))}
-                    </Grid>
-                  </Stack>
-                  <Stack gap={2}>
-                    <Eyebrow>Sizes · inherit follows the text</Eyebrow>
-                    <Cluster gap={4}>
-                      <Icon name="check" size="sm" />
-                      <Icon name="check" size="md" />
-                      <Icon name="check" size="lg" />
-                      <Text size="lead">
-                        <Icon name="mail" /> support@lejliczijad.com
-                      </Text>
-                    </Cluster>
-                  </Stack>
-                  <Stack gap={2}>
-                    <Eyebrow>Meaningful icon (label) · accent color via currentColor</Eyebrow>
-                    <Text tone="muted">
-                      Status:{' '}
-                      <span class="demo-icon-accent">
-                        <Icon name="check" size="md" label="Done" />
-                      </span>
-                    </Text>
-                  </Stack>
-                </Stack>
-              )}
-
-              {primitive.id === 'modal' && (
-                <Stack gap={4}>
-                  <Cluster gap={3}>
-                    <Button {...modalTriggerAttributes('demo-modal')}>Open dialog</Button>
-                    <Button variant="secondary" {...modalTriggerAttributes('demo-modal-form')}>
-                      Open form dialog
-                    </Button>
-                  </Cluster>
-                  <Text size="small" tone="muted">
-                    The first closes on a backdrop click, the form dialog only with Esc or a button.
-                  </Text>
-                  <Modal
-                    id="demo-modal"
-                    title="Meet Zijad"
-                    description="A 60-second intro video will live here (P1.HOME.03)."
-                    size="lg"
-                  >
-                    <Stack gap={4}>
-                      <Text>
-                        Demo content. Tab moves between the controls below and wraps back to the
-                        close button; Shift+Tab goes the other way.
-                      </Text>
-                      <Text>
-                        <Link href="#modal">A link inside the dialog</Link>
-                      </Text>
-                    </Stack>
-                    <Cluster slot="footer" gap={3}>
-                      <Button variant="ghost" {...{ [MODAL_CLOSE_ATTR]: '' }}>
-                        Cancel
-                      </Button>
-                      <Button href="#modal">Book a call</Button>
-                    </Cluster>
-                  </Modal>
-                  <Modal
-                    id="demo-modal-form"
-                    title="Email me this estimate"
-                    size="sm"
-                    closeOnBackdrop={false}
-                  >
-                    <form method="dialog" id="demo-modal-form-fields">
-                      <Stack gap={3}>
-                        <label for="demo-modal-email">Email</label>
-                        <input
-                          id="demo-modal-email"
-                          name="email"
-                          type="email"
-                          autocomplete="email"
-                          class="demo-input"
-                          data-modal-autofocus
-                        />
-                        <div>
-                          <Button type="submit">Send</Button>
-                        </div>
-                      </Stack>
-                    </form>
-                  </Modal>
-                </Stack>
-              )}
-
-              {primitive.id === 'lite-youtube' && (
-                <Stack gap={4}>
-                  <Stack gap={2}>
-                    <Eyebrow>Landscape with poster · demo ID, no real video</Eyebrow>
-                    <LiteYouTube youtubeId="aaaaaaaaaaa" title="Demo walkthrough" poster={poster} />
-                  </Stack>
-                  <Stack gap={2}>
-                    <Eyebrow>Portrait, no poster</Eyebrow>
-                    <LiteYouTube youtubeId="bbbbbbbbbbb" title="Demo reel" aspect="portrait" />
-                  </Stack>
-                  <div>
-                    <Button variant="secondary" {...modalTriggerAttributes('demo-modal-video')}>
-                      Open video in a dialog
-                    </Button>
-                  </div>
-                  <Modal id="demo-modal-video" title="Video in a dialog" size="lg">
-                    <LiteYouTube youtubeId="ccccccccccc" title="Demo dialog video" />
-                  </Modal>
-                </Stack>
-              )}
-
-              {primitive.id === 'availability-badge' && (
-                <Stack gap={4}>
-                  <Stack gap={2}>
-                    <Eyebrow>From site.ts (what pages render)</Eyebrow>
-                    <div>
-                      <AvailabilityBadge />
-                    </div>
-                  </Stack>
-                  <Stack gap={2}>
-                    <Eyebrow>Every status (preview values, not real availability)</Eyebrow>
-                    <Cluster gap={3}>
-                      <AvailabilityBadge availability={{ status: 'available', from: '2027-01' }} />
-                      <AvailabilityBadge availability={{ status: 'limited' }} />
-                      <AvailabilityBadge availability={{ status: 'booked', from: '2027-03' }} />
-                    </Cluster>
-                  </Stack>
-                </Stack>
-              )}
-
-              {primitive.id === 'prose' && (
-                <Prose>
-                  <h2 id="prose-sample">The challenge</h2>
-                  <p>
-                    Staff tracked appointments in a shared spreadsheet. Two people could book the
-                    same slot, and nobody knew until the patient arrived. This sample shows{' '}
-                    <strong>strong text</strong>, <a href="#prose">a link</a> and{' '}
-                    <code>inline code</code>.
-                  </p>
-                  <h3>What changed</h3>
-                  <ul>
-                    <li>One calendar for every doctor and room</li>
-                    <li>
-                      Reminders by email
-                      <ul>
-                        <li>A nested list item</li>
-                      </ul>
-                    </li>
-                    <li>
-                      A very long item with a URL
-                      https://example.com/a/very/long/path/that/should/wrap
-                    </li>
-                  </ul>
-                  <ol>
-                    <li>Discovery call</li>
-                    <li>Proposal and estimate</li>
-                    <li>Weekly demos</li>
-                  </ol>
-                  <blockquote>
-                    <p>A sample quote, to show the blockquote style.</p>
-                  </blockquote>
-                  <pre><code>{`const slots = await getFreeSlots({ doctorId, day });\nif (slots.length === 0) notifyWaitlist(doctorId);`}</code></pre>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th scope="col">Role</th>
-                        <th scope="col">Uses it for</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr>
-                        <td>Reception</td>
-                        <td>Booking and check-in</td>
-                      </tr>
-                      <tr>
-                        <td>Doctor</td>
-                        <td>Daily schedule</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                  <hr />
-                  <p>Text after a divider.</p>
-                </Prose>
-              )}
-            </div>
-          </Stack>
-        </Section>
-      ))}
-    </main>
-  </body>
-</html>
+              <hr />
+              <p>Text after a divider.</p>
+            </Prose>
+          )}
+        </div>
+      </Stack>
+    </Section>
+  ))}
+</BaseLayout>
 
 <style>
   /* Demo-only styling for the gallery itself. */

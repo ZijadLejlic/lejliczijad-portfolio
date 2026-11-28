@@ -493,7 +493,7 @@ Svaka stranica usluge:
 - [ ] **P1.DS.26** Dev stranica `/_dev/ui` s prikazom svih komponenti (isključena iz produkcijskog builda i sitemapa) · Ko: A · Gotovo kad: ne postoji u `dist/` produkcije.
 
 #### P1.LAY: Layout, navigacija, prelazi
-- [ ] **P1.LAY.01** `BaseLayout.astro` (`<html lang="en">`, head slot, SEO komponenta, skip link, header, main, footer) · Ko: A · Zavisi: P1.DS.07 · Gotovo kad: sve stranice ga koriste.
+- [x] **P1.LAY.01** `BaseLayout.astro` (`<html lang="en">`, head slot, SEO komponenta, skip link, header, main, footer) · Ko: A · Zavisi: P1.DS.07 · Gotovo kad: sve stranice ga koriste. · **Bilješka (2026-11-28):** `src/layouts/BaseLayout.astro` (props `title`, `description?`, `noindex?`) drži `<html lang="en">`, redoslijed globalnih stilova, preload fontova, robots meta, `SkipLink` prvi u `<body>` i `<main>` s ugovorom iz P1.DS.25. Header, footer i SEO se ubacuju kroz slotove `header`, `footer` i `head` (P1.LAY.03, P1.LAY.06, P1.LAY.02), bez izmjena stranica. Home, `/_dev/ui` i `/_dev/fx` ga koriste; Buduće stranice (404, P1.LAY.11, i ostale) ga koriste od starta. Grana je složena na `feat/p1-ds-25-skip-link` (PR 28), pa se merge radi tek nakon P1.DS.25.
 - [ ] **P1.LAY.02** `SEO.astro` (title, description, canonical, OG/Twitter, robots, hreflang priprema, JSON-LD slot) · Ko: A · Gotovo kad: unit test provjerava izlaz za 3 tipa stranice.
 - [ ] **P1.LAY.03** Header za desktop (logo, linkovi, CTA, badge, `aria-current`) · Ko: A · Gotovo kad: prolazi a11y i ne prelazi marginu na 1024 px.
 - [ ] **P1.LAY.04** Header ponašanje (sakrij na skrol dole, pokaži gore, proziran na vrhu) · Ko: A · Gotovo kad: nema treperenja na iOS bounce skrolu.
