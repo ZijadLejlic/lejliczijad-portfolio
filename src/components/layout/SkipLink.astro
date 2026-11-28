@@ -1,0 +1,63 @@
+---
+// SkipLink (P1.DS.25): the first focusable element on every page. It stays off screen until
+// keyboard focus lands on it, then slides in; activating it jumps to <main> (WCAG 2.4.1).
+// The layout (P1.LAY.01) renders it first in <body> and spreads `mainContentAttributes` on <main>.
+import { MAIN_CONTENT_ID, SKIP_LINK_LABEL } from './skip-link';
+
+interface Props {
+  /** Id of the element to jump to; defaults to the layout's <main>. */
+  target?: string;
+}
+
+const { target = MAIN_CONTENT_ID } = Astro.props;
+---
+
+<a class="skip-link" href={`#${target}`}>
+  <slot>{SKIP_LINK_LABEL}</slot>
+</a>
+
+<style>
+  .skip-link {
+    position: fixed;
+    inset-block-start: var(--space-4);
+    inset-inline-start: var(--space-4);
+    z-index: var(--z-skip-link);
+    display: inline-flex;
+    align-items: center;
+    max-inline-size: calc(100% - var(--space-4) * 2);
+    min-block-size: var(--control-height-md);
+    padding-inline: var(--space-5);
+    font-family: var(--font-body);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    color: var(--color-on-accent);
+    text-decoration: none;
+    background-color: var(--color-accent);
+    border: var(--border-width) solid transparent;
+    border-radius: var(--radius-md);
+
+    /* Parked above the viewport (not display: none, which would remove it from the tab order).
+       Transform only, so the slide-in costs nothing (AGENTS.md §6.3). */
+    transform: translateY(-200%);
+    transition: transform var(--dur-fast) var(--ease-out);
+  }
+
+  /* Any focus shows it, not only :focus-visible: a skip link that is focused but hidden is a trap. */
+  .skip-link:focus {
+    transform: none;
+  }
+
+  .skip-link:hover {
+    background-color: var(--color-accent-hover);
+  }
+
+  .skip-link:active {
+    background-color: var(--color-accent-pressed);
+  }
+
+  @media print {
+    .skip-link {
+      display: none;
+    }
+  }
+</style>

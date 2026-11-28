@@ -21,6 +21,8 @@ import Stack from '@/components/ui/Stack.astro';
 import Tag from '@/components/ui/Tag.astro';
 import Text from '@/components/ui/Text.astro';
 import FontPreload from '@/components/layout/FontPreload.astro';
+import SkipLink from '@/components/layout/SkipLink.astro';
+import { mainContentAttributes } from '@/components/layout/skip-link';
 import '@/styles/tokens.css';
 import '@/styles/fonts.css';
 import '@/styles/reset.css';
@@ -244,6 +246,16 @@ const COMPONENTS: GalleryEntry[] = [
       { name: 'slots', values: 'default (body), footer', fallback: '–' },
     ],
   },
+  {
+    id: 'skip-link',
+    name: 'SkipLink',
+    purpose:
+      'The first Tab stop on a page. Hidden until focused, then it slides in at the top left; Enter jumps to <main> and moves focus there. This page uses the real one: reload and press Tab.',
+    props: [
+      { name: 'target', values: 'id of the element to jump to', fallback: 'main-content' },
+      { name: 'slot', values: 'link text', fallback: 'Skip to main content' },
+    ],
+  },
 ];
 
 const CARDS = ['One', 'Two', 'Three', 'Four', 'Five'];
@@ -260,7 +272,8 @@ const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte'
     <FontPreload />
   </head>
   <body>
-    <main>
+    <SkipLink />
+    <main {...mainContentAttributes}>
       <Section spacing="compact" aria-labelledby="ui-title">
         <Stack gap={4}>
           <Eyebrow>/_dev/ui · not in production</Eyebrow>
