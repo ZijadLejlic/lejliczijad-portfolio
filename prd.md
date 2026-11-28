@@ -489,7 +489,7 @@ Svaka stranica usluge:
 - [ ] **P1.DS.22** `Breadcrumbs` (+ JSON-LD BreadcrumbList) · Ko: A · Gotovo kad: validan u Rich Results Testu.
 - [ ] **P1.DS.23** `Picture`/`Image` wrapper (Astro Image, AVIF + WebP, `sizes`, lazy, blur placeholder, obavezan `alt`) · Ko: A · Gotovo kad: build pada ako fali `alt` (prazan `alt` je dozvoljen samo eksplicitno, za dekoraciju).
 - [ ] **P1.DS.24** `BeforeAfter` slider (tastatura: strelice; `role="slider"` s vrijednostima) · Ko: A · Gotovo kad: radi mišem, prstom i tastaturom.
-- [ ] **P1.DS.25** `SkipLink` · Ko: A · Gotovo kad: prvi Tab ga prikaže i on vodi na `<main>`.
+- [~] **P1.DS.25** `SkipLink` · Ko: A · Gotovo kad: prvi Tab ga prikaže i on vodi na `<main>`. (agent: claude, 2026-11-28)
 - [ ] **P1.DS.26** Dev stranica `/_dev/ui` s prikazom svih komponenti (isključena iz produkcijskog builda i sitemapa) · Ko: A · Gotovo kad: ne postoji u `dist/` produkcije.
 
 #### P1.LAY: Layout, navigacija, prelazi
