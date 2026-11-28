@@ -523,7 +523,7 @@ Svaka stranica usluge:
 - [ ] **P1.FX.15** Fallback prelaz (CSS View Transition cross-fade) za `low`/`static` + bez animacije uz reduced motion · Ko: A · Gotovo kad: sva tri moda su testirana.
 - [ ] **P1.FX.16** Custom kursor: krug + tačka, inercija, `mix-blend-mode`, skriven na touch, reduced motion i iznad inputa · Ko: A · Gotovo kad: nema laga (rAF, `transform` samo).
 - [ ] **P1.FX.17** Stanja kursora preko `data-cursor="view|play|drag|open"` + labela · Ko: A · Gotovo kad: radi na karticama, videima, slideru i spoljnim linkovima.
-- [ ] **P1.FX.18** Magnetni efekat za `[data-magnetic]` elemente (dugmad, CTA) · Ko: A · Gotovo kad: element se vraća na mjesto; nema pomjeranja layouta.
+- [~] **P1.FX.18** Magnetni efekat za `[data-magnetic]` elemente (dugmad, CTA) · Ko: A · Gotovo kad: element se vraća na mjesto; nema pomjeranja layouta. (agent: claude, 2026-11-28)
 - [ ] **P1.FX.19** Debug panel (`?fx=debug`: FPS, tier, broj čestica, parametri; isključen u produkciji osim s parametrom) · Ko: A · Gotovo kad: panel nije u produkcijskom bundleu dok se ne zatraži.
 - [ ] **P1.FX.20** Particle "404" (čestice vortexa formiraju 404) · Ko: A · Zavisi: P1.FX.08, P1.LAY.11 · Gotovo kad: radi na 404 stranici.
 - [ ] **P1.FX.21** Test memorije: 50 navigacija + 10 min idle bez rasta GPU i JS memorije > 10 % · Ko: A · Gotovo kad: izvještaj je u PR-u.
