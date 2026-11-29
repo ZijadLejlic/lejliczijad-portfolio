@@ -92,3 +92,35 @@ export function isTextEntryTarget(target: EventTarget | null): boolean {
   if (!target || typeof (target as Element).closest !== 'function') return false;
   return (target as Element).closest(TEXT_ENTRY_SELECTOR) !== null;
 }
+
+/** Attribute that marks an element as a cursor target, e.g. `data-cursor="view"` (tech.md §7.5). */
+export const CURSOR_TARGET_ATTR = 'data-cursor';
+
+export const CURSOR_STATES = ['view', 'play', 'drag', 'open'] as const;
+export type CursorState = (typeof CURSOR_STATES)[number];
+
+/** Visual-only text shown inside the ring (prd.md §6.3). The real link or button text stays. */
+export const CURSOR_STATE_LABELS: Record<CursorState, string> = {
+  view: 'View',
+  play: 'Play',
+  drag: 'Drag',
+  open: 'Open',
+};
+
+/** Narrows an attribute value to a known state; anything else (typos, empty) means "no state". */
+export function parseCursorState(value: string | null | undefined): CursorState | null {
+  return (CURSOR_STATES as readonly string[]).includes(value ?? '') ? (value as CursorState) : null;
+}
+
+/**
+ * The state for whatever is under the pointer: the nearest `[data-cursor]` ancestor wins, so a
+ * `drag` handle inside a `view` card shows "Drag". An unknown value on the nearest ancestor means
+ * no state rather than falling through to an outer one. Text fields never get a state: the
+ * system cursor stays there (prd.md §6.3).
+ */
+export function cursorStateFor(target: EventTarget | null): CursorState | null {
+  if (!target || typeof (target as Element).closest !== 'function') return null;
+  if (isTextEntryTarget(target)) return null;
+  const marked = (target as Element).closest(`[${CURSOR_TARGET_ATTR}]`);
+  return parseCursorState(marked?.getAttribute(CURSOR_TARGET_ATTR));
+}

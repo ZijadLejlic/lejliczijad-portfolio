@@ -163,6 +163,10 @@
   --cursor-ring-size: 2.25rem;
   --cursor-dot-size: 0.375rem;
 
+  /* P1.FX.17: over a `[data-cursor]` target the ring grows by this factor (unitless: only
+     `scale` animates) and carries a label; 2.25rem × 2.4 = 86 px. */
+  --cursor-ring-scale-active: 2.4;
+
   /* Elevation. On a near-black page a shadow barely reads, so elevation comes mostly from
      surface-1/2; shadows only separate floating layers (menu, modal, toast) from the canvas. */
   --shadow-1: 0 1px 2px rgb(0 0 0 / 40%), 0 2px 8px rgb(0 0 0 / 30%);
