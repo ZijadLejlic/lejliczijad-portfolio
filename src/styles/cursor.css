@@ -1,0 +1,100 @@
+/* Custom cursor (P1.FX.16, states P1.FX.17). The elements are created and moved by
+   src/fx/cursor/cursor.ts, which only writes `transform` and a few data attributes; everything
+   else here is static. `difference` blending keeps every part visible over the near-black page,
+   over bright vortex particles and over the accent color. The system cursor stays visible except
+   on `play` and `drag` targets, and only while the custom cursor is running (see the end). */
+
+.cursor-dot,
+.cursor-ring,
+.cursor-label {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: var(--z-cursor);
+  pointer-events: none;
+  mix-blend-mode: difference;
+  opacity: 0;
+  transition: opacity var(--dur-fade) linear;
+}
+
+.cursor-dot,
+.cursor-ring {
+  inline-size: var(--cursor-ring-size);
+  block-size: var(--cursor-ring-size);
+  margin-block-start: calc(var(--cursor-ring-size) / -2);
+  margin-inline-start: calc(var(--cursor-ring-size) / -2);
+}
+
+/* The visible circle is a pseudo-element, so it can grow with `scale` without touching the
+   element's own inline `transform` (the individual `scale` property is applied outside it and
+   would multiply the pointer position). */
+.cursor-ring::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  border: var(--border-width) solid var(--color-text);
+  border-radius: var(--radius-pill);
+  scale: 1;
+  transition: scale var(--dur-fast) var(--ease-out);
+}
+
+/* Visual-only text inside the grown ring. It is never read: the real link or button text stays. */
+.cursor-label {
+  display: grid;
+  place-items: center;
+  inline-size: calc(var(--cursor-ring-size) * var(--cursor-ring-scale-active));
+  block-size: calc(var(--cursor-ring-size) * var(--cursor-ring-scale-active));
+  margin-block-start: calc(var(--cursor-ring-size) * var(--cursor-ring-scale-active) / -2);
+  margin-inline-start: calc(var(--cursor-ring-size) * var(--cursor-ring-scale-active) / -2);
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-mono);
+  color: var(--color-text);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-mono);
+  white-space: nowrap;
+  user-select: none;
+}
+
+.cursor-dot[data-cursor-visible],
+.cursor-ring[data-cursor-visible] {
+  opacity: 1;
+}
+
+/* Over a text field the system cursor is the better tool, so the custom one fades out. */
+.cursor-dot[data-cursor-hidden],
+.cursor-ring[data-cursor-hidden],
+.cursor-label[data-cursor-hidden] {
+  opacity: 0;
+}
+
+/* Over a [data-cursor] target (P1.FX.17) the ring grows, the label fades in and the dot steps
+   aside, so the label is not drawn on top of it. These come after the visible rule on purpose. */
+.cursor-ring[data-cursor-state]::after {
+  scale: var(--cursor-ring-scale-active);
+}
+
+.cursor-dot[data-cursor-state] {
+  opacity: 0;
+}
+
+.cursor-label[data-cursor-visible][data-cursor-state]:not([data-cursor-hidden]) {
+  opacity: 1;
+}
+
+/* The native pointer is hidden only where there is no text to select: media being played and
+   drag handles. Cards and links keep it (prd.md §6.3). The attribute is set by cursor.ts only while
+   the custom cursor runs, so reduced motion and touch never lose their pointer. */
+:root[data-custom-cursor] :is([data-cursor='play'], [data-cursor='drag']) {
+  cursor: none;
+}
+
+/* The script already skips these environments; this keeps a stale element from ever showing. */
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .cursor-dot,
+  .cursor-ring,
+  .cursor-label {
+    display: none;
+  }
+}
