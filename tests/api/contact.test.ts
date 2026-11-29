@@ -245,7 +245,8 @@ describe('POST /api/contact: JSON (400)', () => {
   });
 
   it('refuses __proto__ hidden among valid fields', async () => {
-    const body = JSON.stringify(VALID).replace('{', '{"__proto__":{"polluted":1},');
+    // Prepend the key to the valid object's members: `{"__proto__":…,"name":…}`.
+    const body = `{"__proto__":{"polluted":1},${JSON.stringify(VALID).slice(1)}`;
     expect((await handleContact(request({ body }), OPTIONS)).status).toBe(400);
   });
 });
