@@ -8,12 +8,13 @@
 // it is not focusable, so the skip link stays the first Tab stop.
 //
 // Page-specific head tags (title, description, robots, canonical, hreflang, OG, Twitter, JSON-LD)
-// come from SEO.astro (P1.LAY.02); pages just pass the props below. Header and footer plug in
-// later without touching pages: Header → `header` slot (P1.LAY.03), Footer → `footer` slot
-// (P1.LAY.06).
+// come from SEO.astro (P1.LAY.02); pages just pass the props below. The Header (P1.LAY.03) fills
+// the `header` slot by default; a page may pass its own `header` content to replace it. The Footer
+// plugs into the `footer` slot later without touching pages (P1.LAY.06).
 import { ClientRouter } from 'astro:transitions';
 import FontPreload from '@/components/layout/FontPreload.astro';
 import FxCanvas from '@/components/layout/FxCanvas.astro';
+import Header from '@/components/layout/Header.astro';
 import SEO from '@/components/layout/SEO.astro';
 import SkipLink from '@/components/layout/SkipLink.astro';
 import { mainContentAttributes } from '@/components/layout/skip-link';
@@ -51,7 +52,9 @@ const seo = Astro.props;
   <body>
     <SkipLink />
     <FxCanvas />
-    <slot name="header" />
+    <slot name="header">
+      <Header path={seo.path} />
+    </slot>
     <main {...mainContentAttributes}>
       <slot />
     </main>
