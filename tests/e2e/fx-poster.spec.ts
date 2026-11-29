@@ -110,7 +110,18 @@ test('hiding and showing the poster causes no layout shift and leaves nothing pa
     }).observe({ type: 'layout-shift', buffered: true });
   });
 
-  const before = await page.evaluate(() => document.documentElement.scrollHeight);
+  // Let late layout (web fonts, the footer clock) settle first: only the poster toggle may be
+  // responsible for a height change below.
+  await page.evaluate(() => document.fonts.ready);
+  let before = -1;
+  await expect
+    .poll(async () => {
+      const height = await page.evaluate(() => document.documentElement.scrollHeight);
+      const settled = height === before;
+      before = height;
+      return settled;
+    })
+    .toBe(true);
   await page.evaluate(() => {
     document.querySelector('[data-fx-poster]')?.setAttribute('data-state', 'hidden');
   });
