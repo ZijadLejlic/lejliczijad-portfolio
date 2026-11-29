@@ -10,6 +10,11 @@ import { expect, test, type Page } from '@playwright/test';
 /** SCROLL.MAX_RISE_RATE × MAX_DELTA_S: the largest legal change in one frame. */
 const MAX_FRAME_STEP = 4 * 0.05;
 
+/** Wheel input of the fast-scroll check: 24 × 100 px fits in the dev page's 400vh scroll room. */
+const WHEEL_STEPS = 24;
+const WHEEL_STEP = 100;
+const WHEEL_INTERVAL_MS = 20;
+
 async function field(page: Page, name: string): Promise<number> {
   return Number((await page.locator(`[data-fx="${name}"]`).textContent()) ?? Number.NaN);
 }
@@ -30,10 +35,15 @@ test('a fast wheel scroll speeds the vortex up and eases back without a jerk', a
   test.skip(isMobile, 'Wheel input is a desktop check; touch scrolling runs the same tracker');
   await open(page);
 
+  // Many small wheel steps, not a few big ones: headless browsers do not smooth-scroll, so each
+  // step moves scrollY at once. At 60 Hz a 400 px step in one frame is ~33 viewport heights per
+  // second, above SCROLL.JUMP_SPEED (25), and the tracker rightly ignores it as a jump. Even two
+  // WHEEL_STEP events in one 16 ms frame stay well under that, yet the steady stream (~4 viewport
+  // heights per second) still drives the value close to saturation.
   await page.mouse.move(400, 300);
-  for (let i = 0; i < 12; i += 1) {
-    await page.mouse.wheel(0, 400);
-    await page.waitForTimeout(30);
+  for (let i = 0; i < WHEEL_STEPS; i += 1) {
+    await page.mouse.wheel(0, WHEEL_STEP);
+    await page.waitForTimeout(WHEEL_INTERVAL_MS);
   }
   await expect.poll(() => field(page, 'scroll-peak')).toBeGreaterThan(0.3);
   expect(await field(page, 'scroll-peak')).toBeLessThan(1);

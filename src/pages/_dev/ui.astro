@@ -17,7 +17,10 @@ import Modal from '@/components/ui/Modal.astro';
 import { MODAL_CLOSE_ATTR, modalTriggerAttributes } from '@/components/ui/modal';
 import LiteYouTube from '@/components/media/LiteYouTube.astro';
 import poster from '../../../tests/fixtures/case-study/images/poster.png';
+import dashboard from '../../../tests/fixtures/case-study/images/screen-dashboard.png';
+import demoHoverVideo from '../../../tests/fixtures/case-study/demo-hover.mp4';
 import Prose from '@/components/ui/Prose.astro';
+import ProjectCard from '@/components/ui/ProjectCard.astro';
 import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Tag from '@/components/ui/Tag.astro';
@@ -244,6 +247,24 @@ const COMPONENTS: GalleryEntry[] = [
       { name: 'closeOnBackdrop', values: 'true, false (forms)', fallback: 'true' },
       { name: 'closeLabel', values: 'text', fallback: 'Close dialog' },
       { name: 'slots', values: 'default (body), footer', fallback: '–' },
+    ],
+  },
+  {
+    id: 'project-card',
+    name: 'ProjectCard',
+    purpose:
+      'One project in Selected work and on /work. The whole card is a single link (the title link is stretched over it); the thumbnail sits outside the link. Cursor: the card shows View, a video poster shows Play. A muted preview plays on hover or keyboard focus only on devices that can hover and without reduced motion; touch devices never download it.',
+    props: [
+      { name: 'href', values: 'root-relative case study path', fallback: 'required' },
+      { name: 'title, client, year', values: 'text, text, number', fallback: 'required' },
+      { name: 'type', values: 'app, website, video', fallback: 'required' },
+      { name: 'stack', values: 'string[] (first 3 shown)', fallback: 'required' },
+      { name: 'image, imageAlt', values: 'ImageMetadata, text', fallback: 'required' },
+      { name: 'headingLevel', values: '2–6 (outline level of the title)', fallback: 'required' },
+      { name: 'size', values: 'large (16:10, outcome), small (4:3)', fallback: 'large' },
+      { name: 'format', values: 'full (accent mark), short', fallback: 'short' },
+      { name: 'outcome', values: 'text (large only)', fallback: 'none' },
+      { name: 'hoverVideo', values: 'root-relative .mp4 or .webm', fallback: 'none' },
     ],
   },
   {
@@ -729,6 +750,70 @@ const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte'
                   </Stack>
                 </form>
               </Modal>
+            </Stack>
+          )}
+
+          {primitive.id === 'project-card' && (
+            <Stack gap={6}>
+              <Stack gap={2}>
+                <Eyebrow>Large · full case study · hover video</Eyebrow>
+                <ProjectCard
+                  href="/work/demo-app"
+                  title="Demo Clinic Management System"
+                  client="Demo Clinic"
+                  type="app"
+                  year={2026}
+                  stack={['Astro', 'Svelte', 'PostgreSQL', 'Cloudflare']}
+                  image={dashboard}
+                  imageAlt="Dashboard with a calendar and patient list"
+                  headingLevel={3}
+                  format="full"
+                  outcome="Demo outcome sentence that shows on large cards only."
+                  hoverVideo={demoHoverVideo}
+                />
+              </Stack>
+              <Stack gap={2}>
+                <Eyebrow>Small grid · app, website, video</Eyebrow>
+                <Grid min="md" gap={5}>
+                  <ProjectCard
+                    href="/work/demo-app"
+                    title="Demo booking app"
+                    client="Demo Booking"
+                    type="app"
+                    year={2025}
+                    stack={['Svelte', 'Cloudflare']}
+                    image={dashboard}
+                    imageAlt="Dashboard screenshot"
+                    headingLevel={3}
+                    size="small"
+                    format="full"
+                  />
+                  <ProjectCard
+                    href="/work/demo-site"
+                    title="A website title that is long enough to wrap onto several lines"
+                    client="Demo Aluminium Manufacturing Company"
+                    type="website"
+                    year={2024}
+                    stack={['Astro']}
+                    image={poster}
+                    imageAlt="Poster image"
+                    headingLevel={3}
+                    size="small"
+                  />
+                  <ProjectCard
+                    href="/work/demo-reel"
+                    title="Demo reel"
+                    client="Demo Studio"
+                    type="video"
+                    year={2025}
+                    stack={['Motion', 'Sound design']}
+                    image={poster}
+                    imageAlt="Video poster"
+                    headingLevel={3}
+                    size="small"
+                  />
+                </Grid>
+              </Stack>
             </Stack>
           )}
 

@@ -394,6 +394,14 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 - Unutar `Modal`a (`<dialog>`) se video zaustavlja pri zatvaranju: iframe se uklanja, a poster i link se vraćaju. **Ograničenje:** dok je fokus u cross-origin iframeu, `Esc` ide iframeu, pa dijalog zatvara dugme X ili Tab izlaz iz playera.
 - CSP: `frame-src https://www.youtube-nocookie.com` (već u §13.3); `img-src` za `i.ytimg.com` više nije potreban za ovu komponentu (P3.SEC.02).
 
+**ProjectCard (P1.DS.14)**, `src/components/ui/ProjectCard.astro` + `project-card.ts` (tipovi, atributi, helperi) + `project-card-controller.ts` (hover preview); stilovi u `src/styles/project-card.css` (globalni, svako pravilo počinje sa `.project-card`); testovi u `tests/unit/components/project-card.test.ts` i `tests/e2e/project-card.spec.ts`.
+- Props: `href` (root-relativna putanja case studyja; `https://` i `//` ruše build), `title`, `client`, `type` (`app | website | video`), `year`, `stack` (prikazuju se prva 3), `image` + `imageAlt` (`thumb` i `thumbAlt` iz kolekcije), `headingLevel` (2–6, obavezan: kartica ne zna gdje stoji u outlineu), `size: large | small` (16:10 s `outcome` tekstom, odnosno 4:3), `format: full | short` (`full` dobija akcentnu oznaku "Full case study", prd.md §7.2), `outcome?` (samo large), `hoverVideo?`.
+- Jedan link po kartici: link u naslovu se rasteže preko cijele kartice (`::after`), pa je to jedan tab stop, a čitač ekrana čuje projekat jednom. Sličica je izvan linka, pa se njen `alt` ne lijepi na ime linka. Fokus prsten crta kartica (`:has(.project-card__link:focus-visible)`), jer sam link nema outline.
+- Kursor (P1.FX.17): kartica je `data-cursor="view"`, a poster video projekta `data-cursor="play"` (samo medijski dio, nikad dio s tekstom).
+- Hover preview: `<video muted loop playsinline preload="none">` nema `src` dok kontroler ne dozvoli preview; `data-src` se kopira u `src` tek kad je `(hover: hover) and (pointer: fine)` i nema reduced motiona (`previewAllowed()`), pa touch uređaji ne skidaju video. Pokreće ga miš (`pointerover`, ne dodir) ili tastaturni fokus (`:focus-visible`); pri odlasku se video pauzira i vraća na početak. Kartica dobija `data-preview="playing"` tek kad video zaista svira (događaj `playing`), pa nema crnog kadra dok se učitava. Putanja videa mora biti root-relativna `.mp4` ili `.webm`. Jedan delegirani set listenera po dokumentu, radi i nakon view transitiona.
+- Hover efekti (zumiranje slike, strelica, okvir) su unutar `@media (hover: hover)`; animiraju se samo `transform` i `opacity` (okvir je `::before` sloj koji se pretapa). Provjereno na 375, 768, 1280 i 1920 px: 0 horizontalnog skrola.
+- Ne pokriva: sam asset hover videa (MP4/WebM ≤ 600 KB) i njegovo snimanje, to ostaje P1.WORK.24; zamjena `<Picture>` zajedničkim wrapperom ide u P1.DS.23.
+
 **SkipLink (P1.DS.25)**, `src/components/layout/SkipLink.astro` + `skip-link.ts`; testovi u `tests/unit/components/skip-link.test.ts` i `tests/e2e/skip-link.spec.ts`.
 - Prvi fokusabilni element svake stranice (WCAG 2.4.1). Props: `target` (id cilja, default `main-content`) i default slot za tekst (`Skip to main content`).
 - Parkiran je iznad viewporta preko `transform` (ne `display: none` ni `visibility`, jer bi ga to izbacilo iz tab redoslijeda); na `:focus` (ne samo `:focus-visible`, da fokusiran link nikad nije nevidljiv) klizi unutra. Pozicija je `fixed` s `--z-skip-link`; akcentna pozadina s tamnim tekstom (5,47:1), visina `--control-height-md`. Uz reduced motion klizanje je trenutno (`motion.css`).
@@ -708,6 +716,14 @@ Ako tabela sati i satnica uđu u klijentski JS bundle, satnicu može pročitati 
 - **Canonical:** apsolutni URL bez trailing slasha i bez query stringa (osim gdje query mijenja sadržaj; filter na Work ima canonical `/work`).
 - **OG/Twitter:** `og:type` (`website` / `article` / `profile`), `og:image` 1200×630 (generisan), `og:image:alt`, `twitter:card=summary_large_image`.
 - **Robots:** produkcija `index,follow,max-image-preview:large`; 404, `/_dev`, `?expired=1` i `/api` dobijaju `noindex`.
+
+**Implementacija (P1.LAY.02):** `src/components/layout/SEO.astro` renderira ono što vrati čista funkcija `buildSeoMeta()` (`src/lib/seo/meta.ts`, testovi u `tests/unit/lib/seo/meta.test.ts` i `tests/unit/layouts/base-layout.test.ts`); `BaseLayout` ga uključuje i prosljeđuje propse (`title`, `description`, `path`, `noindex`, `type`, `image`, `published`, `modified`, `tags`, `jsonLd`). Pravila:
+- `path` je default `Astro.url.pathname`. Canonical (`canonicalUrl()`) uklanja query, fragment, završni slash i `index.html`/`.html`, jer uz `build.format: 'file'` Astro u buildu prijavljuje `/index.html` i `/about.html`.
+- Robots: `ROBOTS_META` iz deploy okruženja, a `noindex` na stranici ga forsira na `noindex,nofollow`. Stranica s `noindex` dobija samo title, description i robots (bez canonicala, OG-a, Twittera i hreflanga); preview okruženje (noindex iz env-a) dobija sve tagove.
+- OG: `og:type` (`website` | `article` | `profile`), `og:title`, `og:description`, `og:url` (= canonical), `og:site_name`, `og:locale` `en_US`; slika (`src` + obavezan `alt`, opcionalno `width`/`height` zajedno) daje `og:image*` i `twitter:image*`. Twitter kartica je `summary_large_image` sa slikom, inače `summary`. `article:*` polja su dozvoljena samo za `type: 'article'`, a nevažeći datum ruši build.
+- hreflang: `en` + `x-default` na canonical (tech.md §12.3), lista jezika je konstanta `LOCALES` (P1.SEO.07).
+- JSON-LD: prop `jsonLd` prima `createGraph()` rezultat i ispisuje ga kroz `serializeJsonLd()` u jednom `<script type="application/ld+json">`.
+- OG slika se ne generiše dok P1.SEO.03 ne postoji; do tada stranice ne šalju `image`.
 
 ### 12.2 Strukturirani podaci (JSON-LD, jedan `@graph` po stranici)
 | Stranica | Tipovi |

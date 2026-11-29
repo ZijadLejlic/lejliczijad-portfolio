@@ -1,0 +1,30 @@
+---
+// SEO (P1.LAY.02): everything page-specific that belongs in <head>: title, description, robots,
+// canonical, hreflang, Open Graph, Twitter card and the page's JSON-LD graph. BaseLayout renders
+// it; pages pass their values through BaseLayout props. The rules live in src/lib/seo/meta.ts.
+import { ROBOTS_META } from '@/lib/deploy-env';
+import { buildSeoMeta, type SeoInput } from '@/lib/seo/meta';
+import { serializeJsonLd, type JsonLdGraph } from '@/lib/seo/schema';
+
+interface Props extends Omit<SeoInput, 'path' | 'envRobots'> {
+  /** Defaults to the current request path. */
+  path?: string;
+  /** The page's single @graph, built with createGraph() (tech.md §12.2). */
+  jsonLd?: JsonLdGraph;
+}
+
+const { path = Astro.url.pathname, jsonLd, ...rest } = Astro.props;
+const { title, meta, links } = buildSeoMeta({ ...rest, path, envRobots: ROBOTS_META });
+---
+
+<title>{title}</title>
+{meta.map((tag) => (
+  <meta name={tag.name} property={tag.property} content={tag.content} />
+))}
+{links.map((link) => (
+  <link rel={link.rel} hreflang={link.hreflang} href={link.href} />
+))}
+{jsonLd && (
+  /* eslint-disable-next-line astro/no-set-html-directive -- serializeJsonLd escapes <, >, & and U+2028/9, so no input can close the tag (AGENTS.md §6.2) */
+  <script is:inline type="application/ld+json" set:html={serializeJsonLd(jsonLd)} />
+)}
