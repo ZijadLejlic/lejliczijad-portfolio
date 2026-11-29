@@ -1,0 +1,46 @@
+---
+// FxCanvas (P1.FX.02): the one WebGL canvas of the site, fixed behind all content. It is
+// decorative (aria-hidden), never takes pointer input (pointer-events: none; the FX input module
+// listens on window), and keeps its WebGL context across pages through `transition:persist`
+// (src/lib/view-transitions.ts). It renders nothing by itself: FX code initializes it after load
+// (P1.FX.04) and the static poster sits behind it (P1.FX.03). Without JS it stays an empty,
+// transparent box, so the page looks the same as the `static` tier minus the poster.
+import { FX_CANVAS_PERSIST } from '@/lib/view-transitions';
+
+import { FX_CANVAS_ID } from './fx-canvas';
+---
+
+<canvas
+  id={FX_CANVAS_ID}
+  class="fx-canvas"
+  aria-hidden="true"
+  transition:persist={FX_CANVAS_PERSIST}
+></canvas>
+
+<style>
+  .fx-canvas {
+    /* Fixed to the viewport, under in-flow content: --z-fx is negative, so the canvas paints above
+       the root background and below everything else. That works only because body has no
+       background of its own (base.css); html carries the page color instead. */
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    z-index: var(--z-fx);
+    display: block;
+    inline-size: 100%;
+
+    /* The large viewport height, so collapsing mobile browser toolbars do not resize the canvas
+       (and the drawing buffer) on every scroll; the part under a visible toolbar is just hidden. */
+    block-size: 100lvh;
+    pointer-events: none;
+    user-select: none;
+  }
+
+  /* Decoration only: no particles on paper, and none under forced colors, where the page must be
+     plain system colors. */
+  @media print, (forced-colors: active) {
+    .fx-canvas {
+      display: none;
+    }
+  }
+</style>

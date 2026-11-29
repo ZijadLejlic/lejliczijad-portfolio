@@ -20,7 +20,9 @@ body {
   font-weight: var(--weight-regular);
   line-height: var(--leading-body);
   color: var(--color-text);
-  background-color: var(--color-bg);
+
+  /* No background here: html paints the page color (it covers the whole viewport), and a body
+     background would cover the FX canvas, which sits at a negative z-index (P1.FX.02). */
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizelegibility;

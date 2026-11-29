@@ -1,7 +1,7 @@
 ---
 // Renderer, loop and adaptive quality harness (P1.FX.05, P1.FX.06, P1.FX.07). Served at /_dev/fx by `astro dev` and in preview
 // builds only (src/lib/dev-pages.ts). It drives the real renderer and render loop on a full-screen
-// canvas, simulates context loss through WEBGL_lose_context and can hide the canvas, so recovery and
+// canvas (the site's FxCanvas from BaseLayout, P1.FX.02), simulates context loss through WEBGL_lose_context and can hide the canvas, so recovery and
 // the loop's pauses can be checked by hand and by tests/e2e/fx-renderer.spec.ts and fx-loop.spec.ts. It ignores reduced motion and the capability check on purpose:
 // the tier comes from `?fx=high|medium|low` (forced, adaptation off, as on the site) or starts at
 // high with adaptive quality on, so any browser with WebGL2 can test it. `?work=<ms>` adds that
@@ -23,7 +23,6 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
 <BaseLayout title="FX renderer — dev" noindex>
-  <canvas id="fx" class="fx-canvas" aria-hidden="true"></canvas>
   <div class="panel">
     <Container>
       <Stack gap={5}>
@@ -105,6 +104,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     type Camera,
   } from 'three';
 
+  import { getFxCanvas } from '@/components/layout/fx-canvas';
   import { parseFxOverride, type Quality } from '@/fx/core/capabilities';
   import { initLoop, type RenderLoop } from '@/fx/core/loop';
   import { attachAdaptiveQuality, type QualityChange } from '@/fx/core/quality';
@@ -137,7 +137,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   /** Upper bound for `?work=`, so a typo cannot freeze the tab. */
   const MAX_WORK_MS = 50;
 
-  const canvas = document.querySelector<HTMLCanvasElement>('#fx');
+  const canvas = getFxCanvas();
   const params = new URLSearchParams(location.search);
   const isVortex = params.get('scene') === 'vortex';
   // Read in the browser: the page is prerendered, so the query string does not exist at build time.
@@ -404,17 +404,6 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 </script>
 
 <style>
-  /* Not --z-fx: body paints its own background (base.css), which would cover a canvas at -1.
-     Placing the site canvas under content is P1.FX.02's job; here the panel simply comes later. */
-  .fx-canvas {
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-base);
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-  }
-
   .panel {
     position: relative;
     padding-block: var(--space-8);

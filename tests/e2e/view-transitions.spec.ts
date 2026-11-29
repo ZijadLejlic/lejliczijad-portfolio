@@ -44,7 +44,7 @@ test('the persisted canvas and its renderer survive navigation', async ({ page }
   await page.evaluate(() => {
     (window as unknown as { __sameDocument: boolean }).__sameDocument = true;
   });
-  const canvas = page.locator('[data-harness-canvas]');
+  const canvas = page.locator('#fx');
   await canvas.evaluate((el) => {
     el.setAttribute('data-original', '');
   });
@@ -69,7 +69,7 @@ test('the persisted canvas and its renderer survive navigation', async ({ page }
   await expect(page.locator('[data-vt="page-loads"]')).toHaveText(String(loads));
 
   expect(await page.evaluate(() => '__sameDocument' in window)).toBe(true);
-  await expect(page.locator('[data-harness-canvas]')).toHaveCount(1);
+  await expect(page.locator('#fx')).toHaveCount(1);
   await expect(canvas).toHaveAttribute('data-original', '');
   expect(await field(page, 'canvas-id')).toBe('1');
   expect(await field(page, 'inits')).toBe(webgl ? '1' : '0');
