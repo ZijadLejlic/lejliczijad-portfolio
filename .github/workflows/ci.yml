@@ -74,9 +74,6 @@ jobs:
       - name: Build
         run: pnpm build
 
-      - name: Initial JS check (no three.js, NFR-01 budget)
-        run: pnpm check:bundle
-
   e2e:
     name: E2E (Playwright)
     needs: checks

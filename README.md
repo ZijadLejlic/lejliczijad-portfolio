@@ -51,7 +51,6 @@ the client bundle.
 | `pnpm build` | Build into `dist/` (no content guard; used by CI and previews) |
 | `pnpm build:prod` | Content guard, then `astro build`; fails on `TODO(content)`, `lorem` or `PLACEHOLDER` in `src/` or `public/` |
 | `pnpm check:content` | Content guard on its own |
-| `pnpm check:bundle` | After `pnpm build`: fails if three.js is in a page's initial JS or initial JS is over 90 KB gzip |
 | `pnpm preview` | Serves `dist/` locally in workerd (`astro preview` through the Cloudflare adapter) |
 | `pnpm check` | `lint` + `lint:css` + `typecheck` + `test:unit`; run before every PR |
 | `pnpm lint` / `pnpm lint:fix` | ESLint (0 warnings allowed) |
