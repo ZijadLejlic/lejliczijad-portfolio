@@ -1,6 +1,8 @@
 // Href classification and rel handling for Link (P1.DS.11). Pure, so the rules are unit-tested
 // without rendering, and Svelte islands can reuse them with src/styles/link.css.
 
+import type { PrefetchStrategy } from '@/lib/view-transitions';
+
 export type LinkVariant = 'inline' | 'quiet';
 
 /**
@@ -59,4 +61,17 @@ export function mergeRel(
 /** Class list for a link; the label element inside carries `link__label`. */
 export function linkClasses(variant: LinkVariant): string[] {
   return ['link', `link--${variant}`];
+}
+
+/**
+ * `data-astro-prefetch` value for a link (P1.LAY.07). Only internal links prefetch: they are the
+ * ones the client router swaps in. `hover` is the default; `false` turns it off for a link.
+ */
+export function linkPrefetch(
+  kind: LinkKind,
+  prefetch: PrefetchStrategy | false,
+  newTab: boolean,
+): PrefetchStrategy | undefined {
+  if (kind !== 'internal' || newTab || prefetch === false) return undefined;
+  return prefetch;
 }

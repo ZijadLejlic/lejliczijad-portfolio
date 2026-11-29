@@ -2,7 +2,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import Link from '@/components/ui/Link.astro';
-import { classifyHref, linkClasses, mergeRel } from '@/components/ui/link';
+import { classifyHref, linkClasses, linkPrefetch, mergeRel } from '@/components/ui/link';
 
 import linkCss from '@/styles/link.css?raw';
 
@@ -94,7 +94,37 @@ describe('linkClasses', () => {
   });
 });
 
+describe('linkPrefetch', () => {
+  it('prefetches internal same-tab links with the given strategy', () => {
+    expect(linkPrefetch('internal', 'hover', false)).toBe('hover');
+    expect(linkPrefetch('internal', 'viewport', false)).toBe('viewport');
+  });
+
+  it('never prefetches external, contact or new-tab links, or when turned off', () => {
+    expect(linkPrefetch('external', 'hover', true)).toBeUndefined();
+    expect(linkPrefetch('contact', 'hover', false)).toBeUndefined();
+    expect(linkPrefetch('internal', 'hover', true)).toBeUndefined();
+    expect(linkPrefetch('internal', false, false)).toBeUndefined();
+  });
+});
+
 describe('Link', () => {
+  it('prefetches an internal link on hover by default, or as asked (P1.LAY.07)', async () => {
+    expect(root(await render({ href: '/work' }))).toContain('data-astro-prefetch="hover"');
+    expect(root(await render({ href: '/work', prefetch: 'viewport' }))).toContain(
+      'data-astro-prefetch="viewport"',
+    );
+    expect(root(await render({ href: '/work', prefetch: false }))).not.toContain(
+      'data-astro-prefetch',
+    );
+    expect(root(await render({ href: 'https://example.com' }))).not.toContain(
+      'data-astro-prefetch',
+    );
+    expect(root(await render({ href: '/files/cv.pdf', external: true }))).not.toContain(
+      'data-astro-prefetch',
+    );
+  });
+
   it('renders an internal link without icon, target, rel or hint', async () => {
     const html = await render({ href: '/work' });
     const tag = root(html);

@@ -1,5 +1,6 @@
 // Dev-only pages: the component gallery at /_dev/ui (P1.DS.08, P1.DS.26) and the renderer harness
-// at /_dev/fx (P1.FX.05) and the cursor harness at /_dev/cursor (P1.FX.16).
+// at /_dev/fx (P1.FX.05), the cursor harness at /_dev/cursor (P1.FX.16) and the View Transitions
+// harness at /_dev/transitions/one|two (P1.LAY.07).
 //
 // Astro never routes files whose name starts with `_`, so `src/pages/_dev/*.astro` produce no page
 // on their own. astro.config.ts injects them as routes only when `shouldServeDevPages()` says so,
@@ -14,6 +15,7 @@ export const DEV_PAGES: readonly DevPage[] = [
   { pattern: '/_dev/ui', entrypoint: './src/pages/_dev/ui.astro' },
   { pattern: '/_dev/fx', entrypoint: './src/pages/_dev/fx.astro' },
   { pattern: '/_dev/cursor', entrypoint: './src/pages/_dev/cursor.astro' },
+  { pattern: '/_dev/transitions/[page]', entrypoint: './src/pages/_dev/transitions.astro' },
 ];
 
 type AstroCommand = 'dev' | 'build' | 'preview' | 'sync';

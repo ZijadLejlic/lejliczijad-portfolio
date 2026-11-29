@@ -3,13 +3,15 @@
 // href (another host than site.url): they get an arrow icon, `rel="noopener noreferrer"`,
 // `data-cursor="open"` (P1.FX.17) and open in a new tab with a spoken hint. Styles live in
 // src/styles/link.css so Svelte islands can share them. The arrow is the `arrow-up-right` Icon
-// (P1.DS.13); link.css sizes it to the label.
+// (P1.DS.13); link.css sizes it to the label. Internal links prefetch their page on hover or focus
+// (`prefetch`, P1.LAY.07), so the client router has it ready on click.
 import type { HTMLAttributes } from 'astro/types';
 
 import { site } from '@/data/site';
 
 import Icon from './Icon.astro';
-import { classifyHref, linkClasses, mergeRel, type LinkVariant } from './link';
+import { classifyHref, linkClasses, linkPrefetch, mergeRel, type LinkVariant } from './link';
+import type { PrefetchStrategy } from '@/lib/view-transitions';
 import '@/styles/link.css';
 
 interface Props extends Omit<HTMLAttributes<'a'>, 'href' | 'target'> {
@@ -23,6 +25,8 @@ interface Props extends Omit<HTMLAttributes<'a'>, 'href' | 'target'> {
   newTab?: boolean;
   /** Spoken after the label when the link opens a new tab. */
   newTabLabel?: string;
+  /** Internal links only: when Astro prefetches the target page. `false` turns it off. */
+  prefetch?: PrefetchStrategy | false;
 }
 
 const {
@@ -31,6 +35,7 @@ const {
   external: externalOverride,
   newTab: newTabOverride,
   newTabLabel = '(opens in a new tab)',
+  prefetch = 'hover',
   class: className,
   rel,
   ...rest
@@ -39,6 +44,7 @@ const {
 const kind = classifyHref(href, site.url);
 const external = externalOverride ?? kind === 'external';
 const newTab = newTabOverride ?? external;
+const prefetchStrategy = linkPrefetch(external ? 'external' : kind, prefetch, newTab);
 
 // A label written over several lines (as Prettier formats long children) keeps a leading and
 // trailing space, which the underline would draw under. The slot is rendered and trimmed first;
@@ -49,6 +55,7 @@ const label = (await Astro.slots.render('default')).trim();
 
 <a
   data-cursor={external ? 'open' : undefined}
+  data-astro-prefetch={prefetchStrategy}
   {...rest}
   href={href}
   target={newTab ? '_blank' : undefined}

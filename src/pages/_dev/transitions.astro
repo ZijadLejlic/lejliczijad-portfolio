@@ -1,0 +1,144 @@
+---
+// View Transitions harness (P1.LAY.07). Served at /_dev/transitions/one and /two by `astro dev` and
+// in preview builds only (src/lib/dev-pages.ts). Both pages render a canvas under the FX persist
+// name, so the client router keeps it across navigation, and a page script initializes the real
+// site renderer on it after every page load. The renderer is created again only if the canvas is
+// a new element, so "Renderer inits" stays at 1 while "Page loads" grows with each navigation
+// (tests/e2e/view-transitions.spec.ts). The canvas stands in for FxCanvas (P1.FX.02), which takes
+// over the same persist name. It ignores the capability check on purpose: any browser with WebGL2
+// can run it; without WebGL2 the init counter is still kept, as "Renderer" shows.
+import type { GetStaticPaths } from 'astro';
+
+import Link from '@/components/ui/Link.astro';
+import Container from '@/components/ui/Container.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { FX_CANVAS_PERSIST } from '@/lib/view-transitions';
+
+export const getStaticPaths = (() => [
+  { params: { page: 'one' }, props: { title: 'One', other: 'two' } },
+  { params: { page: 'two' }, props: { title: 'Two', other: 'one' } },
+]) satisfies GetStaticPaths;
+
+const { title, other } = Astro.props;
+---
+
+<BaseLayout title={`View transitions ${title} — dev`} noindex>
+  <canvas
+    class="harness-canvas"
+    data-harness-canvas
+    aria-hidden="true"
+    transition:persist={FX_CANVAS_PERSIST}
+  ></canvas>
+  <Container>
+    <Stack gap={5}>
+      <Heading level={1} size="h2">
+        View transitions: {title}
+      </Heading>
+      <Text tone="muted">
+        The canvas behind this text is persisted across navigation. Follow the links: the page
+        changes, the canvas and its renderer do not.
+      </Text>
+      <dl class="status" aria-live="polite">
+        <dt>Page loads</dt>
+        <dd data-vt="page-loads">0</dd>
+        <dt>Renderer inits</dt>
+        <dd data-vt="inits">0</dd>
+        <dt>Renderer</dt>
+        <dd data-vt="renderer">–</dd>
+        <dt>Canvas id</dt>
+        <dd data-vt="canvas-id">–</dd>
+      </dl>
+      <Stack as="ul" gap={3}>
+        <li>
+          <Link href={`/_dev/transitions/${other}`} data-vt-link="hover">
+            Go to page {other} (prefetch on hover)
+          </Link>
+        </li>
+        <li>
+          <Link href="/_dev/ui" prefetch="viewport" data-vt-link="viewport">
+            Component gallery (prefetch in viewport)
+          </Link>
+        </li>
+      </Stack>
+    </Stack>
+  </Container>
+</BaseLayout>
+
+<script>
+  import { initRenderer, type FxRenderer } from '@/fx/core/renderer';
+  import type { WebGLRenderer } from 'three';
+
+  // Module scripts run once per document under the client router, so this state lives for the
+  // whole visit; `astro:page-load` fires on the first load and after every navigation.
+  let pageLoads = 0;
+  let inits = 0;
+  let canvases = 0;
+  let renderer: FxRenderer<WebGLRenderer> | null = null;
+
+  function set(name: string, value: string): void {
+    const el = document.querySelector(`[data-vt="${name}"]`);
+    if (el) el.textContent = value;
+  }
+
+  function hasWebGL2(): boolean {
+    return typeof WebGL2RenderingContext !== 'undefined';
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-harness-canvas]');
+    if (!canvas) return;
+    pageLoads += 1;
+
+    // A canvas the router recreated would show up here without an id.
+    if (!canvas.dataset.harnessId) {
+      canvases += 1;
+      canvas.dataset.harnessId = String(canvases);
+    }
+
+    let status = 'unsupported';
+    if (hasWebGL2()) {
+      try {
+        const next = initRenderer({ canvas, quality: 'low' });
+        if (next !== renderer) {
+          inits += 1;
+          renderer = next;
+        }
+        status = next.status;
+      } catch {
+        status = 'unsupported';
+      }
+    }
+
+    set('page-loads', String(pageLoads));
+    set('inits', String(inits));
+    set('renderer', status);
+    set('canvas-id', canvas.dataset.harnessId);
+  });
+</script>
+
+<style>
+  .harness-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-fx);
+    inline-size: 100%;
+    block-size: 100%;
+    pointer-events: none;
+  }
+
+  .status {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--space-2) var(--space-5);
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+  }
+
+  .status dd {
+    margin: 0;
+    color: var(--color-text);
+  }
+</style>
