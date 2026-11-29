@@ -1,0 +1,82 @@
+---
+// The one way to put a raster image on a page (P1.DS.23, AGENTS.md §6.2): astro:assets <Picture>
+// with AVIF + WebP and the original as fallback, lazy by default, and rules that fail the build
+// instead of shipping a bad image: alt is required (empty only with `decorative`), and a fluid
+// image must say how wide it renders (`sizes`).
+//
+// Placeholder: until the file arrives the <img> shows a --color-surface-1 block of the right
+// aspect ratio (width/height come from the source, so there is no layout shift). A real blur-up
+// needs a build-time image dependency; the plain block was chosen instead (prd.md, P1.DS.23).
+import { Picture as AstroPicture } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+
+import { PICTURE_FORMATS, resolveAlt, resolveLoading, resolveSizing } from './picture';
+
+interface BaseProps {
+  /** Imported local image. Remote URLs are not accepted (no third-party image hosts, tech.md §15). */
+  src: ImageMetadata;
+  class?: string;
+  /** Above-the-fold image (e.g. the LCP): eager, sync decode, high fetch priority. */
+  priority?: boolean;
+  /** Skeleton block behind the image. Turn off for images with transparency. */
+  placeholder?: boolean;
+  /** Fluid images: candidate widths in CSS px. Defaults to 480, 800 and 1200. */
+  widths?: number[];
+  /** Fluid images: how wide the image renders, e.g. "(min-width: 48em) 50vw, 100vw". Required. */
+  sizes?: string;
+  /** Fixed-size images (avatars): rendered size in CSS px, together with `height`. */
+  width?: number;
+  height?: number;
+  /** Fixed-size images: pixel densities. Defaults to 1x and 2x. */
+  densities?: number[];
+}
+
+// Alt is a union so a decorative image can only be written as `decorative alt=""`.
+type Props = BaseProps & ({ alt: string; decorative?: false } | { alt: ''; decorative: true });
+
+const {
+  src,
+  alt,
+  decorative = false,
+  class: className,
+  priority = false,
+  placeholder = true,
+  widths,
+  sizes,
+  width,
+  height,
+  densities,
+} = Astro.props;
+
+const name = `Picture "${src.src}"`;
+const resolvedAlt = resolveAlt({ alt, decorative }, name);
+const sizing = resolveSizing({ width, height, widths, densities, sizes }, name);
+const loading = resolveLoading({ priority });
+const sizingProps =
+  sizing.kind === 'fixed'
+    ? { width: sizing.width, height: sizing.height, densities: sizing.densities }
+    : { widths: sizing.widths, sizes: sizing.sizes };
+---
+
+<AstroPicture
+  class:list={['picture', className]}
+  src={src}
+  alt={resolvedAlt}
+  formats={[...PICTURE_FORMATS]}
+  loading={loading.loading}
+  decoding={loading.decoding}
+  fetchpriority={loading.fetchpriority}
+  data-placeholder={placeholder ? '' : undefined}
+  {...sizingProps}
+/>
+
+<style is:global>
+  .picture {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .picture[data-placeholder] {
+    background-color: var(--color-surface-1);
+  }
+</style>

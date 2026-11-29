@@ -1,10 +1,9 @@
 ---
 // One key feature in "The solution" (prd.md §7.3, section 5): a heading, a short description
 // (default slot) and an optional screenshot. Two columns once the block is wide enough.
-// TODO(P1.DS.23): swap astro:assets <Picture> for the shared Picture wrapper.
-import { Picture } from 'astro:assets';
+import Picture from '@/components/media/Picture.astro';
 
-import { IMAGE_FORMATS, type CaseStudyImage } from './case-study';
+import type { CaseStudyImage } from './case-study';
 
 interface Props {
   title: string;
@@ -30,11 +29,7 @@ const Heading = `h${level}` as const;
         class="feature__image"
         src={image.src}
         alt={image.alt}
-        formats={[...IMAGE_FORMATS]}
-        widths={[480, 800, 1200]}
         sizes="(min-width: 64em) 50vw, 100vw"
-        loading="lazy"
-        decoding="async"
       />
     )}
   </div>

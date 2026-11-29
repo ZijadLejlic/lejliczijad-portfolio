@@ -9,9 +9,6 @@ export interface CaseStudyImage {
   alt: string;
 }
 
-// Output formats for every case-study image (tech.md §2: AVIF + WebP, original as fallback).
-export const IMAGE_FORMATS = ['avif', 'webp'] as const;
-
 // Same rule as the content schemas (src/content/schemas/shared.ts): 11 URL-safe characters.
 const YOUTUBE_ID = /^[\w-]{11}$/;
 
