@@ -431,6 +431,13 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 - Ponašanje pri skrolu (sakrij dolje, pokaži gore, proziran na vrhu) je P1.LAY.04; do tada je header u toku dokumenta (`position: relative`, `--z-header`) i odskroluje s stranicom. U printu je skriven.
 - Kontrast teksta headera iznad najsvjetlijeg dijela vortexa se mjeri u P1.FX.12; axe za cijeli sajt je P1.QA.03 (zahtijeva `@axe-core/playwright`).
 
+**Footer (P1.LAY.06)**, `src/components/layout/Footer.astro` + `footer.ts` (čista pravila) + `footer-clock.ts` (klijentska skripta); linkovi u `src/data/nav.ts` (`FOOTER_NAV`, `LEGAL_NAV`); testovi u `tests/unit/components/footer.test.ts` i `tests/e2e/footer.spec.ts`.
+- BaseLayout ga renderuje kao zadani sadržaj slota `footer` (`<Footer path={seo.path} />`); stranica može proslijediti vlastiti sadržaj da ga zamijeni.
+- Sadržaj (prd.md §6.8): završni CTA (`h2` "Have a project in mind?", dugme "Book a call" i `mailto:` link), navigacija (primarni + sekundarni linkovi, `aria-label="Footer"`), društveni profili iz `site.social` (samo oni koji postoje), `AvailabilityBadge`, lokalni sat, pravni linkovi (`aria-label="Legal"`) i © s imenom iz `site.ts`. `aria-current` prati ista pravila kao header (`navCurrent`).
+- **Sat:** `readClock(date, site.timezone)` koristi `Intl.DateTimeFormat` (`en-GB`, `hourCycle: h23`, `timeZoneName: longOffset`), pa računanje ljetnog vremena radi samo od sebe; naziv zone se izvodi iz pomaka (+1 → `CET`, +2 → `CEST`, inače `UTC±H`), jer `en-US` Intl daje "GMT+1". Server ga ne renderuje (vrijeme bi ostalo zamrznuto na vrijeme builda): `<p data-footer-clock hidden>` ostaje skriven dok `footer-clock.ts` ne upiše vrijeme, pa bez JS-a (ili u browseru bez `longOffset`) nema pogrešnog sata. Jedan `setTimeout` ciljan na sljedeći puni minut (+50 ms), pauziran dok je tab skriven i osvježen na `visibilitychange` i `astro:page-load` (footer se mijenja pri svakoj navigaciji, pa se elementi traže pri svakom tiku). Sat nije `aria-live` (minutna najava bi smetala), vrijeme je `<time datetime="HH:MM">`.
+- Godina u © je godina builda dok skripta ne upiše trenutnu.
+- Raspored: telefon jedna kolona (nav u 2 kolone), od 48em tri kolone (nav preko dvije, social, meta). U printu je skriven. Linkovi na stranice koje još ne postoje (Lab, Estimate, Resume, FAQ, Guide, pravne) vode na 404 dok ti taskovi ne stignu, kao i u headeru.
+
 | Sloj | Token | Vrijednost | Ko ga koristi |
 |---|---|---|---|
 | FX canvas | `--z-fx` | −1 | `FxCanvas` i poster vortexa (iza sadržaja) |

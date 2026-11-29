@@ -22,3 +22,25 @@ export const HEADER_CTA: NavLink = { label: 'Book a call', href: '/contact' };
 
 /** Accessible name of the main navigation landmark. */
 export const PRIMARY_NAV_LABEL = 'Primary';
+
+// Footer (P1.LAY.06, prd.md §5). Secondary pages sit next to the primary links; legal pages get
+// their own row. Several of these pages ship in later tasks, so a link can lead to a 404 until then.
+
+export const FOOTER_NAV: readonly NavLink[] = [
+  { label: 'Lab', href: '/lab' },
+  { label: 'Estimate', href: '/estimate' },
+  { label: 'Resume', href: '/resume' },
+  { label: 'FAQ', href: '/faq' },
+  { label: 'Free guide', href: '/guide/web-app-cost' },
+];
+
+export const LEGAL_NAV: readonly NavLink[] = [
+  { label: 'Privacy', href: '/privacy' },
+  { label: 'Impressum', href: '/impressum' },
+  { label: 'Terms', href: '/terms' },
+];
+
+/** Accessible names of the footer landmarks. */
+export const FOOTER_NAV_LABEL = 'Footer';
+export const LEGAL_NAV_LABEL = 'Legal';
+export const SOCIAL_NAV_LABEL = 'Social profiles';
