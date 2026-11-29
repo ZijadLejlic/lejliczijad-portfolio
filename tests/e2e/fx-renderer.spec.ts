@@ -9,7 +9,12 @@ import { expect, test, type Page } from '@playwright/test';
 // - Firefox reports every context loss, including the one this test causes on purpose.
 // - Headless Chromium reads the canvas back on the CPU to composite it and logs the driver stall.
 //   A headed browser with a GPU prints neither (checked by hand on /_dev/fx).
-const EXPECTED_WARNINGS = [/WebGL context was lost\./, /GPU stall due to ReadPixels/];
+// WebKit warns that the layout's font preloads go unused: /_dev/fx draws no text with them.
+const EXPECTED_WARNINGS = [
+  /WebGL context was lost\./,
+  /GPU stall due to ReadPixels/,
+  /was preloaded using link preload but not used/,
+];
 
 async function field(page: Page, name: string): Promise<string> {
   return (await page.locator(`[data-fx="${name}"]`).textContent()) ?? '';
