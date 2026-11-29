@@ -16,6 +16,12 @@ describe('canonicalUrl', () => {
     expect(canonicalUrl('')).toBe('https://lejliczijad.com/');
   });
 
+  it('drops the file names Astro reports at build time (build.format: file)', () => {
+    expect(canonicalUrl('/index.html')).toBe('https://lejliczijad.com/');
+    expect(canonicalUrl('/work/index.html')).toBe('https://lejliczijad.com/work');
+    expect(canonicalUrl('/about.html')).toBe('https://lejliczijad.com/about');
+  });
+
   it('rejects protocol-relative paths', () => {
     expect(() => canonicalUrl('//evil.example/x')).toThrow();
   });

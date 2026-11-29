@@ -62,10 +62,13 @@ const X_DEFAULT = 'x-default';
 
 /**
  * Canonical URL (tech.md §12.1): absolute, no trailing slash, no query, no fragment. A filter such
- * as `/work?type=app` therefore canonicalizes to `/work`.
+ * as `/work?type=app` therefore canonicalizes to `/work`. With `build.format: 'file'` Astro reports
+ * the build-time pathname as `/index.html` or `/about.html`, so those file names are dropped too.
  */
 export function canonicalUrl(path: string): string {
-  const bare = path.split(/[?#]/)[0] ?? '';
+  const bare = (path.split(/[?#]/)[0] ?? '')
+    .replace(/(^|\/)index\.html$/, '$1')
+    .replace(/\.html$/, '');
   const trimmed = bare.length > 1 ? bare.replace(/\/+$/, '') : bare;
   return absoluteUrl(trimmed === '' ? '/' : trimmed);
 }
