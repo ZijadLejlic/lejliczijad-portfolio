@@ -8,10 +8,13 @@ import { expect, test, type Page } from '@playwright/test';
 // Warnings the browser itself prints in this harness, not the site code:
 // - Headless Chromium reads the canvas back on the CPU to composite it (here also for the view
 //   transition snapshot) and logs the driver stall; a headed browser with a GPU does not.
+// - Firefox without a GPU (CI) prints its own warning when the harness probes for a WebGL2 context
+//   and gets none; the harness then reports "unsupported" and never touches three.js.
 // - WebKit warns that the layout's font preloads go unused on a page that draws little text.
 const EXPECTED_WARNINGS = [
   /GPU stall due to ReadPixels/,
   /was preloaded using link preload but not used/,
+  /Failed to create WebGL context|WebGL creation failed/,
 ];
 const ROUND_TRIPS = 5;
 

@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { MAIN_CONTENT_ID } from '@/components/layout/skip-link';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { createGraph } from '@/lib/seo/schema';
 
 // Rendered output of BaseLayout (P1.LAY.01).
 let container: AstroContainer;
@@ -68,7 +69,46 @@ describe('BaseLayout', () => {
 
   it('escapes the title', async () => {
     const html = await render({ title: '<script>alert(1)</script>' });
-    expect(html).not.toContain('<script>alert(1)');
-    expect(html).toContain('&lt;script&gt;');
+    expect(html).toContain('<title>&lt;script&gt;alert(1)&lt;/script&gt;</title>');
+    // Attribute values (og:title, twitter:title) keep a literal "<", which is inert inside quotes;
+    // the only way it could be dangerous is outside an attribute, i.e. not followed by a quote.
+    expect(html).not.toMatch(/<script>alert\(1\)<\/script>(?!")/);
+  });
+});
+
+describe('BaseLayout SEO block (P1.LAY.02)', () => {
+  it('renders the canonical, hreflang, Open Graph and Twitter tags for an indexable page', async () => {
+    const html = await render({
+      title: 'Home',
+      description: 'I build web apps.',
+      path: '/work/',
+      image: { src: '/og/work.png', alt: 'Work', width: 1200, height: 630 },
+    });
+    expect(html).toContain('<link rel="canonical" href="https://lejliczijad.com/work">');
+    expect(html).toContain('hreflang="x-default"');
+    expect(html).toContain('<meta property="og:title" content="Home">');
+    expect(html).toContain(
+      '<meta property="og:image" content="https://lejliczijad.com/og/work.png">',
+    );
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image">');
+    expect(html.match(/<title>/g)).toHaveLength(1);
+    expect(html.match(/name="robots"/g)).toHaveLength(1);
+  });
+
+  it('skips canonical and social tags on a noindex page', async () => {
+    const html = await render({ title: '404', noindex: true });
+    expect(html).toContain('<meta name="robots" content="noindex,nofollow">');
+    expect(html).not.toContain('rel="canonical"');
+    expect(html).not.toContain('og:title');
+  });
+
+  it('renders the JSON-LD graph escaped, inside one script tag', async () => {
+    const jsonLd = createGraph([
+      { '@id': 'https://lejliczijad.com/#thing', '@type': 'Thing', name: '</script><b>' },
+    ]);
+    const html = await render({ title: 'T', jsonLd });
+    expect(html.match(/application\/ld\+json/g)).toHaveLength(1);
+    expect(html).toContain('\\u003c/script\\u003e');
+    expect(html).not.toContain('</script><b>');
   });
 });
