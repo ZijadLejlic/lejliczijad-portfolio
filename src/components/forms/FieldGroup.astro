@@ -1,0 +1,69 @@
+---
+// <fieldset> with a <legend> for a set of related controls (P1.DS.21): RadioCards, or several
+// Checkboxes. The group's hint and error hang off the fieldset with aria-describedby, which
+// screen readers announce when focus enters the group. With `radios` the fieldset becomes a
+// radiogroup, the one role that supports aria-invalid (a lone radio does not), so the error state
+// is exposed on the group.
+import type { HTMLAttributes } from 'astro/types';
+
+import '@/styles/form.css';
+
+import FieldError from './FieldError.astro';
+import { ariaInvalid, describedBy, fieldIds, requireLabel } from './form';
+
+interface Props extends Omit<HTMLAttributes<'fieldset'>, 'id'> {
+  /** Base id for the hint and error ids; not an id on any element. */
+  id: string;
+  legend: string;
+  hint?: string;
+  error?: string;
+  required?: boolean;
+  /** The options are radios: role="radiogroup", and an error sets aria-invalid on the group. */
+  radios?: boolean;
+  /** Layout of the options: stacked list or an auto-fit grid of cards. */
+  layout?: 'stack' | 'grid';
+}
+
+const {
+  id,
+  legend,
+  hint,
+  error,
+  required = false,
+  radios = false,
+  layout = 'stack',
+  class: className,
+  ...rest
+} = Astro.props;
+
+const ids = fieldIds(id);
+const legendText = requireLabel(legend, id);
+const message = error?.trim();
+---
+
+<fieldset
+  {...rest}
+  class:list={['field', 'field--group', className]}
+  data-invalid={message ? '' : undefined}
+  role={radios ? 'radiogroup' : undefined}
+  aria-invalid={radios ? ariaInvalid(error) : undefined}
+  aria-describedby={describedBy(id, { hint: Boolean(hint), error: Boolean(message) })}
+>
+  <legend class="field__label">
+    {legendText}
+    {required && (
+      <span class="field__required" aria-hidden="true">
+        *
+      </span>
+    )}
+  </legend>
+  {hint && (
+    <p class="field__hint" id={ids.hint}>
+      {hint}
+    </p>
+  )}
+  <div class="field__options" data-layout={layout}>
+    <slot />
+  </div>
+  <FieldError id={ids.error} message={message} />
+</fieldset>
