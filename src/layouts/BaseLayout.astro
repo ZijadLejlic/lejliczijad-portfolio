@@ -10,10 +10,11 @@
 //
 // Page-specific head tags (title, description, robots, canonical, hreflang, OG, Twitter, JSON-LD)
 // come from SEO.astro (P1.LAY.02); pages just pass the props below. The Header (P1.LAY.03) fills
-// the `header` slot by default; a page may pass its own `header` content to replace it. The Footer
-// plugs into the `footer` slot later without touching pages (P1.LAY.06).
+// the `header` slot by default and the Footer (P1.LAY.06) the `footer` slot; a page may pass its own
+// content to replace either.
 import { ClientRouter } from 'astro:transitions';
 import FontPreload from '@/components/layout/FontPreload.astro';
+import Footer from '@/components/layout/Footer.astro';
 import FxCanvas from '@/components/layout/FxCanvas.astro';
 import FxPoster from '@/components/layout/FxPoster.astro';
 import Header from '@/components/layout/Header.astro';
@@ -61,6 +62,8 @@ const seo = Astro.props;
     <main {...mainContentAttributes}>
       <slot />
     </main>
-    <slot name="footer" />
+    <slot name="footer">
+      <Footer path={seo.path} />
+    </slot>
   </body>
 </html>
