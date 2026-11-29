@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { FX_CANVAS_ID } from '@/components/layout/fx-canvas';
 import { MAIN_CONTENT_ID } from '@/components/layout/skip-link';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { FX_CANVAS_PERSIST } from '@/lib/view-transitions';
+import { FX_CANVAS_PERSIST, FX_POSTER_PERSIST } from '@/lib/view-transitions';
 import { createGraph } from '@/lib/seo/schema';
 
 // Rendered output of BaseLayout (P1.LAY.01).
@@ -49,6 +49,21 @@ describe('BaseLayout', () => {
     const body = html.slice(html.indexOf('<body'));
     expect(body.indexOf('skip-link')).toBeLessThan(body.indexOf('<canvas'));
     expect(body.indexOf('<canvas')).toBeLessThan(body.indexOf('<main'));
+  });
+
+  it('renders the static FX poster once, decorative, persisted and right before the canvas (P1.FX.03)', async () => {
+    const html = await render({ title: 'T' });
+    const posters = html.match(/<div[^>]*data-fx-poster[^>]*>/g) ?? [];
+    expect(posters).toHaveLength(1);
+    const poster = posters[0] ?? '';
+    expect(poster).toContain('aria-hidden="true"');
+    expect(poster).toContain('data-state="visible"');
+    expect(poster).toContain(`data-astro-transition-persist="${FX_POSTER_PERSIST}"`);
+    expect(poster).not.toContain('tabindex');
+    // The canvas comes later in the DOM, so it paints over the poster on the same layer.
+    const body = html.slice(html.indexOf('<body'));
+    expect(body.indexOf('skip-link')).toBeLessThan(body.indexOf('data-fx-poster'));
+    expect(body.indexOf('data-fx-poster')).toBeLessThan(body.indexOf('<canvas'));
   });
 
   it('renders the description only when given', async () => {

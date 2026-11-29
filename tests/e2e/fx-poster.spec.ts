@@ -1,0 +1,153 @@
+import { expect, test } from '../fixtures/stable';
+
+// FxPoster (P1.FX.03). "Gotovo kad": no empty screen and no layout shift when the live canvas takes
+// over from the poster. Runs on /_dev/ui with `?fx=off` (the stable fixture), where nothing starts
+// the FX layer, so the poster is exactly what a `static` visitor sees.
+
+const WIDTHS = [375, 768, 1280, 1920];
+
+const posterState = () =>
+  document.querySelector('[data-fx-poster]')?.getAttribute('data-state') ?? null;
+
+test('the static poster is a decorative, click-through layer right under the canvas', async ({
+  page,
+}) => {
+  await page.goto('/_dev/ui');
+  const poster = page.locator('[data-fx-poster]');
+  await expect(poster).toHaveCount(1);
+  await expect(poster).toHaveAttribute('aria-hidden', 'true');
+  await expect(poster).toHaveAttribute('data-astro-transition-persist', 'fx-poster');
+  await expect(poster).toHaveAttribute('data-state', 'visible');
+
+  const style = await poster.evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { position: s.position, zIndex: s.zIndex, pointerEvents: s.pointerEvents };
+  });
+  expect(style).toEqual({ position: 'fixed', zIndex: '-1', pointerEvents: 'none' });
+
+  // Poster before canvas in the DOM: same layer, so the canvas paints over it.
+  const order = await page.evaluate(() => {
+    const poster = document.querySelector('[data-fx-poster]');
+    const canvas = document.querySelector('#fx');
+    if (!poster || !canvas) return null;
+    return poster.compareDocumentPosition(canvas) & Node.DOCUMENT_POSITION_FOLLOWING;
+  });
+  expect(order).toBeTruthy();
+
+  // Never in hit testing, so it cannot catch a click meant for content.
+  const hit = await page.evaluate(() =>
+    document
+      .elementsFromPoint(innerWidth / 2, innerHeight / 2)
+      .some((el) => el.matches('[data-fx-poster]')),
+  );
+  expect(hit).toBe(false);
+});
+
+test('the poster paints a vortex AVIF over a CSS gradient, so the screen is never empty', async ({
+  page,
+}) => {
+  const images: string[] = [];
+  page.on('response', (response) => {
+    if (response.url().includes('vortex-poster')) images.push(response.url());
+  });
+  await page.goto('/_dev/ui');
+  await page.waitForLoadState('networkidle');
+
+  const background = await page.locator('[data-fx-poster]').evaluate((el) => {
+    const s = getComputedStyle(el);
+    return { color: s.backgroundColor, image: s.backgroundImage, size: s.backgroundSize };
+  });
+  // The page color is the floor, the gradient is the second layer, the AVIF the first.
+  expect(background.color).toBe('rgb(5, 5, 7)');
+  expect(background.image).toContain('radial-gradient');
+  expect(background.image).toContain('.avif');
+  expect(background.size).toContain('cover');
+
+  // One still is requested, never both: a phone does not download the desktop image.
+  const viewport = page.viewportSize();
+  const orientation = (viewport?.height ?? 0) > (viewport?.width ?? 0) ? 'portrait' : 'landscape';
+  expect(images).toHaveLength(1);
+  expect(images[0]).toContain(orientation);
+});
+
+test('the poster covers the viewport without horizontal overflow', async ({ page }) => {
+  await page.goto('/_dev/ui');
+  const height = page.viewportSize()?.height ?? 800;
+  for (const width of WIDTHS) {
+    await page.setViewportSize({ width, height });
+    const result = await page.evaluate(() => {
+      const rect = document.querySelector('[data-fx-poster]')?.getBoundingClientRect();
+      return {
+        left: rect?.left,
+        top: rect?.top,
+        width: rect?.width,
+        height: rect?.height,
+        viewport: document.documentElement.clientWidth,
+        innerHeight,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      };
+    });
+    expect(result.left).toBe(0);
+    expect(result.top).toBe(0);
+    expect(result.width).toBe(result.viewport);
+    expect(result.height).toBeGreaterThanOrEqual(result.innerHeight);
+    expect(result.overflow).toBeLessThanOrEqual(0);
+  }
+});
+
+test('hiding and showing the poster causes no layout shift and leaves nothing painted', async ({
+  page,
+}) => {
+  await page.goto('/_dev/ui');
+  await page.evaluate(() => {
+    const w = window as unknown as { __cls: number };
+    w.__cls = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        const shift = entry as PerformanceEntry & { value: number; hadRecentInput: boolean };
+        if (!shift.hadRecentInput) w.__cls += shift.value;
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+
+  const before = await page.evaluate(() => document.documentElement.scrollHeight);
+  await page.evaluate(() => {
+    document.querySelector('[data-fx-poster]')?.setAttribute('data-state', 'hidden');
+  });
+  const poster = page.locator('[data-fx-poster]');
+  // Fade out, then visibility: hidden, so a hidden poster costs no painting.
+  await expect(poster).toHaveCSS('visibility', 'hidden');
+  await expect(poster).toHaveCSS('opacity', '0');
+  expect(await page.evaluate(posterState)).toBe('hidden');
+
+  await page.evaluate(() => {
+    document.querySelector('[data-fx-poster]')?.setAttribute('data-state', 'visible');
+  });
+  await expect(poster).toHaveCSS('visibility', 'visible');
+  await expect(poster).toHaveCSS('opacity', '1');
+
+  const after = await page.evaluate(() => ({
+    height: document.documentElement.scrollHeight,
+    cls: (window as unknown as { __cls: number }).__cls,
+  }));
+  expect(after.height).toBe(before);
+  expect(after.cls).toBe(0);
+});
+
+test('the poster is not the largest contentful paint', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'The LCP entry type is Chromium-only.');
+  await page.addInitScript(() => {
+    const w = window as unknown as { __lcp: string[] };
+    w.__lcp = [];
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        const lcp = entry as PerformanceEntry & { element: Element | null };
+        w.__lcp.push(lcp.element?.matches('[data-fx-poster]') ? 'poster' : 'other');
+      }
+    }).observe({ type: 'largest-contentful-paint', buffered: true });
+  });
+  await page.goto('/_dev/ui');
+  await page.waitForLoadState('networkidle');
+  const entries = await page.evaluate(() => (window as unknown as { __lcp: string[] }).__lcp);
+  expect(entries).not.toContain('poster');
+});

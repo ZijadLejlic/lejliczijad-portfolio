@@ -130,7 +130,7 @@ lejliczijad-portfolio/
 │  ├─ assets/
 │  │  ├─ fonts/               # woff2; Clash/Satoshi originalni, bez subseta (ADR-013), ne commituju se, preuzima ih `pnpm install` (ADR-017)
 │  │  ├─ images/              # globalne slike
-│  │  └─ fx/ face.bin  vortex-poster.avif
+│  │  └─ fx/ face.bin  vortex-poster-landscape.avif  vortex-poster-portrait.avif
 │  ├─ components/
 │  │  ├─ ui/                  # Button, Link, Tag, Badge, Icon, Modal, Accordion …
 │  │  ├─ layout/              # Header, MobileMenu, Footer, SEO, SkipLink, Breadcrumbs
@@ -472,7 +472,7 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 ## 7. WebGL / FX arhitektura
 
 ### 7.1 Životni ciklus
-1. HTML se renderuje s `<div class="fx-poster">` (AVIF + CSS gradijent). To je odmah vidljivo i ne utiče na LCP.
+1. HTML se renderuje s `<div class="fx-poster">` (AVIF + CSS gradijent, P1.FX.03). To je odmah vidljivo i ne utiče na LCP.
 2. Nakon `load` i `requestIdleCallback` (timeout 2 s): `import('@/fx')` → `capabilities()` → `quality`.
 3. Ako je `quality === 'static'`, ostaje poster i FX se ne učitava.
 4. Inače se pravi `renderer` na canvasu `#fx` (`transition:persist`), pokreće simulacija, a poster se ukloni cross-fadeom (400 ms).
@@ -480,7 +480,14 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 6. Navigacija: `astro:before-preparation` → `fx.setState('transition-out')`; `astro:after-swap` → `fx.setState('transition-in')` → stanje stranice (`data-fx-state` na `<main>`).
 7. `visibilitychange` (hidden) zaustavlja petlju; `webglcontextlost` → poster, a `restored` → ponovna inicijalizacija resursa.
 
-**FxCanvas (P1.FX.02):** `src/components/layout/FxCanvas.astro` + `fx-canvas.ts`; BaseLayout ga renderuje jednom po stranici, odmah iza skip linka (nije fokusabilan, pa skip link ostaje prvi Tab). `<canvas id="fx">` s `aria-hidden="true"` i `transition:persist={FX_CANVAS_PERSIST}`; FX kod ga nalazi preko `getFxCanvas()` i nikad ne pravi svoj canvas (dev stranice `/_dev/fx` i `/_dev/transitions` koriste isti). CSS: `position: fixed`, `z-index: var(--z-fx)` (−1), `pointer-events: none` (miš FX čita na `window`, §7.3), širina 100 % i visina `100lvh`, pa sklapanje traka mobilnog browsera ne mijenja veličinu canvasa ni bafera; uz print i `forced-colors` je sakriven. Negativan z-index radi samo zato što `body` nema vlastitu pozadinu: boju stranice nosi `html` (`base.css`). Sam canvas ništa ne crta; poster je P1.FX.03, a lijeno pokretanje P1.FX.04. Test: `tests/e2e/fx-canvas.spec.ts` (computed stil, klik prolazi kroz canvas do sadržaja, canvas se vidi kroz pozadinu stranice, pokriva viewport na 375/768/1280/1920 bez horizontalnog skrola).
+**FxCanvas (P1.FX.02):** `src/components/layout/FxCanvas.astro` + `fx-canvas.ts`; BaseLayout ga renderuje jednom po stranici, odmah iza skip linka (nije fokusabilan, pa skip link ostaje prvi Tab). `<canvas id="fx">` s `aria-hidden="true"` i `transition:persist={FX_CANVAS_PERSIST}`; FX kod ga nalazi preko `getFxCanvas()` i nikad ne pravi svoj canvas (dev stranice `/_dev/fx` i `/_dev/transitions` koriste isti). CSS: `position: fixed`, `z-index: var(--z-fx)` (−1), `pointer-events: none` (miš FX čita na `window`, §7.3), širina 100 % i visina `100lvh`, pa sklapanje traka mobilnog browsera ne mijenja veličinu canvasa ni bafera; uz print i `forced-colors` je sakriven. Negativan z-index radi samo zato što `body` nema vlastitu pozadinu: boju stranice nosi `html` (`base.css`). Sam canvas ništa ne crta; poster je P1.FX.03 (ispod), a lijeno pokretanje P1.FX.04. Test: `tests/e2e/fx-canvas.spec.ts` (computed stil, klik prolazi kroz canvas do sadržaja, canvas se vidi kroz pozadinu stranice, pokriva viewport na 375/768/1280/1920 bez horizontalnog skrola).
+
+**FxPoster (P1.FX.03):** `src/components/layout/FxPoster.astro` + `fx-poster.ts`; BaseLayout ga renderuje odmah ispred canvasa (isti sloj `--z-fx`, canvas je kasnije u DOM-u pa se crta preko postera). Postavlja se kao `div` s `aria-hidden="true"`, `data-fx-poster`, `data-state="visible"` i `transition:persist` pod imenom `FX_POSTER_PERSIST` (`'fx-poster'`, `src/lib/view-transitions.ts`), pa stanje preživi navigaciju: kad živi canvas sakrije poster, zamjena stranice ga ne vraća.
+- **Izgled:** isti okvir kao canvas (`fixed`, 100 % širine, `100lvh`, `pointer-events: none`), pa zamjena ne mijenja layout (CLS 0). Slojevi: boja `--color-bg` → radijalni gradijent (`--color-surface-1` → `--color-bg`, tokeni, bez hardkodiranih boja) → AVIF still prave vortex scene (`background-size: cover`, centrirano). Gradijent se crta prvi i sam nosi stranicu ako slika kasni ili ne uspije, pa ekran nikad nije prazan. Slika je CSS pozadina preko cijelog viewporta, pa nije kandidat za LCP (provjereno PerformanceObserverom u `tests/e2e/fx-poster.spec.ts`).
+- **Dvije slike:** `vortex-poster-landscape.avif` (1920×1080, ~39 KB) i `vortex-poster-portrait.avif` (1080×1920, ~35 KB), obje ispod budžeta od 60 KB (§14). `@media (orientation: portrait)` bira portretnu, a browser skida samo onu koja se primjenjuje. AVIF bez WebP fallbacka: iOS 16+ i zadnje 2 verzije browsera (NFR-06) ga podržavaju, a stariji dobijaju gradijent. Hash u imenu daje `Cache-Control: immutable` kroz `/_astro/*`.
+- **Kad je vidljiv:** `static` tier (reduced motion, nema WebGL-a, save-data, `?fx=off`), bez JS-a, i dok FX bundle ne nacrta prvi frame. Print i `forced-colors` ga sakrivaju (`display: none`), kao i canvas.
+- **Ugovor za FX kod (P1.FX.04):** `setFxPosterVisible(false)` kad canvas nacrta prvi frame (CSS radi fade 400 ms `--dur-base`, pa `visibility: hidden`, da skriven poster ne troši crtanje); `setFxPosterVisible(true)` na `lost`/`failed` renderera, `false` na `restored`. `getFxPoster()` nalazi element; FX kod nikad ne pravi svoj poster. Do P1.FX.04 to radi samo `/_dev/fx`.
+- **Kako se pravi:** `scripts/fx/capture-poster.ts` snima stvarni vortex iz `/_dev/fx?scene=vortex` u headed Chromiumu (headless nema pravi GPU), pa se PNG kodira u AVIF; koraci i parametri su u [docs/design/p1-fx-03/README.md](docs/design/p1-fx-03/README.md). Poster se ponovo snima kad se izgled vortexa promijeni (P1.FX.12, P1.FACE.10).
 
 ### 7.2 Nivoi kvaliteta
 | Tier | Uslov (okvirno) | Čestice vortexa | Tačke lica | DPR cap | Post efekti |
