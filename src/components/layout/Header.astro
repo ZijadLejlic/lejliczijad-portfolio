@@ -1,0 +1,155 @@
+---
+// Header (P1.LAY.03): wordmark, primary navigation, availability badge and the "Book a call" CTA
+// (prd.md §6.6). BaseLayout renders it in the `header` slot on every page.
+//
+// Desktop only for now: below 64em the link list is hidden and only the wordmark and the CTA
+// remain, until the mobile menu (P1.LAY.05) takes over. The badge needs the width of 80em.
+// Hide-on-scroll and the transparent-at-top state are P1.LAY.04; until then the header scrolls
+// away with the page.
+import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
+import Button from '@/components/ui/Button.astro';
+import Container from '@/components/ui/Container.astro';
+import Link from '@/components/ui/Link.astro';
+import { HEADER_CTA, PRIMARY_NAV, PRIMARY_NAV_LABEL } from '@/data/nav';
+import { site } from '@/data/site';
+
+import { navCurrent } from './header';
+
+interface Props {
+  /** Path of the page being rendered; defaults to the current one. */
+  path?: string;
+}
+
+const { path = Astro.url.pathname } = Astro.props;
+---
+
+<header class="site-header">
+  <Container class="site-header__bar">
+    <a
+      class="site-header__logo"
+      href="/"
+      aria-label={`${site.name}, home`}
+      aria-current={navCurrent(path, '/')}
+      data-astro-prefetch="hover"
+    >
+      {site.name}
+    </a>
+
+    <nav class="site-header__nav" aria-label={PRIMARY_NAV_LABEL}>
+      {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list" (see Stack). */}
+      <ul class="site-header__list" role="list">
+        {PRIMARY_NAV.map((item) => (
+          <li>
+            <Link variant="quiet" href={item.href} aria-current={navCurrent(path, item.href)}>
+              {item.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="site-header__actions">
+      <AvailabilityBadge class="site-header__badge" />
+      <Button href={HEADER_CTA.href} size="sm" magnetic data-astro-prefetch="hover">
+        {HEADER_CTA.label}
+      </Button>
+    </div>
+  </Container>
+</header>
+
+<style>
+  .site-header {
+    position: relative;
+    z-index: var(--z-header);
+  }
+
+  .site-header :global(.site-header__bar) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: var(--space-5);
+    align-items: center;
+    padding-block: var(--space-4);
+  }
+
+  .site-header__logo {
+    display: inline-flex;
+    grid-column: 1;
+    align-items: center;
+    min-block-size: var(--control-height-sm);
+    font-family: var(--font-display);
+    font-size: var(--text-lead);
+    font-weight: var(--weight-semibold);
+    line-height: 1;
+    color: var(--color-text);
+    white-space: nowrap;
+    text-decoration: none;
+  }
+
+  /* The links have no room below 64em, and the mobile menu (P1.LAY.05) is not built yet. */
+  .site-header__nav {
+    display: none;
+    grid-column: 2;
+    justify-self: center;
+    min-inline-size: 0;
+  }
+
+  .site-header__actions {
+    display: flex;
+    grid-column: 3;
+    gap: var(--space-4);
+    align-items: center;
+    justify-self: end;
+  }
+
+  .site-header__actions :global(.site-header__badge) {
+    display: none;
+  }
+
+  .site-header__list {
+    display: flex;
+    gap: var(--space-6);
+    align-items: center;
+    padding: 0;
+    margin: 0;
+    color: var(--color-text-muted);
+    list-style: none;
+  }
+
+  /* Whole row is the target (≥ 40 px tall), the underline only spans the label. */
+  .site-header__list :global(.link) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-height-sm);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+  }
+
+  .site-header__list :global(.link:is(:hover, :focus-visible, [aria-current])) {
+    color: var(--color-text);
+  }
+
+  /* The current page or section keeps the underline drawn (link.css draws it on hover only). */
+  .site-header__list :global(.link[aria-current] .link__label) {
+    background-size:
+      100% var(--link-line),
+      100% var(--link-line);
+  }
+
+  @media (width >= 64em) {
+    .site-header__nav {
+      display: block;
+    }
+  }
+
+  @media (width >= 80em) {
+    .site-header__actions :global(.site-header__badge) {
+      display: inline-flex;
+    }
+  }
+
+  @media print {
+    .site-header {
+      display: none;
+    }
+  }
+</style>

@@ -420,8 +420,16 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 **BaseLayout (P1.LAY.01)**, `src/layouts/BaseLayout.astro`; test u `tests/unit/layouts/base-layout.test.ts`.
 - Jedini omotač dokumenta: `<html lang="en">`, charset i viewport, `robots` iz `ROBOTS_META` (§4; prop `noindex` ga forsira za dev stranice i 404), `<title>`, opcioni `description`, `FontPreload`, a zatim `SkipLink` prvi u `<body>`, `<main {...mainContentAttributes}>` i slotovi.
 - Globalni stilovi se uvoze samo ovdje, redom `tokens` → `fonts` → `reset` → `base` → `motion`; stranice ne uvoze globalni CSS.
-- Slotovi za naredne taskove, da se stranice ne diraju: `head` (SEO.astro, P1.LAY.02), `header` (P1.LAY.03), `footer` (P1.LAY.06). Do tada `title` je cijeli naslov kako ga stranica formatira (pravilo iz §12.1 preuzima SEO.astro).
+- Slotovi za naredne taskove, da se stranice ne diraju: `head` (SEO.astro, P1.LAY.02), `header` (Header.astro, P1.LAY.03), `footer` (P1.LAY.06). Do tada `title` je cijeli naslov kako ga stranica formatira (pravilo iz §12.1 preuzima SEO.astro).
 - Props: `title` (obavezan), `description?`, `noindex?`. Pozicija canvasa vortexa (P1.FX.02) nije ovdje; `FxCanvas` ulazi kroz layout u tom tasku.
+
+**Header (P1.LAY.03)**, `src/components/layout/Header.astro` + `header.ts` (čista pravila) + `src/data/nav.ts` (linkovi, CTA); testovi u `tests/unit/components/header.test.ts` i `tests/e2e/header.spec.ts`.
+- BaseLayout ga renderuje kao zadani sadržaj slota `header` (`<Header path={path} />`), pa ga svaka stranica dobija bez izmjena; stranica može proslijediti vlastiti `header` sadržaj da ga zamijeni.
+- Sadržaj: wordmark (`site.name`, link na `/`, `aria-label` "Zijad Lejlić, home" koji sadrži vidljivi tekst, WCAG 2.5.3), `<nav aria-label="Primary">` s listom iz `PRIMARY_NAV` (Work, Services, About, Process, Blog; `Link` varijanta `quiet`), `AvailabilityBadge` (čita `site.ts`) i CTA `Button` "Book a call" (`size="sm"`, `magnetic`) koji vodi na `/contact`. Svi interni linkovi prefetchuju na hover (`data-astro-prefetch`).
+- `aria-current`: `navCurrent(path, href)` vraća `page` za tačno poklapanje (putanja se normalizuje: bez upita, `.html`, `index.html` i završnog slasha, jer `build.format: 'file'` daje `/about.html`), `true` za stranicu unutar sekcije (`/work/avicena` → Work) i ništa inače; `/` se poklapa samo sa Home. Aktivan link zadržava nacrtanu podvlaku.
+- Prelomne tačke: do 64em (1024 px) lista linkova je skrivena (`display: none`) i ostaju wordmark i CTA, jer mobilni meni dolazi u P1.LAY.05; badge se prikazuje od 80em (1280 px), jer se na 1024 px sudara s listom. Provjereno: nijedan element headera ne prelazi viewport na 375, 768, 1024, 1280 i 1920 px.
+- Ponašanje pri skrolu (sakrij dolje, pokaži gore, proziran na vrhu) je P1.LAY.04; do tada je header u toku dokumenta (`position: relative`, `--z-header`) i odskroluje s stranicom. U printu je skriven.
+- Kontrast teksta headera iznad najsvjetlijeg dijela vortexa se mjeri u P1.FX.12; axe za cijeli sajt je P1.QA.03 (zahtijeva `@axe-core/playwright`).
 
 | Sloj | Token | Vrijednost | Ko ga koristi |
 |---|---|---|---|
