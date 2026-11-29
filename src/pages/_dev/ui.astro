@@ -16,7 +16,9 @@ import Link from '@/components/ui/Link.astro';
 import Modal from '@/components/ui/Modal.astro';
 import { MODAL_CLOSE_ATTR, modalTriggerAttributes } from '@/components/ui/modal';
 import LiteYouTube from '@/components/media/LiteYouTube.astro';
+import Picture from '@/components/media/Picture.astro';
 import poster from '../../../tests/fixtures/case-study/images/poster.png';
+import avatar from '../../../tests/fixtures/case-study/images/avatar.png';
 import dashboard from '../../../tests/fixtures/case-study/images/screen-dashboard.png';
 import demoHoverVideo from '../../../tests/fixtures/case-study/demo-hover.mp4';
 import Prose from '@/components/ui/Prose.astro';
@@ -281,6 +283,27 @@ const COMPONENTS: GalleryEntry[] = [
       { name: 'title', values: 'text (names the link and the iframe)', fallback: 'required' },
       { name: 'poster', values: 'ImageMetadata (local, decorative)', fallback: 'none' },
       { name: 'aspect', values: 'landscape (16:9), portrait (9:16)', fallback: 'landscape' },
+    ],
+  },
+  {
+    id: 'picture',
+    name: 'Picture',
+    purpose:
+      'The only way to render a raster image: AVIF + WebP with the original as fallback, lazy by default, and a --color-surface-1 block of the right aspect ratio while it loads. A missing alt, a lazy alt ("image of …", a file name) or a fluid image without sizes fails the build.',
+    props: [
+      { name: 'src', values: 'ImageMetadata (imported local file)', fallback: 'required' },
+      { name: 'alt', values: 'text; "" only together with decorative', fallback: 'required' },
+      { name: 'decorative', values: 'true (then alt must be "")', fallback: 'false' },
+      { name: 'sizes', values: 'CSS sizes string (fluid images)', fallback: 'required' },
+      { name: 'widths', values: 'candidate widths in px', fallback: '480, 800, 1200' },
+      { name: 'width + height', values: 'fixed size in px (avatars)', fallback: 'fluid' },
+      { name: 'densities', values: 'fixed-size only', fallback: '1, 2' },
+      {
+        name: 'priority',
+        values: 'eager, sync decode, fetchpriority high (LCP)',
+        fallback: 'false',
+      },
+      { name: 'placeholder', values: 'false for images with transparency', fallback: 'true' },
     ],
   },
   {
@@ -835,6 +858,27 @@ const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte'
               <Modal id="demo-modal-video" title="Video in a dialog" size="lg">
                 <LiteYouTube youtubeId="ccccccccccc" title="Demo dialog video" />
               </Modal>
+            </Stack>
+          )}
+
+          {primitive.id === 'picture' && (
+            <Stack gap={4}>
+              <Stack gap={2}>
+                <Eyebrow>Fluid · sizes="(min-width: 48em) 50vw, 100vw"</Eyebrow>
+                <div>
+                  <Picture
+                    src={dashboard}
+                    alt="Dashboard demo screen with a calendar and a list of bookings"
+                    sizes="(min-width: 48em) 50vw, 100vw"
+                  />
+                </div>
+              </Stack>
+              <Stack gap={2}>
+                <Eyebrow>Fixed 56 px · decorative · densities 1x and 2x</Eyebrow>
+                <div>
+                  <Picture src={avatar} alt="" decorative width={56} height={56} />
+                </div>
+              </Stack>
             </Stack>
           )}
 

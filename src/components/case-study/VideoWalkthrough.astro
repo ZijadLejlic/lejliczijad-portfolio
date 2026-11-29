@@ -3,11 +3,11 @@
 // Baseline without third parties: a link to the video on YouTube, so nothing loads from YouTube
 // until the visitor clicks (NFR-08). P1.DS.20 replaces the link with the lite youtube-nocookie
 // embed; the MDX API stays the same.
-// TODO(P1.DS.23): swap astro:assets <Picture> for the shared Picture wrapper.
-import { Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 
-import { IMAGE_FORMATS, youtubeWatchUrl } from './case-study';
+import Picture from '@/components/media/Picture.astro';
+
+import { youtubeWatchUrl } from './case-study';
 
 interface Props {
   youtubeId: string;
@@ -32,11 +32,8 @@ const hasTranscript = Astro.slots.has('default');
         class="video__poster"
         src={poster}
         alt=""
-        formats={[...IMAGE_FORMATS]}
-        widths={[480, 800, 1200]}
+        decorative
         sizes="(min-width: 64em) 66vw, 100vw"
-        loading="lazy"
-        decoding="async"
       />
     )}
     <span class="video__meta">

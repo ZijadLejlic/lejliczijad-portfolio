@@ -2,10 +2,9 @@
 // Before / after comparison (prd.md §7.3, section 8) as two labelled columns, which prd.md allows
 // and which works without JS. P1.DS.24 adds the keyboard-operable slider on top of this markup;
 // the MDX API stays the same.
-// TODO(P1.DS.23): swap astro:assets <Picture> for the shared Picture wrapper.
-import { Picture } from 'astro:assets';
+import Picture from '@/components/media/Picture.astro';
 
-import { IMAGE_FORMATS, type CaseStudyImage } from './case-study';
+import type { CaseStudyImage } from './case-study';
 
 interface Props {
   before: CaseStudyImage;
@@ -32,11 +31,7 @@ const sides = [
           class="before-after__image"
           src={image.src}
           alt={image.alt}
-          formats={[...IMAGE_FORMATS]}
-          widths={[480, 800, 1200]}
           sizes="(min-width: 48em) 50vw, 100vw"
-          loading="lazy"
-          decoding="async"
         />
       </div>
     ))}

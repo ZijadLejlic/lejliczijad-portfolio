@@ -1,10 +1,9 @@
 ---
 // Screenshot gallery (prd.md §7.3: process sketches, short case studies). A list of figures in
 // a responsive grid; screenshots must never show real patient or customer data (AGENTS.md §7).
-// TODO(P1.DS.23): swap astro:assets <Picture> for the shared Picture wrapper.
-import { Picture } from 'astro:assets';
+import Picture from '@/components/media/Picture.astro';
 
-import { IMAGE_FORMATS, type CaseStudyImage } from './case-study';
+import type { CaseStudyImage } from './case-study';
 
 interface GalleryImage extends CaseStudyImage {
   caption?: string;
@@ -30,11 +29,7 @@ const LIST_ROLE = 'list';
           class="gallery__image"
           src={image.src}
           alt={image.alt}
-          formats={[...IMAGE_FORMATS]}
-          widths={[480, 800, 1200]}
           sizes="(min-width: 64em) 33vw, (min-width: 48em) 50vw, 100vw"
-          loading="lazy"
-          decoding="async"
         />
         {image.caption && <figcaption class="gallery__caption">{image.caption}</figcaption>}
       </figure>
