@@ -1,0 +1,177 @@
+---
+// Lifecycle harness (P1.LAY.08). Served at /_dev/lifecycle/one and /two in dev and preview builds
+// only (src/lib/dev-pages.ts). A page script uses onPage() to start per-page work (listeners on
+// window and document, an interval, a ResizeObserver) and tear it down before each swap, while a
+// counter patches addEventListener to track how many listeners stay registered. After 50
+// navigations the count must be what it was after the first load (tests/e2e/lifecycle.spec.ts).
+// `?leak=1` skips the cleanup on purpose, which proves the counter can see a leak.
+import type { GetStaticPaths } from 'astro';
+
+import Link from '@/components/ui/Link.astro';
+import Container from '@/components/ui/Container.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+export const getStaticPaths = (() => [
+  { params: { page: 'one' }, props: { title: 'One', other: 'two' } },
+  { params: { page: 'two' }, props: { title: 'Two', other: 'one' } },
+]) satisfies GetStaticPaths;
+
+const { title, other } = Astro.props;
+---
+
+<BaseLayout title={`Lifecycle ${title} — dev`} noindex>
+  <Container>
+    <Stack gap={5}>
+      <Heading level={1} size="h2">
+        Lifecycle: {title}
+      </Heading>
+      <Text tone="muted">
+        Follow the link back and forth. Each page starts its own work with onPage() and must stop it
+        before the swap, so the counters below stay flat.
+      </Text>
+      <dl class="status" aria-live="polite">
+        <dt>Starts</dt>
+        <dd data-lc="starts">0</dd>
+        <dt>Stops</dt>
+        <dd data-lc="stops">0</dd>
+        <dt>Own listeners</dt>
+        <dd data-lc="own">0</dd>
+        <dt>Intervals</dt>
+        <dd data-lc="intervals">0</dd>
+        <dt>Observers</dt>
+        <dd data-lc="observers">0</dd>
+        <dt>All listeners</dt>
+        <dd data-lc="listeners">0</dd>
+      </dl>
+      <Link href={`/_dev/lifecycle/${other}`} data-lc-link>
+        Go to page {other}
+      </Link>
+    </Stack>
+  </Container>
+</BaseLayout>
+
+<!--
+  Inline on purpose: it must run before any module script, so it sees every listener the site
+  adds. The flag keeps it from wrapping the prototype again when the router re-runs it.
+-->
+<script is:inline>
+  if (!window.__listenerLedger) {
+    const ledger = new Map();
+    const keyOf = (type, listener, options) =>
+      `${type}|${typeof options === 'object' && options ? options.capture === true : options === true}`;
+    const add = EventTarget.prototype.addEventListener;
+    const remove = EventTarget.prototype.removeEventListener;
+    EventTarget.prototype.addEventListener = function (type, listener, options) {
+      if (listener && (this === window || this === document)) {
+        const perTarget = ledger.get(this) ?? new Map();
+        ledger.set(this, perTarget);
+        const perKey = perTarget.get(keyOf(type, listener, options)) ?? new Set();
+        perTarget.set(keyOf(type, listener, options), perKey);
+        perKey.add(listener);
+      }
+      return add.call(this, type, listener, options);
+    };
+    EventTarget.prototype.removeEventListener = function (type, listener, options) {
+      ledger
+        .get(this)
+        ?.get(keyOf(type, listener, options))
+        ?.delete(listener);
+      return remove.call(this, type, listener, options);
+    };
+    window.__listenerLedger = {
+      count() {
+        let total = 0;
+        for (const perTarget of ledger.values())
+          for (const set of perTarget.values()) total += set.size;
+        return total;
+      },
+    };
+  }
+</script>
+
+<script>
+  import { onPage } from '@/lib/lifecycle';
+
+  interface Ledger {
+    count(): number;
+  }
+  declare global {
+    interface Window {
+      __listenerLedger?: Ledger;
+    }
+  }
+
+  let starts = 0;
+  let stops = 0;
+  let own = 0;
+  let intervals = 0;
+  let observers = 0;
+
+  function show(): void {
+    const values: Record<string, number> = {
+      starts,
+      stops,
+      own,
+      intervals,
+      observers,
+      listeners: window.__listenerLedger?.count() ?? 0,
+    };
+    for (const [name, value] of Object.entries(values)) {
+      const el = document.querySelector(`[data-lc="${name}"]`);
+      if (el) el.textContent = String(value);
+    }
+  }
+
+  const leak = new URLSearchParams(location.search).has('leak');
+
+  onPage(() => {
+    starts += 1;
+
+    const onResize = (): void => undefined;
+    const onClick = (): void => undefined;
+    const onScroll = (): void => undefined;
+    window.addEventListener('resize', onResize);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('click', onClick);
+    own += 3;
+
+    const timer = window.setInterval(() => undefined, 1000);
+    intervals += 1;
+    const observer = new ResizeObserver(() => undefined);
+    observer.observe(document.body);
+    observers += 1;
+
+    show();
+
+    if (leak) return undefined;
+    return () => {
+      stops += 1;
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('scroll', onScroll);
+      document.removeEventListener('click', onClick);
+      own -= 3;
+      window.clearInterval(timer);
+      intervals -= 1;
+      observer.disconnect();
+      observers -= 1;
+    };
+  });
+</script>
+
+<style>
+  .status {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--space-2) var(--space-5);
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+  }
+
+  .status dd {
+    margin: 0;
+    color: var(--color-text);
+  }
+</style>
