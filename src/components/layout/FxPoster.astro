@@ -1,0 +1,81 @@
+---
+// FxPoster (P1.FX.03): the static stand-in for the WebGL vortex. It is a still of the real vortex
+// (AVIF, ~35-40 KB) over a plain CSS gradient, in the same fixed box as the FX canvas and one step
+// under it. It is what a visitor sees with the `static` tier (reduced motion, no WebGL, save-data,
+// `?fx=off`), without JavaScript, and in the moments before the FX bundle has drawn its first
+// frame, so the screen is never empty. FX code fades it out with setFxPosterVisible(false)
+// (fx-poster.ts) once the canvas draws; because both fill the same viewport box, the swap moves
+// nothing (no layout shift).
+//
+// It is decoration only (aria-hidden, no pointer events). The gradient paints first and carries the
+// page on its own if the image is slow or fails; the image is a CSS background, so it never
+// competes with the H1 for LCP (a full-viewport image is not an LCP candidate, and the poster is
+// not an <img> that could be preloaded or lazy-loaded wrong). Landscape and portrait stills are
+// separate files, so a phone never downloads the desktop image.
+import { FX_POSTER_PERSIST } from '@/lib/view-transitions';
+
+import { FX_POSTER_ATTRIBUTE } from './fx-poster';
+
+const attributes = { [FX_POSTER_ATTRIBUTE]: '' };
+---
+
+<div
+  class="fx-poster"
+  aria-hidden="true"
+  data-state="visible"
+  {...attributes}
+  transition:persist={FX_POSTER_PERSIST}
+></div>
+
+<style>
+  .fx-poster {
+    /* The same box as the canvas (FxCanvas.astro) on the same layer: the canvas comes later in the
+       DOM, so it paints over the poster. */
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    z-index: var(--z-fx);
+    inline-size: 100%;
+    block-size: 100lvh;
+    pointer-events: none;
+    user-select: none;
+    background-color: var(--color-bg);
+    background-image:
+      url('../../assets/fx/vortex-poster-landscape.avif'),
+      radial-gradient(ellipse 70% 55% at 50% 55%, var(--color-surface-1), var(--color-bg) 75%);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: cover;
+    transition:
+      opacity var(--dur-base) var(--ease-out),
+      visibility 0s linear var(--dur-base);
+  }
+
+  @media (orientation: portrait) {
+    .fx-poster {
+      background-image:
+        url('../../assets/fx/vortex-poster-portrait.avif'),
+        radial-gradient(ellipse 70% 55% at 50% 55%, var(--color-surface-1), var(--color-bg) 75%);
+    }
+  }
+
+  /* Hidden once the live canvas draws: fade, then switch visibility so a hidden poster costs no
+     painting. Showing it again (context lost) is instant on the visibility side. The state is
+     flipped from JS, so :global() keeps Astro from treating the attribute selector as unused. */
+  .fx-poster:global([data-state='hidden']) {
+    visibility: hidden;
+    opacity: 0;
+  }
+
+  .fx-poster[data-state='visible'] {
+    transition-delay: 0s, 0s;
+  }
+
+  /* Decoration only, like the canvas: nothing on paper, and plain system colors under forced
+     colors. */
+  @media print, (forced-colors: active) {
+    .fx-poster {
+      display: none;
+    }
+  }
+</style>

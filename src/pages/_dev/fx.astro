@@ -105,6 +105,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   } from 'three';
 
   import { getFxCanvas } from '@/components/layout/fx-canvas';
+  import { setFxPosterVisible } from '@/components/layout/fx-poster';
   import { parseFxOverride, type Quality } from '@/fx/core/capabilities';
   import { initLoop, type RenderLoop } from '@/fx/core/loop';
   import { attachAdaptiveQuality, type QualityChange } from '@/fx/core/quality';
@@ -186,6 +187,8 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   } else if (canvas) {
     try {
       const fx = initRenderer({ canvas, quality });
+      // The live canvas takes over from the static poster (P1.FX.03); on the site initFx does this.
+      setFxPosterVisible(false);
       const loop: RenderLoop = initLoop({ canvas });
       const gl = fx.three.getContext();
       // Keep the extension object: after a loss getExtension() returns null.
@@ -364,14 +367,17 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
         render();
       });
       fx.on('lost', () => {
+        setFxPosterVisible(true);
         loop.pause('context');
         render();
       });
       fx.on('restored', () => {
+        setFxPosterVisible(false);
         loop.resume('context');
         render();
       });
       fx.on('failed', () => {
+        setFxPosterVisible(true);
         stopDrawing();
         mouseField?.dispose();
         simulation?.dispose();

@@ -9,6 +9,12 @@
 export const FX_CANVAS_PERSIST = 'fx-canvas';
 
 /**
+ * The static poster under the canvas (FxPoster, P1.FX.03) persists too, so its visible or hidden
+ * state survives navigation: after the live canvas hides it, a page swap must not bring it back.
+ */
+export const FX_POSTER_PERSIST = 'fx-poster';
+
+/**
  * Prefetch strategies Astro understands on `data-astro-prefetch` (astro.config.ts keeps
  * `prefetchAll: false`, so only links that opt in prefetch). `hover` also covers keyboard focus
  * and touchstart; `viewport` is for the few links a visitor is very likely to follow next.
