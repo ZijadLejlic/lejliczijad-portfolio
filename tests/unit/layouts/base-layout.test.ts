@@ -60,6 +60,13 @@ describe('BaseLayout', () => {
     expect(html.indexOf('id="f"')).toBeGreaterThan(html.indexOf('</main>'));
   });
 
+  it('enables the client router for View Transitions (P1.LAY.07)', async () => {
+    const html = await render({ title: 'T' });
+    const head = html.slice(0, html.indexOf('</head>'));
+    expect(head).toContain('<meta name="astro-view-transitions-enabled" content="true">');
+    expect(head).toContain('<meta name="astro-view-transitions-fallback" content="animate">');
+  });
+
   it('escapes the title', async () => {
     const html = await render({ title: '<script>alert(1)</script>' });
     expect(html).toContain('<title>&lt;script&gt;alert(1)&lt;/script&gt;</title>');
