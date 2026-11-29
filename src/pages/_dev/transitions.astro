@@ -1,11 +1,10 @@
 ---
 // View Transitions harness (P1.LAY.07). Served at /_dev/transitions/one and /two by `astro dev` and
-// in preview builds only (src/lib/dev-pages.ts). Both pages render a canvas under the FX persist
-// name, so the client router keeps it across navigation, and a page script initializes the real
-// site renderer on it after every page load. The renderer is created again only if the canvas is
+// in preview builds only (src/lib/dev-pages.ts). BaseLayout renders the site's FX canvas under the
+// persist name (FxCanvas, P1.FX.02), so the client router keeps it across navigation, and a page
+// script initializes the real site renderer on it after every page load. The renderer is created again only if the canvas is
 // a new element, so "Renderer inits" stays at 1 while "Page loads" grows with each navigation
-// (tests/e2e/view-transitions.spec.ts). The canvas stands in for FxCanvas (P1.FX.02), which takes
-// over the same persist name. It ignores the capability check on purpose: any browser with WebGL2
+// (tests/e2e/view-transitions.spec.ts). It ignores the capability check on purpose: any browser with WebGL2
 // can run it; without WebGL2 the init counter is still kept, as "Renderer" shows.
 import type { GetStaticPaths } from 'astro';
 
@@ -15,7 +14,6 @@ import Heading from '@/components/ui/Heading.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { FX_CANVAS_PERSIST } from '@/lib/view-transitions';
 
 export const getStaticPaths = (() => [
   { params: { page: 'one' }, props: { title: 'One', other: 'two' } },
@@ -26,12 +24,6 @@ const { title, other } = Astro.props;
 ---
 
 <BaseLayout title={`View transitions ${title} — dev`} noindex>
-  <canvas
-    class="harness-canvas"
-    data-harness-canvas
-    aria-hidden="true"
-    transition:persist={FX_CANVAS_PERSIST}
-  ></canvas>
   <Container>
     <Stack gap={5}>
       <Heading level={1} size="h2">
@@ -68,6 +60,7 @@ const { title, other } = Astro.props;
 </BaseLayout>
 
 <script>
+  import { getFxCanvas } from '@/components/layout/fx-canvas';
   import { initRenderer, type FxRenderer } from '@/fx/core/renderer';
   import type { WebGLRenderer } from 'three';
 
@@ -88,7 +81,7 @@ const { title, other } = Astro.props;
   }
 
   document.addEventListener('astro:page-load', () => {
-    const canvas = document.querySelector<HTMLCanvasElement>('[data-harness-canvas]');
+    const canvas = getFxCanvas();
     if (!canvas) return;
     pageLoads += 1;
 
@@ -120,15 +113,6 @@ const { title, other } = Astro.props;
 </script>
 
 <style>
-  .harness-canvas {
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-fx);
-    inline-size: 100%;
-    block-size: 100%;
-    pointer-events: none;
-  }
-
   .status {
     display: grid;
     grid-template-columns: max-content 1fr;

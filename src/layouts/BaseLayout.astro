@@ -4,7 +4,8 @@
 // the skip link as the first focusable element, and <main> with the id/tabindex contract the skip
 // link jumps to (src/components/layout/skip-link.ts). <ClientRouter /> turns same-origin navigation
 // into View Transitions, so persisted elements (the FX canvas, src/lib/view-transitions.ts) live on
-// across pages (P1.LAY.07).
+// across pages (P1.LAY.07). FxCanvas sits right after the skip link, behind all content (P1.FX.02);
+// it is not focusable, so the skip link stays the first Tab stop.
 //
 // Header, footer and the full SEO block are separate tasks and plug in later without touching
 // pages: Header → `header` slot (P1.LAY.03), Footer → `footer` slot (P1.LAY.06), SEO.astro →
@@ -12,6 +13,7 @@
 import { ClientRouter } from 'astro:transitions';
 
 import FontPreload from '@/components/layout/FontPreload.astro';
+import FxCanvas from '@/components/layout/FxCanvas.astro';
 import SkipLink from '@/components/layout/SkipLink.astro';
 import { mainContentAttributes } from '@/components/layout/skip-link';
 import { ROBOTS_META } from '@/lib/deploy-env';
@@ -48,6 +50,7 @@ const robots = noindex ? 'noindex,nofollow' : ROBOTS_META;
   </head>
   <body>
     <SkipLink />
+    <FxCanvas />
     <slot name="header" />
     <main {...mainContentAttributes}>
       <slot />

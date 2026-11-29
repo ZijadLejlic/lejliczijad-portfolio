@@ -1,8 +1,10 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { FX_CANVAS_ID } from '@/components/layout/fx-canvas';
 import { MAIN_CONTENT_ID } from '@/components/layout/skip-link';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { FX_CANVAS_PERSIST } from '@/lib/view-transitions';
 
 // Rendered output of BaseLayout (P1.LAY.01).
 let container: AstroContainer;
@@ -32,6 +34,20 @@ describe('BaseLayout', () => {
     expect(html).toContain(`id="${MAIN_CONTENT_ID}"`);
     expect(html).toMatch(/<main[^>]*tabindex="-1"/);
     expect(html).toContain(`href="#${MAIN_CONTENT_ID}"`);
+  });
+
+  it('renders the FX canvas once, decorative and persisted, after the skip link and before main', async () => {
+    const html = await render({ title: 'T' });
+    const canvases = html.match(/<canvas[^>]*>/g) ?? [];
+    expect(canvases).toHaveLength(1);
+    const canvas = canvases[0] ?? '';
+    expect(canvas).toContain(`id="${FX_CANVAS_ID}"`);
+    expect(canvas).toContain('aria-hidden="true"');
+    expect(canvas).toContain(`data-astro-transition-persist="${FX_CANVAS_PERSIST}"`);
+    expect(canvas).not.toContain('tabindex');
+    const body = html.slice(html.indexOf('<body'));
+    expect(body.indexOf('skip-link')).toBeLessThan(body.indexOf('<canvas'));
+    expect(body.indexOf('<canvas')).toBeLessThan(body.indexOf('<main'));
   });
 
   it('renders the description only when given', async () => {
