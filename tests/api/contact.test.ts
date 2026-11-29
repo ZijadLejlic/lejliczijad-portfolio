@@ -15,6 +15,18 @@ const SITE = 'https://lejliczijad.com';
 const URL_ = `${SITE}/api/contact`;
 const OPTIONS = { allowedOrigins: [SITE] };
 
+const VALID = {
+  name: 'Ada Lovelace',
+  email: 'ada@example.com',
+  projectType: 'web-app',
+  budget: '10-25k',
+  message: 'I need a booking system for our clinic.',
+  consent: true,
+  website: '',
+  elapsedMs: 12_000,
+  turnstileToken: 'XXXX.DUMMY.TOKEN',
+};
+
 function request(init: RequestInit & { headers?: Record<string, string> } = {}): Request {
   return new Request(URL_, {
     method: 'POST',
@@ -202,9 +214,98 @@ describe('POST /api/contact: guard order and response shape', () => {
     expect(await response.text()).not.toContain('script');
   });
 
-  it('never accepts a valid request until validation and delivery exist', async () => {
-    const response = await handleContact(request(), OPTIONS);
+  it('never accepts a valid request until spam checks and delivery exist', async () => {
+    const response = await handleContact(request({ body: JSON.stringify(VALID) }), OPTIONS);
     expect(response.status).toBe(501);
     expect(await errorCode(response)).toBe('internal_error');
+  });
+});
+
+describe('POST /api/contact: JSON (400)', () => {
+  it.each([
+    ['empty body', ''],
+    ['not JSON', 'name=Ada'],
+    ['truncated', '{"name":"Ada"'],
+    ['trailing comma', '{"name":"Ada",}'],
+  ])('refuses %s', async (_label, body) => {
+    const response = await handleContact(request({ body }), OPTIONS);
+    expect(response.status).toBe(400);
+    expect(await errorCode(response)).toBe('invalid_json');
+  });
+
+  it.each([
+    ['__proto__', '{"__proto__":{"isAdmin":true}}'],
+    ['constructor', '{"constructor":{"prototype":{"x":1}}}'],
+    ['nested prototype', '{"name":{"prototype":1}}'],
+  ])('refuses a %s key', async (_label, body) => {
+    const response = await handleContact(request({ body }), OPTIONS);
+    expect(response.status).toBe(400);
+    expect(await errorCode(response)).toBe('invalid_json');
+    expect(({} as Record<string, unknown>).isAdmin).toBeUndefined();
+  });
+
+  it('refuses __proto__ hidden among valid fields', async () => {
+    const body = JSON.stringify(VALID).replace('{', '{"__proto__":{"polluted":1},');
+    expect((await handleContact(request({ body }), OPTIONS)).status).toBe(400);
+  });
+});
+
+describe('POST /api/contact: validation (422)', () => {
+  async function fieldsOf(payload: unknown): Promise<Record<string, string>> {
+    const response = await handleContact(request({ body: JSON.stringify(payload) }), OPTIONS);
+    expect(response.status).toBe(422);
+    const body: { ok: boolean; error: { code: string; fields: Record<string, string> } } =
+      await response.json();
+    expect(body.ok).toBe(false);
+    expect(body.error.code).toBe('validation_failed');
+    return body.error.fields;
+  }
+
+  it.each([
+    ['an empty object', {}],
+    ['an array', [VALID]],
+    ['a string', 'hello'],
+    ['null', null],
+  ])('refuses %s', async (_label, payload) => {
+    await fieldsOf(payload);
+  });
+
+  it('names every failing field with its own message', async () => {
+    const fields = await fieldsOf({ ...VALID, email: 'nope', budget: 'a lot', consent: false });
+    expect(Object.keys(fields).sort()).toEqual(['budget', 'consent', 'email']);
+    expect(fields.email).toBe('Enter a valid email address.');
+  });
+
+  it('refuses unknown keys without echoing them', async () => {
+    const response = await handleContact(
+      request({ body: JSON.stringify({ ...VALID, '<img src=x onerror=alert(1)>': 1 }) }),
+      OPTIONS,
+    );
+    expect(response.status).toBe(422);
+    const text = await response.text();
+    expect(text).not.toContain('onerror');
+    expect(text).not.toContain('<img');
+  });
+
+  it('never echoes a malicious value back', async () => {
+    const payload = '<script>alert(document.cookie)</script>';
+    const response = await handleContact(
+      request({ body: JSON.stringify({ ...VALID, name: `${payload}\r\nBcc: x@evil.example` }) }),
+      OPTIONS,
+    );
+    expect(response.status).toBe(422);
+    const text = await response.text();
+    expect(text).not.toContain('script');
+    expect(text).not.toContain('evil');
+  });
+
+  it('refuses a filled form whose types are wrong (arrays, objects, huge numbers)', async () => {
+    const fields = await fieldsOf({
+      ...VALID,
+      name: ['Ada'],
+      message: { text: 'hi' },
+      elapsedMs: 1e308,
+    });
+    expect(Object.keys(fields).sort()).toEqual(['elapsedMs', 'message', 'name']);
   });
 });
