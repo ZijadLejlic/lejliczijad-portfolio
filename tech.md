@@ -653,7 +653,7 @@ Redoslijed zaštite (`src/server/http.ts`):
 - `email`: lowercase i samo ASCII (zod email pattern), pa homoglyph adrese (npr. ćirilično "а") i IDN domene padaju; IDN se može upisati u punycode obliku;
 - dužine se broje nakon normalizacije, u UTF-16 jedinicama (`string.length`, kao i brojač u formi); prazan `company` postaje `undefined`.
 
-Odstupanje od sheme iz §9.2: `website` (honeypot) je `z.string().max(500)` umjesto `max(0)`. Uz `max(0)` bi popunjen honeypot pao već na koraku 6 (422 s `fields.website`), pa korak 7 (tihi lažni uspjeh) nikad ne bi radio, a bot bi saznao koje ga je polje odalo. Praznost honeypota provjerava korak 7 (P1.CONT.08). Testovi: `tests/unit/server/contact-schema.test.ts` i `tests/api/contact.test.ts`.
+Odstupanje od prvobitne sheme iz §9.2 (Zijadova odluka 2026-11-29): `website` (honeypot) je `z.string().max(500)` umjesto `max(0)`. Uz `max(0)` bi popunjen honeypot pao već na koraku 6 (422 s `fields.website`), pa korak 7 (tihi lažni uspjeh) nikad ne bi radio, a bot bi saznao koje ga je polje odalo. Praznost honeypota provjerava korak 7 (P1.CONT.08). Testovi: `tests/unit/server/contact-schema.test.ts` i `tests/api/contact.test.ts`.
 
 **IP adresa** se uzima samo iz `request.headers.get('CF-Connecting-IP')`. `X-Forwarded-For` se ignoriše (sprječava spoofing).
 **Odgovori:**
