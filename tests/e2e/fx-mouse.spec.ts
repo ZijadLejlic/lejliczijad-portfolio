@@ -7,7 +7,11 @@ import { expect, test, type Page } from '@playwright/test';
 // never moves the field. How strong the push looks is checked by eye in a headed browser (PR).
 
 // Warnings the browser itself prints in this harness, not the site code (see fx-vortex.spec.ts).
-const EXPECTED_WARNINGS = [/GPU stall due to ReadPixels/];
+// WebKit warns that the layout's font preloads go unused: /_dev/fx draws no text with them.
+const EXPECTED_WARNINGS = [
+  /GPU stall due to ReadPixels/,
+  /was preloaded using link preload but not used/,
+];
 
 async function field(page: Page, name: string): Promise<string> {
   return (await page.locator(`[data-fx="${name}"]`).textContent()) ?? '';

@@ -38,6 +38,7 @@ import curlNoiseGlsl from '../shaders/curl-noise.glsl?raw';
 import commonGlsl from '../shaders/vortex-common.glsl?raw';
 import positionGlsl from '../shaders/vortex-position.glsl?raw';
 import velocityGlsl from '../shaders/vortex-velocity.glsl?raw';
+import { SCROLL_SPEED_BOOST, SCROLL_SWIRL_BOOST } from './scroll';
 
 // --- Sizes per tier (tech.md §7.2) -----------------------------------------------------------------
 
@@ -108,6 +109,9 @@ export const VORTEX = {
   /** Lifespan range in seconds; each particle gets a fixed random value. */
   LIFESPAN_MIN: 6,
   LIFESPAN_MAX: 20,
+  /** Scroll reaction at uScrollVel = 1 (P1.FX.11, scroll.ts): time scale and swirl boosts. */
+  SCROLL_SPEED_BOOST,
+  SCROLL_SWIRL_BOOST,
 } as const;
 
 /** Octaves of curl noise (tech.md §7.3: 2–3); each costs three noise samples per particle. */
