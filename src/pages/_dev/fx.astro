@@ -14,6 +14,7 @@
 // it sits on the disk (tests/e2e/fx-mouse.spec.ts).
 // The vortex scene also makes the page tall, so scrolling drives the scroll reaction (P1.FX.11,
 // tests/e2e/fx-scroll.spec.ts).
+// `?fx=debug` mounts the FX debug panel (P1.FX.19, tests/e2e/fx-debug.spec.ts) over the scene.
 import Container from '@/components/ui/Container.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Stack from '@/components/ui/Stack.astro';
@@ -104,11 +105,12 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   } from 'three';
 
   import { getFxCanvas } from '@/components/layout/fx-canvas';
-  import { parseFxOverride } from '@/fx/core/capabilities';
+  import { parseFxOverride, type Quality } from '@/fx/core/capabilities';
   import { initLoop, type RenderLoop } from '@/fx/core/loop';
   import { attachAdaptiveQuality, type QualityChange } from '@/fx/core/quality';
   import { initRenderer, type RenderQuality } from '@/fx/core/renderer';
   import { createPointerInput } from '@/fx/core/input';
+  import { isDebugRequested, mountDebugPanel } from '@/fx/debug/mount';
   import { createStateController } from '@/fx/core/state';
   import { attachMouseField, type MouseField } from '@/fx/vortex/mouse';
   import { createVortexParticles, type VortexParticles } from '@/fx/vortex/particles';
@@ -275,7 +277,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
         ortho.updateProjectionMatrix();
       };
 
-      const changes: string[] = [];
+      const changes: Quality[] = [];
       let isStatic = false;
 
       const render = (): void => {
@@ -344,6 +346,18 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
         },
       });
       show('adaptive', isForced ? 'off (forced tier)' : 'on');
+
+      if (isDebugRequested(location.search)) {
+        mountDebugPanel({
+          renderer: fx,
+          loop,
+          governor: adaptive.governor,
+          adaptive: !isForced,
+          tierChanges: changes,
+          simulation: simulation ?? undefined,
+          state: fxState,
+        }).catch((error: unknown) => console.error(error));
+      }
 
       fx.on('resize', () => {
         fitCamera();

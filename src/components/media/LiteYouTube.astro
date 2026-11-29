@@ -3,11 +3,10 @@
 // The click swaps the link for a youtube-nocookie iframe (lite-youtube-controller.ts). Without JS
 // the link opens the video on YouTube. The poster is local (astro:assets), never i.ytimg.com, so
 // the page makes no YouTube request before the click. Inside a Modal the video stops on close.
-// TODO(P1.DS.23): swap astro:assets <Picture> for the shared Picture wrapper.
-import { Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import type { HTMLAttributes } from 'astro/types';
 
+import Picture from '@/components/media/Picture.astro';
 import Icon from '@/components/ui/Icon.astro';
 import {
   LITE_YOUTUBE_ID_ATTR,
@@ -57,11 +56,8 @@ const href = watchUrl(youtubeId);
         class="lite-youtube__poster"
         src={poster}
         alt=""
-        formats={['avif', 'webp']}
-        widths={[480, 800, 1200]}
+        decorative
         sizes="(min-width: 64em) 66vw, 100vw"
-        loading="lazy"
-        decoding="async"
       />
     )}
     <span class="lite-youtube__button" aria-hidden="true">

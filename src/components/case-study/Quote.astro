@@ -2,11 +2,9 @@
 // Client testimonial in a case study (prd.md §7.3, section 11). The text must come verbatim from
 // the testimonials collection (consent: true, AGENTS.md §7); the case-study layout (P1.WORK.03)
 // passes the entry's fields, so a quote is never typed into MDX by hand.
-// TODO(P1.DS.23): swap astro:assets <Picture> for the shared Picture wrapper.
-import { Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 
-import { IMAGE_FORMATS } from './case-study';
+import Picture from '@/components/media/Picture.astro';
 
 interface Props {
   quote: string;
@@ -31,12 +29,9 @@ const PHOTO_SIZE = 56;
         class="quote__photo"
         src={photo}
         alt=""
-        formats={[...IMAGE_FORMATS]}
+        decorative
         width={PHOTO_SIZE}
         height={PHOTO_SIZE}
-        densities={[1, 2]}
-        loading="lazy"
-        decoding="async"
       />
     )}
     <span class="quote__who">

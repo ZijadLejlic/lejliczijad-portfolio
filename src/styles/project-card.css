@@ -1,0 +1,179 @@
+/*
+ * ProjectCard (P1.DS.14). Global, not scoped, so <Picture> and a Svelte island can share the
+ * classes (src/components/ui/project-card.ts). Every rule starts with `.project-card`.
+ *
+ * Only transform and opacity animate. Hover effects sit inside (hover: hover), so touch devices
+ * never get a stuck hover state and never download the preview video.
+ */
+
+.project-card {
+  --project-card-padding: var(--space-5);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  background-color: var(--color-surface-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.project-card--large {
+  --project-card-padding: var(--space-6);
+}
+
+/* Hover and focus outline drawn as a fading layer, so no border property is animated. */
+.project-card::before {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  content: '';
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+/* The stretched link has no outline of its own; the card shows the focus ring instead. */
+.project-card:has(.project-card__link:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.project-card:has(.project-card__link:focus-visible)::before {
+  opacity: 1;
+}
+
+.project-card__media {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-surface-2);
+}
+
+.project-card--large .project-card__media {
+  aspect-ratio: 16 / 10;
+}
+
+.project-card--small .project-card__media {
+  aspect-ratio: 4 / 3;
+}
+
+/* <Picture> renders the img, so the class lands on it. */
+.project-card__image,
+.project-card__video {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.project-card__image {
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+
+/* Over the image, hidden until the preview is really playing (no black frame while it loads). */
+.project-card__video {
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+.project-card[data-preview='playing'] .project-card__video {
+  opacity: 1;
+}
+
+.project-card__play,
+.project-card__arrow {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  color: var(--color-text);
+  pointer-events: none;
+  background-color: color-mix(in srgb, var(--color-bg) 72%, transparent);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+}
+
+.project-card__play {
+  inset-block-end: var(--space-4);
+  inset-inline-start: var(--space-4);
+  inline-size: var(--control-height-sm);
+  block-size: var(--control-height-sm);
+}
+
+.project-card__arrow {
+  inset-block-start: var(--space-4);
+  inset-inline-end: var(--space-4);
+  inline-size: var(--control-height-sm);
+  block-size: var(--control-height-sm);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.project-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: var(--project-card-padding);
+}
+
+.project-card__meta {
+  overflow-wrap: anywhere;
+}
+
+.project-card__title {
+  font-family: var(--font-display);
+  font-size: var(--text-lead);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-h3);
+  letter-spacing: var(--tracking-h3);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.project-card--large .project-card__title {
+  font-size: var(--text-h3);
+}
+
+/* One link per card: its ::after covers the whole card, so a click anywhere follows it. */
+.project-card__link {
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+}
+
+.project-card__link::after {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  content: '';
+}
+
+.project-card__tags {
+  padding-block-start: var(--space-2);
+  margin-block-start: auto;
+}
+
+@media (hover: hover) {
+  .project-card:hover::before {
+    opacity: 1;
+  }
+
+  .project-card:hover .project-card__image {
+    transform: scale(1.04);
+  }
+
+  .project-card:hover .project-card__arrow {
+    transform: translate(var(--space-1), calc(-1 * var(--space-1)));
+  }
+}
+
+@media (forced-colors: active) {
+  .project-card::before {
+    border-color: Highlight;
+  }
+}

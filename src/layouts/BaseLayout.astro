@@ -7,33 +7,35 @@
 // across pages (P1.LAY.07). FxCanvas sits right after the skip link, behind all content (P1.FX.02);
 // it is not focusable, so the skip link stays the first Tab stop.
 //
-// Header, footer and the full SEO block are separate tasks and plug in later without touching
-// pages: Header → `header` slot (P1.LAY.03), Footer → `footer` slot (P1.LAY.06), SEO.astro →
-// `head` slot (P1.LAY.02). Until then pages get a title and an optional description only.
+// Page-specific head tags (title, description, robots, canonical, hreflang, OG, Twitter, JSON-LD)
+// come from SEO.astro (P1.LAY.02); pages just pass the props below. Header and footer plug in
+// later without touching pages: Header → `header` slot (P1.LAY.03), Footer → `footer` slot
+// (P1.LAY.06).
 import { ClientRouter } from 'astro:transitions';
-
 import FontPreload from '@/components/layout/FontPreload.astro';
 import FxCanvas from '@/components/layout/FxCanvas.astro';
+import SEO from '@/components/layout/SEO.astro';
 import SkipLink from '@/components/layout/SkipLink.astro';
 import { mainContentAttributes } from '@/components/layout/skip-link';
-import { ROBOTS_META } from '@/lib/deploy-env';
+import type { SeoInput } from '@/lib/seo/meta';
+import type { JsonLdGraph } from '@/lib/seo/schema';
 import '@/styles/tokens.css';
 import '@/styles/fonts.css';
 import '@/styles/reset.css';
 import '@/styles/base.css';
 import '@/styles/motion.css';
 
-interface Props {
-  /** Full document title, already formatted by the page. */
-  title: string;
-  /** Meta description; omit only on pages that are noindex anyway (dev pages). */
-  description?: string;
-  /** Forces noindex regardless of the deploy environment (dev pages, 404). */
-  noindex?: boolean;
+interface Props extends Pick<
+  SeoInput,
+  'title' | 'description' | 'noindex' | 'type' | 'image' | 'published' | 'modified' | 'tags'
+> {
+  /** Canonical path; defaults to the current one. */
+  path?: string;
+  /** The page's single JSON-LD @graph. */
+  jsonLd?: JsonLdGraph;
 }
 
-const { title, description, noindex = false } = Astro.props;
-const robots = noindex ? 'noindex,nofollow' : ROBOTS_META;
+const seo = Astro.props;
 ---
 
 <!doctype html>
@@ -41,9 +43,7 @@ const robots = noindex ? 'noindex,nofollow' : ROBOTS_META;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="robots" content={robots} />
-    <title>{title}</title>
-    {description && <meta name="description" content={description} />}
+    <SEO {...seo} />
     <FontPreload />
     <ClientRouter />
     <slot name="head" />

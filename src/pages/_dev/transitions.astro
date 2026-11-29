@@ -76,8 +76,16 @@ const { title, other } = Astro.props;
     if (el) el.textContent = value;
   }
 
+  // The constructor exists in browsers that still cannot create a context (Firefox on a CI machine
+  // without a GPU), and three.js logs errors when it is asked to. Ask the browser first, on a
+  // scratch canvas, so the unsupported path stays silent on our side.
   function hasWebGL2(): boolean {
-    return typeof WebGL2RenderingContext !== 'undefined';
+    if (typeof WebGL2RenderingContext === 'undefined') return false;
+    try {
+      return document.createElement('canvas').getContext('webgl2') !== null;
+    } catch {
+      return false;
+    }
   }
 
   document.addEventListener('astro:page-load', () => {
