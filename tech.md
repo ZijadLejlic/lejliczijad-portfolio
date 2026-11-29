@@ -456,6 +456,8 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 6. Navigacija: `astro:before-preparation` → `fx.setState('transition-out')`; `astro:after-swap` → `fx.setState('transition-in')` → stanje stranice (`data-fx-state` na `<main>`).
 7. `visibilitychange` (hidden) zaustavlja petlju; `webglcontextlost` → poster, a `restored` → ponovna inicijalizacija resursa.
 
+**FxCanvas (P1.FX.02):** `src/components/layout/FxCanvas.astro` + `fx-canvas.ts`; BaseLayout ga renderuje jednom po stranici, odmah iza skip linka (nije fokusabilan, pa skip link ostaje prvi Tab). `<canvas id="fx">` s `aria-hidden="true"` i `transition:persist={FX_CANVAS_PERSIST}`; FX kod ga nalazi preko `getFxCanvas()` i nikad ne pravi svoj canvas (dev stranice `/_dev/fx` i `/_dev/transitions` koriste isti). CSS: `position: fixed`, `z-index: var(--z-fx)` (−1), `pointer-events: none` (miš FX čita na `window`, §7.3), širina 100 % i visina `100lvh`, pa sklapanje traka mobilnog browsera ne mijenja veličinu canvasa ni bafera; uz print i `forced-colors` je sakriven. Negativan z-index radi samo zato što `body` nema vlastitu pozadinu: boju stranice nosi `html` (`base.css`). Sam canvas ništa ne crta; poster je P1.FX.03, a lijeno pokretanje P1.FX.04. Test: `tests/e2e/fx-canvas.spec.ts` (computed stil, klik prolazi kroz canvas do sadržaja, canvas se vidi kroz pozadinu stranice, pokriva viewport na 375/768/1280/1920 bez horizontalnog skrola).
+
 ### 7.2 Nivoi kvaliteta
 | Tier | Uslov (okvirno) | Čestice vortexa | Tačke lica | DPR cap | Post efekti |
 |---|---|---|---|---|---|
