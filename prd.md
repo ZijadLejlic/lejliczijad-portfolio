@@ -602,7 +602,7 @@ Svaka stranica usluge:
 - [ ] **P1.CONT.02** Cal.com facade (poster + dugme; embed se učitava na klik; fallback link) · Ko: A · Zavisi: P0.ACC.04–05 · Gotovo kad: 0 zahtjeva prema Cal.com prije klika.
 - [ ] **P1.CONT.03** Kontakt forma UI (polja iz §7.10, klijentska validacija istom zod shemom, stanja) · Ko: A · Gotovo kad: forma radi s JS-om; bez JS-a se prikazuje `<noscript>` s `mailto:` linkom (Turnstile traži JS).
 - [ ] **P1.CONT.04** Turnstile widget (managed, lazy, tamna tema) · Ko: A · Gotovo kad: token se šalje s formom.
-- [ ] **P1.CONT.05** API `POST /api/contact`: method i content-type provjera, Origin provjera, limit veličine tijela · Ko: A · Gotovo kad: unit testovi za 405, 415, 403 i 413.
+- [~] **P1.CONT.05** (agent: claude, 2026-11-29) API `POST /api/contact`: method i content-type provjera, Origin provjera, limit veličine tijela · Ko: A · Gotovo kad: unit testovi za 405, 415, 403 i 413.
 - [ ] **P1.CONT.06** API: zod `strict()` validacija, normalizacija (trim, NFC), maksimalne dužine · Ko: A · Gotovo kad: testovi za nevažeće i maliciozne ulaze (XSS payloadi, CRLF, unicode trikovi).
 - [ ] **P1.CONT.07** API: Turnstile siteverify (secret, remoteip, idempotency key, provjera hostname i action) · Ko: A · Gotovo kad: test s mock-ovanim lažnim tokenom vraća 400.
 - [ ] **P1.CONT.08** API: rate limit (Rate Limiting binding 5/min + KV brojač 20/dan po IP-u, IP samo iz `CF-Connecting-IP`) + honeypot + minimalno vrijeme popunjavanja 3 s · Ko: A · Gotovo kad: šesti zahtjev u minuti dobija 429.
