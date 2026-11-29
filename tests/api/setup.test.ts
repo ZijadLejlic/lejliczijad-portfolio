@@ -12,7 +12,7 @@ describe('vitest setup (api)', () => {
   });
 
   it('resolves the @/* alias to src/', async () => {
-    const { default: source } = await import('@/pages/index.astro?raw');
+    const { default: source } = await import('@/layouts/BaseLayout.astro?raw');
     expect(source).toContain('<html lang="en">');
   });
 });
