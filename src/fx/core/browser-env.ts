@@ -44,30 +44,40 @@ function floatRenderTarget(gl: WebGL2RenderingContext): FloatRenderTarget {
   return 'none';
 }
 
-/** Creates one throwaway WebGL2 context, reads what the simulation needs, and hands it to detect-gpu. */
+/**
+ * Creates one throwaway WebGL2 context, reads what the simulation needs, and hands it to detect-gpu.
+ * The probe canvas is never attached, so releasing it means dropping the last reference and letting
+ * the browser collect the context. It is not force-lost through WEBGL_lose_context: Firefox prints
+ * "WebGL context was lost" for that on every page load with FX (P1.FX.04), and two live contexts
+ * (probe + renderer) for a moment are far below any browser's cap.
+ */
 export function probeGpu(): GpuProbe {
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl2', { failIfMajorPerformanceCaveat: true });
 
   if (!gl) {
     // Tell "no WebGL2" apart from "WebGL2 on a software rasterizer"; both end as static.
-    const fallback = document.createElement('canvas').getContext('webgl2');
-    fallback?.getExtension('WEBGL_lose_context')?.loseContext();
+    const softwareRendering = document.createElement('canvas').getContext('webgl2') !== null;
     return {
-      webgl2: fallback !== null,
-      softwareRendering: fallback !== null,
+      webgl2: softwareRendering,
+      softwareRendering,
       floatRenderTarget: 'none',
       context: null,
       release: () => undefined,
     };
   }
 
+  let context: WebGL2RenderingContext | null = gl;
   return {
     webgl2: true,
     softwareRendering: false,
     floatRenderTarget: floatRenderTarget(gl),
-    context: gl,
-    release: () => gl.getExtension('WEBGL_lose_context')?.loseContext(),
+    get context() {
+      return context;
+    },
+    release: () => {
+      context = null;
+    },
   };
 }
 
