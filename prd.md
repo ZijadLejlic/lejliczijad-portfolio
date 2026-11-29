@@ -529,7 +529,7 @@ Svaka stranica usluge:
 - [ ] **P1.FX.21** Test memorije: 50 navigacija + 10 min idle bez rasta GPU i JS memorije > 10 % · Ko: A · Gotovo kad: izvještaj je u PR-u.
 
 #### P1.FACE: Hero glava od tačaka
-- [ ] **P1.FACE.01** Pipeline skripta `scripts/face/prepare.py` (Blender headless: čišćenje, odsijecanje vrata, centriranje, normalizacija skale, decimacija, export GLB) · Ko: A · Zavisi: P0.SCAN.04 · Gotovo kad: `pnpm face:prepare` proizvodi `face.clean.glb`.
+- [~] **P1.FACE.01** (agent: claude, 2026-11-29) Pipeline skripta `scripts/face/prepare.py` (Blender headless: čišćenje, odsijecanje vrata, centriranje, normalizacija skale, decimacija, export GLB) · Ko: A · Zavisi: P0.SCAN.04 · Gotovo kad: `pnpm face:prepare` proizvodi `face.clean.glb`.
 - [ ] **P1.FACE.02** Privremeni generički model glave (CC0 ili proceduralni) dok sken ne bude spreman · Ko: A · Gotovo kad: hero radi end-to-end s placeholderom (označeno u `site.ts`).
 - [ ] **P1.FACE.03** Skripta za sampling `scripts/face/sample.ts` (MeshSurfaceSampler, gustina po luminanci teksture i zakrivljenosti; više tačaka na očima, nosu i usnama) → `face.bin` (Int16 kvantizacija: x, y, z, luminanca) · Ko: A · Gotovo kad: desktop ≤ 35k tačaka, mobile ≤ 12k; fajl ≤ 300 KB prije Brotlija.
 - [ ] **P1.FACE.04** Loader za `face.bin` (fetch nakon LCP-a, dekodiranje u Float32, cache headeri immutable) · Ko: A · Gotovo kad: učitavanje ne blokira main thread > 50 ms.
