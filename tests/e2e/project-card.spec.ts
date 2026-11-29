@@ -1,0 +1,98 @@
+import { expect, test } from '../fixtures/stable';
+
+// ProjectCard (P1.DS.14) on the component gallery. The preview video is a local fixture.
+const CARD = '[data-demo="project-card"] [data-project-card]';
+
+test.describe('ProjectCard', () => {
+  test('is one link that names the project, one tab stop per card', async ({ page }) => {
+    await page.goto('/_dev/ui#project-card');
+    const cards = page.locator(CARD);
+    await expect(cards).toHaveCount(4);
+    for (const card of await cards.all()) {
+      await expect(card.getByRole('link')).toHaveCount(1);
+    }
+    await expect(page.getByRole('link', { name: 'Demo Clinic Management System' })).toHaveAttribute(
+      'href',
+      '/work/demo-app',
+    );
+  });
+
+  test('a click on the media or the padding follows the link', async ({ page }) => {
+    for (const part of ['.project-card__media', '.project-card__body']) {
+      await page.goto('/_dev/ui#project-card');
+      const card = page.locator(CARD).first();
+      await card.scrollIntoViewIfNeeded();
+      const target = card.locator(part);
+      await target.scrollIntoViewIfNeeded();
+      const box = await target.boundingBox();
+      // A real mouse click: Playwright's own click() refuses a target the stretched link covers.
+      await page.mouse.click((box?.x ?? 0) + 12, (box?.y ?? 0) + 12);
+      await page.waitForURL('**/work/demo-app');
+    }
+  });
+
+  test('keyboard focus shows a visible ring on the card', async ({ page, browserName }, info) => {
+    test.skip(info.project.name.includes('iphone') || info.project.name.includes('pixel'));
+    await page.goto('/_dev/ui#project-card');
+    const link = page.locator(CARD).first().getByRole('link');
+    // Tab away and back, so :focus-visible applies (a bare focus() call may not).
+    await link.focus();
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
+    // WebKit, like Safari, tabs only to form fields unless Option is held.
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+    const outline = await page
+      .locator(CARD)
+      .first()
+      .evaluate((card) => getComputedStyle(card).outlineStyle);
+    expect(outline).toBe('solid');
+  });
+
+  test('does not request the preview video until the pointer arrives', async ({ page }, info) => {
+    test.skip(info.project.name.includes('iphone') || info.project.name.includes('pixel'));
+    const videos: string[] = [];
+    page.on('request', (request) => {
+      if (/\.mp4/.test(request.url())) videos.push(request.url());
+    });
+    await page.goto('/_dev/ui#project-card');
+    const card = page.locator(CARD).first();
+    await card.scrollIntoViewIfNeeded();
+    await page.waitForLoadState('networkidle');
+    expect(videos).toEqual([]);
+    await expect(card.locator('video')).not.toHaveAttribute('src', /.+/);
+  });
+
+  test('plays the preview on hover and rewinds it on leave', async ({ browser, baseURL }, info) => {
+    test.skip(info.project.name.includes('iphone') || info.project.name.includes('pixel'));
+    // The shared fixture forces reduced motion, which correctly blocks previews; this test opts out.
+    const context = await browser.newContext({ baseURL, reducedMotion: 'no-preference' });
+    const page = await context.newPage();
+    await page.goto('/_dev/ui?fx=off#project-card');
+    const card = page.locator(CARD).first();
+    await card.scrollIntoViewIfNeeded();
+    await card.hover();
+    await expect(card).toHaveAttribute('data-preview', 'playing');
+    await expect(card.locator('video')).toHaveAttribute('src', /demo-hover/);
+    await page.mouse.move(0, 0);
+    await expect(card).not.toHaveAttribute('data-preview', 'playing');
+    await context.close();
+  });
+
+  test('never plays a preview with reduced motion', async ({ page }, info) => {
+    test.skip(info.project.name.includes('iphone') || info.project.name.includes('pixel'));
+    await page.goto('/_dev/ui#project-card');
+    const card = page.locator(CARD).first();
+    await card.scrollIntoViewIfNeeded();
+    await card.hover();
+    await page.waitForTimeout(400);
+    await expect(card).not.toHaveAttribute('data-preview', 'playing');
+    await expect(card.locator('video')).not.toHaveAttribute('src', /.+/);
+  });
+
+  test('has no horizontal overflow, even with long text', async ({ page }) => {
+    await page.goto('/_dev/ui#project-card');
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+});
