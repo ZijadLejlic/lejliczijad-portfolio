@@ -716,6 +716,11 @@ Ako tabela sati i satnica uđu u klijentski JS bundle, satnicu može pročitati 
 | Blog post | + `BlogPosting` (`author → #person`, `datePublished`, `dateModified`, `image`) |
 | FAQ | + `FAQPage` |
 
+**Implementacija (P1.SEO.05):** `src/lib/seo/schema.ts`, testovi u `tests/unit/lib/seo/schema.test.ts`. Čisti builderi vraćaju čvorove (`webSite`, `person`, `breadcrumbList`, `webPage`, `profilePage`, `professionalService`, `service`, `faqPage`, `blogPosting`, `creativeWork`, `videoObject`, `review`); `createGraph(nodes)` ih pakuje u jedan `@graph` i **ruši build** na duplikat `@id` i na `{ "@id" }` referencu koju nijedan čvor u grafu ne definiše (zato svaka stranica mora uključiti `webSite` i `person`). `serializeJsonLd()` escapuje `<`, `>`, `&`, U+2028/2029, pa tekst poput `</script>` ne može zatvoriti tag (tag se ispisuje bez `set:html` nad nepouzdanim podacima, vidi AGENTS.md §11).
+- `@id` konvencija: site-wide `https://lejliczijad.com/#website|#person|#service`; po stranici `<apsolutni url>#webpage|#breadcrumb|#project|#post|#service|#faq|#review|#video-<id>` (`entityId(path, name)`). Putanje su kanonske: bez završnog slasha, upita i fragmenta; URL-ovi su samo `https`.
+- `person` čita ime, titulu, email i `sameAs` iz `site.ts` (samo profili koji postoje). `knowsAbout` i opis dolaze od pozivaoca, ništa se ne izmišlja. `areaServed` je `AREA_SERVED` (ISO kodovi iz tabele iznad).
+- `review` uvijek pokazuje na projekat (`itemReviewed`), nikad na sebe, a ocjena (1–5) je opcionalna. `videoObject` gradi `youtube-nocookie.com` embed iz ID-ja (validira 11 znakova) i trajanje iz sekundi.
+
 > Napomena: Google ne prikazuje zvjezdice za "self-serving" recenzije (recenzije o sebi na vlastitom sajtu). `Review` markup ostaje semantički ispravan, ali se ne obećavaju zvjezdice u rezultatima pretrage.
 
 ### 12.3 Ostalo
