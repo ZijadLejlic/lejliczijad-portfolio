@@ -156,7 +156,7 @@ lejliczijad-portfolio/
 │  │  ├─ transitions/ controller.ts
 │  │  ├─ cursor/ cursor.ts  magnetic.ts
 │  │  ├─ shaders/ *.glsl      # importovani kao string (vite ?raw)
-│  │  └─ debug/ panel.ts
+│  │  └─ debug/ mount.ts  panel.ts
 │  ├─ layouts/ BaseLayout.astro  CaseStudyLayout.astro  PostLayout.astro  LegalLayout.astro
 │  ├─ lib/
 │  │  ├─ seo/ meta.ts  schema.ts  og.ts
@@ -402,6 +402,14 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 - **Placeholder:** `<img>` ima `--color-surface-1` blok pravog omjera dok se fajl ne učita (`data-placeholder`, isključuje se `placeholder={false}` za slike s providnošću). Pravi blur-up (npr. 24 px WebP kao data URI) traži build-time biblioteku za slike (`sharp` kao direktnu zavisnost); izabran je običan blok (Zijadova odluka 2026-11-29), pa se blur može dodati kasnije bez promjene API-ja. Inline `style` se ne koristi zbog CSP-a (§13.3).
 - Stil je `<style is:global>` sa `.picture`, pa potrošači dodaju vlastitu klasu (`class`), a oblik rješavaju iz roditelja (`.parent :global(.x)`), kao i do sada.
 
+**ProjectCard (P1.DS.14)**, `src/components/ui/ProjectCard.astro` + `project-card.ts` (tipovi, atributi, helperi) + `project-card-controller.ts` (hover preview); stilovi u `src/styles/project-card.css` (globalni, svako pravilo počinje sa `.project-card`); testovi u `tests/unit/components/project-card.test.ts` i `tests/e2e/project-card.spec.ts`.
+- Props: `href` (root-relativna putanja case studyja; `https://` i `//` ruše build), `title`, `client`, `type` (`app | website | video`), `year`, `stack` (prikazuju se prva 3), `image` + `imageAlt` (`thumb` i `thumbAlt` iz kolekcije), `headingLevel` (2–6, obavezan: kartica ne zna gdje stoji u outlineu), `size: large | small` (16:10 s `outcome` tekstom, odnosno 4:3), `format: full | short` (`full` dobija akcentnu oznaku "Full case study", prd.md §7.2), `outcome?` (samo large), `hoverVideo?`.
+- Jedan link po kartici: link u naslovu se rasteže preko cijele kartice (`::after`), pa je to jedan tab stop, a čitač ekrana čuje projekat jednom. Sličica je izvan linka, pa se njen `alt` ne lijepi na ime linka. Fokus prsten crta kartica (`:has(.project-card__link:focus-visible)`), jer sam link nema outline.
+- Kursor (P1.FX.17): kartica je `data-cursor="view"`, a poster video projekta `data-cursor="play"` (samo medijski dio, nikad dio s tekstom).
+- Hover preview: `<video muted loop playsinline preload="none">` nema `src` dok kontroler ne dozvoli preview; `data-src` se kopira u `src` tek kad je `(hover: hover) and (pointer: fine)` i nema reduced motiona (`previewAllowed()`), pa touch uređaji ne skidaju video. Pokreće ga miš (`pointerover`, ne dodir) ili tastaturni fokus (`:focus-visible`); pri odlasku se video pauzira i vraća na početak. Kartica dobija `data-preview="playing"` tek kad video zaista svira (događaj `playing`), pa nema crnog kadra dok se učitava. Putanja videa mora biti root-relativna `.mp4` ili `.webm`. Jedan delegirani set listenera po dokumentu, radi i nakon view transitiona.
+- Hover efekti (zumiranje slike, strelica, okvir) su unutar `@media (hover: hover)`; animiraju se samo `transform` i `opacity` (okvir je `::before` sloj koji se pretapa). Provjereno na 375, 768, 1280 i 1920 px: 0 horizontalnog skrola.
+- Ne pokriva: sam asset hover videa (MP4/WebM ≤ 600 KB) i njegovo snimanje, to ostaje P1.WORK.24; zamjena `<Picture>` zajedničkim wrapperom ide u P1.DS.23.
+
 **SkipLink (P1.DS.25)**, `src/components/layout/SkipLink.astro` + `skip-link.ts`; testovi u `tests/unit/components/skip-link.test.ts` i `tests/e2e/skip-link.spec.ts`.
 - Prvi fokusabilni element svake stranice (WCAG 2.4.1). Props: `target` (id cilja, default `main-content`) i default slot za tekst (`Skip to main content`).
 - Parkiran je iznad viewporta preko `transform` (ne `display: none` ni `visibility`, jer bi ga to izbacilo iz tab redoslijeda); na `:focus` (ne samo `:focus-visible`, da fokusiran link nikad nije nevidljiv) klizi unutra. Pozicija je `fixed` s `--z-skip-link`; akcentna pozadina s tamnim tekstom (5,47:1), visina `--control-height-md`. Uz reduced motion klizanje je trenutno (`motion.css`).
@@ -565,6 +573,10 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 
 **Kontroler stanja (P1.FX.13):** `src/fx/core/state.ts`, bez WebGL-a i bez vlastitog sata. `createStateController({ initial, sections })` drži stanje (`idle`, `hero`, `transition-out`, `transition-in`, `section:<id>`, id je kebab-case) i vrijednosti uniforma koje zavise od stanja: `uSpeed`, `uSwirl`, `uNoiseAmp`, `uDim`, `uAttract`, `uMouseStrength` (`uMouse`, `uScrollVel` i `uTime` dolaze iz inputa i petlje, ne iz stanja). Render petlja zove `update(delta)` jednom po frameu, a simulacija `writeUniforms(material.uniforms)`. `setState(state, { tween?, immediate? })` vraća Promise s `completed` ili `interrupted`; novo stanje usred tweena kreće od trenutnih vrijednosti (bez skoka), a isto stanje ne radi ništa (ili čeka tween koji već ide prema njemu). Tween: page i section stanja `--dur-slow` (0,7 s, `in-out`), `transition-out` 0,3 s (`in-out`), `transition-in` 0,35 s (`out`), ukupno ≤ 700 ms (prd.md §6.4). Easing je cubic-bezier iz `--ease-out` i `--ease-in-out` (test čuva da su isti kao u `tokens.css`). Sekcija bez vlastitih vrijednosti je `idle` sa `uDim` 0,35; tačan `uDim` po sekciji mjeri P1.FX.12 i daje ga kroz `sections`. `parseFxState()` čita `data-fx-state` s `<main>` i nepoznatu vrijednost vraća kao `null`. Vrijednosti u `STATE_PRESETS` su početne i podešavaju se vizuelno u P1.FX.08–P1.FX.14. Testovi: `tests/unit/fx/state.test.ts`.
 
+**Debug panel (P1.FX.19):** `src/fx/debug/mount.ts` + `panel.ts` + `src/styles/fx-debug.css`. `?fx=debug` (isti parser kao ostali `?fx=`, `isDebugRequested()`) prikazuje read-only karticu u donjem lijevom uglu: FPS (2 s prosjek), tier i zadnje odluke detekcije, adaptivni kvalitet i promjene tiera, broj čestica i veličinu teksture, stanje renderera i petlje (uključujući razloge pauze), FX stanje s vrijednostima šest uniforma i input uniforme (miš, skrol). Svaki izvor je opcionalan i živ (objekti koje FX kod već ima: `renderer`, `loop`, `governor`, `simulation`, `state`), pa stranica bez simulacije jednostavno ima manje redova; formatiranje je čista funkcija `formatSnapshot()`. Panel se osvježava tajmerom (250 ms), ne render petljom, jer petlja staje upravo kad je panel najkorisniji (skriven tab, izgubljen kontekst).
+- **Nije u produkcijskom bundleu dok se ne zatraži:** `panel.ts` se učitava isključivo kroz `mountDebugPanel()` (dynamic `import()`), pa je u svom chunku koji browser traži samo uz `?fx=debug`. Nijedan drugi modul ga ne smije importovati statički. CSS se uvozi kao string (`?inline`) i primjenjuje kroz `adoptedStyleSheets`: običan CSS import bi Astro ugradio u HTML svake stranice koja doseže chunk, a inline `<style>` blokira CSP (§13.3). Bez `adoptedStyleSheets` (iOS < 16.4) panel radi, samo je bez stila.
+- **Vlasnik FX-a** (`initFx`, P1.FX.02/04) poziva `mountDebugPanel(sources)` kad je `capabilities.debug` istinito, i prosljeđuje `capability` (odluka i razlog) uz ostale izvore; `?fx=debug` zadržava automatski tier, pa panel radi i na `static` tieru (prikazuje razlog). Do tada ga koristi samo `/_dev/fx`. Testovi: `tests/unit/fx/debug-panel.test.ts`, `tests/e2e/fx-debug.spec.ts`.
+
 ---
 
 ## 8. Animacije i interakcije
@@ -712,6 +724,14 @@ Ako tabela sati i satnica uđu u klijentski JS bundle, satnicu može pročitati 
 - **Canonical:** apsolutni URL bez trailing slasha i bez query stringa (osim gdje query mijenja sadržaj; filter na Work ima canonical `/work`).
 - **OG/Twitter:** `og:type` (`website` / `article` / `profile`), `og:image` 1200×630 (generisan), `og:image:alt`, `twitter:card=summary_large_image`.
 - **Robots:** produkcija `index,follow,max-image-preview:large`; 404, `/_dev`, `?expired=1` i `/api` dobijaju `noindex`.
+
+**Implementacija (P1.LAY.02):** `src/components/layout/SEO.astro` renderira ono što vrati čista funkcija `buildSeoMeta()` (`src/lib/seo/meta.ts`, testovi u `tests/unit/lib/seo/meta.test.ts` i `tests/unit/layouts/base-layout.test.ts`); `BaseLayout` ga uključuje i prosljeđuje propse (`title`, `description`, `path`, `noindex`, `type`, `image`, `published`, `modified`, `tags`, `jsonLd`). Pravila:
+- `path` je default `Astro.url.pathname`. Canonical (`canonicalUrl()`) uklanja query, fragment, završni slash i `index.html`/`.html`, jer uz `build.format: 'file'` Astro u buildu prijavljuje `/index.html` i `/about.html`.
+- Robots: `ROBOTS_META` iz deploy okruženja, a `noindex` na stranici ga forsira na `noindex,nofollow`. Stranica s `noindex` dobija samo title, description i robots (bez canonicala, OG-a, Twittera i hreflanga); preview okruženje (noindex iz env-a) dobija sve tagove.
+- OG: `og:type` (`website` | `article` | `profile`), `og:title`, `og:description`, `og:url` (= canonical), `og:site_name`, `og:locale` `en_US`; slika (`src` + obavezan `alt`, opcionalno `width`/`height` zajedno) daje `og:image*` i `twitter:image*`. Twitter kartica je `summary_large_image` sa slikom, inače `summary`. `article:*` polja su dozvoljena samo za `type: 'article'`, a nevažeći datum ruši build.
+- hreflang: `en` + `x-default` na canonical (tech.md §12.3), lista jezika je konstanta `LOCALES` (P1.SEO.07).
+- JSON-LD: prop `jsonLd` prima `createGraph()` rezultat i ispisuje ga kroz `serializeJsonLd()` u jednom `<script type="application/ld+json">`.
+- OG slika se ne generiše dok P1.SEO.03 ne postoji; do tada stranice ne šalju `image`.
 
 ### 12.2 Strukturirani podaci (JSON-LD, jedan `@graph` po stranici)
 | Stranica | Tipovi |

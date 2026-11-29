@@ -1,0 +1,163 @@
+---
+// ProjectCard (P1.DS.14, prd.md §7.1–7.2): one project in the Selected work grid and on /work.
+// The whole card is one link (the title link is stretched over it), so a screen reader hears the
+// project once and a keyboard user tabs through one stop per card. The thumbnail sits outside the
+// link, so its alt text is read as an image, not glued onto the link name.
+// Cursor: the card is "View", the poster of a video project is "Play" (data-cursor, P1.FX.17).
+// Hover or keyboard focus can play a muted preview video, but only on devices that can hover and
+// without reduced motion; the video has no src until then (project-card-controller.ts).
+// TODO(P1.DS.23): swap astro:assets <Picture> for the shared Picture wrapper.
+import { Picture } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import type { HTMLAttributes } from 'astro/types';
+
+import Cluster from './Cluster.astro';
+import Eyebrow from './Eyebrow.astro';
+import Icon from './Icon.astro';
+import Tag from './Tag.astro';
+import Text from './Text.astro';
+import {
+  PROJECT_CARD_ROOT_ATTR,
+  PROJECT_CARD_VIDEO_ATTR,
+  assertInternalHref,
+  assertPreviewVideo,
+  mediaCursor,
+  projectCardClasses,
+  projectTypeLabel,
+  visibleStack,
+} from './project-card';
+import type {
+  ProjectCardFormat,
+  ProjectCardHeadingLevel,
+  ProjectCardSize,
+  ProjectCardType,
+} from './project-card';
+import '@/styles/project-card.css';
+
+interface Props extends Omit<HTMLAttributes<'article'>, 'title'> {
+  /** Case study path on this site, e.g. `/work/avicena`. */
+  href: string;
+  title: string;
+  client: string;
+  type: ProjectCardType;
+  year: number;
+  stack: readonly string[];
+  /** Thumbnail from the content collection (`thumb`). */
+  image: ImageMetadata;
+  /** Describes the thumbnail (`thumbAlt`). */
+  imageAlt: string;
+  /** Outline level of the title; the card cannot know where it sits on the page. */
+  headingLevel: ProjectCardHeadingLevel;
+  size?: ProjectCardSize;
+  /** `full` case studies get a highlighted mark (prd.md §7.2). */
+  format?: ProjectCardFormat;
+  /** One-sentence result, shown on large cards only. */
+  outcome?: string;
+  /** Root-relative .mp4 or .webm played muted on hover or keyboard focus (devices that can hover). */
+  hoverVideo?: string;
+}
+
+const {
+  href,
+  title,
+  client,
+  type,
+  year,
+  stack,
+  image,
+  imageAlt,
+  headingLevel,
+  size = 'large',
+  format = 'short',
+  outcome,
+  hoverVideo,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const Title = `h${headingLevel}` as const;
+const link = assertInternalHref(href);
+const previewSrc = hoverVideo ? assertPreviewVideo(hoverVideo) : undefined;
+const tags = visibleStack(stack);
+---
+
+<article
+  {...rest}
+  class:list={[...projectCardClasses(size), className]}
+  data-cursor="view"
+  data-project-type={type}
+  {...{ [PROJECT_CARD_ROOT_ATTR]: '' }}
+>
+  <div class="project-card__media" data-cursor={mediaCursor(type)}>
+    <Picture
+      class="project-card__image"
+      src={image}
+      alt={imageAlt}
+      formats={['avif', 'webp']}
+      widths={size === 'large' ? [480, 800, 1200] : [320, 480, 800]}
+      sizes={
+        size === 'large'
+          ? '(min-width: 64em) 50vw, 100vw'
+          : '(min-width: 64em) 33vw, (min-width: 48em) 50vw, 100vw'
+      }
+      loading="lazy"
+      decoding="async"
+    />
+    {previewSrc && (
+      <video
+        class="project-card__video"
+        data-src={previewSrc}
+        muted
+        loop
+        playsinline
+        preload="none"
+        aria-hidden="true"
+        tabindex="-1"
+        {...{ [PROJECT_CARD_VIDEO_ATTR]: '' }}
+      />
+    )}
+    {type === 'video' && (
+      <span class="project-card__play" aria-hidden="true">
+        <Icon name="play" />
+      </span>
+    )}
+    <span class="project-card__arrow" aria-hidden="true">
+      <Icon name="arrow-up-right" />
+    </span>
+  </div>
+
+  <div class="project-card__body">
+    <Eyebrow class="project-card__meta">
+      {client} · {projectTypeLabel(type)} · {year}
+    </Eyebrow>
+
+    <Title class="project-card__title">
+      <a class="project-card__link" href={link} data-astro-prefetch="hover">
+        {title}
+      </a>
+    </Title>
+
+    {size === 'large' && outcome && (
+      <Text tone="muted" class="project-card__outcome">
+        {outcome}
+      </Text>
+    )}
+
+    <Cluster as="ul" gap={2} class="project-card__tags">
+      {format === 'full' && (
+        <Tag as="li" tone="accent">
+          Full case study
+        </Tag>
+      )}
+      {tags.map((item) => (
+        <Tag as="li">{item}</Tag>
+      ))}
+    </Cluster>
+  </div>
+</article>
+
+<script>
+  import { installProjectCards } from './project-card-controller';
+
+  installProjectCards(document);
+</script>
