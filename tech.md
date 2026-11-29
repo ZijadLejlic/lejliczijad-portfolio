@@ -713,6 +713,14 @@ Ako tabela sati i satnica uđu u klijentski JS bundle, satnicu može pročitati 
 - **OG/Twitter:** `og:type` (`website` / `article` / `profile`), `og:image` 1200×630 (generisan), `og:image:alt`, `twitter:card=summary_large_image`.
 - **Robots:** produkcija `index,follow,max-image-preview:large`; 404, `/_dev`, `?expired=1` i `/api` dobijaju `noindex`.
 
+**Implementacija (P1.LAY.02):** `src/components/layout/SEO.astro` renderira ono što vrati čista funkcija `buildSeoMeta()` (`src/lib/seo/meta.ts`, testovi u `tests/unit/lib/seo/meta.test.ts` i `tests/unit/layouts/base-layout.test.ts`); `BaseLayout` ga uključuje i prosljeđuje propse (`title`, `description`, `path`, `noindex`, `type`, `image`, `published`, `modified`, `tags`, `jsonLd`). Pravila:
+- `path` je default `Astro.url.pathname`. Canonical (`canonicalUrl()`) uklanja query, fragment, završni slash i `index.html`/`.html`, jer uz `build.format: 'file'` Astro u buildu prijavljuje `/index.html` i `/about.html`.
+- Robots: `ROBOTS_META` iz deploy okruženja, a `noindex` na stranici ga forsira na `noindex,nofollow`. Stranica s `noindex` dobija samo title, description i robots (bez canonicala, OG-a, Twittera i hreflanga); preview okruženje (noindex iz env-a) dobija sve tagove.
+- OG: `og:type` (`website` | `article` | `profile`), `og:title`, `og:description`, `og:url` (= canonical), `og:site_name`, `og:locale` `en_US`; slika (`src` + obavezan `alt`, opcionalno `width`/`height` zajedno) daje `og:image*` i `twitter:image*`. Twitter kartica je `summary_large_image` sa slikom, inače `summary`. `article:*` polja su dozvoljena samo za `type: 'article'`, a nevažeći datum ruši build.
+- hreflang: `en` + `x-default` na canonical (tech.md §12.3), lista jezika je konstanta `LOCALES` (P1.SEO.07).
+- JSON-LD: prop `jsonLd` prima `createGraph()` rezultat i ispisuje ga kroz `serializeJsonLd()` u jednom `<script type="application/ld+json">`.
+- OG slika se ne generiše dok P1.SEO.03 ne postoji; do tada stranice ne šalju `image`.
+
 ### 12.2 Strukturirani podaci (JSON-LD, jedan `@graph` po stranici)
 | Stranica | Tipovi |
 |---|---|
