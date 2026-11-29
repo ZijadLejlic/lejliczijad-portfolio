@@ -1,0 +1,52 @@
+/* Custom cursor (P1.FX.16). The elements are created and moved by src/fx/cursor/cursor.ts, which
+   only writes `transform`; everything else here is static. `difference` blending keeps both parts
+   visible over the near-black page, over bright vortex particles and over the accent color. The
+   system cursor stays visible, so nothing here can hide a pointer the user needs. */
+
+.cursor-dot,
+.cursor-ring {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  z-index: var(--z-cursor);
+  pointer-events: none;
+  border-radius: var(--radius-pill);
+  mix-blend-mode: difference;
+  opacity: 0;
+  transition: opacity var(--dur-fade) linear;
+}
+
+.cursor-dot {
+  inline-size: var(--cursor-dot-size);
+  block-size: var(--cursor-dot-size);
+  margin-block-start: calc(var(--cursor-dot-size) / -2);
+  margin-inline-start: calc(var(--cursor-dot-size) / -2);
+  background: var(--color-text);
+}
+
+.cursor-ring {
+  inline-size: var(--cursor-ring-size);
+  block-size: var(--cursor-ring-size);
+  margin-block-start: calc(var(--cursor-ring-size) / -2);
+  margin-inline-start: calc(var(--cursor-ring-size) / -2);
+  border: var(--border-width) solid var(--color-text);
+}
+
+.cursor-dot[data-cursor-visible],
+.cursor-ring[data-cursor-visible] {
+  opacity: 1;
+}
+
+/* Over a text field the system cursor is the better tool, so the custom one fades out. */
+.cursor-dot[data-cursor-hidden],
+.cursor-ring[data-cursor-hidden] {
+  opacity: 0;
+}
+
+/* The script already skips these environments; this keeps a stale element from ever showing. */
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .cursor-dot,
+  .cursor-ring {
+    display: none;
+  }
+}

@@ -519,6 +519,13 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 - Magnetic: `[data-magnetic]` → pomak `(pointer - center) * 0.3`, max 12 px, povratak preko GSAP `elastic.out`. Pomak ide na unutrašnji wrapper, nikad na element koji utiče na layout.
 - Sistemski kursor se ne skriva (`cursor: none` se ne koristi globalno). Moguće je samo na `[data-cursor]` elementima, a nikad na tekstu, inputima ni `[contenteditable]`.
 
+**Implementacija (P1.FX.16):** `src/fx/cursor/cursor.ts` (DOM, listeneri, rAF) + `cursor-math.ts` (čista logika) + `src/styles/cursor.css`; tokeni `--cursor-ring-size` (2,25 rem) i `--cursor-dot-size` (0,375 rem). `initCursor()` je idempotentan po dokumentu i vraća `{ active, dispose }`; elemente pravi sam (nema markupa u layoutu) i vraća ih u `<body>` na `astro:after-swap`.
+- Postoji samo dok vrijede oba media querya: `(hover: hover) and (pointer: fine)` i nema `prefers-reduced-motion`. Oba se prate uživo (promjena uklanja ili vraća elemente), a CSS dodatno krije elemente u tim okruženjima. Na hibridnim uređajima se ignorišu `pointermove` događaji tipa `touch`.
+- Ne zavisi od WebGL-a ni od FX tiera: radi na sva 4 tiera. `?fx=off` ga ne gasi; elementi su nevidljivi dok browser ne javi prvi `pointermove` (bez miša nema ništa, pa su screenshotovi deterministički).
+- Kretanje: jedan rAF, samo `transform: translate3d`. Ring koristi `1 − (1 − 0,2)^(delta × 60)` umjesto sirovog lerpa, pa inercija izgleda isto na 30, 60 i 144 Hz; `delta` je ograničen na 0,05 s kao u render petlji. Dot ima lerp 1. Prvi `pointermove` (i prvi nakon izlaska iz prozora) postavlja oba dijela odmah na pokazivač, bez doletanja iz ugla. Kad se ring smiri (< 0,1 px), petlja staje i ne traži nijedan frame dok se miš ne pomjeri.
+- Sistemski kursor se ne dira. Preko `input` (osim dugmadi, checkboxa, radija, range, color i file), `textarea`, `select` i `[contenteditable]` oba dijela blijede (`data-cursor-hidden`); van prozora blijede preko `data-cursor-visible`. Blend je `mix-blend-mode: difference` u boji `--color-text`. Stanja i labele preko `data-cursor` su P1.FX.17.
+- Dev stranica: `/_dev/cursor`. Testovi: `tests/unit/fx/cursor-math.test.ts` i `tests/e2e/cursor.spec.ts` (chromium, firefox, webkit s mišem; Pixel 7 i iPhone 15 potvrđuju da nema elemenata).
+
 ### 7.6 Fallback matrica
 | Situacija | Ponašanje |
 |---|---|
