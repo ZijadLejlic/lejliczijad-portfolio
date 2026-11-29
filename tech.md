@@ -538,6 +538,17 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 - **Sampling:** `MeshSurfaceSampler` s težinom = `0.6 * luminanca_teksture⁻¹` (tamniji detalji poput obrva i očiju dobijaju više tačaka) + `0.4 * zakrivljenost`. Odbaciti tačke na stražnjoj strani ako kamera nikad ne ide iza (ušteda ~35 %).
 - **Format `face.bin`:** header (magic `FACE`, verzija, broj tačaka po tieru) + Int16 `x, y, z` (kvantizovano na [-1, 1]) + Uint8 luminanca. Tierovi su prefiksi niza (prvih N tačaka je dobar uzorak), pa jedan fajl služi za sve tierove.
 - **Animacija:** vertex shader miješa `aStart` (pozicija u vortexu) i `aTarget` (lice) preko `uForm` (0→1, intro) i `uDissolve` (skrol 0→1). Hover: screen-space udaljenost od `uMouse` → odbijanje uz ograničenje. Rotacija: matrica iz yaw/pitch opruge (k = 120, c = 18).
+**Implementacija (P1.FACE.01):** `scripts/face/prepare.py` (Blender, testirano na 5.3.0) + `scripts/face/prepare.ts` (`pnpm face:prepare`). Wrapper nalazi Blender (`$BLENDER`, pa `blender` na PATH-u, pa `/Applications/Blender.app`) i pokreće ga s `--background --factory-startup --python-exit-code 1`. Default ulaz je `content/intake/_raw/scan.glb`, a izlaz `content/intake/_raw/face.clean.glb` + `face.clean.glb.report.json` (brojke iz svakog koraka). Unutar repoa izlaz smije biti samo ispod `content/intake/`, inače wrapper odbija (biometrija, `docs/face-scan-guide.md` §10). Koraci:
+1. Import, spajanje svih meshova u jedan objekat, transformacije upečene u vertexe. Opcioni `--yaw-deg`/`--pitch-deg` ispravljaju pogled.
+2. Čišćenje: spajanje vertexa na istoj poziciji (UV ostaju po loopu), degenerisana lica, slobodni vertexi i ivice, ostrva s manje od `--min-island` (2 %) lica najvećeg ostrva (šum, odvojeni komadići).
+3. Vrat: profil širine (lijevo–desno) u 200 horizontalnih presjeka; od najšireg presjeka glave (gornja polovina skena) ide se naniže do mjesta gdje tijelo postane šire od glave (ramena), a vrat je najuži presjek između. Bez tog zaustavljanja bi otvoreni donji rub skena, koji se sužava, izgledao kao najuži "vrat". `--neck-height` ga zadaje ručno (npr. sken bez ramena).
+4. Visina glave = tjeme − vrat. Rez je na `vrat − --cut-below × visina glave` (default 0,35: vrat i vrh ramena ostaju; Zijadova odluka 2026-11-29); rub reza ostaje otvoren.
+5. Centriranje: x i visina na vrh nosa (prosjek 8 najisturenijih vertexa između 30 i 75 % visine glave iznad vrata), dubina na sredinu glave, da yaw rotira oko glave, a ne oko nosa (P1.FACE.07). Zatim skala tako da je visina glave 1,0; jedinice skena se ne pretpostavljaju.
+6. Decimacija (collapse, `delimit` UV) samo ako ima više od `--max-triangles` (200k); sken 2 (100k) se ne decimira.
+7. Materijal se svodi na base color teksturu (original, isti JPEG); normal, occlusion i metallic-roughness mape se ne izvoze, jer sampler (P1.FACE.03) čita samo luminancu, a exporter bi occlusion i metallic-roughness spojio u PNG od ~40 MB. Export: GLB, +Y gore, lice gleda u +Z, s normalama i UV-om.
+
+Na skenu 2: vrat na 0,281 m, visina glave 0,232 m, 29.415 vertexa / 58.291 trokut nakon reza, 11 MB (bilo 18 MB). Test `tests/unit/face-prepare.test.ts` gradi sintetičku glavu poznate geometrije (`tests/fixtures/face/synthetic-head.py`) i provjerava čišćenje, vrat, nos, skalu, decimaciju i zaštitu izlaza; dio s Blenderom se preskače kad Blender nije instaliran (CI).
+
 - **Placeholder:** dok je `site.facePlaceholder === true`, koristi se proceduralna glava (deformisana sfera + šum) ili CC0 model (licenca u `docs/licenses.md`).
 
 ### 7.5 Kursor
