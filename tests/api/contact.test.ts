@@ -1,0 +1,210 @@
+import { describe, expect, it } from 'vitest';
+
+import { handleContact } from '@/server/contact';
+import {
+  allowedOrigins,
+  guardContentLength,
+  guardContentType,
+  guardOrigin,
+  MAX_BODY_BYTES,
+  readBody,
+} from '@/server/http';
+
+// Transport guards of POST /api/contact (tech.md §9.1 steps 1–4, P1.CONT.05), run inside workerd.
+const SITE = 'https://lejliczijad.com';
+const URL_ = `${SITE}/api/contact`;
+const OPTIONS = { allowedOrigins: [SITE] };
+
+function request(init: RequestInit & { headers?: Record<string, string> } = {}): Request {
+  return new Request(URL_, {
+    method: 'POST',
+    body: '{}',
+    ...init,
+    headers: { 'Content-Type': 'application/json', Origin: SITE, ...init.headers },
+  });
+}
+
+async function errorCode(response: Response): Promise<string> {
+  const body: { ok: boolean; error?: { code: string } } = await response.json();
+  expect(body.ok).toBe(false);
+  return body.error?.code ?? '';
+}
+
+// A body stream with no Content-Length, like a chunked upload.
+function streamOf(size: number, chunk = 1024): ReadableStream<Uint8Array> {
+  let sent = 0;
+  return new ReadableStream({
+    pull(controller) {
+      if (sent >= size) return controller.close();
+      const n = Math.min(chunk, size - sent);
+      controller.enqueue(new Uint8Array(n).fill(0x20));
+      sent += n;
+    },
+  });
+}
+
+describe('POST /api/contact: method (405)', () => {
+  it.each(['GET', 'PUT', 'PATCH', 'DELETE'])('refuses %s with 405 and Allow', async (method) => {
+    const response = await handleContact(
+      request({ method, body: method === 'GET' ? null : '{}' }),
+      OPTIONS,
+    );
+    expect(response.status).toBe(405);
+    expect(response.headers.get('Allow')).toBe('POST, OPTIONS');
+    expect(await errorCode(response)).toBe('method_not_allowed');
+  });
+
+  it('answers OPTIONS with an empty 204 and no CORS headers', async () => {
+    const response = await handleContact(request({ method: 'OPTIONS', body: null }), OPTIONS);
+    expect(response.status).toBe(204);
+    expect(await response.text()).toBe('');
+    for (const [name] of response.headers) expect(name).not.toMatch(/^access-control-/i);
+  });
+});
+
+describe('POST /api/contact: content type (415)', () => {
+  it.each([
+    ['missing', undefined],
+    ['text/plain', 'text/plain'],
+    ['form', 'application/x-www-form-urlencoded'],
+    ['multipart', 'multipart/form-data; boundary=x'],
+    ['json with another charset', 'application/json; charset=iso-8859-1'],
+    ['json look-alike', 'application/json-patch+json'],
+  ])('refuses %s', async (_label, type) => {
+    const req = new Request(URL_, {
+      method: 'POST',
+      body: '{}',
+      headers: { Origin: SITE, ...(type ? { 'Content-Type': type } : {}) },
+    });
+    // A string body makes the runtime add text/plain; drop it to test a truly missing header.
+    if (!type) req.headers.delete('Content-Type');
+    const response = await handleContact(req, OPTIONS);
+    expect(response.status).toBe(415);
+    expect(await errorCode(response)).toBe('unsupported_media_type');
+  });
+
+  it.each(['application/json', 'Application/JSON', 'application/json; charset=utf-8'])(
+    'accepts %s',
+    (type) => {
+      expect(guardContentType(request({ headers: { 'Content-Type': type } }))).toBeNull();
+    },
+  );
+});
+
+describe('POST /api/contact: origin (403)', () => {
+  it.each([
+    ['missing', undefined],
+    ['null', 'null'],
+    ['another site', 'https://evil.example'],
+    ['look-alike suffix', 'https://lejliczijad.com.evil.com'],
+    ['plain http', 'http://lejliczijad.com'],
+    ['www subdomain', 'https://www.lejliczijad.com'],
+    ['trailing slash', 'https://lejliczijad.com/'],
+  ])('refuses %s', async (_label, origin) => {
+    const req = request();
+    if (origin === undefined) req.headers.delete('Origin');
+    else req.headers.set('Origin', origin);
+    const response = await handleContact(req, OPTIONS);
+    expect(response.status).toBe(403);
+    expect(await errorCode(response)).toBe('forbidden');
+  });
+
+  it('accepts the exact site origin', () => {
+    expect(guardOrigin(request(), [SITE])).toBeNull();
+  });
+});
+
+describe('allowedOrigins', () => {
+  const preview = 'https://pr-42-lejliczijad.lejliczijad-79f.workers.dev';
+
+  it('allows only the site in production, even on workers.dev', () => {
+    expect(allowedOrigins(SITE, `${preview}/api/contact`, true)).toStrictEqual([SITE]);
+  });
+
+  it('also allows the own origin outside production', () => {
+    expect(allowedOrigins(SITE, `${preview}/api/contact`, false)).toStrictEqual([SITE, preview]);
+    expect(allowedOrigins(SITE, 'http://localhost:4321/api/contact', false)).toStrictEqual([
+      SITE,
+      'http://localhost:4321',
+    ]);
+  });
+
+  it('does not list the site twice', () => {
+    expect(allowedOrigins(SITE, URL_, false)).toStrictEqual([SITE]);
+  });
+});
+
+describe('POST /api/contact: body size (413)', () => {
+  it('refuses a declared Content-Length over 16 KB before reading', async () => {
+    const req = request({ headers: { 'Content-Length': String(MAX_BODY_BYTES + 1) } });
+    expect(guardContentLength(req)?.status).toBe(413);
+  });
+
+  it('refuses a real body over 16 KB', async () => {
+    const response = await handleContact(
+      request({ body: ' '.repeat(MAX_BODY_BYTES + 1) }),
+      OPTIONS,
+    );
+    expect(response.status).toBe(413);
+    expect(await errorCode(response)).toBe('payload_too_large');
+  });
+
+  it('refuses a streamed body over 16 KB without a Content-Length', async () => {
+    const req = new Request(URL_, {
+      method: 'POST',
+      body: streamOf(MAX_BODY_BYTES * 4),
+      headers: { 'Content-Type': 'application/json', Origin: SITE },
+    });
+    expect(req.headers.get('Content-Length')).toBeNull();
+    const response = await handleContact(req, OPTIONS);
+    expect(response.status).toBe(413);
+  });
+
+  it('accepts a body of exactly 16 KB', async () => {
+    const result = await readBody(request({ body: ' '.repeat(MAX_BODY_BYTES) }));
+    expect(result.ok).toBe(true);
+  });
+
+  it('treats bytes that are not UTF-8 as unreadable (400)', async () => {
+    const result = await readBody(request({ body: new Uint8Array([0x7b, 0xff, 0x7d]) }));
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.response.status).toBe(400);
+  });
+});
+
+describe('POST /api/contact: guard order and response shape', () => {
+  it('checks the method before content type and origin', async () => {
+    const req = new Request(URL_, { method: 'PUT', body: 'x', headers: { Origin: 'null' } });
+    expect((await handleContact(req, OPTIONS)).status).toBe(405);
+  });
+
+  it('checks content type before origin', async () => {
+    const req = request({ headers: { 'Content-Type': 'text/plain', Origin: 'null' } });
+    expect((await handleContact(req, OPTIONS)).status).toBe(415);
+  });
+
+  it('checks origin before size', async () => {
+    const req = request({
+      body: ' '.repeat(MAX_BODY_BYTES + 1),
+      headers: { Origin: 'https://evil.example' },
+    });
+    expect((await handleContact(req, OPTIONS)).status).toBe(403);
+  });
+
+  it('sends errors as uncached JSON without echoing input', async () => {
+    const response = await handleContact(
+      request({ headers: { Origin: 'https://<script>.example' } }),
+      OPTIONS,
+    );
+    expect(response.headers.get('Content-Type')).toBe('application/json; charset=utf-8');
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(response.headers.get('X-Content-Type-Options')).toBe('nosniff');
+    expect(await response.text()).not.toContain('script');
+  });
+
+  it('never accepts a valid request until validation and delivery exist', async () => {
+    const response = await handleContact(request(), OPTIONS);
+    expect(response.status).toBe(501);
+    expect(await errorCode(response)).toBe('internal_error');
+  });
+});

@@ -610,6 +610,8 @@ Redoslijed zaštite (`src/server/http.ts`):
 9. Turnstile `siteverify` (POST `secret`, `response`, `remoteip`, `idempotency_key`). Provjerava se `success`, `hostname === lejliczijad.com` i `action` po endpointu. Greška daje **400** `captcha_failed`.
 10. Poslovna logika → Resend. Na grešku Resenda: 1 retry nakon 500 ms, zatim **502** `delivery_failed`.
 
+**Implementacija koraka 1–4 (P1.CONT.05):** `src/server/http.ts` (`guardMethod`, `guardContentType`, `guardOrigin`, `guardContentLength`, `readBody`, a `guardPost()` ih zove ovim redom i vraća tekst tijela ili prvu grešku), plus `json()` i `errorResponse()` s headerima iz ovog odjeljka. Ruta izvozi `ALL`, da svaka metoda stigne do guarda (405 s `Allow: POST, OPTIONS`; `OPTIONS` dobija prazan 204 bez CORS headera). Content-Type: samo `application/json`, opcionalno `charset=utf-8`; drugi charset ili parametar daje 415. Origin se poredi tačno (bez headera, `null`, `http://`, `www.` i sličan domen daju 403); `allowedOrigins()` u produkciji dozvoljava samo `site.url`, a u preview i dev buildu (`PUBLIC_DEPLOY_ENV`) i vlastiti origin Workera (`pr-<n>-…workers.dev`, localhost), jer se mijenja po PR-u. Veličina: deklarisan `Content-Length` > 16 KB daje 413 prije čitanja, a tijelo se čita kao stream i prekida čim pređe 16 KB (i bez `Content-Length`, chunked); bajtovi koji nisu UTF-8 daju 400 `invalid_json`. Dok ne postoje koraci 5–10 (P1.CONT.06–11), `POST /api/contact` koji prođe guardove vraća 501 `internal_error`, pa se ništa ne prihvata pa tiho baca. Testovi: `tests/api/contact.test.ts` (workerd).
+
 **IP adresa** se uzima samo iz `request.headers.get('CF-Connecting-IP')`. `X-Forwarded-For` se ignoriše (sprječava spoofing).
 **Odgovori:**
 ```json
