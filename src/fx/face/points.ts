@@ -1,0 +1,170 @@
+// Draws the hero head from face.bin as points (P1.FACE.05, tech.md §7.4): size and brightness by
+// the scan's luminance and by depth behind the nose, soft round dots, a slow shimmer.
+//
+// One vertex per point; positions and luminance go to the GPU once, nothing changes per frame but
+// a few uniforms. Intro (uForm), mouse turn, hover scatter and the scroll dissolve are later tasks
+// (P1.FACE.06–09); they add uniforms to this material, the look stays here.
+
+import {
+  AdditiveBlending,
+  BufferAttribute,
+  BufferGeometry,
+  Points,
+  ShaderMaterial,
+  Vector3,
+} from 'three';
+
+import fragmentShader from '../shaders/face-points.frag.glsl?raw';
+import vertexShader from '../shaders/face-points.vert.glsl?raw';
+import { PARTICLE_COLORS, hexToRgb } from '../vortex/particles';
+import type { LoadedFace } from './loader';
+
+/**
+ * Look of the face points. Sizes are px before DPR at view depth 1; at the dev camera (depth ~6.5)
+ * a bright point on the high tier is ~2 CSS px.
+ */
+export const FACE_LOOK = {
+  POINT_SIZE: 15,
+  /** Cap, so a head brought close to the camera never turns into blobs. */
+  MAX_POINT_SIZE: 5,
+  /** Peak alpha of one dot; additive blending builds the skin where points overlap. */
+  OPACITY: 0.85,
+  /** Size and alpha factor of the darkest points (brows, eyes, lips); the brightest get 1. */
+  LUMA_SIZE_MIN: 0.45,
+  LUMA_ALPHA_MIN: 0.18,
+  /** Luminance percentiles used as black and white levels, so a dull scan still spans 0–1. */
+  LUMA_LOW_PERCENTILE: 0.05,
+  LUMA_HIGH_PERCENTILE: 0.95,
+  /** Model units behind the nose tip where the depth fade ends (about the ears). */
+  DEPTH_RANGE: 0.35,
+  DEPTH_SIZE_MIN: 0.7,
+  DEPTH_ALPHA_MIN: 0.15,
+  /** Base shimmer speed in Hz; each point runs at 0.6–1.4 × this, far below 3 flashes a second. */
+  SHIMMER_SPEED: 0.35,
+  /** Relative alpha and size amplitude of the shimmer, and a position jitter in model units. */
+  SHIMMER_ALPHA: 0.35,
+  SHIMMER_SIZE: 0.12,
+  SHIMMER_JITTER: 0.0015,
+  /** Largest size boost for tiers with fewer points, so a phone's 12k head is not see-through. */
+  MAX_DENSITY_SCALE: 1.6,
+} as const;
+
+/** Points the look is tuned for: the high tier (tech.md §7.2). Fewer points get larger dots. */
+export const FACE_REFERENCE_POINTS = 35_000;
+
+/** Colours of the face: the vortex's white and grey (tokens --color-text, --color-text-muted). */
+export const FACE_COLORS = {
+  white: PARTICLE_COLORS.white,
+  grey: PARTICLE_COLORS.grey,
+} as const;
+
+/**
+ * Size factor for a head drawn with `count` points: fewer points cover the same area, so each dot
+ * grows with the square root of the lost density, up to MAX_DENSITY_SCALE.
+ */
+export function faceDensityScale(count: number): number {
+  if (count <= 0) return 1;
+  const scale = Math.sqrt(FACE_REFERENCE_POINTS / count);
+  return Math.min(Math.max(scale, 1), FACE_LOOK.MAX_DENSITY_SCALE);
+}
+
+/**
+ * Black and white levels (0..1) from the luminance histogram: the given percentiles, so a few
+ * stray highlights or shadows do not flatten the rest. Falls back to 0..1 for a flat input.
+ */
+export function luminanceLevels(
+  luminance: Uint8Array,
+  low: number = FACE_LOOK.LUMA_LOW_PERCENTILE,
+  high: number = FACE_LOOK.LUMA_HIGH_PERCENTILE,
+): { low: number; high: number } {
+  if (luminance.length === 0) return { low: 0, high: 1 };
+  const histogram = new Uint32Array(256);
+  for (const value of luminance) histogram[value] = (histogram[value] ?? 0) + 1;
+  const at = (share: number): number => {
+    const target = share * (luminance.length - 1);
+    let seen = 0;
+    for (let value = 0; value < 256; value += 1) {
+      seen += histogram[value] ?? 0;
+      if (seen > target) return value;
+    }
+    return 255;
+  };
+  const lo = at(low);
+  const hi = at(high);
+  if (hi <= lo) return { low: 0, high: 1 };
+  return { low: lo / 255, high: hi / 255 };
+}
+
+export interface FacePointsOptions {
+  face: Pick<LoadedFace, 'positions' | 'luminance' | 'count'>;
+}
+
+export interface FacePoints {
+  /** Add this to the scene; the owner places, scales and turns it. */
+  readonly points: Points<BufferGeometry, ShaderMaterial>;
+  /** Call once per frame before rendering. `time` in seconds (the render loop's time). */
+  update: (frame: { pixelRatio: number; time: number }) => void;
+  dispose: () => void;
+}
+
+export function createFacePoints(options: FacePointsOptions): FacePoints {
+  const { face } = options;
+  const geometry = new BufferGeometry();
+  geometry.setAttribute(
+    'position',
+    new BufferAttribute(face.positions.subarray(0, face.count * 3), 3),
+  );
+  // Normalized u8: the shader reads 0..1 without a float copy of the data.
+  geometry.setAttribute(
+    'luminance',
+    new BufferAttribute(face.luminance.subarray(0, face.count), 1, true),
+  );
+  geometry.computeBoundingSphere();
+
+  const levels = luminanceLevels(face.luminance.subarray(0, face.count));
+  const uniforms = {
+    uTime: { value: 0 },
+    uPointSize: { value: FACE_LOOK.POINT_SIZE },
+    uMaxPointSize: { value: FACE_LOOK.MAX_POINT_SIZE },
+    uPixelRatio: { value: 1 },
+    uDensityScale: { value: faceDensityScale(face.count) },
+    uLumaLow: { value: levels.low },
+    uLumaHigh: { value: levels.high },
+    uLumaSizeMin: { value: FACE_LOOK.LUMA_SIZE_MIN },
+    uLumaAlphaMin: { value: FACE_LOOK.LUMA_ALPHA_MIN },
+    uDepthRange: { value: FACE_LOOK.DEPTH_RANGE },
+    uDepthSizeMin: { value: FACE_LOOK.DEPTH_SIZE_MIN },
+    uDepthAlphaMin: { value: FACE_LOOK.DEPTH_ALPHA_MIN },
+    uShimmerSpeed: { value: FACE_LOOK.SHIMMER_SPEED },
+    uShimmerAlpha: { value: FACE_LOOK.SHIMMER_ALPHA },
+    uShimmerSize: { value: FACE_LOOK.SHIMMER_SIZE },
+    uShimmerJitter: { value: FACE_LOOK.SHIMMER_JITTER },
+    uOpacity: { value: FACE_LOOK.OPACITY },
+    // Vector3, not three's Color: Color converts hex to linear, but this material writes sRGB.
+    uColorWhite: { value: new Vector3(...hexToRgb(FACE_COLORS.white)) },
+    uColorGrey: { value: new Vector3(...hexToRgb(FACE_COLORS.grey)) },
+  };
+  const material = new ShaderMaterial({
+    uniforms,
+    vertexShader,
+    fragmentShader,
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    blending: AdditiveBlending,
+  });
+  const points = new Points(geometry, material);
+
+  return {
+    points,
+    update({ pixelRatio, time }) {
+      uniforms.uPixelRatio.value = pixelRatio;
+      uniforms.uTime.value = time;
+    },
+    dispose() {
+      geometry.dispose();
+      material.dispose();
+      points.removeFromParent();
+    },
+  };
+}
