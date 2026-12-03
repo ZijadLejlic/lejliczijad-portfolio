@@ -4,18 +4,26 @@
 // Write it in sentence case; CSS uppercases it, so screen readers do not spell it out.
 import type { HTMLAttributes } from 'astro/types';
 
+import { fxShieldAttributes, type ShieldTone } from '@/lib/fx-shield';
+
 type EyebrowTag = 'p' | 'span' | 'div';
 type EyebrowTone = 'muted' | 'accent';
 
 interface Props extends HTMLAttributes<'p'> {
   as?: EyebrowTag;
   tone?: EyebrowTone;
+  /** Text shield over the FX canvas (P1.FX.12); defaults to the label's own tone. */
+  shield?: ShieldTone | false;
 }
 
-const { as: Tag = 'p', tone = 'muted', class: className, ...rest } = Astro.props;
+const { as: Tag = 'p', tone = 'muted', shield, class: className, ...rest } = Astro.props;
 ---
 
-<Tag class:list={['eyebrow', `eyebrow--${tone}`, className]} {...rest}>
+<Tag
+  class:list={['eyebrow', `eyebrow--${tone}`, className]}
+  {...fxShieldAttributes(shield ?? tone)}
+  {...rest}
+>
   <slot />
 </Tag>
 

@@ -1,10 +1,11 @@
 ---
 // Minimal placeholder page for the scaffold. Real Home content arrives in P1.HOME.*.
 import { site } from '@/data/site';
+import Heading from '@/components/ui/Heading.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
 <BaseLayout title={site.name}>
-  <h1>{site.name}</h1>
+  <Heading level={1}>{site.name}</Heading>
   <!-- TODO(content): hero copy is chosen in P1.HOME.01 -->
 </BaseLayout>

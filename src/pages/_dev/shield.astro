@@ -1,0 +1,65 @@
+---
+// Text shield harness (P1.FX.12). Served at /_dev/shield in dev and preview builds only
+// (src/lib/dev-pages.ts). The real FX runs here (initFx, not a manual harness), and text of every
+// shield tone sits on the core of the vortex, where it is brightest. In the middle is an empty,
+// unshielded probe, so the measurement shows how bright the vortex gets without a shield.
+// tests/e2e/fx-shield.spec.ts measures the brightest pixel behind each block (docs/design/p1-fx-12).
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Link from '@/components/ui/Link.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Text shields — dev" noindex>
+  <div class="shield-page">
+    <Stack gap={4} class="shield-page__column" data-measure="left">
+      <Eyebrow data-measure-tone="muted">Muted label</Eyebrow>
+      <Heading level={1} size="h1" data-measure-tone="large">
+        Large text
+      </Heading>
+      <Text shield="text" data-measure-tone="text">
+        Body text in the primary color, shielded with the text tone.
+      </Text>
+    </Stack>
+    <div class="shield-page__probe" data-measure-probe aria-hidden="true"></div>
+    <Stack gap={4} class="shield-page__column" data-measure="right">
+      <Text tone="muted" shield="muted" data-measure-tone="muted">
+        Muted body text, shielded with the muted tone.
+      </Text>
+      <Text data-measure-tone="accent">
+        Running text with an <Link href="/_dev/ui">inline accent link</Link>, which takes the
+        default, strictest tone.
+      </Text>
+    </Stack>
+  </div>
+</BaseLayout>
+
+<style>
+  /* The vortex core sits at the centre of the viewport; the probe takes it, the text flanks it. */
+  .shield-page {
+    display: grid;
+    gap: var(--space-5);
+    align-content: center;
+    align-items: center;
+    min-block-size: 100svh;
+    padding-inline: var(--gutter);
+  }
+
+  .shield-page__probe {
+    justify-self: center;
+    inline-size: min(12rem, 60vw);
+    aspect-ratio: 1;
+  }
+
+  @media (width >= 48em) {
+    .shield-page {
+      grid-template-columns: minmax(0, 1fr) 12rem minmax(0, 1fr);
+    }
+
+    .shield-page :global(.shield-page__column[data-measure='left']) {
+      text-align: end;
+    }
+  }
+</style>

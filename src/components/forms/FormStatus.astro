@@ -5,7 +5,7 @@
 import Icon from '@/components/ui/Icon.astro';
 import '@/styles/form.css';
 
-import type { FormStatusState } from './form';
+import { FIELD_SHIELD, type FormStatusState } from './form';
 
 interface Props {
   id?: string;
@@ -21,6 +21,7 @@ const text = state === 'idle' ? undefined : message?.trim();
 
 <div
   class:list={['form-status', className]}
+  {...FIELD_SHIELD}
   {id}
   data-state={state}
   role="status"

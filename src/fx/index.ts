@@ -6,9 +6,10 @@
 // shows up in a page's initial scripts).
 //
 // initFx decides the tier (capabilities), and for a live tier builds the vortex on the site canvas:
-// renderer, render loop, FX state, simulation, particles, mouse field, scroll reaction and adaptive
-// quality. The poster stays until the first frame with particles is drawn; it comes back when the
-// context is lost, when adaptive quality falls to `static`, and when FX fails or is disposed.
+// renderer, render loop, FX state, simulation, particles, text shields, mouse field, scroll reaction
+// and adaptive quality. The poster stays until the first frame with particles is drawn; it comes
+// back when the context is lost, when adaptive quality falls to `static`, and when FX fails or is
+// disposed.
 
 import { Scene } from 'three';
 
@@ -37,6 +38,7 @@ import type { DebugPanel, DebugSources } from './debug/panel';
 import { attachMouseField } from './vortex/mouse';
 import { createVortexParticles } from './vortex/particles';
 import { attachScrollReaction } from './vortex/scroll';
+import { createShieldLayer, createShieldTracker } from './vortex/shields';
 import { createVortexSimulation } from './vortex/simulation';
 import { createVortexCamera, fitVortexCamera, poseVortex } from './vortex/view';
 
@@ -153,6 +155,10 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   const particles = createVortexParticles({ simulation, state });
   poseVortex(particles.points);
   scene.add(particles.points);
+  // Text shields (P1.FX.12): drawn after the particles, they cap the vortex behind text.
+  const shields = createShieldLayer();
+  const shieldTracker = createShieldTracker();
+  scene.add(shields.mesh);
 
   const pointer = createPointerInput();
   const mouse = attachMouseField({
@@ -180,6 +186,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
 
   const stopDrawing = loop.subscribe(() => {
     particles.update(renderer.size.pixelRatio);
+    shields.update(shieldTracker.collect(renderer.size), renderer.size);
     renderer.three.render(scene, camera);
     if (!posterHidden && particles.points.visible) {
       posterHidden = true;
@@ -238,6 +245,8 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     scroll.dispose();
     mouse.dispose();
     pointer.dispose();
+    shieldTracker.dispose();
+    shields.dispose();
     particles.dispose();
     simulation.dispose();
     state.dispose();
