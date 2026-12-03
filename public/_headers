@@ -1,0 +1,4 @@
+# Hashed build assets never change under the same URL (tech.md §13.2). The rest of the
+# security headers arrive with P3.SEC.01.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
