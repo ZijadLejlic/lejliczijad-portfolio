@@ -9,10 +9,10 @@ import {
   fxShieldAttributes,
   linearToSrgb,
   parseShieldTone,
-  posterMaxLuminance,
   shieldCeiling,
-  shieldMaxLuminance,
+  shieldPlateAlpha,
 } from '@/lib/fx-shield';
+import shieldCss from '@/styles/fx-shield.css?raw';
 import tokensCss from '@/styles/tokens.css?raw';
 
 // P1.FX.12: the ceilings are the contrast guarantee, so this file checks the guarantee itself, not
@@ -77,17 +77,25 @@ describe('shield ceilings', () => {
     expect(c['text']).toBeLessThan(c['large'] ?? 0);
   });
 
-  it('caps the poster at the strictest tone', () => {
-    expect(posterMaxLuminance()).toBe(shieldMaxLuminance('accent'));
-    const grey = Math.floor(linearToSrgb(posterMaxLuminance()) * 255);
-    const accent = parseHex(SHIELD_TEXT.accent.color);
-    expect(contrastRatio(accent, [grey, grey, grey])).toBeGreaterThanOrEqual(4.5);
-  });
-
   it('inverts the WCAG channel transform', () => {
     for (const v of [0, 0.002, 0.01, 0.2, 1]) {
       const s = Math.round(linearToSrgb(v) * 255);
       expect(relativeLuminance([s, s, s])).toBeCloseTo(v, 2);
     }
+  });
+});
+
+describe('poster plates', () => {
+  it.each(SHIELD_TONES)('keep %s text at its ratio over a pure white poster pixel', (tone) => {
+    const { color, ratio } = SHIELD_TEXT[tone];
+    const alpha = shieldPlateAlpha(tone);
+    const page = parseHex(SHIELD_PAGE_BG);
+    const shown = page.map((c) => Math.round(255 * (1 - alpha) + c * alpha)) as unknown as Rgb;
+    expect(contrastRatio(parseHex(color), shown)).toBeGreaterThanOrEqual(ratio);
+  });
+
+  it.each(SHIELD_TONES)('match src/styles/fx-shield.css for %s', (tone) => {
+    const match = new RegExp(`--fx-plate-${tone}:\\s*(\\d+)%`).exec(shieldCss);
+    expect(match?.[1]).toBe(String(Math.round(shieldPlateAlpha(tone) * 100)));
   });
 });

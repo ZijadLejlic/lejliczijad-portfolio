@@ -160,6 +160,13 @@ function expectRatios(blocks: Measured[]): void {
   }
 }
 
+/** Without a shield the core breaks even large text; otherwise the vortex was not measured. */
+function expectBrightProbe(probe: Rgb): void {
+  expect(contrastRatio(parseHex(SHIELD_TEXT.large.color), probe)).toBeLessThan(
+    SHIELD_TEXT.large.ratio,
+  );
+}
+
 test('text keeps its contrast over the live vortex core', async ({ page }) => {
   await page.goto('/_dev/shield?fx=high');
   const canvas = page.locator('#fx');
@@ -170,23 +177,26 @@ test('text keeps its contrast over the live vortex core', async ({ page }) => {
     (await canvas.getAttribute('data-fx-status')) !== 'running',
     'No hardware WebGL2 in this browser',
   );
+  // Once the poster has faded, the poster plates lift and the canvas shields alone hold contrast.
+  await expect(page.locator('[data-fx-poster]')).toHaveAttribute('data-fx-poster-faded', '');
+  await expect(page.locator('[data-measure-tone]').first()).toHaveCSS('box-shadow', 'none');
   // Let the disk fill in before measuring.
   await page.waitForTimeout(3000);
   const result = await measure(page);
   report('live', result);
   expectRatios(result.blocks);
-  // Without a shield the core breaks even large text; otherwise the vortex was not measured.
-  expect(contrastRatio(parseHex(SHIELD_TEXT.large.color), result.probe)).toBeLessThan(
-    SHIELD_TEXT.large.ratio,
-  );
+  expectBrightProbe(result.probe);
 });
 
 test('text keeps its contrast over the static poster', async ({ page }) => {
   await page.goto('/_dev/shield?fx=off');
   await expect(page.locator('[data-fx-poster]')).toHaveAttribute('data-state', 'visible');
+  // Over the poster, every shielded block lays a plate (src/styles/fx-shield.css).
+  await expect(page.locator('[data-measure-tone]').first()).not.toHaveCSS('box-shadow', 'none');
   // The poster image is a CSS background; wait until it has decoded.
   await page.waitForLoadState('networkidle');
   const result = await measure(page);
   report('poster', result);
   expectRatios(result.blocks);
+  expectBrightProbe(result.probe);
 });

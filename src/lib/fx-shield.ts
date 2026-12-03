@@ -70,23 +70,31 @@ export function shieldMaxLuminance(tone: ShieldTone): number {
   return (text + CONTRAST_FLARE) / (ratio + SHIELD_RATIO_MARGIN) - CONTRAST_FLARE;
 }
 
-/**
- * Per-channel ceiling (0..1, a whole 8-bit step) for the canvas framebuffer behind this tone. The
- * browser shows framebuffer + page × (1 − alpha), so the page colour is taken off first: the
- * displayed pixel then stays at or below the grey whose luminance is `shieldMaxLuminance(tone)`.
- */
-export function shieldCeiling(tone: ShieldTone): number {
-  const grey = Math.floor(linearToSrgb(shieldMaxLuminance(tone)) * CHANNEL_MAX);
-  const page = Math.max(...parseHex(SHIELD_PAGE_BG));
-  return Math.max(grey - page, 0) / CHANNEL_MAX;
+/** Brightest displayed grey (8-bit sRGB value) this tone allows behind its text. */
+export function shieldGrey(tone: ShieldTone): number {
+  return Math.floor(linearToSrgb(shieldMaxLuminance(tone)) * CHANNEL_MAX);
 }
 
 /**
- * Luminance cap of the static poster (P1.FX.03). The poster cannot know where text sits, so the
- * whole image is held below the strictest tone that may appear over the canvas.
+ * Per-channel ceiling (0..1, a whole 8-bit step) for the canvas framebuffer behind this tone. The
+ * browser shows framebuffer + page × (1 − alpha), so the page colour is taken off first: the
+ * displayed pixel then stays at or below `shieldGrey(tone)`.
  */
-export function posterMaxLuminance(): number {
-  return Math.min(...SHIELD_TONES.map(shieldMaxLuminance));
+export function shieldCeiling(tone: ShieldTone): number {
+  const page = Math.max(...parseHex(SHIELD_PAGE_BG));
+  return Math.max(shieldGrey(tone) - page, 0) / CHANNEL_MAX;
+}
+
+/**
+ * Opacity of the page-colour plate behind this tone while the static poster shows (src/styles/
+ * fx-shield.css). The poster cannot take a MIN blend, so the plate blends over it instead:
+ * pixel × (1 − a) + page × a. It is sized for a pure white pixel, not for today's poster, so a
+ * re-captured poster stays covered. Rounded up to a whole percent, as the CSS writes it.
+ */
+export function shieldPlateAlpha(tone: ShieldTone): number {
+  const page = Math.min(...parseHex(SHIELD_PAGE_BG));
+  const alpha = (CHANNEL_MAX - shieldGrey(tone)) / (CHANNEL_MAX - page);
+  return Math.ceil(alpha * 100) / 100;
 }
 
 /** Attributes for a text block over the canvas; `false` renders none (e.g. on a solid surface). */
