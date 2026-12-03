@@ -599,6 +599,12 @@ Na skenu 2: vrat na 0,281 m, visina glave 0,232 m, 29.415 vertexa / 58.291 troku
 - **Format** (little-endian): `magic "FACE"`, u16 verzija, u16 broj tierova, u32 broj tačaka, f32 centar[3], f32 extent, u32 tačke po tieru, zatim ravan gornjih bajtova i16 `x, y, z`, ravan donjih bajtova i blok u8 luminance (`pozicija = centar + q / 32767 · extent`). Gornji bajtovi susjednih tačaka su skoro isti, pa se ta ravan dobro kompresuje; tier je i dalje prvih n vrijednosti svake ravni. Na skenu 2: 245.040 B sirovo (budžet 300 KB), 192.656 B Brotli (budžet 200 KB, §14); bez sortiranja i ravni Brotli nije smanjivao ništa. Skripta pada ako se pređe bilo koji budžet.
 - Testovi: `tests/unit/face-sample.test.ts` (format, GLB čitač, PGM, zakrivljenost na pregibu, vidljivost, gustina po tamnoći, determinizam, pokrivenost `low` prefiksa) + cijeli CLI na sintetičkoj glavi kad je Blender instaliran (CI preskače).
 
+**Implementacija (P1.FACE.04):** `src/fx/face/loader.ts` + `format.ts` (`readFaceBinHeader`, `decodeFaceBinRange`; `decodeFaceBin` je ostao kao cijelo dekodiranje za skriptu i testove). `loadFace({ url, quality, mobile, signal })` vraća `{ positions: Float32Array, luminance: Uint8Array, count, tier }`.
+- **Kad:** pozivalac (`initFx`, nakon što vortex crta, §7.1 korak 5) ga zove poslije `load` i idle, dakle poslije LCP-a; loader sam ne čeka ništa. `url` je hashirani asset (`import faceUrl from '@/assets/fx/face.bin?url'`), pa ide pod `/_astro/*` s `Cache-Control: public, max-age=31536000, immutable` iz `public/_headers` (ostali headeri iz §13.2 dolaze u P3.SEC.01). `fetch` ide s `priority: 'low'` i `credentials: 'same-origin'`.
+- **Budžet tačaka:** `faceBudget()` uzima prefiks tiera (`high` 35k, `medium` 20k, `low` 10k), a na mobilnom najviše `FACE_MOBILE_MAX_POINTS` (12.000), bez obzira na tier. `static` ne učitava lice.
+- **Main thread:** dekodiranje ide u komadima od `FACE_DECODE_SLICE` (8192 tačke) uz yield (`MessageChannel`) između; prekid (`AbortSignal`) se provjerava na svakom yieldu. Nikad se ne dekodira više nego što tier traži. Fajl veći od `FACE_BIN_MAX_BYTES` (512 KB, deklarisan ili stvarni) i neispravan header/veličina se odbijaju greškom; pozivalac tada ostavlja vortex bez lica.
+- Testovi: `tests/unit/fx/face-loader.test.ts` (lažni `fetch` i yield: prefiks po tieru, mobilni cap, broj yieldova, abort, odbijanje velikog i oštećenog fajla).
+
 - **Placeholder:** dok je `site.facePlaceholder === true`, koristi se proceduralna glava (deformisana sfera + šum) ili CC0 model (licenca u `docs/licenses.md`).
 
 ### 7.5 Kursor
