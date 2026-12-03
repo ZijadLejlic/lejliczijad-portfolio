@@ -1,0 +1,22 @@
+---
+// Error message of a field (P1.DS.21). Text plus an icon, never color alone (WCAG 1.4.1). It is
+// not a live region: on submit, focus moves to the first invalid field and its aria-describedby
+// reads this text. Renders nothing without a message, so the field has no dangling reference.
+import Icon from '@/components/ui/Icon.astro';
+
+interface Props {
+  /** Must equal `fieldIds(controlId).error`; the control references it with aria-describedby. */
+  id: string;
+  message?: string | undefined;
+}
+
+const { id, message } = Astro.props;
+const text = message?.trim();
+---
+
+{text && (
+  <p class="field__error" id={id}>
+    <Icon name="circle-alert" size="sm" />
+    <span>{text}</span>
+  </p>
+)}
