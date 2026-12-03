@@ -7,8 +7,9 @@
 //
 // initFx decides the tier (capabilities), and for a live tier builds the vortex on the site canvas:
 // renderer, render loop, FX state, simulation, particles, text shields, mouse field, scroll reaction
-// and adaptive quality. The poster stays until the first frame with particles is drawn; it comes back when the
-// context is lost, when adaptive quality falls to `static`, and when FX fails or is disposed.
+// and adaptive quality. The poster stays until the first frame with particles is drawn; it comes
+// back when the context is lost, when adaptive quality falls to `static`, and when FX fails or is
+// disposed.
 
 import { Scene } from 'three';
 
