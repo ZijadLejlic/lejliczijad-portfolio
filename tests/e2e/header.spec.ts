@@ -32,21 +32,22 @@ test.describe('Header', () => {
   test('shows the availability badge from 1280 px and hides it below', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
-    await expect(page.locator(`${header} .badge`)).toBeVisible();
+    await expect(page.locator(`${header} .site-header__badge`)).toBeVisible();
     await page.setViewportSize({ width: 1024, height: 800 });
-    await expect(page.locator(`${header} .badge`)).toBeHidden();
+    await expect(page.locator(`${header} .site-header__badge`)).toBeHidden();
   });
 
-  test('keeps only the wordmark and CTA below 1024 px (mobile menu is P1.LAY.05)', async ({
+  test('swaps the link list for the menu toggle below 1024 px (menu: mobile-menu.spec.ts)', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto('/');
-    await expect(page.getByRole('navigation', { name: 'Primary' })).toBeHidden();
+    await expect(page.locator(`${header} .site-header__nav`)).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible();
     await expect(page.locator(header).getByRole('link', { name: 'Book a call' })).toBeVisible();
   });
 
-  for (const width of [375, 768, ...WIDTHS]) {
+  for (const width of [320, 375, 768, ...WIDTHS]) {
     test(`stays inside the margins at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto('/');

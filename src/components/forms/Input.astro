@@ -1,0 +1,49 @@
+---
+// Single-line text field (P1.DS.21): <label for>, optional hint, error text with aria-invalid and
+// aria-describedby. Native validation attributes (required, minlength, pattern, autocomplete,
+// inputmode) pass straight through. Styles: src/styles/form.css.
+import type { HTMLAttributes } from 'astro/types';
+
+import FieldShell from './FieldShell.astro';
+import { ariaInvalid, describedBy, type TextInputType } from './form';
+
+interface Props extends Omit<
+  HTMLAttributes<'input'>,
+  'id' | 'name' | 'type' | 'required' | 'class'
+> {
+  id: string;
+  name: string;
+  label: string;
+  required?: boolean;
+  class?: string;
+  type?: TextInputType;
+  hint?: string;
+  /** Message shown under the field; also sets aria-invalid. Empty or absent means valid. */
+  error?: string;
+}
+
+const {
+  id,
+  name,
+  label,
+  type = 'text',
+  hint,
+  error,
+  required = false,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+<FieldShell {id} {label} {hint} {error} {required} class={className}>
+  <input
+    {...rest}
+    class="field__input"
+    {id}
+    {name}
+    {type}
+    {required}
+    aria-invalid={ariaInvalid(error)}
+    aria-describedby={describedBy(id, { hint: Boolean(hint), error: Boolean(error?.trim()) })}
+  />
+</FieldShell>

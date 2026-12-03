@@ -1,6 +1,8 @@
-// Shared request guards and JSON responses for every POST endpoint (tech.md §9.1, steps 1–4).
+// Shared request guards and JSON responses for every POST endpoint (tech.md §9.1, steps 1–6).
 // Each guard returns a ready error Response or `null` when the request may continue, so endpoints
 // run them in the documented order and stop at the first failure.
+
+import type { z } from 'astro/zod';
 
 /** Request body limit for form endpoints (tech.md §9.1, step 4). */
 export const MAX_BODY_BYTES = 16 * 1024;
@@ -45,8 +47,10 @@ export function errorResponse(
   code: ErrorCode,
   status: number,
   headers: Record<string, string> = {},
+  fields?: Record<string, string>,
 ): Response {
-  return json({ ok: false, error: { code, message: ERROR_MESSAGES[code] } }, status, headers);
+  const error = { code, message: ERROR_MESSAGES[code], ...(fields ? { fields } : {}) };
+  return json({ ok: false, error }, status, headers);
 }
 
 const ALLOWED_METHODS = 'POST, OPTIONS';
@@ -165,4 +169,55 @@ export async function guardPost(request: Request, options: GuardOptions): Promis
     guardContentLength(request, maxBytes);
   if (early) return { ok: false, response: early };
   return readBody(request, maxBytes);
+}
+
+// Keys that could reach an object's prototype if the parsed value were ever merged or copied.
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+export type JsonResult = { ok: true; value: unknown } | { ok: false; response: Response };
+
+/**
+ * Step 5: parse the body as JSON. Unreadable JSON and any object key named `__proto__`,
+ * `constructor` or `prototype` (at any depth) give 400 `invalid_json`.
+ */
+export function parseJson(text: string): JsonResult {
+  let forbidden = false;
+  let value: unknown;
+  try {
+    // JSON.parse creates `__proto__` as an own key (no pollution), but the reviver sees every key,
+    // so such bodies are refused before any code can copy them into a real object.
+    value = JSON.parse(text, (key, item: unknown) => {
+      if (FORBIDDEN_KEYS.has(key)) forbidden = true;
+      return item;
+    });
+  } catch {
+    return { ok: false, response: errorResponse('invalid_json', 400) };
+  }
+  return forbidden
+    ? { ok: false, response: errorResponse('invalid_json', 400) }
+    : { ok: true, value };
+}
+
+export type ValidationResult<T> = { ok: true; data: T } | { ok: false; response: Response };
+
+/**
+ * Step 6: validate with a strict zod schema. A failure gives 422 `validation_failed` with the first
+ * message per known top-level field. The keys come from the schema, never from the request, and
+ * the messages are the schema's own, so nothing that was sent is echoed back. Unknown keys and a
+ * body that is not an object fail without a field entry.
+ */
+export function validate<S extends z.ZodObject>(
+  schema: S,
+  value: unknown,
+): ValidationResult<z.output<S>> {
+  const result = schema.safeParse(value);
+  if (result.success) return { ok: true, data: result.data };
+  const known = new Set(Object.keys(schema.shape));
+  const fields: Record<string, string> = {};
+  for (const issue of result.error.issues) {
+    const field = issue.path[0];
+    if (typeof field !== 'string' || !known.has(field) || field in fields) continue;
+    fields[field] = issue.message;
+  }
+  return { ok: false, response: errorResponse('validation_failed', 422, {}, fields) };
 }

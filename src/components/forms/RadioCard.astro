@@ -1,0 +1,55 @@
+---
+// One option of a radio group, drawn as a card (P1.DS.21), e.g. the project type in the
+// estimate. Put several inside a FieldGroup, which supplies the fieldset, legend and error.
+// The native radio covers the card (arrow keys, Tab and Space work as for any radio group); the
+// accessible name is the title only, the description is the radio's description. The selected
+// state is a check mark as well as a border, so color is not the only signal.
+import type { HTMLAttributes } from 'astro/types';
+
+import Icon from '@/components/ui/Icon.astro';
+import '@/styles/form.css';
+
+import { fieldIds, requireLabel } from './form';
+
+interface Props extends Omit<HTMLAttributes<'input'>, 'id' | 'name' | 'type' | 'value'> {
+  id: string;
+  /** Shared by every card of the group. */
+  name: string;
+  value: string;
+  /** Card title; the radio's accessible name. */
+  label: string;
+  description?: string;
+}
+
+const { id, name, value, label, description, class: className, ...rest } = Astro.props;
+
+const title = requireLabel(label, id);
+const { hint: descriptionId } = fieldIds(id);
+const titleId = `${id}-label`;
+---
+
+<label class:list={['radio-card', className]} for={id}>
+  <input
+    {...rest}
+    class="radio-card__input"
+    type="radio"
+    {id}
+    {name}
+    {value}
+    aria-labelledby={titleId}
+    aria-describedby={description ? descriptionId : undefined}
+  />
+  <span class="radio-card__body">
+    <span class="radio-card__title" id={titleId}>
+      {title}
+    </span>
+    {description && (
+      <span class="radio-card__description" id={descriptionId}>
+        {description}
+      </span>
+    )}
+  </span>
+  <span class="radio-card__mark" aria-hidden="true">
+    <Icon name="check" size="sm" />
+  </span>
+</label>

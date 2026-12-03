@@ -1,0 +1,71 @@
+---
+// Multi-line text field with an optional character counter (P1.DS.21). The counter appears when
+// `maxlength` is set. It is hidden until textarea-counter.ts runs (a count rendered at build time
+// would be wrong after the first keystroke), its number is aria-hidden, and a separate live
+// region speaks only when the level changes: near the limit and at it, not on every key.
+import type { HTMLAttributes } from 'astro/types';
+
+import FieldShell from './FieldShell.astro';
+import { ariaInvalid, counterState, describedBy } from './form';
+
+interface Props extends Omit<
+  HTMLAttributes<'textarea'>,
+  'id' | 'name' | 'maxlength' | 'rows' | 'required' | 'class'
+> {
+  id: string;
+  name: string;
+  label: string;
+  required?: boolean;
+  class?: string;
+  hint?: string;
+  error?: string;
+  /** Hard limit, enforced by the browser; also turns the counter on. */
+  maxlength?: number;
+  value?: string;
+  rows?: number;
+}
+
+const {
+  id,
+  name,
+  label,
+  hint,
+  error,
+  maxlength,
+  value = '',
+  rows = 6,
+  required = false,
+  class: className,
+  ...rest
+} = Astro.props;
+
+const counter = maxlength === undefined ? undefined : counterState(value.length, maxlength);
+---
+
+<FieldShell {id} {label} {hint} {error} {required} class={className}>
+  <textarea
+    {...rest}
+    class="field__input field__input--textarea"
+    {id}
+    {name}
+    {rows}
+    {required}
+    maxlength={maxlength}
+    aria-invalid={ariaInvalid(error)}
+    aria-describedby={describedBy(id, { hint: Boolean(hint), error: Boolean(error?.trim()) })}
+  >{value}</textarea>
+  {counter && (
+    <div class="field__counter" slot="meta" data-counter data-level={counter.level} hidden>
+      <span aria-hidden="true" data-counter-text>
+        {counter.text}
+      </span>
+      <span class="field__sr" role="status" data-counter-status />
+    </div>
+  )}
+</FieldShell>
+
+<script>
+  import { installTextareaCounters } from './textarea-counter';
+
+  installTextareaCounters(document);
+</script>
