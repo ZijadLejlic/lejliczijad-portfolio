@@ -117,7 +117,7 @@ lejliczijad-portfolio/
 │  ├─ security/ threat-model.md  pentest-report.md  secrets-rotation.md
 │  └─ runbook.md  how-to-add-project.md  how-to-add-post.md
 ├─ scripts/
-│  ├─ face/ prepare.py  sample.ts
+│  ├─ face/ prepare.py  sample.ts  placeholder.ts
 │  ├─ og/ generate.ts
 │  ├─ pdf/ resume.ts  guide.ts
 │  └─ checks/ content-guard.ts  content-references.ts  initial-js.ts  headings.ts  dist-leaks.ts  overflow-report.ts
@@ -605,7 +605,7 @@ Na skenu 2: vrat na 0,281 m, visina glave 0,232 m, 29.415 vertexa / 58.291 troku
 - **Main thread:** dekodiranje ide u komadima od `FACE_DECODE_SLICE` (8192 tačke) uz yield (`MessageChannel`) između; prekid (`AbortSignal`) se provjerava na svakom yieldu. Nikad se ne dekodira više nego što tier traži. Fajl veći od `FACE_BIN_MAX_BYTES` (512 KB, deklarisan ili stvarni) i neispravan header/veličina se odbijaju greškom; pozivalac tada ostavlja vortex bez lica.
 - Testovi: `tests/unit/fx/face-loader.test.ts` (lažni `fetch` i yield: prefiks po tieru, mobilni cap, broj yieldova, abort, odbijanje velikog i oštećenog fajla).
 
-- **Placeholder:** dok je `site.facePlaceholder === true`, koristi se proceduralna glava (deformisana sfera + šum) ili CC0 model (licenca u `docs/licenses.md`).
+- **Placeholder (P1.FACE.02):** dok je `site.facePlaceholder === true`, `src/assets/fx/face.bin` je proceduralna generička glava, ne sken. `scripts/face/placeholder.ts` (`pnpm face:placeholder`, `--seed`) je gradi kao zvjezdastu površinu: pravac iz centra lubanje daje radijus iz superelipsoida (okruglo gore, kvadratnije prema vilici), uz Gaussove detalje (obrve, očne duplje, nos, jagodice, usne, brada), uši, vrat i ramena; gušće tačke na očima, nosu i ustima, bez potiljka. Ugovor je isti kao kod skena (visina glave 1,0, nos u ishodištu, lice prema +Z, tierovi 35k/20k/10k kao prefiksi, prostorni redoslijed unutar tiera), pa loader i shader ne znaju razliku. Nije ničiji lik i nema izvornog materijala, pa nema licence. 245.040 B sirovo, ~178 KB Brotli. Test `tests/unit/face-placeholder.test.ts` čuva da je commitovani `face.bin` baš ono što generator daje dok je zastavica `true`; kad sken stigne (P1.FACE.11), `pnpm face:sample` prepisuje fajl, a zastavica ide na `false`. Dev stranica `/_dev/face` učitava fajl pravim loaderom i crta ga 2D projekcijom (bez WebGL-a), s klizačem za okretanje do ±90°.
 
 ### 7.5 Kursor
 - Dva DOM elementa (`.cursor-dot`, `.cursor-ring`) s `position: fixed` i `transform: translate3d` u rAF petlji. Lerp 0,2 za ring i 1,0 za dot.

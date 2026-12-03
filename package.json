@@ -16,6 +16,7 @@
     "check:bundle": "node scripts/checks/initial-js.ts",
     "face:prepare": "node scripts/face/prepare.ts",
     "face:sample": "node scripts/face/sample.ts",
+    "face:placeholder": "node scripts/face/placeholder.ts",
     "fonts": "node scripts/fonts/fetch.ts",
     "preview": "astro preview",
     "typecheck": "astro check",

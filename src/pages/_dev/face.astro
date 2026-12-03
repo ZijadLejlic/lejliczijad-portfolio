@@ -1,0 +1,151 @@
+---
+// Placeholder head harness (P1.FACE.02). Served at /_dev/face in dev and preview builds only
+// (src/lib/dev-pages.ts). It loads src/assets/fx/face.bin through the real loader (P1.FACE.04) and
+// draws the points as a plain 2D orthographic projection, so the file, the format and the loader
+// can be checked without WebGL; the point shader and the hero come with P1.FACE.05 and P1.HOME.02.
+// `?tier=high|medium|low` and `?mobile=1` pick the same budget the loader gives a device; moving
+// the mouse (or the range input) turns the head. tests/e2e/face-placeholder.spec.ts drives it.
+import Container from '@/components/ui/Container.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { site } from '@/data/site';
+---
+
+<BaseLayout title="Placeholder head — dev" noindex fx="manual">
+  <Container>
+    <Stack gap={5}>
+      <Heading level={1} size="h2">
+        Placeholder head
+      </Heading>
+      <Text tone="muted">
+        The procedural placeholder (<code>pnpm face:placeholder</code>) loaded through the face.bin
+        loader. Replaced by the scan in P1.FACE.11.
+      </Text>
+      <canvas
+        class="head"
+        width="720"
+        height="900"
+        aria-label="Placeholder head as a point cloud"
+      ></canvas>
+      <label class="turn">
+        Turn
+        <input type="range" min="-90" max="90" value="0" step="1" data-face="yaw" />
+      </label>
+      <dl class="status" aria-live="polite">
+        <dt>Status</dt>
+        <dd data-face="status">loading</dd>
+        <dt>Tier</dt>
+        <dd data-face="tier">–</dd>
+        <dt>Points</dt>
+        <dd data-face="points">–</dd>
+        <dt>Placeholder flag</dt>
+        <dd data-face="flag">{String(site.facePlaceholder)}</dd>
+      </dl>
+    </Stack>
+  </Container>
+</BaseLayout>
+
+<script>
+  import faceUrl from '@/assets/fx/face.bin?url';
+  import { loadFace } from '@/fx/face/loader';
+
+  const TIERS = ['high', 'medium', 'low'] as const;
+  type Tier = (typeof TIERS)[number];
+  /** Head and shoulders span about 1.5 model units; this fits them with a margin. */
+  const SCALE_OF_CANVAS_HEIGHT = 0.58;
+  /** The crown (y = 0.68) sits this far from the top edge, as a share of the canvas height. */
+  const CROWN_MARGIN = 0.06;
+  const CROWN_Y = 0.68;
+  /** What the hero turns the head by (prd.md §6.2); the slider goes further for checking profiles. */
+  const POINTER_YAW_RAD = (25 * Math.PI) / 180;
+
+  const field = (name: string) => document.querySelector<HTMLElement>(`[data-face="${name}"]`);
+  const set = (name: string, value: string) => {
+    const el = field(name);
+    if (el) el.textContent = value;
+  };
+
+  const canvas = document.querySelector<HTMLCanvasElement>('canvas.head');
+  const yawInput = document.querySelector<HTMLInputElement>('[data-face="yaw"]');
+  const params = new URLSearchParams(location.search);
+  const tierParam = params.get('tier');
+  const tier: Tier = TIERS.find((t) => t === tierParam) ?? 'high';
+
+  async function start(): Promise<void> {
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) throw new Error('No 2D canvas.');
+    const face = await loadFace({
+      url: faceUrl,
+      quality: tier,
+      mobile: params.get('mobile') === '1',
+    });
+    set('tier', face.tier);
+    set('points', String(face.count));
+
+    const draw = (yaw: number) => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const scale = canvas.height * SCALE_OF_CANVAS_HEIGHT;
+      const originY = canvas.height * CROWN_MARGIN + CROWN_Y * scale;
+      const cos = Math.cos(yaw);
+      const sin = Math.sin(yaw);
+      for (let i = 0; i < face.count; i += 1) {
+        const x = face.positions[i * 3] ?? 0;
+        const y = face.positions[i * 3 + 1] ?? 0;
+        const z = face.positions[i * 3 + 2] ?? 0;
+        const rx = x * cos + z * sin;
+        const luma = (face.luminance[i] ?? 0) / 255;
+        // Points behind the head's silhouette are dimmer, so the front reads as the front.
+        const depth = 0.55 + 0.45 * Math.max(-1, Math.min(1, (z * cos - x * sin) / 0.4));
+        const shade = Math.round((35 + luma * 220) * depth);
+        ctx.fillStyle = `rgb(${shade} ${shade} ${Math.min(255, shade + 10)})`;
+        ctx.fillRect(canvas.width / 2 + rx * scale, originY - y * scale, 2, 2);
+      }
+    };
+
+    draw(0);
+    yawInput?.addEventListener('input', () => draw((Number(yawInput.value) * Math.PI) / 180));
+    window.addEventListener('pointermove', (event) => {
+      const side = Math.max(-1, Math.min(1, (event.clientX / window.innerWidth) * 2 - 1));
+      draw(side * POINTER_YAW_RAD);
+    });
+    set('status', 'ready');
+  }
+
+  start().catch((error: unknown) => {
+    set('status', 'failed');
+    console.error(error instanceof Error ? error.message : String(error));
+  });
+</script>
+
+<style>
+  .head {
+    inline-size: min(100%, 22.5rem);
+    block-size: auto;
+    aspect-ratio: 4 / 5;
+    background: var(--color-surface-1);
+    border-radius: var(--radius-md);
+  }
+
+  .turn {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+  }
+
+  .status {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--space-2) var(--space-5);
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+  }
+
+  .status dd {
+    margin: 0;
+    color: var(--color-text);
+  }
+</style>
