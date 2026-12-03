@@ -1,0 +1,38 @@
+---
+// Outcome of a form submission (P1.DS.21): idle / sending / success / error. The region is always
+// in the DOM and polite, so a message written into it later is announced (AGENTS.md §9); a
+// region inserted together with its text is often missed. Field errors are separate (FieldError).
+import Icon from '@/components/ui/Icon.astro';
+import '@/styles/form.css';
+
+import type { FormStatusState } from './form';
+
+interface Props {
+  id?: string;
+  state?: FormStatusState;
+  /** Shown for every state except idle. */
+  message?: string;
+  class?: string;
+}
+
+const { id, state = 'idle', message, class: className } = Astro.props;
+const text = state === 'idle' ? undefined : message?.trim();
+---
+
+<div
+  class:list={['form-status', className]}
+  {id}
+  data-state={state}
+  role="status"
+  aria-live="polite"
+  aria-atomic="true"
+>
+  {text && (
+    <p class="form-status__message">
+      {state === 'sending' && <span class="form-status__spinner" aria-hidden="true" />}
+      {state === 'success' && <Icon name="check" size="sm" />}
+      {state === 'error' && <Icon name="circle-alert" size="sm" />}
+      <span>{text}</span>
+    </p>
+  )}
+</div>
