@@ -62,6 +62,8 @@ test('the canvas shows through the page background', async ({ page }) => {
   const before = await page.screenshot();
   await page.locator('#fx').evaluate((el) => {
     const canvas = el as HTMLCanvasElement;
+    // `?fx=off` marks the canvas static, which hides it (P1.FX.04); act as a live FX canvas.
+    canvas.setAttribute('data-fx-status', 'running');
     canvas.width = 4;
     canvas.height = 4;
     const ctx = canvas.getContext('2d');
