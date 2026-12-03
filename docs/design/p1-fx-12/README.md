@@ -23,17 +23,22 @@ Blok teksta nosi `data-fx-shield="<ton>"`. Ton je najtamnija boja teksta u bloku
 |---|---|---|---|---|---|
 | Živi vortex (chromium, firefox, webkit, Pixel 7) | 4,92:1 | 4,85:1 | 4,72:1 | 3,31:1 | `rgb(255 255 255)` |
 | Živi vortex (iPhone 15) | 4,99:1 | 4,92:1 | 5,47:1 | 3,31:1 | `rgb(255 255 255)` |
-| Poster (`?fx=off`), najslabiji u 5 browsera | 16,68:1 | 6,97:1 | 4,90:1 | 16,14:1 | `rgb(24 24 26)` |
+| Poster s pločama (`?fx=off`), najslabiji u 5 browsera | 4,99:1 | 4,91:1 | 4,77:1 | 3,18:1 | `rgb(255 255 255)` |
 
-Bez štita jezgro vortexa dostiže čistu bijelu (s `--color-text-muted` to je 2,56:1).
+Bez štita jezgro vortexa i postera dostiže čistu bijelu (s `--color-text-muted` to je 2,56:1). Ploče su računate za čisto bijeli piksel postera, pa brojke na posteru mogu pasti do praga, ali ne ispod njega.
 
 ## Poster
 
-Poster ne zna gdje je tekst, pa je cijela slika ograničena na najstroži ton (`posterMaxLuminance()`): svjetla su meko kompresovana (`L' = c · (1 − e^(−L/c))` u linearnoj luminanci, c = 0,007 zbog greške AVIF enkodera), a tamni dijelovi ostaju isti. Izmjereni maksimum nakon kodiranja je 0,0098 (granica 0,0113). Fajlovi su sada ~7 KB (landscape) i ~9 KB (portrait).
+Poster je originalni still vortexa (P1.FX.03), nije zatamnjen. Kao CSS slika ne može dobiti `MIN` blend, pa dok se vidi, svaki `[data-fx-shield]` blok iza sebe stavlja meku ploču boje stranice (`src/styles/fx-shield.css`): `box-shadow` unutra puni kutiju, a spolja (širenje 1,5rem, zamućenje 1rem) prekriva prepuste slova i omekšava ivicu. Neprozirnost po tonu je `shieldPlateAlpha()`: piksel × (1 − a) + stranica × a ostaje ispod sive tog tona i na čisto bijelom pikselu (`text` 58 %, `muted` 80 %, `accent` 92 %, `large` 47 %). Unit test drži CSS jednakim izračunu.
+
+Ploče rade i bez JS-a. Kad živi canvas nacrta prvi frame, poster se gasi 400 ms. Za to vrijeme se vidi kroz providni canvas, pa ploče ostaju dok se fade ne završi. Tek tada `setFxPosterVisible(false)` stavlja `data-fx-poster-faded` (na `transitionend`, ili najkasnije nakon 1 s), a ploče nestaju. Kad se poster vrati (gubitak konteksta), oznaka se odmah skida.
+
+Zamućenje je namjerno malo: 48 px na svakom bloku je u WebKitu (M4) dodavalo ~45 ms po crtanju Homea, a 16 px dodaje ~9 ms. Na slabom telefonu na `static` tieru to bi bilo višestruko sporije.
 
 ## Poznata ograničenja
 
 - Tokom brzog skrola kompozitor može pomjeriti tekst jedan frame prije nego canvas pročita nove pozicije; pomak do 12 px pokriva unutrašnja margina, a ostatak meki rub.
-- Tokom fadea postera (400 ms) poster se vidi ispod canvasa, pa je pozadina kratko do ~20/255 svjetlija od izračunate.
+- Ploča pokriva kutiju elementa, ne samo tekst (CSS ne zna gdje tekst završava), pa naslov pune širine na posteru ima širu tamnu zonu nego na živom canvasu.
+- Tokom fadea postera ploče zatamnjuju i živi canvas iza teksta, pa nakon ~400 ms vortex iza teksta malo posvijetli, do plafona štita.
 - Tekst koji nije u komponenti sa štitom (`Heading`, `Text`, `Eyebrow`, `Prose`, `Link`, `Tag`, `Button` secondary/ghost, polja forme i `FormStatus`, header, footer) mora dobiti `fxShieldAttributes(ton)`. Komponente s punom pozadinom (`Badge`, `ProjectCard`, `Modal`, mobilni meni, primarno dugme) ga ne trebaju. MDX komponente case studyja su pokrivene kad stoje unutar `Prose`.
 - Kutija sadržaja se čita svaki frame (`Range.getBoundingClientRect()`), ali samo za blokove čija je kutija elementa blizu viewporta.
