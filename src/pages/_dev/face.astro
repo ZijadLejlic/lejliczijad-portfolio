@@ -2,7 +2,8 @@
 // Placeholder head harness (P1.FACE.02). Served at /_dev/face in dev and preview builds only
 // (src/lib/dev-pages.ts). It loads src/assets/fx/face.bin through the real loader (P1.FACE.04) and
 // draws the points as a plain 2D orthographic projection, so the file, the format and the loader
-// can be checked without WebGL; the point shader and the hero come with P1.FACE.05 and P1.HOME.02.
+// can be checked without WebGL. The point shader (P1.FACE.05) draws it on /_dev/fx?scene=face; the
+// hero comes with P1.HOME.02.
 // `?tier=high|medium|low` and `?mobile=1` pick the same budget the loader gives a device; moving
 // the mouse (or the range input) turns the head. tests/e2e/face-placeholder.spec.ts drives it.
 import Container from '@/components/ui/Container.astro';
