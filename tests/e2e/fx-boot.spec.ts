@@ -7,7 +7,9 @@ import { expect, test, type Page } from '@playwright/test';
 // scripts/checks/initial-js.ts (`pnpm check:bundle`), which reads the build output.
 
 // Warnings the browser itself prints for headless WebGL, not the site code (see fx-renderer.spec.ts).
-const EXPECTED_WARNINGS = [/GPU stall due to ReadPixels/];
+// Firefox without a GPU on CI logs the first when the capability probe cannot get a WebGL context;
+// the site then falls back to the poster, which is what the tests assert.
+const EXPECTED_WARNINGS = [/GPU stall due to ReadPixels/, /Failed to create WebGL context/];
 
 function collectProblems(page: Page): string[] {
   const problems: string[] = [];
@@ -98,9 +100,10 @@ test.describe('with FX', () => {
 
     await page.goto('/_dev/lifecycle/one?fx=low');
     const status = canvas(page);
-    await expect(status).toHaveAttribute('data-fx-status', /^(running|failed)$/);
+    // Without WebGL2 (Firefox on CI) a forced tier still ends as static or failed.
+    await expect(status).toHaveAttribute('data-fx-status', /^(running|failed|static)$/);
     test.skip(
-      (await status.getAttribute('data-fx-status')) === 'failed',
+      (await status.getAttribute('data-fx-status')) !== 'running',
       'No hardware WebGL2 in this browser',
     );
 
