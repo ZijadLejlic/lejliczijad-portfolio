@@ -8,7 +8,7 @@ import Icon from '@/components/ui/Icon.astro';
 import '@/styles/form.css';
 
 import FieldError from './FieldError.astro';
-import { ariaInvalid, describedBy, fieldIds } from './form';
+import { FIELD_SHIELD, ariaInvalid, describedBy, fieldIds } from './form';
 
 interface Props extends Omit<HTMLAttributes<'input'>, 'id' | 'name' | 'type' | 'value'> {
   id: string;
@@ -36,7 +36,7 @@ const ids = fieldIds(id);
 const message = error?.trim();
 ---
 
-<div class:list={['checkbox', className]} data-invalid={message ? '' : undefined}>
+<div class:list={['checkbox', className]} data-invalid={message ? '' : undefined} {...FIELD_SHIELD}>
   <label class="checkbox__label" for={id}>
     <input
       {...rest}

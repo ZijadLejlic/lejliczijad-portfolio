@@ -9,7 +9,7 @@ import type { HTMLAttributes } from 'astro/types';
 import '@/styles/form.css';
 
 import FieldError from './FieldError.astro';
-import { ariaInvalid, describedBy, fieldIds, requireLabel } from './form';
+import { FIELD_SHIELD, ariaInvalid, describedBy, fieldIds, requireLabel } from './form';
 
 interface Props extends Omit<HTMLAttributes<'fieldset'>, 'id'> {
   /** Base id for the hint and error ids; not an id on any element. */
@@ -42,6 +42,7 @@ const message = error?.trim();
 ---
 
 <fieldset
+  {...FIELD_SHIELD}
   {...rest}
   class:list={['field', 'field--group', className]}
   data-invalid={message ? '' : undefined}

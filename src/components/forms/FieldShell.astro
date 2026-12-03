@@ -5,7 +5,7 @@
 import '@/styles/form.css';
 
 import FieldError from './FieldError.astro';
-import { fieldIds, requireLabel } from './form';
+import { FIELD_SHIELD, fieldIds, requireLabel } from './form';
 
 interface Props {
   /** The control's id. */
@@ -23,7 +23,7 @@ const labelText = requireLabel(label, id);
 const message = error?.trim();
 ---
 
-<div class:list={['field', className]} data-invalid={message ? '' : undefined}>
+<div class:list={['field', className]} data-invalid={message ? '' : undefined} {...FIELD_SHIELD}>
   <label class="field__label" for={ids.control}>
     {labelText}
     {required && (

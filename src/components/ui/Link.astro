@@ -8,6 +8,7 @@
 import type { HTMLAttributes } from 'astro/types';
 
 import { site } from '@/data/site';
+import { fxShieldAttributes, type ShieldTone } from '@/lib/fx-shield';
 
 import Icon from './Icon.astro';
 import { classifyHref, linkClasses, linkPrefetch, mergeRel, type LinkVariant } from './link';
@@ -27,6 +28,11 @@ interface Props extends Omit<HTMLAttributes<'a'>, 'href' | 'target'> {
   newTabLabel?: string;
   /** Internal links only: when Astro prefetches the target page. `false` turns it off. */
   prefetch?: PrefetchStrategy | false;
+  /**
+   * Text shield over the FX canvas (P1.FX.12), for links that stand on their own. Default: `accent`
+   * for `inline`; `muted` for `quiet`, which inherits a text or muted colour from its row.
+   */
+  shield?: ShieldTone | false;
 }
 
 const {
@@ -36,6 +42,7 @@ const {
   newTab: newTabOverride,
   newTabLabel = '(opens in a new tab)',
   prefetch = 'hover',
+  shield,
   class: className,
   rel,
   ...rest
@@ -56,6 +63,7 @@ const label = (await Astro.slots.render('default')).trim();
 <a
   data-cursor={external ? 'open' : undefined}
   data-astro-prefetch={prefetchStrategy}
+  {...fxShieldAttributes(shield ?? (variant === 'inline' ? 'accent' : 'muted'))}
   {...rest}
   href={href}
   target={newTab ? '_blank' : undefined}

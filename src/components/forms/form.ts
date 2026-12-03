@@ -2,6 +2,15 @@
 // be inaccessible and Svelte islands (P1.CONT.03) can reuse the same ids and counter logic.
 // Styles: src/styles/form.css.
 
+import { fxShieldAttributes } from '@/lib/fx-shield';
+
+/**
+ * Text shield for a field's root (P1.FX.12): label, hint and error sit on the FX canvas, and the
+ * error colour (--color-danger) is darker than muted, so the field takes the accent ceiling. Svelte
+ * forms spread the same attributes on their field roots.
+ */
+export const FIELD_SHIELD = fxShieldAttributes('accent');
+
 const FIELD_ID = /^[A-Za-z][\w-]*$/;
 
 /** Ids of the elements a field points at; derived from the control's id so they never collide. */
