@@ -7,3 +7,9 @@ allowBuilds:
 # Remove once the plugin depends on minimatch >= 11.0.1.
 overrides:
   eslint-plugin-jsx-a11y-x>minimatch: 11.0.9
+
+  # GHSA-ghv9-86vm-4v8m (cross-spawn >=7.0.0 <7.1.0, command injection on Windows) and ws
+  # >=8.0.0 <8.23.0 (memory exhaustion DoS). Both are transitive (eslint, miniflare); the parents
+  # still resolve the vulnerable ranges. Remove once they depend on the patched versions.
+  cross-spawn@>=7.0.0 <7.1.0: 7.1.2
+  ws@>=8.0.0 <8.23.0: 8.23.1
