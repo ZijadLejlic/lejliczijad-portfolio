@@ -6,7 +6,7 @@
 // into View Transitions, so persisted elements (the FX canvas, src/lib/view-transitions.ts) live on
 // across pages (P1.LAY.07). FxPoster (the static vortex still, P1.FX.03) and FxCanvas sit right
 // after the skip link, behind all content (P1.FX.02); neither is focusable, so the skip link stays
-// the first Tab stop.
+// the first Tab stop. FxCanvas boots the live vortex after load (P1.FX.04).
 //
 // Page-specific head tags (title, description, robots, canonical, hreflang, OG, Twitter, JSON-LD)
 // come from SEO.astro (P1.LAY.02); pages just pass the props below. The Header (P1.LAY.03) fills
@@ -37,9 +37,11 @@ interface Props extends Pick<
   path?: string;
   /** The page's single JSON-LD @graph. */
   jsonLd?: JsonLdGraph;
+  /** `manual`: a dev harness drives the FX canvas itself, so the site FX does not boot. */
+  fx?: 'auto' | 'manual';
 }
 
-const seo = Astro.props;
+const { fx = 'auto', ...seo } = Astro.props;
 ---
 
 <!doctype html>
@@ -55,7 +57,7 @@ const seo = Astro.props;
   <body>
     <SkipLink />
     <FxPoster />
-    <FxCanvas />
+    <FxCanvas manual={fx === 'manual'} />
     <slot name="header">
       <Header path={seo.path} />
     </slot>

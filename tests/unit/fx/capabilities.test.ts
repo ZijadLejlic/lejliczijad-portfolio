@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   decideQuality,
   detectCapabilities,
+  earlyStaticReason,
   gpuTierFromResult,
   parseFxOverride,
   resolveQuality,
@@ -168,6 +169,18 @@ describe('gpuTierFromResult', () => {
     [{ tier: 0, type: 'SSR' }, null],
   ])('%j → %s', (result, tier) => {
     expect(gpuTierFromResult(result)).toBe(tier);
+  });
+});
+
+describe('earlyStaticReason', () => {
+  it('needs no GPU: ?fx=off first, then reduced motion and save-data unless a tier is forced', () => {
+    const off = parseFxOverride('?fx=off');
+    const forced = parseFxOverride('?fx=high');
+    expect(earlyStaticReason(off, false, false)).toBe('override');
+    expect(earlyStaticReason(AUTO, true, true)).toBe('reduced-motion');
+    expect(earlyStaticReason(AUTO, false, true)).toBe('save-data');
+    expect(earlyStaticReason(forced, true, true)).toBeNull();
+    expect(earlyStaticReason(AUTO, false, false)).toBeNull();
   });
 });
 

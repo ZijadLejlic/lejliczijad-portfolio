@@ -2,20 +2,36 @@
 // FxCanvas (P1.FX.02): the one WebGL canvas of the site, fixed behind all content. It is
 // decorative (aria-hidden), never takes pointer input (pointer-events: none; the FX input module
 // listens on window), and keeps its WebGL context across pages through `transition:persist`
-// (src/lib/view-transitions.ts). It renders nothing by itself: FX code initializes it after load
-// (P1.FX.04) and the static poster sits behind it (P1.FX.03). Without JS it stays an empty,
-// transparent box, so the page looks the same as the `static` tier minus the poster.
+// (src/lib/view-transitions.ts). Its module script schedules the FX (src/fx/boot.ts, P1.FX.04):
+// after `load` and an idle period it imports the lazy FX chunk, which draws the vortex here and
+// fades out the static poster behind it (P1.FX.03). Without JS it stays an empty, transparent box
+// over the poster. `manual` is for dev harness pages that drive the canvas themselves.
 import { FX_CANVAS_PERSIST } from '@/lib/view-transitions';
 
-import { FX_CANVAS_ID } from './fx-canvas';
+import { FX_CANVAS_ID, FX_MANUAL_ATTRIBUTE } from './fx-canvas';
+
+interface Props {
+  /** The page runs its own renderer on the canvas; the site FX does not boot. */
+  manual?: boolean;
+}
+
+const { manual = false } = Astro.props;
+const attributes = manual ? { [FX_MANUAL_ATTRIBUTE]: '' } : {};
 ---
 
 <canvas
   id={FX_CANVAS_ID}
   class="fx-canvas"
   aria-hidden="true"
+  {...attributes}
   transition:persist={FX_CANVAS_PERSIST}
 ></canvas>
+
+<script>
+  import { bootFx } from '@/fx/boot';
+
+  bootFx();
+</script>
 
 <style>
   .fx-canvas {
@@ -34,6 +50,13 @@ import { FX_CANVAS_ID } from './fx-canvas';
     block-size: 100lvh;
     pointer-events: none;
     user-select: none;
+  }
+
+  /* FX stopped (static tier, adapted down to static, failed): the last drawn frame must not cover
+     the poster underneath. The status is written from JS, hence :global(). */
+  .fx-canvas:global([data-fx-status='static']),
+  .fx-canvas:global([data-fx-status='failed']) {
+    visibility: hidden;
   }
 
   /* Decoration only: no particles on paper, and none under forced colors, where the page must be

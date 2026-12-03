@@ -1,0 +1,70 @@
+---
+// Single checkbox (P1.DS.21), e.g. "I agree to the Privacy Policy". The label is the default slot
+// (it may contain a link), so the whole line is the click target, at least 48 px tall. Hint and
+// error work as on the other fields. For several checkboxes use FieldGroup.
+import type { HTMLAttributes } from 'astro/types';
+
+import Icon from '@/components/ui/Icon.astro';
+import '@/styles/form.css';
+
+import FieldError from './FieldError.astro';
+import { ariaInvalid, describedBy, fieldIds } from './form';
+
+interface Props extends Omit<HTMLAttributes<'input'>, 'id' | 'name' | 'type' | 'value'> {
+  id: string;
+  name: string;
+  value?: string;
+  hint?: string;
+  error?: string;
+}
+
+const {
+  id,
+  name,
+  value = 'on',
+  hint,
+  error,
+  required = false,
+  class: className,
+  ...rest
+} = Astro.props;
+
+if (!Astro.slots.has('default')) {
+  throw new Error(`Checkbox "${id}" needs label content in its default slot.`);
+}
+const ids = fieldIds(id);
+const message = error?.trim();
+---
+
+<div class:list={['checkbox', className]} data-invalid={message ? '' : undefined}>
+  <label class="checkbox__label" for={id}>
+    <input
+      {...rest}
+      class="checkbox__input"
+      type="checkbox"
+      {id}
+      {name}
+      {value}
+      {required}
+      aria-invalid={ariaInvalid(error)}
+      aria-describedby={describedBy(id, { hint: Boolean(hint), error: Boolean(message) })}
+    />
+    <span class="checkbox__box" aria-hidden="true">
+      <Icon name="check" size="sm" class="checkbox__tick" />
+    </span>
+    <span class="checkbox__text">
+      <slot />
+      {required && (
+        <span class="field__required" aria-hidden="true">
+          *
+        </span>
+      )}
+    </span>
+  </label>
+  {hint && (
+    <p class="field__hint" id={ids.hint}>
+      {hint}
+    </p>
+  )}
+  <FieldError id={ids.error} message={message} />
+</div>

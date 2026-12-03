@@ -9,3 +9,29 @@ export function getFxCanvas(root: ParentNode = document): HTMLCanvasElement | nu
   const el = root.querySelector(FX_CANVAS_SELECTOR);
   return el instanceof HTMLCanvasElement ? el : null;
 }
+
+/**
+ * Where the FX stands, on the canvas as `data-fx-status` (P1.FX.04). The boot script and initFx
+ * write it; CSS hides the canvas once FX has stopped (so a last frame never covers the poster),
+ * and tests and the debug panel read it. No attribute: FX has not started yet (before `load` and
+ * idle) or the page drives the canvas itself (`data-fx-manual`, dev harness pages).
+ */
+export const FX_STATUS_ATTRIBUTE = 'data-fx-status';
+export type FxStatus = 'loading' | 'running' | 'static' | 'failed';
+
+/** Set by `<FxCanvas manual />`: the page runs its own renderer, so the site FX never boots. */
+export const FX_MANUAL_ATTRIBUTE = 'data-fx-manual';
+
+type StatusTarget = Pick<Element, 'setAttribute' | 'getAttribute'>;
+
+export function setFxStatus(canvas: StatusTarget, status: FxStatus): void {
+  canvas.setAttribute(FX_STATUS_ATTRIBUTE, status);
+}
+
+export function getFxStatus(canvas: StatusTarget): FxStatus | null {
+  return canvas.getAttribute(FX_STATUS_ATTRIBUTE) as FxStatus | null;
+}
+
+export function isFxManual(canvas: Pick<Element, 'hasAttribute'>): boolean {
+  return canvas.hasAttribute(FX_MANUAL_ATTRIBUTE);
+}

@@ -1,0 +1,49 @@
+---
+// Label, hint, control slot and error of one field (P1.DS.21). Input, Textarea and Select wrap
+// their control in it, so the markup that carries the accessibility contract exists once:
+// <label for>, a hint and an error that the control points at with aria-describedby.
+import '@/styles/form.css';
+
+import FieldError from './FieldError.astro';
+import { fieldIds, requireLabel } from './form';
+
+interface Props {
+  /** The control's id. */
+  id: string;
+  label: string;
+  hint?: string | undefined;
+  error?: string | undefined;
+  required?: boolean | undefined;
+  class?: string | undefined;
+}
+
+const { id, label, hint, error, required = false, class: className } = Astro.props;
+const ids = fieldIds(id);
+const labelText = requireLabel(label, id);
+const message = error?.trim();
+---
+
+<div class:list={['field', className]} data-invalid={message ? '' : undefined}>
+  <label class="field__label" for={ids.control}>
+    {labelText}
+    {required && (
+      <span class="field__required" aria-hidden="true">
+        *
+      </span>
+    )}
+  </label>
+  {hint && (
+    <p class="field__hint" id={ids.hint}>
+      {hint}
+    </p>
+  )}
+  <div class="field__control">
+    <slot />
+  </div>
+  {(message || Astro.slots.has('meta')) && (
+    <div class="field__footer">
+      <FieldError id={ids.error} message={message} />
+      <slot name="meta" />
+    </div>
+  )}
+</div>

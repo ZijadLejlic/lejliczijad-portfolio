@@ -5,6 +5,13 @@
 import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
 import Badge from '@/components/ui/Badge.astro';
 import Button from '@/components/ui/Button.astro';
+import Checkbox from '@/components/forms/Checkbox.astro';
+import FieldGroup from '@/components/forms/FieldGroup.astro';
+import FormStatus from '@/components/forms/FormStatus.astro';
+import Input from '@/components/forms/Input.astro';
+import RadioCard from '@/components/forms/RadioCard.astro';
+import Select from '@/components/forms/Select.astro';
+import Textarea from '@/components/forms/Textarea.astro';
 import Cluster from '@/components/ui/Cluster.astro';
 import Container from '@/components/ui/Container.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
@@ -314,6 +321,98 @@ const COMPONENTS: GalleryEntry[] = [
     props: [
       { name: 'target', values: 'id of the element to jump to', fallback: 'main-content' },
       { name: 'slot', values: 'link text', fallback: 'Skip to main content' },
+    ],
+  },
+  {
+    id: 'input',
+    name: 'Input',
+    purpose:
+      'Single-line field. The label is a real <label for>; the hint and the error are referenced with aria-describedby, and an error also sets aria-invalid. FieldShell (label, hint, control slot, error) is shared by Input, Textarea and Select; FieldError is the message with its icon.',
+    props: [
+      { name: 'id, name', values: 'strings; id starts with a letter', fallback: 'required' },
+      { name: 'label', values: 'visible text (build fails when empty)', fallback: 'required' },
+      { name: 'type', values: 'text, email, tel, url, search, number', fallback: 'text' },
+      { name: 'hint', values: 'text → aria-describedby', fallback: 'none' },
+      { name: 'error', values: 'text → aria-invalid + aria-describedby', fallback: 'none' },
+      { name: 'required', values: 'true, false (adds * and the attribute)', fallback: 'false' },
+      {
+        name: '…rest',
+        values: 'autocomplete, inputmode, minlength, pattern, value …',
+        fallback: '–',
+      },
+    ],
+  },
+  {
+    id: 'textarea',
+    name: 'Textarea',
+    purpose:
+      'Multi-line field. With maxlength it shows a counter (hidden until the script runs). The number is aria-hidden; a live region speaks once when the text gets within 10% of the limit and once at the limit.',
+    props: [
+      { name: 'id, name, label', values: 'as Input', fallback: 'required' },
+      { name: 'maxlength', values: 'number (hard limit + counter)', fallback: 'none' },
+      { name: 'rows', values: 'number', fallback: '6' },
+      { name: 'value', values: 'initial text', fallback: "''" },
+      { name: 'hint, error, required', values: 'as Input', fallback: '–' },
+    ],
+  },
+  {
+    id: 'select',
+    name: 'Select',
+    purpose:
+      'Native <select> with our arrow. Keeps keyboard, typeahead and mobile pickers. With placeholder an empty first option makes a required select fail until a choice is made.',
+    props: [
+      { name: 'id, name, label', values: 'as Input', fallback: 'required' },
+      { name: 'options', values: '{ value, label, disabled? }[]', fallback: 'required' },
+      { name: 'placeholder', values: 'text of the empty first option', fallback: 'none' },
+      { name: 'value', values: 'selected option value', fallback: 'first option' },
+      { name: 'hint, error, required', values: 'as Input', fallback: '–' },
+    ],
+  },
+  {
+    id: 'checkbox',
+    name: 'Checkbox',
+    purpose:
+      'One checkbox. The label is the default slot, so it can hold a link (the Privacy Policy). The whole line is the 48 px click target.',
+    props: [
+      { name: 'id, name', values: 'strings', fallback: 'required' },
+      { name: 'value', values: 'submitted value', fallback: 'on' },
+      { name: 'checked, required, disabled', values: 'booleans', fallback: 'false' },
+      { name: 'hint, error', values: 'as Input', fallback: 'none' },
+      { name: 'slot', values: 'label content (build fails when empty)', fallback: 'required' },
+    ],
+  },
+  {
+    id: 'radio-card',
+    name: 'RadioCard',
+    purpose:
+      'One radio option drawn as a card, inside FieldGroup (fieldset + legend + hint + error). It is a real radio: Tab enters the group, arrow keys move between cards. The selected card has a check mark as well as a border.',
+    props: [
+      {
+        name: 'id, name, value',
+        values: 'strings; name is shared by the group',
+        fallback: 'required',
+      },
+      { name: 'label', values: 'title = accessible name', fallback: 'required' },
+      { name: 'description', values: 'text → aria-describedby', fallback: 'none' },
+      { name: 'FieldGroup legend', values: 'text (build fails when empty)', fallback: 'required' },
+      {
+        name: 'FieldGroup radios',
+        values: 'true → role=radiogroup + aria-invalid on error',
+        fallback: 'false',
+      },
+      { name: 'FieldGroup layout', values: 'stack, grid', fallback: 'stack' },
+      { name: 'FieldGroup hint, error, required', values: 'as Input', fallback: '–' },
+    ],
+  },
+  {
+    id: 'form-status',
+    name: 'FormStatus',
+    purpose:
+      'Result of a submission. The region is always in the DOM and polite, so text written into it later is announced. States: idle (empty), sending, success, error.',
+    props: [
+      { name: 'state', values: 'idle, sending, success, error', fallback: 'idle' },
+      { name: 'message', values: 'text (not shown while idle)', fallback: 'none' },
+      { name: 'id', values: 'string', fallback: 'none' },
     ],
   },
 ];
@@ -901,6 +1000,152 @@ const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte'
             </Stack>
           )}
 
+          {primitive.id === 'input' && (
+            <Stack gap={5} class="demo-form">
+              <Input
+                id="demo-name"
+                name="name"
+                label="Name"
+                hint="The name I should use when I reply."
+                autocomplete="name"
+              />
+              <Input
+                id="demo-email"
+                name="email"
+                type="email"
+                label="Email"
+                required
+                autocomplete="email"
+                value="not-an-email"
+                error="Enter a valid email address."
+              />
+              <Input id="demo-disabled" name="disabled" label="Disabled" disabled value="Fixed" />
+            </Stack>
+          )}
+
+          {primitive.id === 'textarea' && (
+            <Stack gap={5} class="demo-form">
+              <Textarea
+                id="demo-message"
+                name="message"
+                label="Message"
+                hint="What are you building, and by when?"
+                maxlength={200}
+                required
+              />
+              <Textarea
+                id="demo-message-error"
+                name="message-error"
+                label="Message (error)"
+                rows={3}
+                value="Too short"
+                maxlength={5000}
+                error="Write at least 20 characters."
+              />
+            </Stack>
+          )}
+
+          {primitive.id === 'select' && (
+            <Stack gap={5} class="demo-form">
+              <Select
+                id="demo-type"
+                name="type"
+                label="Project type"
+                placeholder="Choose a project type"
+                required
+                options={[
+                  { value: 'web-app', label: 'Web app' },
+                  { value: 'website', label: 'Website' },
+                  { value: 'video', label: 'Promo video', disabled: true },
+                ]}
+              />
+              <Select
+                id="demo-budget"
+                name="budget"
+                label="Budget (error)"
+                placeholder="Choose a range"
+                error="Choose a budget range."
+                options={[
+                  { value: '<5k', label: 'Under €5k' },
+                  { value: '5-10k', label: '€5k to €10k' },
+                ]}
+              />
+            </Stack>
+          )}
+
+          {primitive.id === 'checkbox' && (
+            <Stack gap={4} class="demo-form">
+              <Checkbox id="demo-consent" name="consent" required hint="Required to send the form.">
+                I agree to the <a href="#checkbox">Privacy Policy</a>.
+              </Checkbox>
+              <Checkbox id="demo-newsletter" name="newsletter" checked>
+                Send me the free guide.
+              </Checkbox>
+              <Checkbox
+                id="demo-consent-error"
+                name="consent-error"
+                error="Please accept to continue."
+              >
+                I agree to the terms.
+              </Checkbox>
+            </Stack>
+          )}
+
+          {primitive.id === 'radio-card' && (
+            <Stack gap={6}>
+              <FieldGroup
+                id="demo-kind"
+                legend="Project type"
+                hint="Pick the closest match."
+                layout="grid"
+                radios
+                required
+              >
+                <RadioCard
+                  id="demo-kind-app"
+                  name="kind"
+                  value="app"
+                  label="Custom web app"
+                  description="Accounts, roles, dashboards."
+                  checked
+                />
+                <RadioCard
+                  id="demo-kind-site"
+                  name="kind"
+                  value="site"
+                  label="Business website"
+                  description="Pages, blog, contact form."
+                />
+                <RadioCard id="demo-kind-video" name="kind" value="video" label="Promo video" />
+              </FieldGroup>
+              <FieldGroup
+                id="demo-speed"
+                legend="Timeline (error)"
+                error="Choose a timeline."
+                layout="grid"
+                radios
+              >
+                <RadioCard id="demo-speed-std" name="speed" value="standard" label="Standard" />
+                <RadioCard id="demo-speed-fast" name="speed" value="fast" label="Fast-track" />
+              </FieldGroup>
+            </Stack>
+          )}
+
+          {primitive.id === 'form-status' && (
+            <Stack gap={4} class="demo-form">
+              <FormStatus state="sending" message="Sending your message…" />
+              <FormStatus
+                state="success"
+                message="Thanks! I reply within 24 hours on business days."
+              />
+              <FormStatus
+                state="error"
+                message="Something went wrong. Please email me directly at support@lejliczijad.com."
+              />
+              <FormStatus id="demo-status-live" />
+            </Stack>
+          )}
+
           {primitive.id === 'prose' && (
             <Prose>
               <h2 id="prose-sample">The challenge</h2>
@@ -1028,6 +1273,10 @@ const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte'
 
   .demo-icon-accent {
     color: var(--color-accent);
+  }
+
+  .demo :global(.demo-form) {
+    max-inline-size: 36rem;
   }
 
   .demo-input {

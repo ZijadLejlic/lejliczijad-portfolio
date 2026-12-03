@@ -152,7 +152,7 @@ export interface GpuProbe {
   webgl2: boolean;
   softwareRendering: boolean;
   floatRenderTarget: FloatRenderTarget;
-  /** Releases the probe's WebGL context. Browsers cap live contexts, and the renderer needs one. */
+  /** Lets go of the probe's WebGL context (browser-env.ts), so the renderer's is the only one left. */
   release: () => void;
   context: WebGL2RenderingContext | null;
 }
@@ -190,6 +190,23 @@ const NO_GPU: Omit<CapabilitySignals, 'prefersReducedMotion' | 'saveData'> = {
 };
 
 /**
+ * The checks that need no GPU: `?fx=off|static`, then reduced motion and save-data unless a tier is
+ * forced. The boot script (src/fx/boot.ts) runs the same rule before it downloads the FX chunk, so
+ * these visitors never fetch three.js at all.
+ */
+export function earlyStaticReason(
+  override: FxOverride,
+  prefersReducedMotion: boolean,
+  saveData: boolean,
+): Extract<QualityReason, 'override' | 'reduced-motion' | 'save-data'> | null {
+  if (override.quality === 'static') return 'override';
+  if (override.quality !== null) return null;
+  if (prefersReducedMotion) return 'reduced-motion';
+  if (saveData) return 'save-data';
+  return null;
+}
+
+/**
  * Collects the signals and decides. Cheap checks run first: with `?fx=off`, reduced motion or
  * save-data no WebGL context is created and the detect-gpu data is never loaded.
  */
@@ -205,11 +222,8 @@ export async function detectCapabilities(env: CapabilityEnv): Promise<FxCapabili
     floatRenderTarget: 'none',
   });
 
-  if (override.quality === 'static') return staticResult('override');
-  if (override.quality === null) {
-    if (prefersReducedMotion) return staticResult('reduced-motion');
-    if (saveData) return staticResult('save-data');
-  }
+  const early = earlyStaticReason(override, prefersReducedMotion, saveData);
+  if (early) return staticResult(early);
 
   const probe = env.probeGpu();
   try {

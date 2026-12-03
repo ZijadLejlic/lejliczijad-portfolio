@@ -5,7 +5,8 @@
 // script initializes the real site renderer on it after every page load. The renderer is created again only if the canvas is
 // a new element, so "Renderer inits" stays at 1 while "Page loads" grows with each navigation
 // (tests/e2e/view-transitions.spec.ts). It ignores the capability check on purpose: any browser with WebGL2
-// can run it; without WebGL2 the init counter is still kept, as "Renderer" shows.
+// can run it; without WebGL2 the init counter is still kept, as "Renderer" shows. `fx="manual"`
+// keeps the site FX (P1.FX.04) from booting on the same canvas.
 import type { GetStaticPaths } from 'astro';
 
 import Link from '@/components/ui/Link.astro';
@@ -23,7 +24,7 @@ export const getStaticPaths = (() => [
 const { title, other } = Astro.props;
 ---
 
-<BaseLayout title={`View transitions ${title} — dev`} noindex>
+<BaseLayout title={`View transitions ${title} — dev`} noindex fx="manual">
   <Container>
     <Stack gap={5}>
       <Heading level={1} size="h2">

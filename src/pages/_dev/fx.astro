@@ -15,6 +15,8 @@
 // The vortex scene also makes the page tall, so scrolling drives the scroll reaction (P1.FX.11,
 // tests/e2e/fx-scroll.spec.ts).
 // `?fx=debug` mounts the FX debug panel (P1.FX.19, tests/e2e/fx-debug.spec.ts) over the scene.
+// The page passes `fx="manual"` to BaseLayout, so the site FX (initFx, P1.FX.04) does not boot on
+// the same canvas.
 import Container from '@/components/ui/Container.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Stack from '@/components/ui/Stack.astro';
@@ -22,7 +24,7 @@ import Text from '@/components/ui/Text.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="FX renderer — dev" noindex>
+<BaseLayout title="FX renderer — dev" noindex fx="manual">
   <div class="panel">
     <Container>
       <Stack gap={5}>
@@ -99,7 +101,6 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     Mesh,
     MeshBasicMaterial,
     OrthographicCamera,
-    PerspectiveCamera,
     Scene,
     type Camera,
   } from 'three';
@@ -117,6 +118,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   import { createVortexParticles, type VortexParticles } from '@/fx/vortex/particles';
   import { attachScrollReaction } from '@/fx/vortex/scroll';
   import { createVortexSimulation, type VortexSimulation } from '@/fx/vortex/simulation';
+  import { createVortexCamera, fitVortexCamera, poseVortex } from '@/fx/vortex/view';
 
   // One turn every ~5 s, independent of the frame rate (the loop's delta is in seconds).
   const ROTATION_PER_S = 1.2;
@@ -174,13 +176,6 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
   const workIterations = workMs > 0 ? Math.round(calibrate() * workMs) : 0;
 
-  // Dev camera for the vortex: the disk is tilted and turned like the hero mockup C
-  // (docs/design/p1-ds-01: tilt 0.3, rotate −24°). The real placement is the scene owner's job.
-  const VORTEX_CAMERA_Z = 6.5;
-  const VORTEX_FOV = 40;
-  const VORTEX_TILT_X = 0.32;
-  const VORTEX_TURN_Z = -0.42;
-
   if (canvas && vortexOff) {
     show('status', 'static');
     show('quality', 'static');
@@ -196,8 +191,8 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
       const scene = new Scene();
       const ortho = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
-      const perspective = new PerspectiveCamera(VORTEX_FOV, 1, 0.1, 50);
-      perspective.position.set(0, 0, VORTEX_CAMERA_Z);
+      // The site's vortex camera and disk pose (src/fx/vortex/view.ts), as initFx uses them.
+      const perspective = createVortexCamera();
       const camera: Camera = isVortex ? perspective : ortho;
 
       let mesh: Mesh | null = null;
@@ -217,7 +212,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
           state: fxState,
         });
         particles = createVortexParticles({ simulation, state: fxState });
-        particles.points.rotation.set(VORTEX_TILT_X, 0, VORTEX_TURN_Z);
+        poseVortex(particles.points);
         scene.add(particles.points);
         const pointer = createPointerInput();
         mouseField = attachMouseField({
@@ -269,8 +264,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
       // Fits the shorter side to [-1, 1], so the triangle stays inside portrait screens too.
       const fitCamera = (): void => {
         const aspect = fx.size.width / Math.max(fx.size.height, 1);
-        perspective.aspect = aspect;
-        perspective.updateProjectionMatrix();
+        fitVortexCamera(perspective, fx.size.width, fx.size.height);
         const x = Math.max(aspect, 1);
         const y = Math.max(1 / aspect, 1);
         ortho.left = -x;
