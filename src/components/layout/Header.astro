@@ -13,6 +13,7 @@ import Container from '@/components/ui/Container.astro';
 import Link from '@/components/ui/Link.astro';
 import { HEADER_CTA, PRIMARY_NAV, PRIMARY_NAV_LABEL } from '@/data/nav';
 import { site } from '@/data/site';
+import { fxShieldAttributes } from '@/lib/fx-shield';
 
 import { navCurrent } from './header';
 import MobileMenu from './MobileMenu.astro';
@@ -25,7 +26,7 @@ interface Props {
 const { path = Astro.url.pathname } = Astro.props;
 ---
 
-<header class="site-header">
+<header class="site-header" {...fxShieldAttributes('muted')}>
   <Container class="site-header__bar">
     <a
       class="site-header__logo"

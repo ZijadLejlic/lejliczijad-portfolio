@@ -3,17 +3,20 @@
 // global (src/styles/prose.css) because slotted MDX is not reached by scoped component styles.
 import type { HTMLAttributes } from 'astro/types';
 
+import { fxShieldAttributes, type ShieldTone } from '@/lib/fx-shield';
 import '@/styles/prose.css';
 
 type ProseTag = 'div' | 'article' | 'section';
 
 interface Props extends HTMLAttributes<'div'> {
   as?: ProseTag;
+  /** Text shield over the FX canvas (P1.FX.12). Prose holds links, so the default is `accent`. */
+  shield?: ShieldTone | false;
 }
 
-const { as: Tag = 'div', class: className, ...rest } = Astro.props;
+const { as: Tag = 'div', shield = 'accent', class: className, ...rest } = Astro.props;
 ---
 
-<Tag class:list={['prose', className]} {...rest}>
+<Tag class:list={['prose', className]} {...fxShieldAttributes(shield)} {...rest}>
   <slot />
 </Tag>
