@@ -4,8 +4,11 @@
 // particles overlap there. The ceiling eases back to full brightness over a 48 px feather, so the
 // vortex fades around text instead of being cut out.
 //
-// The DOM side (which blocks, where) is `createShieldTracker()`; it reads element boxes once per
-// frame, in the same frame the vortex is drawn, so text and ceiling never drift apart.
+// The DOM side (which blocks, where) is `createShieldTracker()`; it reads the boxes once per frame,
+// in the same frame the vortex is drawn, so text and ceiling never drift apart. The box is the
+// block's content (its text and inline children), not the element: a heading is a full-width block
+// even when its text is two words, and shielding the whole line would cut a dark band through the
+// vortex (and the hero face) next to it.
 
 import {
   BufferAttribute,
@@ -65,6 +68,18 @@ export interface ShieldBox {
   bottom: number;
 }
 
+function isEmptyBox(box: ShieldBox): boolean {
+  return box.right <= box.left || box.bottom <= box.top;
+}
+
+/**
+ * The area a block needs shielded: the box of its content (text and child boxes) when it has any,
+ * else the element box (a block whose content takes no space, e.g. an icon drawn with CSS).
+ */
+export function shieldBox(element: ShieldBox, content: ShieldBox | null): ShieldBox {
+  return content && !isEmptyBox(content) ? content : element;
+}
+
 /**
  * Keeps the boxes that can touch the viewport and attaches their ceiling. Empty boxes (display:
  * none, a closed dialog) are dropped. Pure, so the selection is unit-tested without a DOM.
@@ -75,7 +90,7 @@ export function selectShieldRects(
 ): ShieldRect[] {
   const rects: ShieldRect[] = [];
   for (const { box, tone } of blocks) {
-    if (box.right <= box.left || box.bottom <= box.top) continue;
+    if (isEmptyBox(box)) continue;
     if (box.right < -SHIELD_REACH_PX || box.left > viewport.width + SHIELD_REACH_PX) continue;
     if (box.bottom < -SHIELD_REACH_PX || box.top > viewport.height + SHIELD_REACH_PX) continue;
     // Copied field by field: a DOMRect keeps them as prototype getters, which a spread drops.
@@ -99,10 +114,12 @@ export interface ShieldTracker {
 /**
  * Finds `[data-fx-shield]` blocks and reads their boxes on demand. The list is refreshed whenever
  * the DOM changes (navigation swaps the page, islands render later); the boxes are read on every
- * `collect()`, because scrolling moves them without a DOM change.
+ * `collect()`, because scrolling moves them without a DOM change. The element box culls first, so
+ * the content box (a Range over the block, which walks its line boxes) is only read for blocks
+ * near the viewport.
  */
 export function createShieldTracker(root: Document = document): ShieldTracker {
-  let blocks: { element: Element; tone: ShieldTone }[] = [];
+  let blocks: { element: Element; tone: ShieldTone; range: Range }[] = [];
   let dirty = true;
   const observer = new MutationObserver(() => {
     dirty = true;
@@ -119,15 +136,23 @@ export function createShieldTracker(root: Document = document): ShieldTracker {
     collect(viewport) {
       if (dirty) {
         dirty = false;
-        blocks = Array.from(root.querySelectorAll(FX_SHIELD_SELECTOR), (element) => ({
-          element,
-          tone: parseShieldTone(element.getAttribute(FX_SHIELD_ATTRIBUTE)),
-        }));
+        blocks = Array.from(root.querySelectorAll(FX_SHIELD_SELECTOR), (element) => {
+          const range = root.createRange();
+          range.selectNodeContents(element);
+          return {
+            element,
+            tone: parseShieldTone(element.getAttribute(FX_SHIELD_ATTRIBUTE)),
+            range,
+          };
+        });
       }
-      return selectShieldRects(
-        blocks.map(({ element, tone }) => ({ box: element.getBoundingClientRect(), tone })),
-        viewport,
-      );
+      const near: { box: ShieldBox; tone: ShieldTone }[] = [];
+      for (const { element, tone, range } of blocks) {
+        const box = element.getBoundingClientRect();
+        if (selectShieldRects([{ box, tone }], viewport).length === 0) continue;
+        near.push({ box: shieldBox(box, range.getBoundingClientRect()), tone });
+      }
+      return selectShieldRects(near, viewport);
     },
     dispose() {
       observer.disconnect();

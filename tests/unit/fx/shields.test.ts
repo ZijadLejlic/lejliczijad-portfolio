@@ -8,6 +8,7 @@ import {
   SHIELD_RENDER_ORDER,
   createShieldLayer,
   selectShieldRects,
+  shieldBox,
   type ShieldRect,
 } from '@/fx/vortex/shields';
 import { shieldCeiling } from '@/lib/fx-shield';
@@ -69,6 +70,18 @@ describe('selectShieldRects', () => {
       VIEWPORT,
     );
     expect(rects).toEqual([]);
+  });
+});
+
+describe('shieldBox', () => {
+  it('shields the content, not the full-width element box', () => {
+    // A two-word heading in a 1000 px wide block: only the words need the ceiling.
+    expect(shieldBox(box(0, 10, 1000, 80), box(0, 14, 260, 76))).toEqual(box(0, 14, 260, 76));
+  });
+
+  it('falls back to the element box when the content takes no space', () => {
+    expect(shieldBox(box(10, 10, 60, 40), box(0, 0, 0, 0))).toEqual(box(10, 10, 60, 40));
+    expect(shieldBox(box(10, 10, 60, 40), null)).toEqual(box(10, 10, 60, 40));
   });
 });
 
