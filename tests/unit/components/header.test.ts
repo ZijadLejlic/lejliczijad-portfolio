@@ -13,8 +13,13 @@ beforeAll(async () => {
   container = await AstroContainer.create();
 });
 
-const render = (path?: string) =>
-  container.renderToString(Header, { props: path === undefined ? {} : { path } });
+// The mobile menu (P1.LAY.05) is a <dialog> at the end of the header and repeats the links and the
+// current-page marks; its own markup is tested in mobile-menu.test.ts. Everything here is the bar
+// before it.
+const render = async (path?: string) =>
+  (await container.renderToString(Header, { props: path === undefined ? {} : { path } })).split(
+    '<dialog',
+  )[0] ?? '';
 
 /** Opening tag of the link to `href`, whatever order its attributes come in. */
 const anchor = (html: string, href: string): string =>
@@ -61,6 +66,12 @@ describe('navCurrent', () => {
 });
 
 describe('Header', () => {
+  it('holds the mobile menu toggle and dialog', async () => {
+    const html = await container.renderToString(Header, { props: { path: '/' } });
+    expect(html).toContain('class="mobile-menu-toggle"');
+    expect(html).toContain('<dialog id="mobile-menu"');
+  });
+
   it('is a banner with a named primary navigation holding every link in order', async () => {
     const html = await render('/');
     expect(html).toContain('<header');

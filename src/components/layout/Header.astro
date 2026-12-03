@@ -2,8 +2,9 @@
 // Header (P1.LAY.03): wordmark, primary navigation, availability badge and the "Book a call" CTA
 // (prd.md §6.6). BaseLayout renders it in the `header` slot on every page.
 //
-// Desktop only for now: below 64em the link list is hidden and only the wordmark and the CTA
-// remain, until the mobile menu (P1.LAY.05) takes over. The badge needs the width of 80em.
+// Below 64em the link list is replaced by the mobile menu (P1.LAY.05): a toggle button next to the
+// CTA opens a fullscreen overlay with the links. Without JavaScript the toggle is hidden and the
+// link list is shown under the bar instead. The badge needs the width of 80em.
 // Hide-on-scroll and the transparent-at-top state are P1.LAY.04; until then the header scrolls
 // away with the page.
 import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
@@ -14,6 +15,7 @@ import { HEADER_CTA, PRIMARY_NAV, PRIMARY_NAV_LABEL } from '@/data/nav';
 import { site } from '@/data/site';
 
 import { navCurrent } from './header';
+import MobileMenu from './MobileMenu.astro';
 
 interface Props {
   /** Path of the page being rendered; defaults to the current one. */
@@ -53,6 +55,7 @@ const { path = Astro.url.pathname } = Astro.props;
       <Button href={HEADER_CTA.href} size="sm" magnetic data-astro-prefetch="hover">
         {HEADER_CTA.label}
       </Button>
+      <MobileMenu path={path} />
     </div>
   </Container>
 </header>
@@ -85,7 +88,7 @@ const { path = Astro.url.pathname } = Astro.props;
     text-decoration: none;
   }
 
-  /* The links have no room below 64em, and the mobile menu (P1.LAY.05) is not built yet. */
+  /* The links have no room below 64em; the mobile menu (P1.LAY.05) carries them there. */
   .site-header__nav {
     display: none;
     grid-column: 2;
@@ -135,9 +138,32 @@ const { path = Astro.url.pathname } = Astro.props;
       100% var(--link-line);
   }
 
+  /* The wordmark, the CTA and the menu toggle need about 21 rem; narrower than that the CTA is in
+     the menu only. */
+  @media (width < 23em) {
+    .site-header__actions :global(.button) {
+      display: none;
+    }
+  }
+
   @media (width >= 64em) {
     .site-header__nav {
       display: block;
+    }
+  }
+
+  /* No JavaScript, no menu: the links wrap in a row under the bar. */
+  @media (width < 64em) and (scripting: none) {
+    .site-header__nav {
+      display: block;
+      grid-row: 2;
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+
+    .site-header__list {
+      flex-wrap: wrap;
+      gap: var(--space-2) var(--space-5);
     }
   }
 
