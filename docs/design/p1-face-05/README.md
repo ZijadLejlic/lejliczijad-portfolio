@@ -1,6 +1,6 @@
 # P1.FACE.05: shader tačaka lica (screenshotovi za pregled)
 
-> Status: **čeka Zijadovo odobrenje**.
+> Status: **odobreno** (Zijad, 2026-12-03, na proceduralnoj glavi).
 > Ovo je **privremena proceduralna glava** (P1.FACE.02), ne sken. "Prepoznaje se" se konačno provjerava kad sken zamijeni placeholder (P1.FACE.11), uz fino podešavanje gustine. Renderi skena nisu u repou (biometrija).
 
 Snimljeno na `/_dev/fx?scene=face&fx=high&panel=off`, headed Chromium, Apple M4 (Metal), DPR 2 (slike smanjene na 1×), ~4 s nakon učitavanja. Na svim širinama 60 FPS i `GL error: none`. Glava je ovdje samo centrirana i skalirana da stane u ekran; mjesto, veličina i rez desnim rubom po breakpointu dolaze u P1.FACE.10, a okretanje mišem u P1.FACE.07.
