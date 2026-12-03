@@ -13,6 +13,7 @@
     "build": "astro build",
     "build:prod": "node scripts/checks/content-guard.ts && astro build",
     "check:content": "node scripts/checks/content-guard.ts",
+    "check:bundle": "node scripts/checks/initial-js.ts",
     "face:prepare": "node scripts/face/prepare.ts",
     "face:sample": "node scripts/face/sample.ts",
     "fonts": "node scripts/fonts/fetch.ts",

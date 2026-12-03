@@ -999,7 +999,8 @@ Privacy Policy mora navesti svaki red iz ove tabele. Dodavanje reda zahtijeva AD
 | production | `https://lejliczijad.com` | merge na `main` (`wrangler deploy`) | da | da |
 
 **Workflowi:**
-- `ci.yml` (PR + push): install (pnpm cache) → `lint` → `typecheck` → `test:unit` → `test:api` → `build` → upload preview → `test:e2e` + `test:visual` + `test:a11y` + `test:overflow` protiv preview URL-a.
+- `ci.yml` (PR + push): install (pnpm cache) → `lint` → `typecheck` → `test:unit` → `test:api` → `build` → `check:bundle` → upload preview → `test:e2e` + `test:visual` + `test:a11y` + `test:overflow` protiv preview URL-a.
+- **Provjera početnog JS-a (P1.FX.04):** `pnpm check:bundle` (`scripts/checks/initial-js.ts`) za svaku stranicu u `dist/client` (bez `_dev/`, gdje se three.js namjerno učitava odmah) prati module skripte, inline module, `modulepreload` linkove i njihove statičke importe (dinamički `import()` ne prati) i pada ako je three.js (`__THREE__`, `THREE.WebGLRenderer`) među njima ili ako početni JS pređe 90 KB gzip (NFR-01).
 - `lighthouse.yml` (PR): LHCI protiv preview URL-a.
 - `security.yml` (PR + push na `main` + sedmično + ručno): gitleaks (CLI s provjerom SHA-256, cijela historija), `pnpm audit --audit-level=high`, CodeQL (JS/TS, `security-extended`). CodeQL se pokreće samo uz repo varijablu `CODEQL_ENABLED=true`, jer code scanning na privatnom repou traži GitHub Code Security (P1.ENV.11).
 - `zap.yml` (sedmično + ručno): ZAP baseline na produkciji, API scan na preview okruženju.
