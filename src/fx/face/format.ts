@@ -114,8 +114,15 @@ export function encodeFaceBin(points: FacePoints): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-/** Decodes face.bin. Throws on a wrong magic, version or size. */
-export function decodeFaceBin(bytes: Uint8Array): FaceBin {
+export interface FaceBinHeader {
+  count: number;
+  center: [number, number, number];
+  extent: number;
+  tiers: Record<FaceTier, number>;
+}
+
+/** Validates the header and total size. Throws on a wrong magic, version or size. */
+export function readFaceBinHeader(bytes: Uint8Array): FaceBinHeader {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (bytes.byteLength < headerBytes()) throw new Error('face.bin: file is too short.');
   const magic = String.fromCharCode(...bytes.subarray(0, 4));
@@ -135,16 +142,44 @@ export function decodeFaceBin(bytes: Uint8Array): FaceBin {
   const tiers = Object.fromEntries(
     FACE_TIERS.map((tier, i) => [tier, view.getUint32(HEADER_FIXED_BYTES + i * U32_BYTES, true)]),
   ) as Record<FaceTier, number>;
+  return { count, center, extent, tiers };
+}
 
-  const positions = new Float32Array(count * 3);
+/**
+ * Decodes points [start, end) into `positions` and `luminance` (same indices). The loader
+ * (P1.FACE.04) calls this in slices so no single task blocks the main thread for long.
+ */
+export function decodeFaceBinRange(
+  bytes: Uint8Array,
+  header: FaceBinHeader,
+  start: number,
+  end: number,
+  positions: Float32Array,
+  luminance: Uint8Array,
+): void {
   const high = headerBytes();
-  const low = high + count * 3;
-  for (let i = 0; i < count * 3; i += 1) {
+  const low = high + header.count * 3;
+  const lumaOffset = low + header.count * 3;
+  const { center, extent } = header;
+  for (let i = start * 3; i < end * 3; i += 1) {
     // Back to a signed 16-bit value: shift into the top of an i32, then arithmetic-shift down.
     const q = ((((bytes[high + i] ?? 0) << 8) | (bytes[low + i] ?? 0)) << 16) >> 16;
     positions[i] = (center[i % 3] ?? 0) + (q / INT16_MAX) * extent;
   }
-  const offset = low + count * 3;
-  const luminance = bytes.slice(offset, offset + count);
-  return { positions, luminance, tiers, center, extent };
+  for (let i = start; i < end; i += 1) luminance[i] = bytes[lumaOffset + i] ?? 0;
+}
+
+/** Decodes face.bin. Throws on a wrong magic, version or size. */
+export function decodeFaceBin(bytes: Uint8Array): FaceBin {
+  const header = readFaceBinHeader(bytes);
+  const positions = new Float32Array(header.count * 3);
+  const luminance = new Uint8Array(header.count);
+  decodeFaceBinRange(bytes, header, 0, header.count, positions, luminance);
+  return {
+    positions,
+    luminance,
+    tiers: header.tiers,
+    center: header.center,
+    extent: header.extent,
+  };
 }
