@@ -129,7 +129,10 @@ jobs:
           headers="$(curl --fail --silent --show-error --head "$PREVIEW_URL/")"
           printf '%s\n' "$headers" | grep -iq '^x-robots-tag:.*noindex' \
             || { echo "::error::Preview / is missing X-Robots-Tag: noindex"; printf '%s\n' "$headers"; exit 1; }
-          curl --fail --silent --show-error "$PREVIEW_URL/" | grep -q 'name="robots" content="noindex,nofollow"' \
+          # Read the whole body first: `curl | grep -q` under pipefail fails whenever grep exits
+          # before curl has written everything (SIGPIPE), which a larger page makes likely.
+          body="$(curl --fail --silent --show-error "$PREVIEW_URL/")"
+          printf '%s\n' "$body" | grep -q 'name="robots" content="noindex,nofollow"' \
             || { echo "::error::Preview / is missing the noindex robots meta"; exit 1; }
 
       - name: Comment Preview URL on the PR
