@@ -24,3 +24,76 @@ export function navCurrent(currentPath: string, href: string): NavCurrent {
   if (target !== '/' && current.startsWith(`${target}/`)) return 'true';
   return undefined;
 }
+
+// --- Scroll behavior (P1.LAY.04) -------------------------------------------------------------
+// The header is transparent at the top of the page, hides when the visitor scrolls down and comes
+// back when they scroll up. The decision is a pure function of the scroll position, so it is
+// unit-tested without a browser; header-scroll.ts only feeds it positions and writes the result.
+
+/** Attribute the controller finds the header by. */
+export const HEADER_ATTR = 'data-site-header';
+/** Attribute that carries the current {@link HeaderMode} for CSS. */
+export const HEADER_STATE_ATTR = 'data-header-state';
+
+/** `top`: at the top of the page, transparent. `shown`: visible over content. `hidden`: slid away. */
+export type HeaderMode = 'top' | 'shown' | 'hidden';
+
+/** Within this many px of the top the header counts as "at the top". */
+export const HEADER_TOP_OFFSET = 8;
+/** The header never hides before the page has scrolled past it. */
+export const HEADER_HIDE_AFTER = 96;
+/** Scrolling down this far from the last turning point hides the header. */
+export const HEADER_HIDE_DELTA = 12;
+/** Scrolling up this far from the last turning point shows it; smaller than hide, so it feels eager. */
+export const HEADER_SHOW_DELTA = 6;
+
+export interface HeaderScrollState {
+  mode: HeaderMode;
+  /** Scroll position of the last turning point (or the furthest point in the current direction). */
+  anchor: number;
+}
+
+/** State for a page that has just loaded at scroll position `y`. */
+export function initialHeaderState(y: number, maxY: number): HeaderScrollState {
+  const position = clampScroll(y, maxY);
+  return { mode: position <= HEADER_TOP_OFFSET ? 'top' : 'shown', anchor: position };
+}
+
+/**
+ * iOS rubber-banding reports `scrollY` below 0 at the top and above the document end at the bottom.
+ * Clamping to the real range means an overscroll bounce looks like standing still, so it can
+ * neither hide nor show the header.
+ */
+export function clampScroll(y: number, maxY: number): number {
+  return Math.min(Math.max(y, 0), Math.max(maxY, 0));
+}
+
+/** Next state after the page scrolled to `y` (`maxY` is the largest valid scroll position). */
+export function nextHeaderState(
+  state: HeaderScrollState,
+  y: number,
+  maxY: number,
+): HeaderScrollState {
+  const position = clampScroll(y, maxY);
+  if (position <= HEADER_TOP_OFFSET) return { mode: 'top', anchor: position };
+  // Just left the top: stay visible, and measure the next turn from here.
+  if (state.mode === 'top') return { mode: 'shown', anchor: position };
+
+  if (state.mode === 'shown') {
+    if (position < state.anchor) return { mode: 'shown', anchor: position };
+    if (position > HEADER_HIDE_AFTER && position - state.anchor >= HEADER_HIDE_DELTA) {
+      return { mode: 'hidden', anchor: position };
+    }
+    return state;
+  }
+
+  if (position > state.anchor) return { mode: 'hidden', anchor: position };
+  if (state.anchor - position >= HEADER_SHOW_DELTA) return { mode: 'shown', anchor: position };
+  return state;
+}
+
+/** Forces the header visible (keyboard focus moved into it) without losing the scroll anchor. */
+export function revealHeader(state: HeaderScrollState, y: number, maxY: number): HeaderScrollState {
+  if (state.mode !== 'hidden') return state;
+  return { mode: 'shown', anchor: clampScroll(y, maxY) };
+}

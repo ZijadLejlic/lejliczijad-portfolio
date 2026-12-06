@@ -99,6 +99,13 @@ describe('Header', () => {
     expect(html).toContain(availabilityLabel(site.availability));
   });
 
+  it('renders the transparent top state for the scroll script to take over (P1.LAY.04)', async () => {
+    const html = await render();
+    const tag = html.match(/<header\b[^>]*>/)?.[0] ?? '';
+    expect(tag).toContain('data-site-header');
+    expect(tag).toContain('data-header-state="top"');
+  });
+
   it('puts aria-current="page" on the current link only', async () => {
     const html = await render('/about');
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
