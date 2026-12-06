@@ -134,6 +134,8 @@ jobs:
           body="$(curl --fail --silent --show-error "$PREVIEW_URL/")"
           printf '%s\n' "$body" | grep -q 'name="robots" content="noindex,nofollow"' \
             || { echo "::error::Preview / is missing the noindex robots meta"; exit 1; }
+          curl --fail --silent --show-error "$PREVIEW_URL/robots.txt" | grep -qx 'Disallow: /' \
+            || { echo "::error::Preview /robots.txt does not block crawlers"; exit 1; }
 
       - name: Comment Preview URL on the PR
         env:
@@ -206,6 +208,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Full history: the sitemap takes each page's lastmod from git (P1.SEO.01); a shallow
+          # clone would stamp every page with the same date, so the build omits lastmod instead.
+          fetch-depth: 0
 
       - name: Set up pnpm
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -250,3 +255,7 @@ jobs:
           done
           jq -e --arg sha "$GITHUB_SHA" '.ok == true and .version == $sha' health.json
           curl --fail --silent --show-error --output /dev/null "$BASE_URL/"
+          curl --fail --silent --show-error "$BASE_URL/robots.txt" | grep -q '^Sitemap: https://lejliczijad.com/sitemap-index.xml$' \
+            || { echo "::error::Production /robots.txt does not link the sitemap"; exit 1; }
+          curl --fail --silent --show-error "$BASE_URL/sitemap-index.xml" | grep -q '<sitemapindex' \
+            || { echo "::error::Production /sitemap-index.xml is not a sitemap index"; exit 1; }

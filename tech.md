@@ -858,6 +858,12 @@ Ako tabela sati i satnica uđu u klijentski JS bundle, satnicu može pročitati 
 
 ### 12.3 Ostalo
 - Sitemap s `lastmod` iz `git log -1 --format=%cI <fajl>`; `changefreq` i `priority` se ne koriste.
+
+**Implementacija (P1.SEO.01, P1.SEO.02):** `@astrojs/sitemap` 3.7.6 (devDependency, MIT, build-time, bez klijentskog JS-a) piše `sitemap-index.xml` i `sitemap-0.xml` u `dist/client`; pravila su u `src/lib/seo/sitemap.ts`, a robots u `src/lib/seo/robots.ts` + `src/pages/robots.txt.ts` (prerenderovano).
+- **Filter** (`isSitemapPage`): izbacuje `/404`, `/_dev/*` i `/api/*`. Test prolazi kroz `src/pages` i ruši `pnpm check` ako stranica koja koristi `noindex` nije izuzeta iz sitemapa.
+- **`lastmod`** (`serializeSitemapItem`): datum zadnjeg commita koji dira izvor stranice (`sourceCandidates()`: fajl stranice i, za sadržaj iz kolekcije, njen unos; layout i stilovi se namjerno ne računaju, jer to nije promjena sadržaja). Dobija se jednim `git log -1 --format=%cI -- <putanje>` pozivom i pretvara u UTC. U plitkom clonu (zadani CI checkout) `lastmod` se izostavlja, jer bi svaka stranica dobila datum zadnjeg commita; zato produkcijski deploy radi `fetch-depth: 0`.
+- **robots.txt:** produkcija `Allow: /`, `Disallow: /api/` i `Sitemap: https://lejliczijad.com/sitemap-index.xml`; sve ostalo (`preview`, `development`) `Disallow: /` bez linka na sitemap. Sitemap se pravi u svakom buildu, ali ga robots linkuje samo u produkciji. `X-Robots-Tag: noindex` na `*.workers.dev` dodaje Cloudflare (P1.ENV.14), a `deploy.yml` provjerava i robots.txt (preview: `Disallow: /`, produkcija: link na sitemap i sitemap index).
+- Ne radi se: `changefreq`, `priority`, zaseban sitemap po tipu, hreflang u sitemapu (dok postoji samo EN). Bing i IndexNow su P0.ACC.09 i P2.BLOG.09.
 - RSS (`/rss.xml`) s punim sadržajem; `<link rel="alternate" type="application/rss+xml">` na svim stranicama.
 - `llms.txt`: kratak opis, glavne stranice, usluge i kontakt.
 - IndexNow: ključ u `public/<key>.txt` i ping nakon produkcijskog deploya za izmijenjene URL-ove (GitHub Action).
