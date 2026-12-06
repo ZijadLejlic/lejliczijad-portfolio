@@ -29,7 +29,7 @@
     "test:unit": "vitest run --project unit",
     "test:api": "vitest run --project api",
     "test:e2e": "playwright test tests/e2e",
-    "test:e2e:install": "playwright install --with-deps chromium firefox webkit",
+    "test:e2e:install": "playwright install --with-deps chromium webkit",
     "test:watch": "vitest",
     "check": "pnpm lint && pnpm lint:css && pnpm typecheck && pnpm test:unit",
     "prepare": "husky",

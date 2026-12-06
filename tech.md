@@ -994,7 +994,7 @@ Privacy Policy mora navesti svaki red iz ove tabele. Dodavanje reda zahtijeva AD
 | Statička analiza | `astro check`, `tsc`, ESLint, Stylelint | Tipovi, a11y lint, sigurnosna pravila | pre-commit + CI |
 | Unit | Vitest | `pricing`, sheme, `escapeHtml`, tokeni, SEO builderi, FX state machine, capabilities | CI |
 | API | `@cloudflare/vitest-plugin` (Vitest projekat `api`, `tests/api/**`) | Svaki status kod iz §9.1, sretan put, Resend mock, rate limit | CI |
-| E2E | Playwright (chromium, webkit, firefox, Pixel 7, iPhone 15) | Navigacija, meni, filter, modal, forme, kalkulator, 404, redirecti | CI na preview okruženju |
+| E2E | Playwright (chromium, webkit, Pixel 7, iPhone 15) | Navigacija, meni, filter, modal, forme, kalkulator, 404, redirecti | CI na preview okruženju |
 | Vizuelni | Playwright `toHaveScreenshot` sa `?fx=off`, `reducedMotion: 'reduce'` | Sve stranice × 360/768/1280/1920 | CI |
 | Overflow | Playwright skripta | `document.documentElement.scrollWidth <= innerWidth` + nijedan element s `getBoundingClientRect().right > innerWidth` (osim namjerno skrivenih), 11 širina | CI |
 | A11y | `@axe-core/playwright` | Sve stranice, WCAG 2.2 AA tagovi | CI |
@@ -1003,7 +1003,7 @@ Privacy Policy mora navesti svaki red iz ove tabele. Dodavanje reda zahtijeva AD
 | Sigurnost | gitleaks, CodeQL, audit, ZAP baseline | Repo i preview | CI + sedmično |
 | Ručno | Checkliste | Tastatura, VoiceOver, pravi uređaji, FX vizual | Prije svakog lansiranja |
 
-**Playwright (P1.ENV.09):** `playwright.config.ts`, projekti `chromium`, `firefox`, `webkit`, `pixel-7`, `iphone-15`. Specovi su u `tests/{e2e,visual,a11y,overflow}/**/*.spec.ts` i importuju `test` iz `tests/fixtures/stable.ts`: svaki `page.goto` dobija `?fx=off`, a kontekst radi s `reducedMotion: 'reduce'`, `en-US` i `Europe/Sarajevo`. FX specovi importuju `test` direktno iz `@playwright/test`. Lokalno se pokreće `pnpm build` + `astro preview` na portu 4322; ako je postavljen `PLAYWRIGHT_BASE_URL` (CI protiv preview deploya, P1.ENV.10), lokalni server se ne pokreće. Prva instalacija browsera: `pnpm test:e2e:install`. FX sloj mora poštovati `?fx=off` (P1.FX.01).
+**Playwright (P1.ENV.09):** `playwright.config.ts`, projekti `chromium`, `webkit`, `pixel-7`, `iphone-15` (Firefox je izbačen 2026-12-06). Specovi su u `tests/{e2e,visual,a11y,overflow}/**/*.spec.ts` i importuju `test` iz `tests/fixtures/stable.ts`: svaki `page.goto` dobija `?fx=off`, a kontekst radi s `reducedMotion: 'reduce'`, `en-US` i `Europe/Sarajevo`. FX specovi importuju `test` direktno iz `@playwright/test`. Lokalno se pokreće `pnpm build` + `astro preview` na portu 4322; ako je postavljen `PLAYWRIGHT_BASE_URL` (CI protiv preview deploya, P1.ENV.10), lokalni server se ne pokreće. Prva instalacija browsera: `pnpm test:e2e:install`. FX sloj mora poštovati `?fx=off` (P1.FX.01).
 
 **Pravilo:** bug fix = prvo test koji reprodukuje bug, pa popravka.
 
