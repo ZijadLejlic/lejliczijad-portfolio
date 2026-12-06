@@ -5,6 +5,8 @@
 // assistive tech; the label is the accessible name.
 import type { HTMLAttributes } from 'astro/types';
 
+import { fxShieldAttributes } from '@/lib/fx-shield';
+
 import { buttonClasses, linkRel, type ButtonSize, type ButtonVariant } from './button';
 import '@/styles/button.css';
 
@@ -46,6 +48,9 @@ const {
   ...rest
 } = Astro.props;
 
+// Secondary and ghost buttons show text on a see-through background, so the FX canvas behind them
+// is capped like any text (P1.FX.12); primary sits on solid accent.
+const shield = fxShieldAttributes(variant === 'primary' ? false : 'text');
 const classes = [...buttonClasses({ variant, size, block }), className];
 const busy = loading && !disabled;
 
@@ -57,11 +62,13 @@ const attributes: Record<string, unknown> =
   rest.href === undefined
     ? {
         type: 'button' as const,
+        ...shield,
         ...rest,
         disabled,
         'aria-disabled': busy ? ('true' as const) : undefined,
       }
     : {
+        ...shield,
         ...rest,
         href: disabled || busy ? undefined : rest.href,
         rel: linkRel(rest.target ?? undefined, rest.rel ?? undefined),

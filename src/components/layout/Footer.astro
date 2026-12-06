@@ -22,6 +22,7 @@ import {
   SOCIAL_NAV_LABEL,
 } from '@/data/nav';
 import { site } from '@/data/site';
+import { fxShieldAttributes } from '@/lib/fx-shield';
 
 import { socialLinks } from './footer';
 import { navCurrent } from './header';
@@ -47,14 +48,14 @@ const year = new Date().getFullYear();
         <Button href={HEADER_CTA.href} size="lg" magnetic data-astro-prefetch="hover">
           {HEADER_CTA.label}
         </Button>
-        <p class="site-footer__email">
+        <p class="site-footer__email" {...fxShieldAttributes('accent')}>
           or write to <Link href={`mailto:${site.email}`}>{site.email}</Link>
         </p>
       </Cluster>
     </section>
 
     <div class="site-footer__grid">
-      <nav class="site-footer__nav" aria-label={FOOTER_NAV_LABEL}>
+      <nav class="site-footer__nav" aria-label={FOOTER_NAV_LABEL} {...fxShieldAttributes('muted')}>
         <Cluster as="ul" gap={3} class="site-footer__list site-footer__list--stack">
           {[...PRIMARY_NAV, ...FOOTER_NAV].map((item) => (
             <li>
@@ -67,7 +68,11 @@ const year = new Date().getFullYear();
       </nav>
 
       {social.length > 0 && (
-        <nav class="site-footer__social" aria-label={SOCIAL_NAV_LABEL}>
+        <nav
+          class="site-footer__social"
+          aria-label={SOCIAL_NAV_LABEL}
+          {...fxShieldAttributes('muted')}
+        >
           <Cluster as="ul" gap={3} class="site-footer__list site-footer__list--stack">
             {social.map((item) => (
               <li>
@@ -80,7 +85,7 @@ const year = new Date().getFullYear();
         </nav>
       )}
 
-      <div class="site-footer__meta">
+      <div class="site-footer__meta" {...fxShieldAttributes('muted')}>
         <AvailabilityBadge />
         <p class="site-footer__clock" data-footer-clock hidden>
           <span class="site-footer__clock-label">Local time</span>
@@ -90,7 +95,7 @@ const year = new Date().getFullYear();
       </div>
     </div>
 
-    <div class="site-footer__legal">
+    <div class="site-footer__legal" {...fxShieldAttributes('muted')}>
       <p class="site-footer__copy">
         © <span data-footer-year>{year}</span> {site.name}
       </p>
@@ -216,10 +221,11 @@ const year = new Date().getFullYear();
     border-block-start: var(--border-width) solid var(--color-border);
   }
 
+  /* Muted, not subtle: the footer sits over the FX canvas (docs/design/contrast.md, rule 1). */
   .site-footer__copy {
     margin: 0;
     font-size: var(--text-small);
-    color: var(--color-text-subtle);
+    color: var(--color-text-muted);
   }
 
   @media (width >= 48em) {

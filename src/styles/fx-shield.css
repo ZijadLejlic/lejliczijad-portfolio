@@ -1,0 +1,58 @@
+/* Text plates over the static poster (P1.FX.12). On the live canvas, text shields cap the vortex
+   with a MIN blend (src/fx/vortex/shields.ts). The poster is a CSS image and cannot take that, so
+   while it shows, every [data-fx-shield] block lays a soft plate of the page colour over it
+   instead: pixel × (1 − a) + page × a stays at or below the tone's grey even on pure white.
+
+   The plate stays until the poster has finished fading out (data-fx-poster-faded, set in
+   src/components/layout/fx-poster.ts), because the poster shows through the canvas while it
+   fades. Without JS the poster never fades, so the plates always show.
+
+   The opacities are shieldPlateAlpha() in src/lib/fx-shield.ts, written as percentages; a unit
+   test keeps them equal. :where() keeps the rule at zero specificity, so a component's own
+   box-shadow wins (none of the shielded components has one today). */
+
+:root {
+  --fx-plate-text: 58%;
+  --fx-plate-muted: 80%;
+  --fx-plate-accent: 92%;
+  --fx-plate-large: 47%;
+
+  /* Glyphs overhang tight leading; the spread keeps them on the plate, the blur softens its edge.
+     The blur stays small: a 48 px blur on every shielded block cost WebKit ~45 ms per repaint of
+     Home on an M4 (16 px: ~9 ms), which a slow phone on the static tier would multiply. */
+  --fx-plate-spread: 1.5rem;
+  --fx-plate-blur: 1rem;
+}
+
+/* Unknown or empty tone: the strictest one, as on the canvas. */
+:where([data-fx-shield]) {
+  --fx-plate-alpha: var(--fx-plate-accent);
+}
+
+:where([data-fx-shield='text']) {
+  --fx-plate-alpha: var(--fx-plate-text);
+}
+
+:where([data-fx-shield='muted']) {
+  --fx-plate-alpha: var(--fx-plate-muted);
+}
+
+:where([data-fx-shield='large']) {
+  --fx-plate-alpha: var(--fx-plate-large);
+}
+
+/* Not on paper or under forced colors: the poster is not drawn there. */
+@media screen and (forced-colors: none) {
+  /* The poster comes before header, main and footer in <body> (BaseLayout), so a sibling
+     combinator reaches every block without :has() on the root. */
+  :where(
+    [data-fx-poster]:not([data-fx-poster-faded]) ~ [data-fx-shield],
+    [data-fx-poster]:not([data-fx-poster-faded]) ~ * [data-fx-shield]
+  ) {
+    --fx-plate: color-mix(in srgb, var(--color-bg) var(--fx-plate-alpha), transparent);
+
+    box-shadow:
+      inset 0 0 0 100vmax var(--fx-plate),
+      0 0 var(--fx-plate-blur) var(--fx-plate-spread) var(--fx-plate);
+  }
+}

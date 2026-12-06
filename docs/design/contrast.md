@@ -5,7 +5,7 @@
 > ako promjena tokena obori dozvoljeni par ispod praga, `pnpm check` pada.
 >
 > Pragovi: normalan tekst ≥ 4,5:1 · veliki tekst (≥ 24 px, ili ≥ 18,66 px bold) ≥ 3:1 · UI elementi i grafika ≥ 3:1.
-> Ova tabela važi za **čiste površine**. Iznad FX canvasa važe brojke iz P1.FX.12 (`uDim`), vidi i [p1-ds-01/README.md](p1-ds-01/README.md#kontrast).
+> Ova tabela važi za **čiste površine**. Iznad FX canvasa kontrast drže štitovi iza teksta (P1.FX.12, `data-fx-shield`), vidi [p1-fx-12/README.md](p1-fx-12/README.md).
 
 ## Tekst na površinama
 

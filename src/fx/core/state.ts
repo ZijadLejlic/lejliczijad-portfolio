@@ -59,8 +59,8 @@ export const STATE_PRESETS: Readonly<Record<BaseState, Readonly<UniformValues>>>
 };
 
 /**
- * A section without its own overrides is the idle vortex dimmed behind text. The per-section
- * `uDim` that keeps text at AA contrast is measured in P1.FX.12 and passed in as `sections`.
+ * A section without its own overrides is the idle vortex, a little dimmed. `uDim` is mood only:
+ * text contrast is held by the text shields (P1.FX.12, src/fx/vortex/shields.ts).
  */
 export const DEFAULT_SECTION: Readonly<Partial<UniformValues>> = { uDim: 0.35 };
 

@@ -4,18 +4,27 @@
 // `size` only changes the look, so a section can have an h2 that reads like an h3.
 import type { HTMLAttributes } from 'astro/types';
 
+import { fxShieldAttributes, type ShieldTone } from '@/lib/fx-shield';
+
 import { defaultHeadingSize, type HeadingLevel, type HeadingSize } from './typography';
 
 interface Props extends HTMLAttributes<'h2'> {
   level: HeadingLevel;
   size?: HeadingSize;
+  /** Text shield over the FX canvas (P1.FX.12). Default: `large`, or `text` for the body size. */
+  shield?: ShieldTone | false;
 }
 
-const { level, size = defaultHeadingSize(level), class: className, ...rest } = Astro.props;
+const { level, size = defaultHeadingSize(level), shield, class: className, ...rest } = Astro.props;
+const shieldTone = shield ?? (size === 'body' ? 'text' : 'large');
 const Tag = `h${level}` as const;
 ---
 
-<Tag class:list={['heading', `heading--${size}`, className]} {...rest}>
+<Tag
+  class:list={['heading', `heading--${size}`, className]}
+  {...fxShieldAttributes(shieldTone)}
+  {...rest}
+>
   <slot />
 </Tag>
 

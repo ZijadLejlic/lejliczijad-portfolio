@@ -4,6 +4,8 @@
 // `measure` caps the line at a readable length (--measure-prose).
 import type { HTMLAttributes } from 'astro/types';
 
+import { fxShieldAttributes, type ShieldTone } from '@/lib/fx-shield';
+
 import type { TextSize, TextTone } from './typography';
 
 type TextTag = 'p' | 'span' | 'div';
@@ -13,6 +15,12 @@ interface Props extends HTMLAttributes<'p'> {
   size?: TextSize;
   tone?: TextTone;
   measure?: boolean;
+  /**
+   * Text shield over the FX canvas (P1.FX.12). Default `accent`, because running text may hold an
+   * inline link; pass `text` or `muted` when it holds none. Subtle text never sits over the
+   * canvas (docs/design/contrast.md), so it gets no shield.
+   */
+  shield?: ShieldTone | false;
 }
 
 const {
@@ -20,13 +28,16 @@ const {
   size = 'body',
   tone = 'default',
   measure = false,
+  shield,
   class: className,
   ...rest
 } = Astro.props;
+const shieldTone = shield ?? (tone === 'subtle' ? false : 'accent');
 ---
 
 <Tag
   class:list={['text', `text--${size}`, `text--${tone}`, { 'text--measure': measure }, className]}
+  {...fxShieldAttributes(shieldTone)}
   {...rest}
 >
   <slot />
