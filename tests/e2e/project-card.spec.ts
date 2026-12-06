@@ -29,10 +29,20 @@ test.describe('ProjectCard', () => {
       await page
         .locator('.site-header')
         .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
-      const box = await target.boundingBox();
+      // Lazy images can still shift the layout on a slow runner; click only once the box holds still.
+      let box = await target.boundingBox();
+      await expect
+        .poll(async () => {
+          const next = await target.boundingBox();
+          const still = JSON.stringify(next) === JSON.stringify(box);
+          box = next;
+          return still;
+        })
+        .toBe(true);
       // A real mouse click: Playwright's own click() refuses a target the stretched link covers.
       await page.mouse.click((box?.x ?? 0) + 12, (box?.y ?? 0) + 12);
-      await page.waitForURL('**/work/demo-app');
+      // 'commit': the client router navigates without a full load event on a slow runner.
+      await page.waitForURL('**/work/demo-app', { waitUntil: 'commit' });
     }
   });
 
