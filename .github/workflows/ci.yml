@@ -119,7 +119,7 @@ jobs:
 
       - name: Install Playwright system dependencies
         if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium firefox webkit
+        run: pnpm exec playwright install-deps chromium webkit
 
       - name: E2E tests
         run: pnpm test:e2e
