@@ -1,0 +1,11 @@
+---
+// Moves focus to the new page's <h1> after every client-side navigation (P1.LAY.09). Renders
+// nothing; the script runs once per visit (module scripts are deduplicated by the client router)
+// and keeps listening on `document`, which survives page swaps. See route-focus.ts.
+---
+
+<script>
+  import { initRouteFocus } from './route-focus';
+
+  initRouteFocus();
+</script>
