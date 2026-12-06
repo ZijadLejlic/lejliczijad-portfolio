@@ -23,7 +23,12 @@ test.describe('ProjectCard', () => {
       const card = page.locator(CARD).first();
       await card.scrollIntoViewIfNeeded();
       const target = card.locator(part);
-      await target.scrollIntoViewIfNeeded();
+      // Centered, so the fixed header (P1.LAY.04) never covers the click point.
+      await target.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      // The header slides away on scroll; measure only after that transition has finished.
+      await page
+        .locator('.site-header')
+        .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
       const box = await target.boundingBox();
       // A real mouse click: Playwright's own click() refuses a target the stretched link covers.
       await page.mouse.click((box?.x ?? 0) + 12, (box?.y ?? 0) + 12);
