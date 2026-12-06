@@ -14,7 +14,12 @@
 // it sits on the disk (tests/e2e/fx-mouse.spec.ts).
 // The vortex scene also makes the page tall, so scrolling drives the scroll reaction (P1.FX.11,
 // tests/e2e/fx-scroll.spec.ts).
+// `?scene=face` draws the hero head from face.bin with the face point shader (P1.FACE.05) through
+// the real loader, at the tier's point count (`&mobile=1` applies the 12k phone cap), fitted to the
+// screen; `&yaw=<deg>` turns it (screenshots of the profile), `&vortex=1` runs the vortex behind it.
 // `?fx=debug` mounts the FX debug panel (P1.FX.19, tests/e2e/fx-debug.spec.ts) over the scene.
+// The page passes `fx="manual"` to BaseLayout, so the site FX (initFx, P1.FX.04) does not boot on
+// the same canvas.
 import Container from '@/components/ui/Container.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Stack from '@/components/ui/Stack.astro';
@@ -22,7 +27,7 @@ import Text from '@/components/ui/Text.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title="FX renderer — dev" noindex>
+<BaseLayout title="FX renderer — dev" noindex fx="manual">
   <div class="panel">
     <Container>
       <Stack gap={5}>
@@ -60,6 +65,8 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
           <dd data-fx="frames">0</dd>
           <dt>Particles</dt>
           <dd data-fx="particles">–</dd>
+          <dt>Face</dt>
+          <dd data-fx="face">–</dd>
           <dt>Sim steps</dt>
           <dd data-fx="sim-steps">–</dd>
           <dt>Sim build</dt>
@@ -99,7 +106,6 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     Mesh,
     MeshBasicMaterial,
     OrthographicCamera,
-    PerspectiveCamera,
     Scene,
     type Camera,
   } from 'three';
@@ -117,6 +123,10 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   import { createVortexParticles, type VortexParticles } from '@/fx/vortex/particles';
   import { attachScrollReaction } from '@/fx/vortex/scroll';
   import { createVortexSimulation, type VortexSimulation } from '@/fx/vortex/simulation';
+  import { createVortexCamera, fitVortexCamera, poseVortex } from '@/fx/vortex/view';
+  import faceUrl from '@/assets/fx/face.bin?url';
+  import { loadFace } from '@/fx/face/loader';
+  import { createFacePoints, type FacePoints } from '@/fx/face/points';
 
   // One turn every ~5 s, independent of the frame rate (the loop's delta is in seconds).
   const ROTATION_PER_S = 1.2;
@@ -140,13 +150,21 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
   const canvas = getFxCanvas();
   const params = new URLSearchParams(location.search);
-  const isVortex = params.get('scene') === 'vortex';
+  const isFace = params.get('scene') === 'face';
+  const isVortex = params.get('scene') === 'vortex' || (isFace && params.get('vortex') === '1');
+  /** Share of the shorter visible side the head (with shoulders) fills in the face scene. */
+  const FACE_FILL = 0.82;
+  const yawParam = Number(params.get('yaw') ?? 0);
+  const faceYaw = Number.isFinite(yawParam)
+    ? (Math.max(-90, Math.min(90, yawParam)) * Math.PI) / 180
+    : 0;
   // Read in the browser: the page is prerendered, so the query string does not exist at build time.
   if (params.get('panel') === 'off') document.body.dataset.panel = 'off';
   if (isVortex) document.body.dataset.scene = 'vortex';
+  if (isFace) document.body.dataset.scene = 'face';
   const forced = parseFxOverride(location.search).quality;
   // On the site `static` (and `?fx=off`) never creates a renderer; the vortex scene does the same.
-  const vortexOff = isVortex && forced === 'static';
+  const vortexOff = (isVortex || isFace) && forced === 'static';
   const isForced = forced !== null && forced !== 'static';
   const quality: RenderQuality = isForced ? forced : 'high';
   const workParam = Number(params.get('work') ?? 0);
@@ -174,13 +192,6 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
   const workIterations = workMs > 0 ? Math.round(calibrate() * workMs) : 0;
 
-  // Dev camera for the vortex: the disk is tilted and turned like the hero mockup C
-  // (docs/design/p1-ds-01: tilt 0.3, rotate −24°). The real placement is the scene owner's job.
-  const VORTEX_CAMERA_Z = 6.5;
-  const VORTEX_FOV = 40;
-  const VORTEX_TILT_X = 0.32;
-  const VORTEX_TURN_Z = -0.42;
-
   if (canvas && vortexOff) {
     show('status', 'static');
     show('quality', 'static');
@@ -196,14 +207,18 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 
       const scene = new Scene();
       const ortho = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
-      const perspective = new PerspectiveCamera(VORTEX_FOV, 1, 0.1, 50);
-      perspective.position.set(0, 0, VORTEX_CAMERA_Z);
-      const camera: Camera = isVortex ? perspective : ortho;
+      // The site's vortex camera and disk pose (src/fx/vortex/view.ts), as initFx uses them.
+      const perspective = createVortexCamera();
+      const camera: Camera = isVortex || isFace ? perspective : ortho;
 
       let mesh: Mesh | null = null;
       let simulation: VortexSimulation | null = null;
       let particles: VortexParticles | null = null;
       let mouseField: MouseField | null = null;
+      let face: FacePoints | null = null;
+      /** Height and width of the loaded head (model units) and its centre, for fitting the camera. */
+      let faceBox: { width: number; height: number; centerX: number; centerY: number } | null =
+        null;
       const fxState = createStateController();
 
       if (isVortex) {
@@ -217,7 +232,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
           state: fxState,
         });
         particles = createVortexParticles({ simulation, state: fxState });
-        particles.points.rotation.set(VORTEX_TILT_X, 0, VORTEX_TURN_Z);
+        poseVortex(particles.points);
         scene.add(particles.points);
         const pointer = createPointerInput();
         mouseField = attachMouseField({
@@ -257,7 +272,45 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
           show('scroll-peak', scrollPeak.toFixed(3));
           show('scroll-max-step', scrollMaxStep.toFixed(3));
         });
-      } else {
+      }
+      if (isFace) {
+        const facePromise = loadFace({
+          url: faceUrl,
+          quality,
+          mobile: params.get('mobile') === '1',
+        });
+        facePromise.then(
+          (loaded) => {
+            face = createFacePoints({ face: loaded });
+            let minX = Infinity;
+            let maxX = -Infinity;
+            let minY = Infinity;
+            let maxY = -Infinity;
+            for (let i = 0; i < loaded.count; i += 1) {
+              const x = loaded.positions[i * 3] ?? 0;
+              const y = loaded.positions[i * 3 + 1] ?? 0;
+              minX = Math.min(minX, x);
+              maxX = Math.max(maxX, x);
+              minY = Math.min(minY, y);
+              maxY = Math.max(maxY, y);
+            }
+            faceBox = {
+              width: maxX - minX,
+              height: maxY - minY,
+              centerX: (minX + maxX) / 2,
+              centerY: (minY + maxY) / 2,
+            };
+            face.points.rotation.y = faceYaw;
+            scene.add(face.points);
+            fitCamera();
+            show('face', `${loaded.count} points (${loaded.tier})`);
+          },
+          (error: unknown) => {
+            show('face', 'failed');
+            console.error(error);
+          },
+        );
+      } else if (!isVortex) {
         const geometry = new BufferGeometry();
         geometry.setAttribute('position', new BufferAttribute(TRIANGLE, 3));
         // Dev-only page: the accent from tokens.css (#4D7CFF) as a hex literal for three.
@@ -269,8 +322,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
       // Fits the shorter side to [-1, 1], so the triangle stays inside portrait screens too.
       const fitCamera = (): void => {
         const aspect = fx.size.width / Math.max(fx.size.height, 1);
-        perspective.aspect = aspect;
-        perspective.updateProjectionMatrix();
+        fitVortexCamera(perspective, fx.size.width, fx.size.height);
         const x = Math.max(aspect, 1);
         const y = Math.max(1 / aspect, 1);
         ortho.left = -x;
@@ -278,6 +330,17 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
         ortho.top = y;
         ortho.bottom = -y;
         ortho.updateProjectionMatrix();
+        if (face && faceBox) {
+          // Visible size of the plane through the origin at the camera's distance.
+          const visibleHeight =
+            2 * perspective.position.z * Math.tan(((perspective.fov / 2) * Math.PI) / 180);
+          const visibleWidth = visibleHeight * perspective.aspect;
+          const scale =
+            FACE_FILL *
+            Math.min(visibleHeight / faceBox.height, visibleWidth / Math.max(faceBox.width, 1e-3));
+          face.points.scale.setScalar(scale);
+          face.points.position.set(-faceBox.centerX * scale, -faceBox.centerY * scale, 0);
+        }
       };
 
       const changes: Quality[] = [];
@@ -313,10 +376,11 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
       setInterval(showLoop, 100);
 
       let draws = 0;
-      const stopDrawing = loop.subscribe(({ delta, frame }) => {
+      const stopDrawing = loop.subscribe(({ delta, frame, time }) => {
         if (workIterations > 0) spin(workIterations);
         if (mesh) mesh.rotation.z += ROTATION_PER_S * delta;
         particles?.update(fx.size.pixelRatio);
+        face?.update({ pixelRatio: fx.size.pixelRatio, time });
         fx.three.render(scene, camera);
         draws += 1;
         show('frames', frame);
@@ -342,6 +406,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
             mouseField?.dispose();
             simulation?.dispose();
             particles?.dispose();
+            face?.dispose();
           } else {
             simulation?.setQuality(change.to);
           }
@@ -382,6 +447,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
         mouseField?.dispose();
         simulation?.dispose();
         particles?.dispose();
+        face?.dispose();
         adaptive.dispose();
         render();
       });
@@ -416,6 +482,14 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   }
 
   :global([data-panel='off']) .panel {
+    display: none;
+  }
+
+  /* Clean frames of the head for review: without the panel, the site header and footer go too. */
+  :global(
+    [data-panel='off'][data-scene='face']
+      :is(body > header, body > footer, .site-header, .site-footer)
+  ) {
     display: none;
   }
 

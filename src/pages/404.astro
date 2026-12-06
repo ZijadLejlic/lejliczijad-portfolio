@@ -1,0 +1,52 @@
+---
+// 404 (P1.LAY.11, prd.md §7.15). Static version; the particle "404" arrives with P1.FX.20.
+// Cloudflare's `not_found_handling: "404-page"` (wrangler.jsonc) serves this file's built HTML
+// with a real 404 status for every unknown path, so crawlers never see a soft 404.
+// `noindex` is forced here as well as by the status code, so a stray link to /404 stays out of search.
+import Button from '@/components/ui/Button.astro';
+import Cluster from '@/components/ui/Cluster.astro';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import { HEADER_CTA } from '@/data/nav';
+import { site } from '@/data/site';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title={`Page not found — ${site.name}`} noindex>
+  <div class="not-found">
+    <Section>
+      <Stack gap={6} align="start">
+        <Eyebrow tone="accent">Error 404</Eyebrow>
+        <Heading level={1} size="display">
+          This page doesn't exist
+        </Heading>
+        <Text size="lead" tone="muted" measure>
+          The link may be old, or the address has a typo. Here is where to go next.
+        </Text>
+        <Cluster gap={4}>
+          <Button href="/" data-astro-prefetch="hover">
+            Back to home
+          </Button>
+          <Button href="/work" variant="secondary" data-astro-prefetch="hover">
+            View work
+          </Button>
+          <Button href={HEADER_CTA.href} variant="ghost" data-astro-prefetch="hover">
+            {HEADER_CTA.label}
+          </Button>
+        </Cluster>
+      </Stack>
+    </Section>
+  </div>
+</BaseLayout>
+
+<style>
+  /* Keeps the message on the first screen between header and footer without a fixed height. */
+  .not-found {
+    display: grid;
+    align-content: center;
+    min-block-size: 70svh;
+  }
+</style>

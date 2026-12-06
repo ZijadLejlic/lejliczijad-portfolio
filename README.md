@@ -51,6 +51,7 @@ the client bundle.
 | `pnpm build` | Build into `dist/` (no content guard; used by CI and previews) |
 | `pnpm build:prod` | Content guard, then `astro build`; fails on `TODO(content)`, `lorem` or `PLACEHOLDER` in `src/` or `public/` |
 | `pnpm check:content` | Content guard on its own |
+| `pnpm check:bundle` | After `pnpm build`: fails if three.js is in a page's initial JS or initial JS is over 90 KB gzip |
 | `pnpm preview` | Serves `dist/` locally in workerd (`astro preview` through the Cloudflare adapter) |
 | `pnpm check` | `lint` + `lint:css` + `typecheck` + `test:unit`; run before every PR |
 | `pnpm lint` / `pnpm lint:fix` | ESLint (0 warnings allowed) |
@@ -58,6 +59,7 @@ the client bundle.
 | `pnpm typecheck` | `astro check` (TypeScript strict) |
 | `pnpm format` / `pnpm format:check` | Prettier |
 | `pnpm face:prepare` | Cleans the private head scan into `content/intake/_raw/face.clean.glb`; needs Blender (`brew install --cask blender`) and the private intake repo |
+| `pnpm face:sample` | Samples the cleaned head into the point cloud `src/assets/fx/face.bin` (35k points, ≤ 300 KB); needs Blender to decode the texture |
 | `pnpm fonts` | Download and verify the ITF fonts (also runs on `pnpm install`, ADR-017) |
 | `pnpm test` | All Vitest projects |
 | `pnpm test:unit` | Vitest, Node (`tests/unit`) |
@@ -67,7 +69,7 @@ the client bundle.
 | `pnpm test:e2e:install` | Installs Playwright browsers (chromium, firefox, webkit) |
 
 Planned commands from [AGENTS.md §16](AGENTS.md#16-komande-definišu-se-u-p1env-ovdje-je-ugovor)
-(`test:visual`, `test:a11y`, `test:overflow`, `lhci`, `face:sample`, `og`) are added by the tasks that
+(`test:visual`, `test:a11y`, `test:overflow`, `lhci`, `og`) are added by the tasks that
 need them.
 
 Playwright tests run with `?fx=off` and reduced motion, so screenshots are deterministic

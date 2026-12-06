@@ -1,0 +1,69 @@
+---
+// Native <select> with the shared field chrome (P1.DS.21). The native element keeps keyboard,
+// typeahead and mobile pickers; only the arrow is ours (aria-hidden). With `placeholder` an empty
+// first option is added, so a `required` select fails validation until the visitor chooses.
+import type { HTMLAttributes } from 'astro/types';
+
+import Icon from '@/components/ui/Icon.astro';
+
+import FieldShell from './FieldShell.astro';
+import { ariaInvalid, describedBy, type SelectOption } from './form';
+
+interface Props extends Omit<
+  HTMLAttributes<'select'>,
+  'id' | 'name' | 'value' | 'required' | 'class'
+> {
+  id: string;
+  name: string;
+  label: string;
+  required?: boolean;
+  class?: string;
+  options: readonly SelectOption[];
+  hint?: string;
+  error?: string;
+  /** Text of the empty first option, e.g. "Choose a project type". */
+  placeholder?: string;
+  /** Value of the selected option. */
+  value?: string;
+}
+
+const {
+  id,
+  name,
+  label,
+  options,
+  hint,
+  error,
+  placeholder,
+  value,
+  required = false,
+  class: className,
+  ...rest
+} = Astro.props;
+---
+
+<FieldShell {id} {label} {hint} {error} {required} class={className}>
+  <div class="field__select">
+    <select
+      {...rest}
+      class="field__input field__input--select"
+      {id}
+      {name}
+      {required}
+      aria-invalid={ariaInvalid(error)}
+      aria-describedby={describedBy(id, { hint: Boolean(hint), error: Boolean(error?.trim()) })}
+    >
+      {placeholder !== undefined && <option value="">{placeholder}</option>}
+      {options.map((option) => (
+        <option
+          value={option.value}
+          disabled={option.disabled ?? false}
+          selected={option.value === value}
+        >
+          {option.label}
+        </option>
+      ))}
+    </select>
+    <Icon name="chevron-down" size="md" class="field__chevron" />
+  </div>
+</FieldShell>

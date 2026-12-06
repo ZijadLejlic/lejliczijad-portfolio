@@ -1,0 +1,320 @@
+---
+// Mobile menu (P1.LAY.05, prd.md §6.6): a toggle button in the header and a fullscreen overlay with
+// large links and the CTA. The overlay is a native <dialog> opened with showModal(), so the page
+// behind it is inert and Esc closes it; focus trap, focus return and scroll lock come from the
+// Modal controller (src/components/ui/modal-controller.ts), and mobile-menu-controller.ts keeps
+// aria-expanded in step and closes the menu on a link click or when the window gets wide.
+//
+// Header.astro renders it inside the header bar and hides the toggle from 64em, where the link
+// list takes over. Without JavaScript the toggle is hidden and Header shows the link list instead
+// (`@media (scripting: none)`), so every page stays reachable.
+import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
+import Button from '@/components/ui/Button.astro';
+import Container from '@/components/ui/Container.astro';
+import Icon from '@/components/ui/Icon.astro';
+import Link from '@/components/ui/Link.astro';
+import { MODAL_CLOSE_ATTR, modalTriggerAttributes } from '@/components/ui/modal';
+import { HEADER_CTA, PRIMARY_NAV, PRIMARY_NAV_LABEL } from '@/data/nav';
+import { site } from '@/data/site';
+
+import { navCurrent } from './header';
+import {
+  MOBILE_MENU_CLOSE_LABEL,
+  MOBILE_MENU_ID,
+  MOBILE_MENU_LABEL,
+  MOBILE_MENU_OPEN_LABEL,
+} from './mobile-menu';
+import '@/styles/modal.css';
+
+interface Props {
+  /** Path of the page being rendered; marks the current link. */
+  path: string;
+}
+
+const { path } = Astro.props;
+---
+
+<button
+  type="button"
+  class="mobile-menu-toggle"
+  aria-label={MOBILE_MENU_OPEN_LABEL}
+  aria-expanded="false"
+  {...modalTriggerAttributes(MOBILE_MENU_ID)}
+>
+  <Icon name="menu" size="md" />
+</button>
+
+<dialog id={MOBILE_MENU_ID} class="mobile-menu" aria-label={MOBILE_MENU_LABEL} data-motion="fade">
+  <div class="mobile-menu__panel">
+    <Container class="mobile-menu__bar">
+      <a
+        class="mobile-menu__logo"
+        href="/"
+        aria-label={`${site.name}, home`}
+        aria-current={navCurrent(path, '/')}
+        data-astro-prefetch="hover"
+      >
+        {site.name}
+      </a>
+      <button
+        type="button"
+        class="mobile-menu__close"
+        aria-label={MOBILE_MENU_CLOSE_LABEL}
+        {...{ [MODAL_CLOSE_ATTR]: '' }}
+      >
+        <Icon name="x" size="md" />
+      </button>
+    </Container>
+
+    <Container class="mobile-menu__body">
+      <nav aria-label={PRIMARY_NAV_LABEL}>
+        {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list" (see Stack). */}
+        <ul class="mobile-menu__list" role="list">
+          {PRIMARY_NAV.map((item) => (
+            <li class="mobile-menu__item">
+              <Link variant="quiet" href={item.href} aria-current={navCurrent(path, item.href)}>
+                {item.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <div class="mobile-menu__item mobile-menu__cta">
+        <Button href={HEADER_CTA.href} size="lg" block data-astro-prefetch="hover">
+          {HEADER_CTA.label}
+        </Button>
+        <AvailabilityBadge />
+      </div>
+    </Container>
+  </div>
+</dialog>
+
+<script>
+  import './mobile-menu-controller';
+</script>
+
+<style>
+  /* --- Toggle -------------------------------------------------------------------------------- */
+
+  /* 48 px square (AGENTS.md §9: 44 px on mobile). The negative margin lines the icon up with the
+     right edge of the content, like the close button in the overlay. */
+  .mobile-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--control-height-md);
+    block-size: var(--control-height-md);
+    margin-inline-end: calc(-1 * var(--space-2));
+    color: var(--color-text);
+    cursor: pointer;
+    background-color: transparent;
+    border: 0;
+    border-radius: var(--radius-pill);
+    transition: background-color var(--dur-fast) var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (hover: hover) {
+    .mobile-menu-toggle:hover {
+      background-color: var(--color-surface-2);
+    }
+  }
+
+  /* From 64em the header has room for the links themselves. Without JS the toggle would do
+     nothing, and Header shows the links instead. */
+  @media (width >= 64em), (scripting: none) {
+    .mobile-menu-toggle {
+      display: none;
+    }
+  }
+
+  /* --- Overlay ------------------------------------------------------------------------------- */
+
+  /* Fills the screen. Solid on purpose: the vortex behind would make the link text unreadable
+     (contrast is measured on the page, not under an overlay). The exit plays where
+     `transition-behavior: allow-discrete` exists; elsewhere the dialog just disappears. */
+  .mobile-menu {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-menu);
+    inline-size: 100%;
+    max-inline-size: none;
+    block-size: 100%;
+    max-block-size: none;
+    padding: 0;
+    margin: 0;
+    overflow: hidden;
+    color: var(--color-text);
+    background-color: var(--color-bg);
+    border: 0;
+    opacity: 0;
+    transition:
+      opacity var(--dur-base) var(--ease-out),
+      overlay var(--dur-base) var(--ease-out) allow-discrete,
+      display var(--dur-base) var(--ease-out) allow-discrete;
+  }
+
+  .mobile-menu:global([open]) {
+    opacity: 1;
+  }
+
+  @starting-style {
+    .mobile-menu:global([open]) {
+      opacity: 0;
+    }
+  }
+
+  /* Scrolls inside the overlay when the links do not fit (a phone in landscape). */
+  .mobile-menu__panel {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .mobile-menu :global(.mobile-menu__bar) {
+    display: flex;
+    flex: none;
+    gap: var(--space-5);
+    align-items: center;
+    justify-content: space-between;
+    padding-block: var(--space-4);
+  }
+
+  .mobile-menu__logo {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-height-sm);
+    font-family: var(--font-display);
+    font-size: var(--text-lead);
+    font-weight: var(--weight-semibold);
+    line-height: 1;
+    color: var(--color-text);
+    white-space: nowrap;
+    text-decoration: none;
+  }
+
+  .mobile-menu__close {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--control-height-md);
+    block-size: var(--control-height-md);
+    margin-inline-end: calc(-1 * var(--space-2));
+    color: var(--color-text);
+    cursor: pointer;
+    background-color: transparent;
+    border: 0;
+    border-radius: var(--radius-pill);
+    transition: background-color var(--dur-fast) var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (hover: hover) {
+    .mobile-menu__close:hover {
+      background-color: var(--color-surface-2);
+    }
+  }
+
+  .mobile-menu :global(.mobile-menu__body) {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    gap: var(--space-7);
+    justify-content: space-between;
+    padding-block: var(--space-6) var(--space-7);
+  }
+
+  .mobile-menu__list {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  /* The whole row is the target; the underline only spans the label (link.css). */
+  .mobile-menu__list :global(.link) {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--control-height-lg);
+    padding-block: var(--space-2);
+    font-family: var(--font-display);
+    font-size: var(--text-h2);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-h2);
+    color: var(--color-text-muted);
+    letter-spacing: var(--tracking-h2);
+  }
+
+  .mobile-menu__list :global(.link:is(:hover, :focus-visible, [aria-current])) {
+    color: var(--color-text);
+  }
+
+  .mobile-menu__list :global(.link[aria-current] .link__label) {
+    background-size:
+      100% var(--link-line),
+      100% var(--link-line);
+  }
+
+  .mobile-menu__cta {
+    --menu-index: 6;
+
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    align-items: flex-start;
+  }
+
+  .mobile-menu__cta :global(.button) {
+    align-self: stretch;
+  }
+
+  .mobile-menu__item:nth-child(1) {
+    --menu-index: 1;
+  }
+
+  .mobile-menu__item:nth-child(2) {
+    --menu-index: 2;
+  }
+
+  .mobile-menu__item:nth-child(3) {
+    --menu-index: 3;
+  }
+
+  .mobile-menu__item:nth-child(4) {
+    --menu-index: 4;
+  }
+
+  .mobile-menu__item:nth-child(5) {
+    --menu-index: 5;
+  }
+
+  /* Entrance: the links rise in one after another (opacity + transform only). They stay in place
+     while the overlay fades out, and the delay applies to the entrance only. With reduced motion
+     motion.css cuts every duration and delay, so only the overlay's own fade is left. */
+  .mobile-menu:global([open]) .mobile-menu__item {
+    --menu-step: calc(var(--dur-instant) / 2);
+
+    transition:
+      opacity var(--dur-base) var(--ease-out) calc(var(--menu-step) * var(--menu-index, 1)),
+      transform var(--dur-base) var(--ease-out) calc(var(--menu-step) * var(--menu-index, 1));
+  }
+
+  @starting-style {
+    .mobile-menu:global([open]) .mobile-menu__item {
+      opacity: 0;
+      transform: translateY(var(--space-5));
+    }
+  }
+
+  @media print {
+    .mobile-menu,
+    .mobile-menu-toggle {
+      display: none;
+    }
+  }
+</style>

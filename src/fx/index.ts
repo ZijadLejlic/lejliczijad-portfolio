@@ -1,0 +1,271 @@
+// Public FX API (AGENTS.md §6.4, tech.md §7.1): pages reach WebGL only through initFx(),
+// fx.setState() and fx.dispose(). This module is the root of the lazily loaded FX chunk: the boot
+// script (./boot.ts) imports it dynamically after `load` and idle (P1.FX.04), so it and everything
+// it pulls in (three.js, the simulation, detect-gpu) stay out of the initial bundle. Nothing outside
+// src/fx may import it statically (scripts/checks/initial-js.ts fails the build check if three.js
+// shows up in a page's initial scripts).
+//
+// initFx decides the tier (capabilities), and for a live tier builds the vortex on the site canvas:
+// renderer, render loop, FX state, simulation, particles, mouse field, scroll reaction and adaptive
+// quality. The poster stays until the first frame with particles is drawn; it comes back when the
+// context is lost, when adaptive quality falls to `static`, and when FX fails or is disposed.
+
+import { Scene } from 'three';
+
+import { setFxStatus, type FxStatus } from '@/components/layout/fx-canvas';
+import { setFxPosterVisible } from '@/components/layout/fx-poster';
+
+import { browserEnv } from './core/browser-env';
+import {
+  detectCapabilities,
+  type CapabilityEnv,
+  type FxCapabilities,
+  type Quality,
+} from './core/capabilities';
+import { createPointerInput } from './core/input';
+import { disposeLoop, initLoop } from './core/loop';
+import { attachAdaptiveQuality, type QualityChange } from './core/quality';
+import { disposeRenderer, initRenderer, type RenderQuality } from './core/renderer';
+import {
+  createStateController,
+  type FxState,
+  type SetStateOptions,
+  type TransitionResult,
+} from './core/state';
+import { isDebugRequested, mountDebugPanel } from './debug/mount';
+import type { DebugPanel, DebugSources } from './debug/panel';
+import { attachMouseField } from './vortex/mouse';
+import { createVortexParticles } from './vortex/particles';
+import { attachScrollReaction } from './vortex/scroll';
+import { createVortexSimulation } from './vortex/simulation';
+import { createVortexCamera, fitVortexCamera, poseVortex } from './vortex/view';
+
+/** Loop order of the FX state tween: before the mouse field (−150) and the simulation (−100). */
+const STATE_UPDATE_ORDER = -200;
+
+export type { FxStatus } from '@/components/layout/fx-canvas';
+
+export interface Fx {
+  readonly status: FxStatus;
+  /** The tier in use; `static` once FX runs no WebGL (detected, adapted down, failed, disposed). */
+  readonly quality: Quality;
+  /** Moves the vortex to a page or section state (tech.md §7.1 step 6). No-op without WebGL. */
+  setState: (state: FxState, options?: SetStateOptions) => Promise<TransitionResult>;
+  /** Stops all FX, frees the GPU resources and brings the poster back. */
+  dispose: () => void;
+}
+
+export interface InitFxOptions {
+  canvas: HTMLCanvasElement;
+  /** Browser probes for the capability check; tests may inject fakes. */
+  env?: CapabilityEnv;
+}
+
+type LiveCapabilities = FxCapabilities & {
+  quality: RenderQuality;
+  floatRenderTarget: 'float' | 'half';
+};
+
+let current: Promise<Fx> | null = null;
+
+/**
+ * Starts FX on the site canvas. Idempotent: the canvas persists across navigation, so a second
+ * call returns the running instance until `dispose()`.
+ */
+export function initFx(options: InitFxOptions): Promise<Fx> {
+  current ??= start(options);
+  return current;
+}
+
+function report(error: unknown): void {
+  if (import.meta.env.DEV) console.error(error);
+}
+
+function isLive(capability: FxCapabilities): capability is LiveCapabilities {
+  return capability.quality !== 'static' && capability.floatRenderTarget !== 'none';
+}
+
+async function mountDebug(sources: DebugSources): Promise<DebugPanel | null> {
+  if (!isDebugRequested(location.search)) return null;
+  try {
+    return await mountDebugPanel(sources);
+  } catch (error) {
+    report(error);
+    return null;
+  }
+}
+
+function staticFx(
+  canvas: HTMLCanvasElement,
+  status: FxStatus,
+  panel: Promise<DebugPanel | null>,
+): Fx {
+  setFxPosterVisible(true);
+  setFxStatus(canvas, status);
+  return {
+    status,
+    quality: 'static',
+    setState: () => Promise.resolve('completed'),
+    dispose: () => {
+      void panel.then((debug) => debug?.dispose());
+      current = null;
+    },
+  };
+}
+
+async function start({ canvas, env = browserEnv() }: InitFxOptions): Promise<Fx> {
+  let capability: FxCapabilities;
+  try {
+    capability = await detectCapabilities(env);
+  } catch (error) {
+    report(error);
+    return staticFx(canvas, 'failed', Promise.resolve(null));
+  }
+
+  if (!isLive(capability)) {
+    return staticFx(canvas, 'static', mountDebug({ capability }));
+  }
+
+  try {
+    return runVortex(canvas, capability);
+  } catch (error) {
+    // WebGL context creation failed (it can, even after a good probe) or a resource threw.
+    report(error);
+    disposeLoop();
+    disposeRenderer();
+    return staticFx(canvas, 'failed', Promise.resolve(null));
+  }
+}
+
+function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx {
+  const { quality, floatRenderTarget } = capability;
+  // A forced `?fx=high|medium|low` measures FPS but never changes the tier (tech.md §7.2).
+  const adaptiveOn = capability.reason !== 'override';
+
+  setFxStatus(canvas, 'loading');
+  const renderer = initRenderer({ canvas, quality });
+  const loop = initLoop({ canvas });
+  const state = createStateController();
+  const scene = new Scene();
+  const camera = createVortexCamera();
+
+  const simulation = createVortexSimulation({ renderer, loop, quality, floatRenderTarget, state });
+  const particles = createVortexParticles({ simulation, state });
+  poseVortex(particles.points);
+  scene.add(particles.points);
+
+  const pointer = createPointerInput();
+  const mouse = attachMouseField({
+    pointer,
+    loop,
+    camera,
+    object: particles.points,
+    inputs: simulation.inputs,
+    viewportHeight: () => renderer.size.height,
+  });
+  const scroll = attachScrollReaction({ loop, target: simulation.inputs.uScrollVel });
+  const stopState = loop.subscribe(({ delta }) => state.update(delta), {
+    order: STATE_UPDATE_ORDER,
+  });
+
+  let status: FxStatus = 'loading';
+  let stopped = false;
+  // The poster hides only once particles are on screen, so there is never an empty frame.
+  let posterHidden = false;
+
+  const setStatus = (next: FxStatus): void => {
+    status = next;
+    setFxStatus(canvas, next);
+  };
+
+  const stopDrawing = loop.subscribe(() => {
+    particles.update(renderer.size.pixelRatio);
+    renderer.three.render(scene, camera);
+    if (!posterHidden && particles.points.visible) {
+      posterHidden = true;
+      setFxPosterVisible(false);
+      setStatus('running');
+    }
+  });
+
+  const tierChanges: Quality[] = [];
+  const adaptive = attachAdaptiveQuality({
+    loop,
+    renderer,
+    initial: quality,
+    isMobile: matchMedia('(pointer: coarse)').matches,
+    adaptive: adaptiveOn,
+    onChange: (change: QualityChange) => {
+      tierChanges.push(change.to);
+      if (change.to === 'static') stop('static');
+      else simulation.setQuality(change.to);
+    },
+  });
+
+  const fit = (): void => fitVortexCamera(camera, renderer.size.width, renderer.size.height);
+  const offRenderer = [
+    renderer.on('resize', fit),
+    renderer.on('lost', () => {
+      setFxPosterVisible(true);
+      posterHidden = false;
+      loop.pause('context');
+      setStatus('loading');
+    }),
+    // The simulation rebuilds on `restored`; the poster hides again with the first drawn frame.
+    renderer.on('restored', () => loop.resume('context')),
+    renderer.on('failed', () => stop('failed')),
+  ];
+  fit();
+
+  const panel = mountDebug({
+    capability,
+    renderer,
+    loop,
+    governor: adaptive.governor,
+    adaptive: adaptiveOn,
+    tierChanges,
+    simulation,
+    state,
+  });
+
+  function stop(next: FxStatus): void {
+    if (stopped) return;
+    stopped = true;
+    for (const off of offRenderer) off();
+    stopDrawing();
+    stopState();
+    adaptive.dispose();
+    scroll.dispose();
+    mouse.dispose();
+    pointer.dispose();
+    particles.dispose();
+    simulation.dispose();
+    state.dispose();
+    disposeLoop();
+    disposeRenderer();
+    setFxPosterVisible(true);
+    setStatus(next);
+  }
+
+  simulation.ready.catch((error: unknown) => {
+    // No vertex texture units, a shader that does not compile: the poster stays.
+    report(error);
+    stop('failed');
+  });
+
+  return {
+    get status() {
+      return status;
+    },
+    get quality() {
+      return stopped ? 'static' : renderer.quality;
+    },
+    setState: (next, options) =>
+      stopped ? Promise.resolve('completed') : state.setState(next, options),
+    dispose: () => {
+      stop('static');
+      void panel.then((debug) => debug?.dispose());
+      current = null;
+    },
+  };
+}
