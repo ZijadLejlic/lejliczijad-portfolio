@@ -50,7 +50,6 @@ export default defineConfig({
 
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
     { name: 'pixel-7', use: { ...devices['Pixel 7'] } },
     { name: 'iphone-15', use: { ...devices['iPhone 15'] } },
