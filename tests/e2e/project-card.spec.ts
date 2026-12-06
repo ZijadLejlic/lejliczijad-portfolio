@@ -32,7 +32,8 @@ test.describe('ProjectCard', () => {
       const box = await target.boundingBox();
       // A real mouse click: Playwright's own click() refuses a target the stretched link covers.
       await page.mouse.click((box?.x ?? 0) + 12, (box?.y ?? 0) + 12);
-      await page.waitForURL('**/work/demo-app');
+      // 'commit': the client router navigates without a full load event on a slow runner.
+      await page.waitForURL('**/work/demo-app', { waitUntil: 'commit' });
     }
   });
 
