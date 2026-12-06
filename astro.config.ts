@@ -4,12 +4,14 @@ import { parseEnv } from 'node:util';
 
 import cloudflare from '@astrojs/cloudflare';
 import mdx from '@astrojs/mdx';
+import sitemap from '@astrojs/sitemap';
 import { defineConfig, envField } from 'astro/config';
 import type { AstroIntegration } from 'astro';
 
 import { contentReferences } from './scripts/checks/content-references.ts';
 import { site } from './src/data/site.ts';
 import { DEV_PAGES, shouldServeDevPages } from './src/lib/dev-pages.ts';
+import { isSitemapPage, serializeSitemapItem } from './src/lib/seo/sitemap.ts';
 
 // Commit shown by /api/health (tech.md §9.6). CI provides GITHUB_SHA; locally ask git.
 function appVersion(): string {
@@ -49,7 +51,13 @@ export default defineConfig({
   output: 'static',
   // MDX for content collections (tech.md §2, §5): case studies, posts, services, lab.
   // contentReferences() fails the build on a reference to a missing entry (P1.CNT.05).
-  integrations: [mdx(), contentReferences(), devPages],
+  // sitemap(): indexable pages only, lastmod from git (P1.SEO.01); robots.txt links it (P1.SEO.02).
+  integrations: [
+    mdx(),
+    sitemap({ filter: isSitemapPage, serialize: (item) => serializeSitemapItem(item) }),
+    contentReferences(),
+    devPages,
+  ],
   adapter: cloudflare({
     // Images are optimized once at build with Sharp (tech.md §2: astro:assets, AVIF + WebP);
     // the Worker never transforms images, so no Cloudflare Images binding is needed.
