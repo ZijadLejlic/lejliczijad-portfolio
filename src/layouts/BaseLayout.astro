@@ -6,7 +6,8 @@
 // into View Transitions, so persisted elements (the FX canvas, src/lib/view-transitions.ts) live on
 // across pages (P1.LAY.07). FxPoster (the static vortex still, P1.FX.03) and FxCanvas sit right
 // after the skip link, behind all content (P1.FX.02); neither is focusable, so the skip link stays
-// the first Tab stop. FxCanvas boots the live vortex after load (P1.FX.04).
+// the first Tab stop. FxCanvas boots the live vortex after load (P1.FX.04). RouteFocus moves focus
+// to the new page's <h1> after each client-side navigation (P1.LAY.09).
 //
 // Page-specific head tags (title, description, robots, canonical, hreflang, OG, Twitter, JSON-LD)
 // come from SEO.astro (P1.LAY.02); pages just pass the props below. The Header (P1.LAY.03) fills
@@ -18,6 +19,7 @@ import Footer from '@/components/layout/Footer.astro';
 import FxCanvas from '@/components/layout/FxCanvas.astro';
 import FxPoster from '@/components/layout/FxPoster.astro';
 import Header from '@/components/layout/Header.astro';
+import RouteFocus from '@/components/layout/RouteFocus.astro';
 import SEO from '@/components/layout/SEO.astro';
 import SkipLink from '@/components/layout/SkipLink.astro';
 import { mainContentAttributes } from '@/components/layout/skip-link';
@@ -57,6 +59,7 @@ const { fx = 'auto', ...seo } = Astro.props;
   </head>
   <body>
     <SkipLink />
+    <RouteFocus />
     <FxPoster />
     <FxCanvas manual={fx === 'manual'} />
     <slot name="header">
