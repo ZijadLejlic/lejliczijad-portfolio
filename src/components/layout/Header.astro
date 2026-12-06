@@ -5,8 +5,10 @@
 // Below 64em the link list is replaced by the mobile menu (P1.LAY.05): a toggle button next to the
 // CTA opens a fullscreen overlay with the links. Without JavaScript the toggle is hidden and the
 // link list is shown under the bar instead. The badge needs the width of 80em.
-// Hide-on-scroll and the transparent-at-top state are P1.LAY.04; until then the header scrolls
-// away with the page.
+//
+// Scroll behavior (P1.LAY.04, header-scroll.ts): the header is sticky, transparent at the top of the
+// page, slides away on scroll down and returns on scroll up. `data-header-state` (top | shown |
+// hidden) drives the CSS. Without JavaScript it is an ordinary header that scrolls with the page.
 import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
 import Button from '@/components/ui/Button.astro';
 import Container from '@/components/ui/Container.astro';
@@ -14,7 +16,7 @@ import Link from '@/components/ui/Link.astro';
 import { HEADER_CTA, PRIMARY_NAV, PRIMARY_NAV_LABEL } from '@/data/nav';
 import { site } from '@/data/site';
 
-import { navCurrent } from './header';
+import { HEADER_ATTR, HEADER_STATE_ATTR, navCurrent } from './header';
 import MobileMenu from './MobileMenu.astro';
 
 interface Props {
@@ -23,9 +25,12 @@ interface Props {
 }
 
 const { path = Astro.url.pathname } = Astro.props;
+// Pages load at the top, so the server renders the transparent state; the script corrects it for
+// a page that is restored part-way down.
+const scrollAttributes = { [HEADER_ATTR]: '', [HEADER_STATE_ATTR]: 'top' };
 ---
 
-<header class="site-header">
+<header class="site-header" {...scrollAttributes}>
   <Container class="site-header__bar">
     <a
       class="site-header__logo"
@@ -60,10 +65,45 @@ const { path = Astro.url.pathname } = Astro.props;
   </Container>
 </header>
 
+<script>
+  import './header-scroll';
+</script>
+
 <style>
+  /* Sticky, not fixed: the header keeps its space in the flow, so nothing shifts when it hides. */
   .site-header {
-    position: relative;
+    position: sticky;
+    inset-block-start: 0;
     z-index: var(--z-header);
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+
+  /* The backdrop is its own layer so only `opacity` animates, never the background colour. */
+  .site-header::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    content: '';
+    background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+    border-block-end: var(--border-width) solid var(--color-border);
+    opacity: 1;
+    transition: opacity var(--dur-fast) var(--ease-out);
+  }
+
+  .site-header[data-header-state='top']::before {
+    opacity: 0;
+  }
+
+  .site-header[data-header-state='hidden'] {
+    transform: translateY(-100%);
+  }
+
+  /* No JavaScript means no scroll state: the header scrolls away with the page instead of floating
+     transparent over the text. */
+  @media (scripting: none) {
+    .site-header {
+      position: relative;
+    }
   }
 
   .site-header :global(.site-header__bar) {
