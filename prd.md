@@ -538,7 +538,7 @@ Svaka stranica usluge:
 - [ ] **P1.FACE.07** Praćenje miša (yaw ±25°, pitch ±12°, opruga s prigušenjem; na touch uređajima blago auto-kretanje) · Ko: A · Gotovo kad: kretanje je glatko i nema "skoka" pri ulasku miša.
 - [ ] **P1.FACE.08** Hover raspršivanje (screen-space radijus oko kursora, odbijanje u vertex shaderu, povratak oprugom) · Ko: A · Gotovo kad: radi pri 60 FPS na high tieru.
 - [ ] **P1.FACE.09** Skrol morph (napredak skrola hero sekcije 0→1 → tačke lica se pretapaju u vortex; obrnuto na skrol gore) · Ko: A · Gotovo kad: morph je reverzibilan i ne trza.
-- [ ] **P1.FACE.10** Pozicioniranje lica po breakpointu (desktop desno od teksta, tablet iza, mobilni iznad ili iza teksta sa zatamnjenjem) · Ko: A · Gotovo kad: tekst je čitljiv (AA) na svim breakpointima.
+- [~] **P1.FACE.10** Pozicioniranje lica po breakpointu (desktop desno od teksta, tablet iza, mobilni iznad ili iza teksta sa zatamnjenjem) · Ko: A · Gotovo kad: tekst je čitljiv (AA) na svim breakpointima. (agent: claude, 2026-12-07)
 - [ ] **P1.FACE.11** Zamjena placeholdera pravim skenom + fino podešavanje gustine · Ko: A+Z · Zavisi: P1.FACE.03 · Gotovo kad: Zijad kaže da se prepoznaje.
 
 #### P1.CNT: Content model (MDX)
