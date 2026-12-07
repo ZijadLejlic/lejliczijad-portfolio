@@ -2,3 +2,13 @@
 // is the box the head of points is drawn in (src/fx/face/hero.ts). Kept in its own tiny module so
 // the hero markup can import it without touching the lazy FX chunk.
 export const FACE_ANCHOR_ATTRIBUTE = 'data-fx-face';
+/** Value the FX sets on the anchor once the head is drawn in it (`data-fx-face="drawn"`). */
+export const FACE_DRAWN = 'drawn';
+
+/**
+ * Per-breakpoint look of the head, set in the hero CSS on the anchor (P1.FACE.10). `--fx-face-dim`
+ * (0..1) darkens the whole head; `--fx-face-fade` (0..1) is the share of the anchor's height, from
+ * its bottom, over which the head fades out, so a neck never runs into the copy below it.
+ */
+export const FACE_DIM_PROPERTY = '--fx-face-dim';
+export const FACE_FADE_PROPERTY = '--fx-face-fade';

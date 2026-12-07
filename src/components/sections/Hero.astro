@@ -88,16 +88,27 @@ const faceAnchor = { [FACE_ANCHOR_ATTRIBUTE]: '' };
 
   /* Only a box for the FX canvas to read; it paints nothing. Its right edge is measured from the
      viewport's edge, not the section's: past 90rem the section is centred, and the head must still
-     be cropped by the screen edge (direction C). */
+     be cropped by the screen edge (direction C).
+
+     Placement per breakpoint (P1.FACE.10): the FX scales the head to the box's height and centres
+     it, then reads two custom properties: --fx-face-dim (0..1) darkens the whole head and
+     --fx-face-fade (0..1) fades it out over that share of the box, from the bottom, so the neck
+     never runs into the copy. Text keeps AA either way: the text shields (P1.FX.12) cap the head
+     behind every text block.
+
+     Phone: the head is large and centred behind the copy, dimmed so the copy leads (Zijad's
+     choice, variant B). */
   .hero__face {
     --hero-viewport-edge: calc((100% - 100vw) / 2);
+    --fx-face-dim: 0.55;
+    --fx-face-fade: 0.2;
 
     position: absolute;
-    inset-block-start: 0;
-    inset-inline-end: calc(var(--hero-viewport-edge) - 30vw);
+    inset-block-start: 4svh;
+    inset-inline-end: calc(var(--hero-viewport-edge) - 20vw);
     z-index: var(--z-fx);
-    inline-size: 90vw;
-    block-size: 58svh;
+    inline-size: 120vw;
+    block-size: 78svh;
     pointer-events: none;
   }
 
@@ -167,16 +178,26 @@ const faceAnchor = { [FACE_ANCHOR_ATTRIBUTE]: '' };
     display: none;
   }
 
+  /* Tablet: the head is larger and sits behind the right half of the copy, dimmed so the copy
+     leads. */
   @media (width >= 48em) {
     .hero__face {
-      inset-inline-end: calc(var(--hero-viewport-edge) - 16vw);
+      --fx-face-dim: 0.45;
+      --fx-face-fade: 0.25;
+
+      inset-inline-end: calc(var(--hero-viewport-edge) - 8vw);
       inline-size: 70vw;
-      block-size: 80svh;
+      block-size: 84svh;
     }
   }
 
+  /* Desktop: the head stands right of the H1 at full strength; its neck fades out above the CTA
+     row. */
   @media (width >= 64em) {
     .hero__face {
+      --fx-face-dim: 0;
+      --fx-face-fade: 0.34;
+
       inset-block-start: -6svh;
       inset-inline-end: calc(var(--hero-viewport-edge) - 10vw);
       inline-size: 52vw;

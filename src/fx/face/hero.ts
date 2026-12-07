@@ -5,15 +5,22 @@
 //
 // The canvas is fixed and the anchor scrolls with the page, so placing the head on the anchor's box
 // every frame makes it scroll away with the hero. Per-breakpoint placement lives in the hero CSS
-// (the anchor's box); intro, mouse turn, hover scatter and the scroll dissolve are P1.FACE.06–09.
+// (P1.FACE.10): the anchor's box, plus a dim and a bottom fade read from its custom properties
+// whenever the box changes size. Intro, mouse turn, hover scatter and the scroll dissolve are
+// P1.FACE.06–09.
 
 import type { PerspectiveCamera, Scene } from 'three';
 
 import type { Quality } from '../core/capabilities';
 import type { RenderLoop } from '../core/loop';
-import { FACE_ANCHOR_ATTRIBUTE } from './hero-anchor';
+import {
+  FACE_ANCHOR_ATTRIBUTE,
+  FACE_DIM_PROPERTY,
+  FACE_DRAWN,
+  FACE_FADE_PROPERTY,
+} from './hero-anchor';
 import { loadFace, type LoadedFace } from './loader';
-import { createFacePoints, type FacePoints } from './points';
+import { createFacePoints, type FacePlacementLook, type FacePoints } from './points';
 
 const FACE_ANCHOR_SELECTOR = `[${FACE_ANCHOR_ATTRIBUTE}]`;
 
@@ -94,6 +101,29 @@ export function placeFace(
   };
 }
 
+/** A unit share (0..1) from a CSS custom property value; anything unreadable is 0. */
+export function parseUnitShare(value: string): number {
+  const number = Number.parseFloat(value);
+  if (!Number.isFinite(number)) return 0;
+  return Math.min(Math.max(number, 0), 1);
+}
+
+/**
+ * The placement look in model units: `fade` is a share of the anchor's height from its bottom, and
+ * the head's bounds fill `fill` of that height, centred (placeFace), so the anchor's bottom edge
+ * is at `centerY − height / fill / 2` in model y.
+ */
+export function placementLook(
+  bounds: FaceBounds,
+  style: { dim: number; fade: number },
+  fill: number = FACE_ANCHOR_FILL,
+): FacePlacementLook {
+  if (style.fade <= 0 || bounds.height <= 0) return { dim: style.dim, fadeLow: 0, fadeHigh: 0 };
+  const anchorHeight = bounds.height / fill;
+  const bottom = bounds.centerY - anchorHeight / 2;
+  return { dim: style.dim, fadeLow: bottom, fadeHigh: bottom + style.fade * anchorHeight };
+}
+
 /** True when the box overlaps the viewport at all. */
 export function boxOnScreen(box: AnchorBox, viewport: { width: number; height: number }): boolean {
   return (
@@ -128,6 +158,11 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
   let bounds: FaceBounds | null = null;
   let loading = false;
   let disposed = false;
+  // The look is read from the anchor's computed style only when the anchor or its size changes
+  // (a breakpoint changes the box), never every frame.
+  let styledAnchor: Element | null = null;
+  let styledWidth = -1;
+  let styledHeight = -1;
 
   const load = (): void => {
     loading = true;
@@ -163,6 +198,22 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
       if (!placement) return;
       face.points.position.set(placement.x, placement.y, 0);
       face.points.scale.setScalar(placement.scale);
+      if (anchor !== styledAnchor || box.width !== styledWidth || box.height !== styledHeight) {
+        styledAnchor = anchor;
+        styledWidth = box.width;
+        styledHeight = box.height;
+        // Marks the anchor once the head is on it, for tests and debugging; the anchor stays empty.
+        if (anchor.getAttribute(FACE_ANCHOR_ATTRIBUTE) !== FACE_DRAWN) {
+          anchor.setAttribute(FACE_ANCHOR_ATTRIBUTE, FACE_DRAWN);
+        }
+        const style = getComputedStyle(anchor);
+        face.setPlacementLook(
+          placementLook(bounds, {
+            dim: parseUnitShare(style.getPropertyValue(FACE_DIM_PROPERTY)),
+            fade: parseUnitShare(style.getPropertyValue(FACE_FADE_PROPERTY)),
+          }),
+        );
+      }
     },
     { order: HERO_FACE_ORDER },
   );

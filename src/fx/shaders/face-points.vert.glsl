@@ -14,7 +14,10 @@
 //           uDepthRange (model units behind the nose where the depth fade ends),
 //           uDepthSizeMin, uDepthAlphaMin (size and alpha factor at the end of the depth fade),
 //           uShimmerSpeed (Hz, per-point speed varies around it), uShimmerAlpha, uShimmerSize
-//           (relative amplitude), uShimmerJitter (position jitter, model units).
+//           (relative amplitude), uShimmerJitter (position jitter, model units),
+//           uDim (0..1, darkens the whole head; per breakpoint, P1.FACE.10),
+//           uFadeLow, uFadeHigh (model y: the head fades out below uFadeHigh and is gone at
+//           uFadeLow, so a neck never runs into the copy; equal values turn the fade off).
 // Varyings: vAlpha (luminance × depth × shimmer), vLuma (levelled luminance, for colour).
 
 uniform float uTime;
@@ -33,6 +36,9 @@ uniform float uShimmerSpeed;
 uniform float uShimmerAlpha;
 uniform float uShimmerSize;
 uniform float uShimmerJitter;
+uniform float uDim;
+uniform float uFadeLow;
+uniform float uFadeHigh;
 
 attribute float luminance;
 
@@ -88,8 +94,11 @@ void main() {
   // Sub-pixel points are drawn at one pixel with alpha scaled by the area they should cover.
   float energy = clamp(size * size, 0.0, 1.0);
 
+  // Placement fade (P1.FACE.10): on the model's own y, so it follows the head when it is scaled.
+  float fade = uFadeHigh > uFadeLow ? smoothstep(uFadeLow, uFadeHigh, position.y) : 1.0;
+
   gl_PointSize = max(size, MIN_POINT_PX);
   vAlpha = mix(uLumaAlphaMin, 1.0, luma) * mix(1.0, uDepthAlphaMin, depthT) *
-    (1.0 + uShimmerAlpha * wave) * energy;
+    (1.0 + uShimmerAlpha * wave) * energy * fade * (1.0 - uDim);
   vLuma = luma;
 }
