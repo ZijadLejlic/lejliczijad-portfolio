@@ -1,6 +1,6 @@
 # P1.HOME.01: Copy za hero (3 varijante)
 
-> Status: **čeka Zijadov izbor**. Task ostaje `[~]` dok se jedna varijanta ne odobri.
+> Status: **izabrana varijanta B** (Zijad, 2026-12-07). Tekst se koristi doslovno u P1.HOME.02.
 > Tekst sajta je US English (AGENTS.md §2), ostatak dokumenta je bosanski.
 
 ## Šta je poznato, a šta nije
