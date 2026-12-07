@@ -4,6 +4,11 @@
 // (src/lib/dev-pages.ts).
 import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
 import Badge from '@/components/ui/Badge.astro';
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import { breadcrumbList, createGraph, person, serializeJsonLd, webSite } from '@/lib/seo/schema';
+import Accordion from '@/components/ui/Accordion.astro';
+import LogoMarquee from '@/components/ui/LogoMarquee.astro';
+import AccordionItem from '@/components/ui/AccordionItem.astro';
 import Button from '@/components/ui/Button.astro';
 import Checkbox from '@/components/forms/Checkbox.astro';
 import FieldGroup from '@/components/forms/FieldGroup.astro';
@@ -28,6 +33,12 @@ import poster from '../../../tests/fixtures/case-study/images/poster.png';
 import avatar from '../../../tests/fixtures/case-study/images/avatar.png';
 import dashboard from '../../../tests/fixtures/case-study/images/screen-dashboard.png';
 import demoHoverVideo from '../../../tests/fixtures/case-study/demo-hover.mp4';
+import demoLogoOne from '../../../tests/fixtures/logos/demo-one.svg';
+import demoLogoTwo from '../../../tests/fixtures/logos/demo-two.svg';
+import demoLogoThree from '../../../tests/fixtures/logos/demo-three.svg';
+import demoLogoFour from '../../../tests/fixtures/logos/demo-four.svg';
+import demoLogoFive from '../../../tests/fixtures/logos/demo-five.svg';
+import demoLogoSix from '../../../tests/fixtures/logos/demo-six.svg';
 import Prose from '@/components/ui/Prose.astro';
 import ProjectCard from '@/components/ui/ProjectCard.astro';
 import Section from '@/components/ui/Section.astro';
@@ -191,6 +202,55 @@ const COMPONENTS: GalleryEntry[] = [
       {
         name: 'newTabLabel',
         values: 'text spoken for a new tab',
+        fallback: '(opens in a new tab)',
+      },
+    ],
+  },
+  {
+    id: 'breadcrumbs',
+    name: 'Breadcrumbs',
+    purpose:
+      'Visible trail Home › Section › Page, above the H1 of every page except Home. The last item is the current page (text, aria-current). Pass the same items to breadcrumbList() for JSON-LD.',
+    props: [
+      {
+        name: 'items',
+        values: 'BreadcrumbItem[] ({ name, path }) after Home; at least one',
+        fallback: 'required',
+      },
+    ],
+  },
+  {
+    id: 'accordion',
+    name: 'Accordion',
+    purpose:
+      'Native <details>/<summary>, so it works without JavaScript. Accordion is the wrapper, AccordionItem one panel. Give items the same name for an exclusive group. Height animates where the browser supports it; otherwise it just toggles.',
+    props: [
+      {
+        name: 'summary',
+        values: 'text (the question); build fails if empty',
+        fallback: 'required',
+      },
+      { name: 'open', values: 'true, false', fallback: 'false' },
+      { name: 'name', values: 'shared string = only one open at a time', fallback: 'none' },
+      { name: 'id', values: 'anchor id, starts with a letter', fallback: 'none' },
+      { name: 'slot', values: 'panel content (text, links, lists)', fallback: '–' },
+    ],
+  },
+  {
+    id: 'logo-marquee',
+    name: 'LogoMarquee',
+    purpose:
+      'A slow, endless strip of client logos, pure CSS. It pauses on hover and focus and is a static wrapped row with reduced motion. The second copy of the logos is hidden from assistive tech and cannot be focused. Logos are the name-as-alt images from the clients collection.',
+    props: [
+      {
+        name: 'logos',
+        values: 'MarqueeLogo[] ({ name, src, href? }); name is the alt text; href https only',
+        fallback: 'required',
+      },
+      { name: 'label', values: 'accessible name of the list', fallback: 'required' },
+      {
+        name: 'newTabLabel',
+        values: 'text spoken after a linked logo',
         fallback: '(opens in a new tab)',
       },
     ],
@@ -417,6 +477,16 @@ const COMPONENTS: GalleryEntry[] = [
   },
 ];
 
+const DEMO_CRUMBS = [
+  { name: 'Work', path: '/work' },
+  {
+    name: 'Avicena — Polyclinic Management System with a deliberately long title',
+    path: '/work/avicena',
+  },
+];
+const crumbsJsonLd = serializeJsonLd(
+  createGraph([webSite(), person(), breadcrumbList(DEMO_CRUMBS)]),
+);
 const CARDS = ['One', 'Two', 'Three', 'Four', 'Five'];
 const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte', 'PostgreSQL'];
 ---
@@ -605,6 +675,23 @@ const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte'
                 <Text>Default text color.</Text>
                 <Text tone="muted">Muted text color.</Text>
                 <Text tone="subtle">Subtle text color (page background only).</Text>
+              </Stack>
+            </Stack>
+          )}
+
+          {primitive.id === 'breadcrumbs' && (
+            <Stack gap={6} data-demo="breadcrumbs">
+              <Stack gap={2}>
+                <Eyebrow>Two levels</Eyebrow>
+                <Breadcrumbs items={[{ name: 'Work', path: '/work' }]} />
+              </Stack>
+              <Stack gap={2}>
+                <Eyebrow>Three levels · long current page wraps</Eyebrow>
+                <Breadcrumbs items={DEMO_CRUMBS} />
+              </Stack>
+              <Stack gap={2}>
+                <Eyebrow>JSON-LD from the same items</Eyebrow>
+                <pre class="demo-code"><code data-testid="breadcrumbs-jsonld">{crumbsJsonLd}</code></pre>
               </Stack>
             </Stack>
           )}
@@ -813,6 +900,62 @@ const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte'
                   </span>
                 </Text>
               </Stack>
+            </Stack>
+          )}
+
+          {primitive.id === 'logo-marquee' && (
+            <Stack gap={5}>
+              <LogoMarquee
+                data-demo-group="many"
+                label="Demo clients"
+                logos={[
+                  { name: 'Demo One', src: demoLogoOne },
+                  { name: 'Demo Two', src: demoLogoTwo, href: 'https://example.com' },
+                  { name: 'Demo Three', src: demoLogoThree },
+                  { name: 'Demo Four', src: demoLogoFour },
+                  { name: 'Demo Five', src: demoLogoFive },
+                  { name: 'Demo Six', src: demoLogoSix },
+                ]}
+              />
+              <LogoMarquee
+                data-demo-group="few"
+                label="Two demo clients"
+                logos={[
+                  { name: 'Demo Four', src: demoLogoFour },
+                  { name: 'Demo Five', src: demoLogoFive },
+                ]}
+              />
+            </Stack>
+          )}
+
+          {primitive.id === 'accordion' && (
+            <Stack gap={6}>
+              <Accordion data-demo-group="free">
+                <AccordionItem
+                  summary="How long does a typical project take?"
+                  id="faq-demo-timeline"
+                  open
+                >
+                  <p>
+                    Most websites take 3 to 6 weeks. Larger web apps are scoped together after a
+                    discovery call. <Link href="#accordion">A link inside a panel</Link>.
+                  </p>
+                </AccordionItem>
+                <AccordionItem summary="Do you work with clients outside Europe?">
+                  <p>Yes. I work from CET and overlap with US East mornings for calls.</p>
+                </AccordionItem>
+                <AccordionItem summary="A deliberately long question that has to wrap across several lines on a narrow phone screen without overflowing the margins of the page?">
+                  <p>It wraps, and the chevron stays in place.</p>
+                </AccordionItem>
+              </Accordion>
+              <Accordion data-demo-group="exclusive">
+                <AccordionItem summary="Exclusive one" name="demo-exclusive" open>
+                  <p>Opening another item closes this one.</p>
+                </AccordionItem>
+                <AccordionItem summary="Exclusive two" name="demo-exclusive">
+                  <p>Second panel.</p>
+                </AccordionItem>
+              </Accordion>
             </Stack>
           )}
 
@@ -1277,6 +1420,17 @@ const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte'
 
   .demo :global(.demo-form) {
     max-inline-size: 36rem;
+  }
+
+  .demo-code {
+    max-width: 100%;
+    padding: var(--space-3);
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    background: var(--color-surface-1);
+    border-radius: var(--radius-sm);
   }
 
   .demo-input {
