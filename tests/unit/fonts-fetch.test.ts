@@ -3,7 +3,13 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { type FontSource, missingFonts, sha256, verifyFont } from '../../scripts/fonts/fetch';
+import {
+  extractCommand,
+  type FontSource,
+  missingFonts,
+  sha256,
+  verifyFont,
+} from '../../scripts/fonts/fetch';
 
 const BYTES = new TextEncoder().encode('font bytes');
 const FONT: FontSource = {
@@ -47,5 +53,22 @@ describe('missingFonts', () => {
   it('lists a font whose bytes do not match, so it is downloaded again', () => {
     writeFileSync(join(dir, FONT.file), 'corrupt');
     expect(missingFonts(dir, [FONT])).toEqual([FONT]);
+  });
+});
+
+describe('extractCommand', () => {
+  it('uses unzip on macOS and Linux', () => {
+    expect(extractCommand('/tmp/f.zip', 'A/B.woff2', 'darwin')).toEqual([
+      'unzip',
+      ['-p', '/tmp/f.zip', 'A/B.woff2'],
+    ]);
+    expect(extractCommand('/tmp/f.zip', 'A/B.woff2', 'linux')[0]).toBe('unzip');
+  });
+
+  it('uses the bsdtar that ships with Windows, by full path', () => {
+    expect(extractCommand('C:\\t\\f.zip', 'A/B.woff2', 'win32', 'C:\\Windows')).toEqual([
+      'C:\\Windows\\System32\\tar.exe',
+      ['-xOf', 'C:\\t\\f.zip', 'A/B.woff2'],
+    ]);
   });
 });
