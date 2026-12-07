@@ -4,6 +4,8 @@
 // (src/lib/dev-pages.ts).
 import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
 import Badge from '@/components/ui/Badge.astro';
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import { breadcrumbList, createGraph, person, serializeJsonLd, webSite } from '@/lib/seo/schema';
 import Button from '@/components/ui/Button.astro';
 import Checkbox from '@/components/forms/Checkbox.astro';
 import FieldGroup from '@/components/forms/FieldGroup.astro';
@@ -192,6 +194,19 @@ const COMPONENTS: GalleryEntry[] = [
         name: 'newTabLabel',
         values: 'text spoken for a new tab',
         fallback: '(opens in a new tab)',
+      },
+    ],
+  },
+  {
+    id: 'breadcrumbs',
+    name: 'Breadcrumbs',
+    purpose:
+      'Visible trail Home › Section › Page, above the H1 of every page except Home. The last item is the current page (text, aria-current). Pass the same items to breadcrumbList() for JSON-LD.',
+    props: [
+      {
+        name: 'items',
+        values: 'BreadcrumbItem[] ({ name, path }) after Home; at least one',
+        fallback: 'required',
       },
     ],
   },
@@ -417,6 +432,16 @@ const COMPONENTS: GalleryEntry[] = [
   },
 ];
 
+const DEMO_CRUMBS = [
+  { name: 'Work', path: '/work' },
+  {
+    name: 'Avicena — Polyclinic Management System with a deliberately long title',
+    path: '/work/avicena',
+  },
+];
+const crumbsJsonLd = serializeJsonLd(
+  createGraph([webSite(), person(), breadcrumbList(DEMO_CRUMBS)]),
+);
 const CARDS = ['One', 'Two', 'Three', 'Four', 'Five'];
 const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte', 'PostgreSQL'];
 ---
@@ -605,6 +630,23 @@ const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte'
                 <Text>Default text color.</Text>
                 <Text tone="muted">Muted text color.</Text>
                 <Text tone="subtle">Subtle text color (page background only).</Text>
+              </Stack>
+            </Stack>
+          )}
+
+          {primitive.id === 'breadcrumbs' && (
+            <Stack gap={6} data-demo="breadcrumbs">
+              <Stack gap={2}>
+                <Eyebrow>Two levels</Eyebrow>
+                <Breadcrumbs items={[{ name: 'Work', path: '/work' }]} />
+              </Stack>
+              <Stack gap={2}>
+                <Eyebrow>Three levels · long current page wraps</Eyebrow>
+                <Breadcrumbs items={DEMO_CRUMBS} />
+              </Stack>
+              <Stack gap={2}>
+                <Eyebrow>JSON-LD from the same items</Eyebrow>
+                <pre class="demo-code"><code data-testid="breadcrumbs-jsonld">{crumbsJsonLd}</code></pre>
               </Stack>
             </Stack>
           )}
@@ -1277,6 +1319,17 @@ const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte'
 
   .demo :global(.demo-form) {
     max-inline-size: 36rem;
+  }
+
+  .demo-code {
+    max-width: 100%;
+    padding: var(--space-3);
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    background: var(--color-surface-1);
+    border-radius: var(--radius-sm);
   }
 
   .demo-input {

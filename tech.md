@@ -423,6 +423,11 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 - Hover efekti (zumiranje slike, strelica, okvir) su unutar `@media (hover: hover)`; animiraju se samo `transform` i `opacity` (okvir je `::before` sloj koji se pretapa). Provjereno na 375, 768, 1280 i 1920 px: 0 horizontalnog skrola.
 - Ne pokriva: sam asset hover videa (MP4/WebM ≤ 600 KB) i njegovo snimanje, to ostaje P1.WORK.24; zamjena `<Picture>` zajedničkim wrapperom ide u P1.DS.23.
 
+**Breadcrumbs (P1.DS.22)**, `src/components/layout/Breadcrumbs.astro` + `breadcrumbs.ts`; testovi u `tests/unit/components/breadcrumbs.test.ts` i `tests/e2e/breadcrumbs.spec.ts`.
+- Svaka stranica osim Home ima stazu iznad H1 (prd.md §7). `items` (`{ name, path }`) počinju **poslije** Home, isto kao `breadcrumbList()` (§12.2); Home se dodaje u oba slučaja. Stranica definiše listu jednom i prosljeđuje je komponenti i JSON-LD grafu, pa se vidljiva staza i strukturirani podaci ne mogu razići (test to provjerava).
+- Markup: `<nav aria-label="Breadcrumb"><ol role="list">`; pretci su `Link` (quiet), zadnja stavka je tekst s `aria-current="page"`, a separator (`chevron-right`) je `aria-hidden`. Prazna lista, prazan naziv i putanja koja nije root-relativna ruše build. Dugačak naziv se prelama, a staza ima `muted` štit iznad canvasa (P1.FX.12). Skriva se u printu.
+- Komponenta sama ne ispisuje JSON-LD (jedan `@graph` po stranici, ne više skripti).
+
 **SkipLink (P1.DS.25)**, `src/components/layout/SkipLink.astro` + `skip-link.ts`; testovi u `tests/unit/components/skip-link.test.ts` i `tests/e2e/skip-link.spec.ts`.
 - Prvi fokusabilni element svake stranice (WCAG 2.4.1). Props: `target` (id cilja, default `main-content`) i default slot za tekst (`Skip to main content`).
 - Parkiran je iznad viewporta preko `transform` (ne `display: none` ni `visibility`, jer bi ga to izbacilo iz tab redoslijeda); na `:focus` (ne samo `:focus-visible`, da fokusiran link nikad nije nevidljiv) klizi unutra. Pozicija je `fixed` s `--z-skip-link`; akcentna pozadina s tamnim tekstom (5,47:1), visina `--control-height-md`. Uz reduced motion klizanje je trenutno (`motion.css`).
