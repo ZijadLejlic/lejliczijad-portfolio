@@ -1,0 +1,116 @@
+/*
+ * LogoMarquee (P1.DS.16). Global, not scoped, so other renderers can share the markup
+ * (src/components/ui/logo-marquee.ts). Every rule starts with `.logo-marquee`.
+ *
+ * Loop: two identical groups, each at least one viewport wide (`100cqw`, the strip is a size
+ * container), moved by -50% = exactly one group. Spacing is padding on each item, so the seam
+ * between the groups looks like every other gap and the restart cannot be seen.
+ */
+
+.logo-marquee {
+  --marquee-logo-height: 2.5rem;
+  --marquee-fade: 8%;
+
+  container-type: inline-size;
+  overflow: clip;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    var(--color-text) var(--marquee-fade),
+    var(--color-text) calc(100% - var(--marquee-fade)),
+    transparent
+  );
+}
+
+.logo-marquee__track {
+  display: flex;
+  inline-size: max-content;
+  animation: logo-marquee-scroll var(--dur-marquee) linear infinite;
+}
+
+@keyframes logo-marquee-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.logo-marquee__group {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-around;
+  min-inline-size: 100cqw;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.logo-marquee__item {
+  flex: none;
+  padding-inline: var(--space-7);
+}
+
+.logo-marquee .logo-marquee__img {
+  display: block;
+  inline-size: auto;
+  max-inline-size: none;
+  block-size: var(--marquee-logo-height);
+  opacity: 0.7;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.logo-marquee__link {
+  display: block;
+  border-radius: var(--radius-sm);
+}
+
+/* Spoken after the logo name when the link opens a new tab; same technique as .link__hint. */
+.logo-marquee__hint {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.logo-marquee__link:hover .logo-marquee__img,
+.logo-marquee__link:focus-visible .logo-marquee__img {
+  opacity: 1;
+}
+
+/* Pause so a logo can be read, pointed at or focused. Hover only where a real hover exists, so a
+   tap on a phone does not leave the strip stuck. */
+.logo-marquee:focus-within .logo-marquee__track {
+  animation-play-state: paused;
+}
+
+@media (hover: hover) {
+  .logo-marquee:hover .logo-marquee__track {
+    animation-play-state: paused;
+  }
+}
+
+/* Static strip: one wrapped row, centred, no copy, no fade. */
+@media (prefers-reduced-motion: reduce), print {
+  .logo-marquee {
+    mask-image: none;
+  }
+
+  .logo-marquee__track {
+    inline-size: auto;
+    animation: none;
+  }
+
+  .logo-marquee__group {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    row-gap: var(--space-5);
+    justify-content: center;
+    min-inline-size: 0;
+  }
+
+  .logo-marquee__group--copy {
+    display: none;
+  }
+}

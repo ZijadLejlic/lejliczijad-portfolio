@@ -1,0 +1,98 @@
+---
+// LogoMarquee (P1.DS.16): a slow, endless strip of client logos. Pure CSS (a transform
+// animation), so it runs without JavaScript and without a script bundle.
+//
+// Why it does not jump at the end of the loop: the track holds two identical groups, each at
+// least as wide as the viewport, and the animation moves it by exactly -50% (one group). When it
+// restarts, the second group sits exactly where the first one began. Spacing is padding on every
+// item, so the gap at the seam is the same as everywhere else.
+//
+// Accessibility: the real list is the first group. The second group is a visual copy, so it is
+// `aria-hidden` and `inert` (not focusable, not read) and holds no links. Movement pauses on
+// hover and on focus, and with reduced motion (or in print) the strip is static: one wrapped row,
+// no copy.
+import type { HTMLAttributes } from 'astro/types';
+
+import Picture from '@/components/media/Picture.astro';
+
+import { logoSize, validateLogos, type MarqueeLogo } from './logo-marquee';
+import '@/styles/logo-marquee.css';
+
+interface Props extends HTMLAttributes<'div'> {
+  logos: MarqueeLogo[];
+  /** Accessible name of the list, e.g. "Clients I have worked with". */
+  label: string;
+  /** Spoken after the name of a logo that opens a new tab. */
+  newTabLabel?: string;
+}
+
+const {
+  logos,
+  label,
+  newTabLabel = '(opens in a new tab)',
+  class: className,
+  ...rest
+} = Astro.props;
+
+validateLogos(logos);
+if (label.trim() === '') {
+  throw new Error('LogoMarquee needs a non-empty `label`.');
+}
+const items = logos.map((logo) => ({ ...logo, size: logoSize(logo.src, logo.name) }));
+---
+
+<div class:list={['logo-marquee', className]} {...rest}>
+  <div class="logo-marquee__track">
+    {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list" (see Stack). */}
+    <ul class="logo-marquee__group" role="list" aria-label={label}>
+      {items.map((logo) => (
+        <li class="logo-marquee__item">
+          {logo.href ? (
+            <a
+              class="logo-marquee__link"
+              href={logo.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-cursor="open"
+            >
+              <Picture
+                class="logo-marquee__img"
+                src={logo.src}
+                alt={logo.name}
+                width={logo.size.width}
+                height={logo.size.height}
+                placeholder={false}
+              />
+              <span class="logo-marquee__hint"> {newTabLabel}</span>
+            </a>
+          ) : (
+            <Picture
+              class="logo-marquee__img"
+              src={logo.src}
+              alt={logo.name}
+              width={logo.size.width}
+              height={logo.size.height}
+              placeholder={false}
+            />
+          )}
+        </li>
+      ))}
+    </ul>
+    {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list" (see Stack). */}
+    <ul class="logo-marquee__group logo-marquee__group--copy" role="list" aria-hidden="true" inert>
+      {items.map((logo) => (
+        <li class="logo-marquee__item">
+          <Picture
+            class="logo-marquee__img"
+            src={logo.src}
+            alt=""
+            decorative
+            width={logo.size.width}
+            height={logo.size.height}
+            placeholder={false}
+          />
+        </li>
+      ))}
+    </ul>
+  </div>
+</div>

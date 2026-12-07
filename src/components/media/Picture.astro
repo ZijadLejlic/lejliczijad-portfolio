@@ -7,7 +7,7 @@
 // Placeholder: until the file arrives the <img> shows a --color-surface-1 block of the right
 // aspect ratio (width/height come from the source, so there is no layout shift). A real blur-up
 // needs a build-time image dependency; the plain block was chosen instead (prd.md, P1.DS.23).
-import { Picture as AstroPicture } from 'astro:assets';
+import { Image as AstroImage, Picture as AstroPicture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 
 import { PICTURE_FORMATS, resolveAlt, resolveLoading, resolveSizing } from './picture';
@@ -56,19 +56,37 @@ const sizingProps =
   sizing.kind === 'fixed'
     ? { width: sizing.width, height: sizing.height, densities: sizing.densities }
     : { widths: sizing.widths, sizes: sizing.sizes };
+// An SVG is already resolution independent: it is passed through unchanged (no AVIF or WebP, no
+// resizing), so only its rendered size is set. Without `format="svg"` the build refuses SVG.
+const isSvg = src.format === 'svg';
+const svgSize = sizing.kind === 'fixed' ? { width: sizing.width, height: sizing.height } : {};
 ---
 
-<AstroPicture
-  class:list={['picture', className]}
-  src={src}
-  alt={resolvedAlt}
-  formats={[...PICTURE_FORMATS]}
-  loading={loading.loading}
-  decoding={loading.decoding}
-  fetchpriority={loading.fetchpriority}
-  data-placeholder={placeholder ? '' : undefined}
-  {...sizingProps}
-/>
+{isSvg ? (
+  <AstroImage
+    class:list={['picture', className]}
+    src={src}
+    alt={resolvedAlt}
+    format="svg"
+    loading={loading.loading}
+    decoding={loading.decoding}
+    fetchpriority={loading.fetchpriority}
+    data-placeholder={placeholder ? '' : undefined}
+    {...svgSize}
+  />
+) : (
+  <AstroPicture
+    class:list={['picture', className]}
+    src={src}
+    alt={resolvedAlt}
+    formats={[...PICTURE_FORMATS]}
+    loading={loading.loading}
+    decoding={loading.decoding}
+    fetchpriority={loading.fetchpriority}
+    data-placeholder={placeholder ? '' : undefined}
+    {...sizingProps}
+  />
+)}
 
 <style is:global>
   .picture {

@@ -7,6 +7,7 @@ import Badge from '@/components/ui/Badge.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import { breadcrumbList, createGraph, person, serializeJsonLd, webSite } from '@/lib/seo/schema';
 import Accordion from '@/components/ui/Accordion.astro';
+import LogoMarquee from '@/components/ui/LogoMarquee.astro';
 import AccordionItem from '@/components/ui/AccordionItem.astro';
 import Button from '@/components/ui/Button.astro';
 import Checkbox from '@/components/forms/Checkbox.astro';
@@ -32,6 +33,12 @@ import poster from '../../../tests/fixtures/case-study/images/poster.png';
 import avatar from '../../../tests/fixtures/case-study/images/avatar.png';
 import dashboard from '../../../tests/fixtures/case-study/images/screen-dashboard.png';
 import demoHoverVideo from '../../../tests/fixtures/case-study/demo-hover.mp4';
+import demoLogoOne from '../../../tests/fixtures/logos/demo-one.svg';
+import demoLogoTwo from '../../../tests/fixtures/logos/demo-two.svg';
+import demoLogoThree from '../../../tests/fixtures/logos/demo-three.svg';
+import demoLogoFour from '../../../tests/fixtures/logos/demo-four.svg';
+import demoLogoFive from '../../../tests/fixtures/logos/demo-five.svg';
+import demoLogoSix from '../../../tests/fixtures/logos/demo-six.svg';
 import Prose from '@/components/ui/Prose.astro';
 import ProjectCard from '@/components/ui/ProjectCard.astro';
 import Section from '@/components/ui/Section.astro';
@@ -227,6 +234,25 @@ const COMPONENTS: GalleryEntry[] = [
       { name: 'name', values: 'shared string = only one open at a time', fallback: 'none' },
       { name: 'id', values: 'anchor id, starts with a letter', fallback: 'none' },
       { name: 'slot', values: 'panel content (text, links, lists)', fallback: '–' },
+    ],
+  },
+  {
+    id: 'logo-marquee',
+    name: 'LogoMarquee',
+    purpose:
+      'A slow, endless strip of client logos, pure CSS. It pauses on hover and focus and is a static wrapped row with reduced motion. The second copy of the logos is hidden from assistive tech and cannot be focused. Logos are the name-as-alt images from the clients collection.',
+    props: [
+      {
+        name: 'logos',
+        values: 'MarqueeLogo[] ({ name, src, href? }); name is the alt text; href https only',
+        fallback: 'required',
+      },
+      { name: 'label', values: 'accessible name of the list', fallback: 'required' },
+      {
+        name: 'newTabLabel',
+        values: 'text spoken after a linked logo',
+        fallback: '(opens in a new tab)',
+      },
     ],
   },
   {
@@ -874,6 +900,31 @@ const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte'
                   </span>
                 </Text>
               </Stack>
+            </Stack>
+          )}
+
+          {primitive.id === 'logo-marquee' && (
+            <Stack gap={5}>
+              <LogoMarquee
+                data-demo-group="many"
+                label="Demo clients"
+                logos={[
+                  { name: 'Demo One', src: demoLogoOne },
+                  { name: 'Demo Two', src: demoLogoTwo, href: 'https://example.com' },
+                  { name: 'Demo Three', src: demoLogoThree },
+                  { name: 'Demo Four', src: demoLogoFour },
+                  { name: 'Demo Five', src: demoLogoFive },
+                  { name: 'Demo Six', src: demoLogoSix },
+                ]}
+              />
+              <LogoMarquee
+                data-demo-group="few"
+                label="Two demo clients"
+                logos={[
+                  { name: 'Demo Four', src: demoLogoFour },
+                  { name: 'Demo Five', src: demoLogoFive },
+                ]}
+              />
             </Stack>
           )}
 
