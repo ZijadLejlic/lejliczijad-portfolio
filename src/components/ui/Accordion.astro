@@ -1,0 +1,14 @@
+---
+// Accordion (P1.DS.18): a stack of AccordionItem (native <details>/<summary>). It needs no
+// JavaScript: the browser toggles the panels, and Tab, Enter and Space already work. Pass the
+// same `name` to every item for an exclusive group (opening one closes the others).
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = HTMLAttributes<'div'>;
+
+const { class: className, ...rest } = Astro.props;
+---
+
+<div class:list={['accordion', className]} {...rest}>
+  <slot />
+</div>
