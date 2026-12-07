@@ -14,8 +14,11 @@ test.describe('Icon', () => {
       await expect(demo.locator(`svg[data-icon="${name}"]`).first()).toBeVisible();
     }
 
-    const iconRequests = requests.filter((url) =>
-      /\.svg(\?|#|$)|sprite|lucide/i.test(new URL(url).pathname),
+    // The gallery's LogoMarquee demo loads its own fixture SVGs (`demo-*.svg`); they are not icons.
+    const iconRequests = requests.filter(
+      (url) =>
+        /\.svg(\?|#|$)|sprite|lucide/i.test(new URL(url).pathname) &&
+        !/\/demo-[^/]*\.svg$/i.test(new URL(url).pathname),
     );
     expect(iconRequests).toEqual([]);
     expect(await page.locator('svg use').count()).toBe(0);

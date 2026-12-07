@@ -11,6 +11,7 @@ import {
 
 import avatar from '../../fixtures/case-study/images/avatar.png';
 import dashboard from '../../fixtures/case-study/images/screen-dashboard.png';
+import logo from '../../fixtures/logos/demo-one.svg';
 
 // Shared Picture wrapper (P1.DS.23): the rules that fail the build, and the markup it renders.
 const NAME = 'Picture "test"';
@@ -152,6 +153,20 @@ describe('Picture component', () => {
     expect(html).toMatch(/ alt (?!=)/);
     expect(html).toContain('width="56"');
     expect(html).toContain('height="56"');
+  });
+
+  it('passes an SVG through unchanged: a plain img, no AVIF or WebP sources', async () => {
+    const container = await AstroContainer.create();
+    const html = await container.renderToString(Picture, {
+      props: { src: logo, alt: 'Demo One', width: 150, height: 40, placeholder: false },
+    });
+
+    expect(html).toContain('alt="Demo One"');
+    expect(html).toContain('width="150"');
+    expect(html).toContain('height="40"');
+    expect(html).toContain('.svg');
+    expect(html).not.toContain('<picture');
+    expect(html).not.toMatch(/avif|webp/);
   });
 
   it('fails the build when alt is missing, blank or sizes is absent', async () => {
