@@ -550,7 +550,7 @@ Svaka stranica usluge:
 
 #### P1.HOME: Home stranica
 - [x] **P1.HOME.01** Copy za hero: 3 varijante H1 i podnaslova (EN), Zijad bira · Ko: A+Z · Gotovo kad: tekst je odobren. · **Bilješka (2026-12-07):** Zijad je izabrao varijantu B: H1 "One developer. The whole product.", podnaslov "Full-stack developer building web apps, websites and the videos that launch them. You work with me directly, from the first call through launch and support."; meta description i alternative su u `docs/design/p1-home-01/README.md`. Tvrdnja "support" se mora uskladiti s Process stranicom (P2.PAGES.01).
-- [ ] **P1.HOME.02** Hero sekcija (H1, podnaslov, CTA, Meet me, badge, mjesto za lice, statični fallback) · Ko: A · Zavisi: P1.HOME.01 · Gotovo kad: LCP < 2,0 s na mobilnom profilu.
+- [~] **P1.HOME.02** (agent: claude, 2026-12-07) Hero sekcija (H1, podnaslov, CTA, Meet me, badge, mjesto za lice, statični fallback) · Ko: A · Zavisi: P1.HOME.01 · Gotovo kad: LCP < 2,0 s na mobilnom profilu.
 - [ ] **P1.HOME.03** "Meet me" modal s intro videom (do snimanja: dugme skriveno preko feature flaga) · Ko: A · Zavisi: P1.DS.19, P1.DS.20 · Gotovo kad: flag radi; modal je dostupan.
 - [ ] **P1.HOME.04** Sekcija Logo traka · Ko: A · Zavisi: P1.DS.16, P0.CNT.13 · Gotovo kad: svi logotipi su optimizovani (SVG ili AVIF) i imaju `alt`.
 - [ ] **P1.HOME.05** Sekcija Selected work (5 projekata, scroll animacija) · Ko: A · Zavisi: P1.DS.14 · Gotovo kad: kartice vode na case studyje.
