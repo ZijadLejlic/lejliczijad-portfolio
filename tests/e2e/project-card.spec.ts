@@ -19,7 +19,7 @@ test.describe('ProjectCard', () => {
 
   test('a click on the media or the padding follows the link', async ({ page }) => {
     for (const part of ['.project-card__media', '.project-card__body']) {
-      await page.goto('/_dev/ui#project-card');
+      await page.goto('/_dev/ui#project-card', { waitUntil: 'load' });
       const card = page.locator(CARD).first();
       await card.scrollIntoViewIfNeeded();
       const target = card.locator(part);
@@ -40,9 +40,12 @@ test.describe('ProjectCard', () => {
         })
         .toBe(true);
       // A real mouse click: Playwright's own click() refuses a target the stretched link covers.
-      await page.mouse.click((box?.x ?? 0) + 12, (box?.y ?? 0) + 12);
-      // 'commit': the client router navigates without a full load event on a slow runner.
-      await page.waitForURL('**/work/demo-app', { waitUntil: 'commit' });
+      // A click that lands before the client router has attached is a no-op, so retry it until the
+      // URL changes. The client router navigates without a full load event on a slow runner.
+      await expect(async () => {
+        await page.mouse.click((box?.x ?? 0) + 12, (box?.y ?? 0) + 12);
+        await page.waitForURL('**/work/demo-app', { waitUntil: 'commit', timeout: 3000 });
+      }).toPass({ timeout: 20_000 });
     }
   });
 
