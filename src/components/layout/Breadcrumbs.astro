@@ -1,0 +1,101 @@
+---
+// Breadcrumbs (P1.DS.22): the visible trail Home › Section › Page. Every page except Home renders
+// one, above its H1 (prd.md §7). `items` start after Home and are the same list the page passes to
+// `breadcrumbList()` for JSON-LD, so the markup and the structured data cannot drift apart.
+// The last item is the current page: plain text with `aria-current="page"`.
+import Icon from '@/components/ui/Icon.astro';
+import Link from '@/components/ui/Link.astro';
+import { fxShieldAttributes } from '@/lib/fx-shield';
+
+import { BREADCRUMBS_LABEL, breadcrumbTrail, type BreadcrumbItem } from './breadcrumbs';
+
+interface Props {
+  items: readonly BreadcrumbItem[];
+  class?: string;
+}
+
+const { items, class: className } = Astro.props;
+const trail = breadcrumbTrail(items);
+---
+
+<nav class:list={['breadcrumbs', className]} aria-label={BREADCRUMBS_LABEL}>
+  {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list" (see Stack). */}
+  <ol class="breadcrumbs__list" role="list" {...fxShieldAttributes('muted')}>
+    {trail.map((crumb) => (
+      <li class="breadcrumbs__item">
+        {crumb.current ? (
+          <span class="breadcrumbs__current" aria-current="page">
+            {crumb.name}
+          </span>
+        ) : (
+          <>
+            <Link variant="quiet" href={crumb.path} class="breadcrumbs__link">
+              {crumb.name}
+            </Link>
+            <Icon name="chevron-right" size="sm" class="breadcrumbs__separator" />
+          </>
+        )}
+      </li>
+    ))}
+  </ol>
+</nav>
+
+<style>
+  .breadcrumbs {
+    font-family: var(--font-body);
+    font-size: var(--text-small);
+    line-height: var(--leading-small);
+  }
+
+  .breadcrumbs__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    align-items: center;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .breadcrumbs__item {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    min-inline-size: 0;
+  }
+
+  /* Muted text clears AA (7.95:1) on the page colour and, with the shield, over the canvas. */
+  .breadcrumbs__item :global(.breadcrumbs__link) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--space-6);
+    color: var(--color-text-muted);
+  }
+
+  .breadcrumbs__item :global(.breadcrumbs__link:is(:hover, :focus-visible)) {
+    color: var(--color-text);
+  }
+
+  .breadcrumbs__current {
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+  }
+
+  /* The chevron only separates; it carries no meaning for a screen reader (aria-hidden). */
+  .breadcrumbs__item :global(.breadcrumbs__separator) {
+    flex: none;
+    color: var(--color-text-muted);
+  }
+
+  @media (forced-colors: active) {
+    .breadcrumbs__item :global(.breadcrumbs__separator) {
+      color: GrayText;
+    }
+  }
+
+  @media print {
+    .breadcrumbs {
+      display: none;
+    }
+  }
+</style>
