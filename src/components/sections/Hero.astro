@@ -1,0 +1,201 @@
+---
+// Home hero (P1.HOME.02, prd.md §7.1, hero direction C · Off-axis from P1.DS.01): the H1 and lead
+// from P1.HOME.01 (variant B, used verbatim), the Book a call and View work CTAs, the availability
+// badge and mono corner labels (role, live local time). The copy is anchored bottom-left; the head
+// of points is drawn by the FX canvas inside the face anchor's box, which is oversized and cropped
+// by the right edge (src/fx/face/hero.ts). The anchor is empty and aria-hidden: without WebGL, JS or
+// with reduced motion the static vortex poster shows behind the copy and nothing else changes.
+//
+// The H1 is plain server-rendered text and the LCP element; nothing here waits on JS or fonts
+// beyond the preloaded Clash Display 600. "Meet me" (intro video) joins in P1.HOME.03, behind the
+// site.introVideoYoutubeId flag.
+import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
+import Button from '@/components/ui/Button.astro';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Text from '@/components/ui/Text.astro';
+import { HEADER_CTA } from '@/data/nav';
+import { site } from '@/data/site';
+import { FACE_ANCHOR_ATTRIBUTE } from '@/fx/face/hero-anchor';
+import { fxShieldAttributes } from '@/lib/fx-shield';
+
+import { HERO_COPY } from './hero';
+
+const faceAnchor = { [FACE_ANCHOR_ATTRIBUTE]: '' };
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero__face" aria-hidden="true" {...faceAnchor}></div>
+
+  <div class="hero__top">
+    <Eyebrow as="span">{site.jobTitle}</Eyebrow>
+    <p class="hero__clock" data-local-clock hidden {...fxShieldAttributes('muted')}>
+      <span>Local time</span>
+      <time data-local-time></time>
+      <span data-local-zone></span>
+    </p>
+  </div>
+
+  <div class="hero__copy">
+    <Heading level={1} size="h1" id="hero-title" class="hero__title">
+      {HERO_COPY.title}
+    </Heading>
+    <div class="hero__row">
+      <Text size="lead" tone="muted" shield="muted" class="hero__lead">
+        {HERO_COPY.lead}
+      </Text>
+      <div class="hero__actions">
+        <Button href={HEADER_CTA.href} magnetic>
+          {HEADER_CTA.label}
+        </Button>
+        <Button href={HERO_COPY.secondary.href} variant="secondary" magnetic>
+          {HERO_COPY.secondary.label}
+        </Button>
+      </div>
+    </div>
+    <div class="hero__meta">
+      <AvailabilityBadge {...fxShieldAttributes('muted')} />
+      <Eyebrow as="span" class="hero__scroll" aria-hidden="true">
+        Scroll
+      </Eyebrow>
+    </div>
+  </div>
+</section>
+
+<script>
+  import '@/components/layout/local-clock';
+</script>
+
+<style>
+  .hero {
+    /* The sticky header sits above the hero in the flow (P1.LAY.04): its height is a small control
+       plus its block padding, so the hero fills exactly the rest of the first screen. */
+    --hero-header-height: calc(var(--control-height-sm) + 2 * var(--space-4));
+
+    position: relative;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: var(--space-6);
+    max-inline-size: var(--container-max);
+    min-block-size: calc(100svh - var(--hero-header-height));
+    padding-block: var(--space-4) var(--space-7);
+    padding-inline: var(--gutter);
+    margin-inline: auto;
+
+    /* The face anchor is wider than the viewport on purpose; it must never cause a scrollbar. */
+    overflow: clip;
+  }
+
+  /* Only a box for the FX canvas to read; it paints nothing. */
+  .hero__face {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: -30vw;
+    z-index: var(--z-fx);
+    inline-size: 90vw;
+    block-size: 58svh;
+    pointer-events: none;
+  }
+
+  .hero__top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    justify-content: space-between;
+  }
+
+  .hero__clock {
+    display: flex;
+    gap: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-mono);
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-mono);
+  }
+
+  .hero__clock[hidden] {
+    display: none;
+  }
+
+  .hero__copy {
+    display: flex;
+    flex-direction: column;
+    grid-row: 3;
+    gap: var(--space-5);
+    align-items: flex-start;
+    min-inline-size: 0;
+  }
+
+  .hero__copy :global(.hero__title) {
+    max-inline-size: 12ch;
+  }
+
+  .hero__row {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    inline-size: 100%;
+    min-inline-size: 0;
+  }
+
+  .hero__row :global(.hero__lead) {
+    max-inline-size: 40ch;
+  }
+
+  .hero__actions,
+  .hero__meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    align-items: center;
+    min-inline-size: 0;
+  }
+
+  .hero__meta {
+    justify-content: space-between;
+    inline-size: 100%;
+  }
+
+  .hero__meta :global(.hero__scroll) {
+    display: none;
+  }
+
+  @media (width >= 48em) {
+    .hero__face {
+      inset-inline-end: -16vw;
+      inline-size: 70vw;
+      block-size: 80svh;
+    }
+  }
+
+  @media (width >= 64em) {
+    .hero__face {
+      inset-block-start: -6svh;
+      inset-inline-end: -10vw;
+      inline-size: 52vw;
+      block-size: 104svh;
+    }
+
+    .hero__row {
+      flex-direction: row;
+      gap: var(--space-7);
+      align-items: flex-end;
+      justify-content: space-between;
+      padding-block-start: var(--space-5);
+      border-block-start: var(--border-width) solid var(--color-border);
+    }
+
+    .hero__meta :global(.hero__scroll) {
+      display: inline-flex;
+    }
+  }
+
+  @media print {
+    .hero {
+      min-block-size: 0;
+    }
+  }
+</style>
