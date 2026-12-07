@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+
+import { FACE_ANCHOR_FILL, boxOnScreen, faceBounds, placeFace } from '@/fx/face/hero';
+
+// Hero head placement (P1.HOME.02): the head fills the face anchor's box on the z = 0 plane.
+const CAMERA = { z: 6.5, fov: 40 };
+const VIEWPORT = { width: 1000, height: 800 };
+/** World units per CSS px on the z = 0 plane for CAMERA and VIEWPORT. */
+const WORLD_PER_PX = (2 * CAMERA.z * Math.tan((20 * Math.PI) / 180)) / VIEWPORT.height;
+
+describe('faceBounds', () => {
+  it('measures only the first `count` points', () => {
+    const positions = new Float32Array([-1, -2, 0, 3, 4, 0, 100, 100, 0]);
+    expect(faceBounds(positions, 2)).toEqual({ centerX: 1, centerY: 1, width: 4, height: 6 });
+  });
+
+  it('is empty for no points', () => {
+    expect(faceBounds(new Float32Array(), 0)).toEqual({
+      centerX: 0,
+      centerY: 0,
+      width: 0,
+      height: 0,
+    });
+  });
+});
+
+describe('placeFace', () => {
+  const bounds = { centerX: 0, centerY: 0.2, width: 0.8, height: 1.4 };
+
+  it('scales the head to the anchor height', () => {
+    const box = { left: 0, top: 0, width: 400, height: 600 };
+    const placed = placeFace(box, VIEWPORT, CAMERA, bounds);
+    expect(placed?.scale).toBeCloseTo((600 * FACE_ANCHOR_FILL * WORLD_PER_PX) / bounds.height);
+  });
+
+  it('puts a box centred in the viewport at the origin', () => {
+    const box = { left: 300, top: 200, width: 400, height: 400 };
+    const placed = placeFace(box, VIEWPORT, CAMERA, { ...bounds, centerY: 0 });
+    expect(placed?.x).toBeCloseTo(0);
+    expect(placed?.y).toBeCloseTo(0);
+  });
+
+  it('moves the head right and up with the box (screen y grows down, world y up)', () => {
+    const box = { left: 600, top: 0, width: 400, height: 400 };
+    const placed = placeFace(box, VIEWPORT, CAMERA, { ...bounds, centerY: 0 });
+    expect(placed?.x).toBeCloseTo(300 * WORLD_PER_PX);
+    expect(placed?.y).toBeCloseTo(200 * WORLD_PER_PX);
+  });
+
+  it('offsets the model so its bounds centre, not its origin, sits in the box', () => {
+    const box = { left: 300, top: 200, width: 400, height: 400 };
+    const placed = placeFace(box, VIEWPORT, CAMERA, bounds);
+    expect(placed?.y).toBeCloseTo(-bounds.centerY * (placed?.scale ?? 0));
+  });
+
+  it('returns null for an empty box or empty bounds', () => {
+    expect(placeFace({ left: 0, top: 0, width: 0, height: 10 }, VIEWPORT, CAMERA, bounds)).toBe(
+      null,
+    );
+    expect(
+      placeFace({ left: 0, top: 0, width: 10, height: 10 }, VIEWPORT, CAMERA, {
+        ...bounds,
+        height: 0,
+      }),
+    ).toBe(null);
+  });
+});
+
+describe('boxOnScreen', () => {
+  it.each([
+    [{ left: 900, top: 0, width: 500, height: 500 }, true],
+    [{ left: 0, top: -499, width: 100, height: 500 }, true],
+    [{ left: 0, top: -500, width: 100, height: 500 }, false],
+    [{ left: 1000, top: 0, width: 100, height: 100 }, false],
+    [{ left: 0, top: 800, width: 100, height: 100 }, false],
+  ])('%o → %s', (box, expected) => {
+    expect(boxOnScreen(box, VIEWPORT)).toBe(expected);
+  });
+});

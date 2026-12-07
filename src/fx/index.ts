@@ -6,12 +6,14 @@
 // shows up in a page's initial scripts).
 //
 // initFx decides the tier (capabilities), and for a live tier builds the vortex on the site canvas:
-// renderer, render loop, FX state, simulation, particles, text shields, mouse field, scroll reaction
-// and adaptive quality. The poster stays until the first frame with particles is drawn; it comes
+// renderer, render loop, FX state, simulation, particles, text shields, mouse field, scroll reaction,
+// adaptive quality and the hero head (drawn only on a page with a face anchor, P1.HOME.02). The poster stays until the first frame with particles is drawn; it comes
 // back when the context is lost, when adaptive quality falls to `static`, and when FX fails or is
 // disposed.
 
 import { Scene } from 'three';
+
+import faceUrl from '@/assets/fx/face.bin?url';
 
 import { setFxStatus, type FxStatus } from '@/components/layout/fx-canvas';
 import { setFxPosterVisible } from '@/components/layout/fx-poster';
@@ -35,6 +37,7 @@ import {
 } from './core/state';
 import { isDebugRequested, mountDebugPanel } from './debug/mount';
 import type { DebugPanel, DebugSources } from './debug/panel';
+import { attachHeroFace } from './face/hero';
 import { attachMouseField } from './vortex/mouse';
 import { createVortexParticles } from './vortex/particles';
 import { attachScrollReaction } from './vortex/scroll';
@@ -160,6 +163,19 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   const shieldTracker = createShieldTracker();
   scene.add(shields.mesh);
 
+  // The hero head (P1.HOME.02): loads once a page with a face anchor is shown (only Home).
+  const isMobile = matchMedia('(pointer: coarse)').matches;
+  const heroFace = attachHeroFace({
+    loop,
+    scene,
+    camera,
+    quality,
+    mobile: isMobile,
+    url: faceUrl,
+    viewport: () => renderer.size,
+    onError: report,
+  });
+
   const pointer = createPointerInput();
   const mouse = attachMouseField({
     pointer,
@@ -186,6 +202,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
 
   const stopDrawing = loop.subscribe(() => {
     particles.update(renderer.size.pixelRatio);
+    heroFace.update({ pixelRatio: renderer.size.pixelRatio, time: loop.time });
     shields.update(shieldTracker.collect(renderer.size), renderer.size);
     renderer.three.render(scene, camera);
     if (!posterHidden && particles.points.visible) {
@@ -200,7 +217,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     loop,
     renderer,
     initial: quality,
-    isMobile: matchMedia('(pointer: coarse)').matches,
+    isMobile,
     adaptive: adaptiveOn,
     onChange: (change: QualityChange) => {
       tierChanges.push(change.to);
@@ -244,6 +261,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     adaptive.dispose();
     scroll.dispose();
     mouse.dispose();
+    heroFace.dispose();
     pointer.dispose();
     shieldTracker.dispose();
     shields.dispose();
