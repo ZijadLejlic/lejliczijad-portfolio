@@ -1,0 +1,181 @@
+// The hero head (P1.HOME.02, tech.md §7.1 step 5): draws face.bin inside the box of the page's face
+// anchor (`[data-fx-face]`, only the Home hero has one). The head loads the first time an anchor is
+// on the page, after the vortex already runs (so after LCP), and stays in memory for the visit; on
+// pages without an anchor it is just hidden.
+//
+// The canvas is fixed and the anchor scrolls with the page, so placing the head on the anchor's box
+// every frame makes it scroll away with the hero. Per-breakpoint placement lives in the hero CSS
+// (the anchor's box); intro, mouse turn, hover scatter and the scroll dissolve are P1.FACE.06–09.
+
+import type { PerspectiveCamera, Scene } from 'three';
+
+import type { Quality } from '../core/capabilities';
+import type { RenderLoop } from '../core/loop';
+import { FACE_ANCHOR_ATTRIBUTE } from './hero-anchor';
+import { loadFace, type LoadedFace } from './loader';
+import { createFacePoints, type FacePoints } from './points';
+
+const FACE_ANCHOR_SELECTOR = `[${FACE_ANCHOR_ATTRIBUTE}]`;
+
+/** Between the vortex particles (0) and the text shields (10), so shields cap the head as well. */
+export const FACE_RENDER_ORDER = 5;
+/** Share of the anchor's height the head (with shoulders) fills. */
+export const FACE_ANCHOR_FILL = 0.92;
+/** Loop order: after the simulation (−100), before drawing (0). */
+const HERO_FACE_ORDER = -50;
+
+export interface FaceBounds {
+  centerX: number;
+  centerY: number;
+  width: number;
+  height: number;
+}
+
+/** Bounding box of the first `count` points in the x/y plane (model units). */
+export function faceBounds(positions: Float32Array, count: number): FaceBounds {
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  for (let i = 0; i < count; i += 1) {
+    const x = positions[i * 3] ?? 0;
+    const y = positions[i * 3 + 1] ?? 0;
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  }
+  if (count === 0) return { centerX: 0, centerY: 0, width: 0, height: 0 };
+  return {
+    centerX: (minX + maxX) / 2,
+    centerY: (minY + maxY) / 2,
+    width: maxX - minX,
+    height: maxY - minY,
+  };
+}
+
+export interface AnchorBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+export interface FacePlacement {
+  /** World position of the model origin on the z = 0 plane. */
+  x: number;
+  y: number;
+  scale: number;
+}
+
+/**
+ * Where the head goes so its bounds fill the anchor box (CSS px, viewport coordinates) on the z = 0
+ * plane of a perspective camera at `cameraZ` looking down −z. The head is scaled to the box's
+ * height and centred in it; a box wider than the head leaves room on the sides. Returns null for an
+ * empty box or empty bounds.
+ */
+export function placeFace(
+  box: AnchorBox,
+  viewport: { width: number; height: number },
+  camera: { z: number; fov: number },
+  bounds: FaceBounds,
+  fill: number = FACE_ANCHOR_FILL,
+): FacePlacement | null {
+  if (box.width <= 0 || box.height <= 0 || bounds.height <= 0 || viewport.height <= 0) return null;
+  const visibleHeight = 2 * camera.z * Math.tan(((camera.fov / 2) * Math.PI) / 180);
+  const worldPerPx = visibleHeight / viewport.height;
+  const scale = (box.height * fill * worldPerPx) / bounds.height;
+  const centerPxX = box.left + box.width / 2 - viewport.width / 2;
+  const centerPxY = box.top + box.height / 2 - viewport.height / 2;
+  return {
+    x: centerPxX * worldPerPx - bounds.centerX * scale,
+    y: -centerPxY * worldPerPx - bounds.centerY * scale,
+    scale,
+  };
+}
+
+/** True when the box overlaps the viewport at all. */
+export function boxOnScreen(box: AnchorBox, viewport: { width: number; height: number }): boolean {
+  return (
+    box.left < viewport.width &&
+    box.left + box.width > 0 &&
+    box.top < viewport.height &&
+    box.top + box.height > 0
+  );
+}
+
+export interface HeroFaceOptions {
+  loop: RenderLoop;
+  scene: Scene;
+  camera: PerspectiveCamera;
+  quality: Exclude<Quality, 'static'>;
+  mobile: boolean;
+  url: string;
+  viewport: () => { width: number; height: number };
+  onError?: (error: unknown) => void;
+  root?: Document;
+}
+
+export interface HeroFace {
+  /** Call once per frame before rendering. */
+  update: (frame: { pixelRatio: number; time: number }) => void;
+  dispose: () => void;
+}
+
+export function attachHeroFace(options: HeroFaceOptions): HeroFace {
+  const { loop, scene, camera, quality, mobile, url, viewport, onError, root = document } = options;
+  let face: FacePoints | null = null;
+  let bounds: FaceBounds | null = null;
+  let loading = false;
+  let disposed = false;
+
+  const load = (): void => {
+    loading = true;
+    loadFace({ url, quality, mobile }).then(
+      (loaded: LoadedFace) => {
+        if (disposed) return;
+        face = createFacePoints({ face: loaded });
+        bounds = faceBounds(loaded.positions, loaded.count);
+        face.points.renderOrder = FACE_RENDER_ORDER;
+        face.points.visible = false;
+        scene.add(face.points);
+      },
+      // No head is fine: the vortex keeps running on its own.
+      (error: unknown) => onError?.(error),
+    );
+  };
+
+  const stop = loop.subscribe(
+    () => {
+      const anchor = root.querySelector(FACE_ANCHOR_SELECTOR);
+      if (!anchor) {
+        if (face) face.points.visible = false;
+        return;
+      }
+      if (!loading) load();
+      if (!face || !bounds) return;
+      const size = viewport();
+      const box = anchor.getBoundingClientRect();
+      const placement = boxOnScreen(box, size)
+        ? placeFace(box, size, { z: camera.position.z, fov: camera.fov }, bounds)
+        : null;
+      face.points.visible = placement !== null;
+      if (!placement) return;
+      face.points.position.set(placement.x, placement.y, 0);
+      face.points.scale.setScalar(placement.scale);
+    },
+    { order: HERO_FACE_ORDER },
+  );
+
+  return {
+    update(frame) {
+      if (face?.points.visible) face.update(frame);
+    },
+    dispose() {
+      disposed = true;
+      stop();
+      face?.dispose();
+      face = null;
+    },
+  };
+}
