@@ -6,6 +6,8 @@ import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
 import Badge from '@/components/ui/Badge.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import { breadcrumbList, createGraph, person, serializeJsonLd, webSite } from '@/lib/seo/schema';
+import Accordion from '@/components/ui/Accordion.astro';
+import AccordionItem from '@/components/ui/AccordionItem.astro';
 import Button from '@/components/ui/Button.astro';
 import Checkbox from '@/components/forms/Checkbox.astro';
 import FieldGroup from '@/components/forms/FieldGroup.astro';
@@ -208,6 +210,23 @@ const COMPONENTS: GalleryEntry[] = [
         values: 'BreadcrumbItem[] ({ name, path }) after Home; at least one',
         fallback: 'required',
       },
+    ],
+  },
+  {
+    id: 'accordion',
+    name: 'Accordion',
+    purpose:
+      'Native <details>/<summary>, so it works without JavaScript. Accordion is the wrapper, AccordionItem one panel. Give items the same name for an exclusive group. Height animates where the browser supports it; otherwise it just toggles.',
+    props: [
+      {
+        name: 'summary',
+        values: 'text (the question); build fails if empty',
+        fallback: 'required',
+      },
+      { name: 'open', values: 'true, false', fallback: 'false' },
+      { name: 'name', values: 'shared string = only one open at a time', fallback: 'none' },
+      { name: 'id', values: 'anchor id, starts with a letter', fallback: 'none' },
+      { name: 'slot', values: 'panel content (text, links, lists)', fallback: '–' },
     ],
   },
   {
@@ -855,6 +874,37 @@ const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte'
                   </span>
                 </Text>
               </Stack>
+            </Stack>
+          )}
+
+          {primitive.id === 'accordion' && (
+            <Stack gap={6}>
+              <Accordion data-demo-group="free">
+                <AccordionItem
+                  summary="How long does a typical project take?"
+                  id="faq-demo-timeline"
+                  open
+                >
+                  <p>
+                    Most websites take 3 to 6 weeks. Larger web apps are scoped together after a
+                    discovery call. <Link href="#accordion">A link inside a panel</Link>.
+                  </p>
+                </AccordionItem>
+                <AccordionItem summary="Do you work with clients outside Europe?">
+                  <p>Yes. I work from CET and overlap with US East mornings for calls.</p>
+                </AccordionItem>
+                <AccordionItem summary="A deliberately long question that has to wrap across several lines on a narrow phone screen without overflowing the margins of the page?">
+                  <p>It wraps, and the chevron stays in place.</p>
+                </AccordionItem>
+              </Accordion>
+              <Accordion data-demo-group="exclusive">
+                <AccordionItem summary="Exclusive one" name="demo-exclusive" open>
+                  <p>Opening another item closes this one.</p>
+                </AccordionItem>
+                <AccordionItem summary="Exclusive two" name="demo-exclusive">
+                  <p>Second panel.</p>
+                </AccordionItem>
+              </Accordion>
             </Stack>
           )}
 

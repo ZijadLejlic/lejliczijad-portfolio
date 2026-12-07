@@ -1,0 +1,38 @@
+---
+// One accordion panel (P1.DS.18). Markup is a native <details>; the summary is the only control.
+import type { HTMLAttributes } from 'astro/types';
+
+import { fxShieldAttributes } from '@/lib/fx-shield';
+
+import { requireSummary, validateItemId } from './accordion';
+import Icon from './Icon.astro';
+import '@/styles/accordion.css';
+
+interface Props extends Omit<HTMLAttributes<'details'>, 'name'> {
+  summary: string;
+  open?: boolean;
+  /** Same name on several items = at most one open at a time. */
+  name?: string;
+  id?: string;
+}
+
+const { summary, open = false, name, id, class: className, ...rest } = Astro.props;
+const label = requireSummary(summary);
+---
+
+<details
+  class:list={['accordion__item', className]}
+  id={validateItemId(id)}
+  name={name}
+  open={open}
+  {...rest}
+>
+  <summary class="accordion__summary" {...fxShieldAttributes('text')}>
+    <span class="accordion__label">{label}</span>
+    <Icon name="chevron-down" class="accordion__icon" />
+  </summary>
+  {/* The body may hold links, so it is capped for the strictest text colour (P1.FX.12). */}
+  <div class="accordion__panel" {...fxShieldAttributes('accent')}>
+    <slot />
+  </div>
+</details>

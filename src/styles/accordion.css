@@ -1,0 +1,93 @@
+/*
+ * Accordion (P1.DS.18). Global, not scoped, so MDX and Svelte can render the same markup
+ * (src/components/ui/accordion.ts). Every rule starts with `.accordion`.
+ *
+ * Native <details>: it works without JavaScript. The height animation is progressive
+ * enhancement: `::details-content` + `interpolate-size` animate block-size where supported
+ * (Chromium); elsewhere the panel simply toggles. With reduced motion the duration tokens drop
+ * to 0.01 ms (motion.css), so it toggles instantly there too.
+ */
+
+.accordion {
+  border-block-start: var(--border-width) solid var(--color-border-strong);
+}
+
+.accordion__item {
+  interpolate-size: allow-keywords;
+  border-block-end: var(--border-width) solid var(--color-border-strong);
+}
+
+.accordion__item::details-content {
+  block-size: 0;
+  overflow: clip;
+  opacity: 0;
+  transition:
+    block-size var(--dur-base) var(--ease-out),
+    opacity var(--dur-base) var(--ease-out),
+    content-visibility var(--dur-base) allow-discrete;
+}
+
+.accordion__item[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+
+.accordion__summary {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: var(--control-height-lg);
+  padding-block: var(--space-4);
+  font-family: var(--font-display);
+  font-size: var(--text-lead);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-h3);
+  color: var(--color-text);
+  cursor: pointer;
+  list-style: none;
+}
+
+/* Safari draws its own marker unless it is removed here as well. */
+.accordion__summary::-webkit-details-marker {
+  display: none;
+}
+
+.accordion__summary:hover {
+  color: var(--color-accent-hover);
+}
+
+.accordion__label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.accordion__icon {
+  flex: none;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.accordion__item[open] > .accordion__summary .accordion__icon {
+  transform: rotate(180deg);
+}
+
+.accordion__panel {
+  max-inline-size: var(--measure-prose);
+  padding-block-end: var(--space-5);
+  color: var(--color-text-muted);
+}
+
+.accordion__panel > :first-child {
+  margin-block-start: 0;
+}
+
+.accordion__panel > :last-child {
+  margin-block-end: 0;
+}
+
+@media print {
+  .accordion__item::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+}
