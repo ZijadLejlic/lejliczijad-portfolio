@@ -4,7 +4,7 @@
 // in the `footer` slot on every page.
 //
 // Without JS the clock stays hidden (its time would be frozen at build time) and the year is the
-// build year; footer-clock.ts fills both in the browser.
+// build year; local-clock.ts fills both in the browser.
 import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
 import Button from '@/components/ui/Button.astro';
 import Cluster from '@/components/ui/Cluster.astro';
@@ -87,10 +87,10 @@ const year = new Date().getFullYear();
 
       <div class="site-footer__meta" {...fxShieldAttributes('muted')}>
         <AvailabilityBadge />
-        <p class="site-footer__clock" data-footer-clock hidden>
+        <p class="site-footer__clock" data-local-clock hidden>
           <span class="site-footer__clock-label">Local time</span>
-          <time class="site-footer__time" data-footer-time></time>
-          <span class="site-footer__zone" data-footer-zone></span>
+          <time class="site-footer__time" data-local-time></time>
+          <span class="site-footer__zone" data-local-zone></span>
         </p>
       </div>
     </div>
@@ -115,7 +115,7 @@ const year = new Date().getFullYear();
 </footer>
 
 <script>
-  import './footer-clock';
+  import './local-clock';
 </script>
 
 <style>

@@ -146,9 +146,9 @@ describe('Footer markup', () => {
   });
 
   it('keeps the clock hidden until the script fills it, and names the zone element', () => {
-    expect(html).toMatch(/<p[^>]*data-footer-clock[^>]*hidden/);
-    expect(html).toContain('data-footer-time');
-    expect(html).toContain('data-footer-zone');
+    expect(html).toMatch(/<p[^>]*data-local-clock[^>]*hidden/);
+    expect(html).toContain('data-local-time');
+    expect(html).toContain('data-local-zone');
   });
 
   it('renders the availability badge and the copyright with the site name', () => {

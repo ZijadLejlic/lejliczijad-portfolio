@@ -42,29 +42,29 @@ test.describe('Footer', () => {
     // Pin the browser clock before the page script runs: one winter and one summer instant.
     await page.clock.install({ time: new Date('2026-12-15T13:05:30Z') });
     await page.goto('/');
-    const clock = page.locator(`${footer} [data-footer-clock]`);
+    const clock = page.locator(`${footer} [data-local-clock]`);
     await expect(clock).toBeVisible();
-    await expect(clock.locator('[data-footer-time]')).toHaveText('14:05');
-    await expect(clock.locator('[data-footer-zone]')).toHaveText('CET');
+    await expect(clock.locator('[data-local-time]')).toHaveText('14:05');
+    await expect(clock.locator('[data-local-zone]')).toHaveText('CET');
 
     // The minute rolls over on its own (timer aimed at the next full minute).
     await page.clock.fastForward(60_000);
-    await expect(clock.locator('[data-footer-time]')).toHaveText('14:06');
+    await expect(clock.locator('[data-local-time]')).toHaveText('14:06');
   });
 
   test('switches to CEST in summer', async ({ page }) => {
     await page.clock.install({ time: new Date('2027-07-15T13:05:30Z') });
     await page.goto('/');
-    const clock = page.locator(`${footer} [data-footer-clock]`);
-    await expect(clock.locator('[data-footer-time]')).toHaveText('15:05');
-    await expect(clock.locator('[data-footer-zone]')).toHaveText('CEST');
+    const clock = page.locator(`${footer} [data-local-clock]`);
+    await expect(clock.locator('[data-local-time]')).toHaveText('15:05');
+    await expect(clock.locator('[data-local-zone]')).toHaveText('CEST');
   });
 
   test('hides the clock without JavaScript', async ({ browser, baseURL }) => {
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
     const page = await context.newPage();
     await page.goto('/?fx=off');
-    await expect(page.locator(`${footer} [data-footer-clock]`)).toBeHidden();
+    await expect(page.locator(`${footer} [data-local-clock]`)).toBeHidden();
     await expect(page.getByRole('link', { name: 'Book a call' }).last()).toBeVisible();
     await context.close();
   });

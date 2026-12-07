@@ -1,14 +1,15 @@
-// Client script for Footer (P1.LAY.06): fills the live clock and the copyright year. The server
-// renders both elements hidden or with the build year, so without JS nothing shows a stale time.
-// One timer for the whole document, aimed at the next full minute; the footer is replaced on every
-// navigation, so each tick looks the elements up again instead of holding references.
+// Client script for the live local clock (Footer, P1.LAY.06; Hero, P1.HOME.02) and the footer's
+// copyright year. The server renders every clock hidden and the build year, so without JS nothing
+// shows a stale time. One timer for the whole document, aimed at the next full minute; the page is
+// replaced on every navigation, so each tick looks the elements up again instead of holding
+// references. Importing it from several components is fine: a module script runs once.
 import { site } from '@/data/site';
 
 import { msUntilNextMinute, readClock } from './footer';
 
-const CLOCK = '[data-footer-clock]';
-const TIME = '[data-footer-time]';
-const ZONE = '[data-footer-zone]';
+const CLOCK = '[data-local-clock]';
+const TIME = '[data-local-time]';
+const ZONE = '[data-local-zone]';
 const YEAR = '[data-footer-year]';
 
 let timer: ReturnType<typeof setTimeout> | undefined;
