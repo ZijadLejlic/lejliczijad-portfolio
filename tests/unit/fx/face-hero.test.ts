@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { FACE_ANCHOR_FILL, boxOnScreen, faceBounds, placeFace } from '@/fx/face/hero';
+import {
+  FACE_ANCHOR_FILL,
+  boxOnScreen,
+  faceBounds,
+  parseUnitShare,
+  placeFace,
+  placementLook,
+} from '@/fx/face/hero';
 
 // Hero head placement (P1.HOME.02): the head fills the face anchor's box on the z = 0 plane.
 const CAMERA = { z: 6.5, fov: 40 };
@@ -75,5 +82,44 @@ describe('boxOnScreen', () => {
     [{ left: 0, top: 800, width: 100, height: 100 }, false],
   ])('%o → %s', (box, expected) => {
     expect(boxOnScreen(box, VIEWPORT)).toBe(expected);
+  });
+});
+
+// Placement look (P1.FACE.10): dim and bottom fade come from the anchor's custom properties.
+describe('parseUnitShare', () => {
+  it('reads a CSS custom property value as a 0..1 share', () => {
+    expect(parseUnitShare(' 0.55')).toBe(0.55);
+    expect(parseUnitShare('0')).toBe(0);
+  });
+
+  it('clamps to 0..1 and treats anything unreadable as 0', () => {
+    expect(parseUnitShare('1.5')).toBe(1);
+    expect(parseUnitShare('-0.2')).toBe(0);
+    expect(parseUnitShare('')).toBe(0);
+    expect(parseUnitShare('auto')).toBe(0);
+  });
+});
+
+describe('placementLook', () => {
+  const bounds = { centerX: 0, centerY: -0.2, width: 0.9, height: 1.6 };
+
+  it('maps the fade share to model y from the bottom of the anchor box', () => {
+    const anchorHeight = bounds.height / FACE_ANCHOR_FILL;
+    const bottom = bounds.centerY - anchorHeight / 2;
+    const look = placementLook(bounds, { dim: 0.45, fade: 0.25 });
+    expect(look.dim).toBe(0.45);
+    expect(look.fadeLow).toBeCloseTo(bottom);
+    expect(look.fadeHigh).toBeCloseTo(bottom + 0.25 * anchorHeight);
+  });
+
+  it('puts the anchor box bottom just below the head, as placeFace fills it', () => {
+    const look = placementLook(bounds, { dim: 0, fade: 0.1 });
+    const headBottom = bounds.centerY - bounds.height / 2;
+    expect(look.fadeLow).toBeLessThan(headBottom);
+  });
+
+  it('turns the fade off for a zero share', () => {
+    const look = placementLook(bounds, { dim: 0.3, fade: 0 });
+    expect(look).toEqual({ dim: 0.3, fadeLow: 0, fadeHigh: 0 });
   });
 });

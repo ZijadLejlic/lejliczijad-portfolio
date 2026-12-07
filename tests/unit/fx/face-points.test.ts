@@ -103,6 +103,25 @@ describe('createFacePoints', () => {
     expect(face.points.material.uniforms.uTime?.value).toBe(3.5);
   });
 
+  it('starts with no dim and no fade, and sets the placement look (P1.FACE.10)', () => {
+    const face = createFacePoints({ face: fakeFace(10) });
+    const uniforms = face.points.material.uniforms;
+    expect(uniforms.uDim?.value).toBe(0);
+    expect(uniforms.uFadeLow?.value).toBe(uniforms.uFadeHigh?.value);
+    face.setPlacementLook({ dim: 0.55, fadeLow: -0.9, fadeHigh: -0.6 });
+    expect(uniforms.uDim?.value).toBe(0.55);
+    expect(uniforms.uFadeLow?.value).toBe(-0.9);
+    expect(uniforms.uFadeHigh?.value).toBe(-0.6);
+  });
+
+  it('clamps the dim to 0..1', () => {
+    const face = createFacePoints({ face: fakeFace(10) });
+    face.setPlacementLook({ dim: 3, fadeLow: 0, fadeHigh: 0 });
+    expect(face.points.material.uniforms.uDim?.value).toBe(1);
+    face.setPlacementLook({ dim: -1, fadeLow: 0, fadeHigh: 0 });
+    expect(face.points.material.uniforms.uDim?.value).toBe(0);
+  });
+
   it('frees geometry and material on dispose', () => {
     const face = createFacePoints({ face: fakeFace(10) });
     let freed = 0;

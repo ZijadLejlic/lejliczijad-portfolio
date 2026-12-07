@@ -104,7 +104,20 @@ export interface FacePoints {
   readonly points: Points<BufferGeometry, ShaderMaterial>;
   /** Call once per frame before rendering. `time` in seconds (the render loop's time). */
   update: (frame: { pixelRatio: number; time: number }) => void;
+  /** Dim and bottom fade for the current placement (P1.FACE.10). */
+  setPlacementLook: (look: FacePlacementLook) => void;
   dispose: () => void;
+}
+
+/**
+ * How the head looks where it is placed: `dim` (0..1) darkens it all, and between the model y
+ * values `fadeLow` and `fadeHigh` it fades out towards the bottom (gone below `fadeLow`).
+ * `fadeLow >= fadeHigh` means no fade.
+ */
+export interface FacePlacementLook {
+  dim: number;
+  fadeLow: number;
+  fadeHigh: number;
 }
 
 export function createFacePoints(options: FacePointsOptions): FacePoints {
@@ -140,6 +153,10 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
     uShimmerSize: { value: FACE_LOOK.SHIMMER_SIZE },
     uShimmerJitter: { value: FACE_LOOK.SHIMMER_JITTER },
     uOpacity: { value: FACE_LOOK.OPACITY },
+    // Placement look (P1.FACE.10): no dim and no fade until the owner sets them.
+    uDim: { value: 0 },
+    uFadeLow: { value: 0 },
+    uFadeHigh: { value: 0 },
     // Vector3, not three's Color: Color converts hex to linear, but this material writes sRGB.
     uColorWhite: { value: new Vector3(...hexToRgb(FACE_COLORS.white)) },
     uColorGrey: { value: new Vector3(...hexToRgb(FACE_COLORS.grey)) },
@@ -160,6 +177,11 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
     update({ pixelRatio, time }) {
       uniforms.uPixelRatio.value = pixelRatio;
       uniforms.uTime.value = time;
+    },
+    setPlacementLook({ dim, fadeLow, fadeHigh }) {
+      uniforms.uDim.value = Math.min(Math.max(dim, 0), 1);
+      uniforms.uFadeLow.value = fadeLow;
+      uniforms.uFadeHigh.value = fadeHigh;
     },
     dispose() {
       geometry.dispose();
