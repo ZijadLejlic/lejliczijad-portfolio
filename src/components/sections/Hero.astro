@@ -86,11 +86,15 @@ const faceAnchor = { [FACE_ANCHOR_ATTRIBUTE]: '' };
     overflow: clip;
   }
 
-  /* Only a box for the FX canvas to read; it paints nothing. */
+  /* Only a box for the FX canvas to read; it paints nothing. Its right edge is measured from the
+     viewport's edge, not the section's: past 90rem the section is centred, and the head must still
+     be cropped by the screen edge (direction C). */
   .hero__face {
+    --hero-viewport-edge: calc((100% - 100vw) / 2);
+
     position: absolute;
     inset-block-start: 0;
-    inset-inline-end: -30vw;
+    inset-inline-end: calc(var(--hero-viewport-edge) - 30vw);
     z-index: var(--z-fx);
     inline-size: 90vw;
     block-size: 58svh;
@@ -165,7 +169,7 @@ const faceAnchor = { [FACE_ANCHOR_ATTRIBUTE]: '' };
 
   @media (width >= 48em) {
     .hero__face {
-      inset-inline-end: -16vw;
+      inset-inline-end: calc(var(--hero-viewport-edge) - 16vw);
       inline-size: 70vw;
       block-size: 80svh;
     }
@@ -174,7 +178,7 @@ const faceAnchor = { [FACE_ANCHOR_ATTRIBUTE]: '' };
   @media (width >= 64em) {
     .hero__face {
       inset-block-start: -6svh;
-      inset-inline-end: -10vw;
+      inset-inline-end: calc(var(--hero-viewport-edge) - 10vw);
       inline-size: 52vw;
       block-size: 104svh;
     }
