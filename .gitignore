@@ -65,3 +65,6 @@ desktop.ini
 *.swp
 *~
 .claude/settings.local.json
+# Agent worktrees and machine-specific dev server configs (absolute paths per computer).
+.claude/worktrees/
+.claude/launch.json

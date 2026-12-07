@@ -15,7 +15,8 @@ site copy are in English.
 ## Quick start
 
 Requirements: Git and [nvm](https://github.com/nvm-sh/nvm) (or another Node version manager that
-reads `.nvmrc`).
+reads `.nvmrc`). On Windows, follow [docs/dev-setup-windows.md](docs/dev-setup-windows.md) (in
+Bosnian), which also covers cloning the private intake repo into `content/intake/`.
 
 ```bash
 git clone https://github.com/ZijadLejlic/lejliczijad-portfolio.git

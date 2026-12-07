@@ -11,7 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, resolve, win32 } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export interface FontSource {
@@ -23,7 +23,7 @@ export interface FontSource {
 
 const DOWNLOAD_BASE = 'https://api.fontshare.com/v2/fonts/download/';
 const DOWNLOAD_TIMEOUT_MS = 60_000;
-// unzip writes one ~30 KB file to stdout; the default 1 MB buffer is plenty, this is headroom.
+// The extractor writes one ~30 KB file to stdout; the default 1 MB buffer is plenty, this is headroom.
 const MAX_ENTRY_BYTES = 4 * 1024 * 1024;
 
 // Full hashes of the files verified on 2026-11-26 (docs/licenses.md lists the first 16 chars).
@@ -78,6 +78,22 @@ export function verifyFont(font: FontSource, data: Uint8Array): void {
   }
 }
 
+/**
+ * Command that writes one ZIP entry to stdout. macOS and the Ubuntu runners ship `unzip`; Windows
+ * does not, but Windows 10+ ships bsdtar as System32/tar.exe, which reads ZIPs. The full path skips
+ * a GNU tar from Git for Windows that might be earlier on PATH (GNU tar cannot read ZIPs).
+ */
+export function extractCommand(
+  zip: string,
+  entry: string,
+  platform: NodeJS.Platform = process.platform,
+  systemRoot: string = process.env['SystemRoot'] ?? 'C:\\Windows',
+): [command: string, args: string[]] {
+  if (platform === 'win32')
+    return [win32.join(systemRoot, 'System32', 'tar.exe'), ['-xOf', zip, entry]];
+  return ['unzip', ['-p', zip, entry]];
+}
+
 async function download(url: string, target: string): Promise<void> {
   const response = await fetch(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
   if (!response.ok) throw new Error(`GET ${url} failed with HTTP ${response.status}`);
@@ -99,8 +115,9 @@ export async function fetchFonts(dir: string): Promise<string[]> {
         await download(`${DOWNLOAD_BASE}${font.family}`, zip);
         zips.set(font.family, zip);
       }
-      // System unzip (present on macOS and the Ubuntu runners) avoids a new dependency.
-      const data = execFileSync('unzip', ['-p', zip, font.entry], { maxBuffer: MAX_ENTRY_BYTES });
+      // A system extractor (unzip, or bsdtar on Windows) avoids a new dependency.
+      const [command, args] = extractCommand(zip, font.entry);
+      const data = execFileSync(command, args, { maxBuffer: MAX_ENTRY_BYTES });
       verifyFont(font, data);
       writeFileSync(join(dir, font.file), data);
     }
