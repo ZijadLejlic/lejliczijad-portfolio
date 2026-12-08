@@ -90,7 +90,9 @@ describe('contentReferences integration', () => {
 // log event (label, level or text) fails here instead of silently letting bad references through.
 describe('astro build with the integration', () => {
   const FIXTURE = join('tests', 'fixtures', 'content-references');
-  const ASTRO = join(process.cwd(), 'node_modules', '.bin', 'astro');
+  // Astro's own entry script run with this Node: node_modules/.bin/astro is a shell script, and on
+  // Windows spawnSync cannot run its astro.cmd wrapper without a shell.
+  const ASTRO = join(process.cwd(), 'node_modules', 'astro', 'bin', 'astro.mjs');
   const BUILD_TIMEOUT_MS = 60_000;
   let outDir: string | undefined;
 
@@ -103,7 +105,7 @@ describe('astro build with the integration', () => {
 
   function build(fixtureCase: 'valid' | 'ghost') {
     outDir = mkdtempSync(join(tmpdir(), 'content-references-'));
-    return spawnSync(ASTRO, ['build'], {
+    return spawnSync(process.execPath, [ASTRO, 'build'], {
       cwd: FIXTURE,
       encoding: 'utf8',
       env: { ...process.env, FIXTURE_CASE: fixtureCase, FIXTURE_OUT_DIR: outDir },

@@ -1,11 +1,12 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import {
   blenderArgs,
+  blenderNames,
   findBlender,
   flagValue,
   isPrivateOutput,
@@ -57,9 +58,19 @@ describe('findBlender', () => {
   });
 
   it('then searches PATH, then the macOS app bundle', () => {
-    expect(findBlender({ PATH: '/a:/b' }, has('/b/blender', MAC_BLENDER))).toBe('/b/blender');
-    expect(findBlender({ PATH: '/a' }, has(MAC_BLENDER))).toBe(MAC_BLENDER);
-    expect(findBlender({}, has())).toBeUndefined();
+    // PATH separator and joined paths follow the OS the test runs on.
+    const onPath = join('/b', 'blender');
+    const path = ['/a', '/b'].join(delimiter);
+    expect(findBlender({ PATH: path }, has(onPath, MAC_BLENDER), 'darwin')).toBe(onPath);
+    expect(findBlender({ PATH: '/a' }, has(MAC_BLENDER), 'darwin')).toBe(MAC_BLENDER);
+    expect(findBlender({}, has(), 'darwin')).toBeUndefined();
+  });
+
+  it('finds blender.exe on Windows', () => {
+    const exe = join('/b', 'blender.exe');
+    expect(findBlender({ PATH: '/b' }, has(exe), 'win32')).toBe(exe);
+    expect(blenderNames('win32')).toEqual(['blender.exe', 'blender']);
+    expect(blenderNames('darwin')).toEqual(['blender']);
   });
 });
 
