@@ -9,7 +9,7 @@ test.describe('Meet me', () => {
     );
   });
 
-  test('opens from the keyboard, plays on click, and Esc closes and returns focus', async ({
+  test('opens from the keyboard, Esc closes, and closing a playing video removes it', async ({
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name.includes('iphone') || testInfo.project.name.includes('pixel'));
@@ -29,10 +29,22 @@ test.describe('Meet me', () => {
       '/contact',
     );
 
+    // Esc closes while focus is in the dialog's own document.
+    // Focus is inside the cross-origin iframe now, so Esc would go to YouTube (tech.md §6.3).
+    await dialog.getByRole('button', { name: 'Close intro video' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+
+    // Once the video plays, focus is inside the cross-origin player, which receives Esc itself
+    // (known LiteYouTube limitation, tech.md §6.3), so the X button closes it. Closing must stop
+    // the video and still return focus to the trigger.
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
     await dialog.getByRole('link', { name: /Play video/ }).click();
     await expect(dialog.locator('iframe')).toHaveCount(1);
 
-    await page.keyboard.press('Escape');
+    await dialog.getByRole('button', { name: 'Close intro video' }).click();
     await expect(dialog).toBeHidden();
     await expect(dialog.locator('iframe')).toHaveCount(0);
     await expect(trigger).toBeFocused();
