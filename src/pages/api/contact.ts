@@ -1,4 +1,5 @@
 import type { APIRoute } from 'astro';
+import { getSecret } from 'astro:env/server';
 
 import { site } from '@/data/site';
 import { isProduction } from '@/lib/deploy-env';
@@ -9,5 +10,16 @@ import { allowedOrigins } from '@/server/http';
 export const prerender = false;
 
 // `ALL` so every method reaches the shared guard, which answers 405 (or 204 for OPTIONS) itself.
-export const ALL: APIRoute = ({ request }) =>
-  handleContact(request, { allowedOrigins: allowedOrigins(site.url, request.url, isProduction) });
+export const ALL: APIRoute = ({ request }) => {
+  const origins = allowedOrigins(site.url, request.url, isProduction);
+  return handleContact(request, {
+    allowedOrigins: origins,
+    turnstile: {
+      // getSecret reads the runtime env without throwing; a missing secret fails closed inside
+      // verifyTurnstile ('misconfigured') instead of crashing the route.
+      secret: getSecret('TURNSTILE_SECRET') ?? '',
+      hostnames: origins.map((origin) => new URL(origin).hostname),
+      allowTestSecret: !isProduction,
+    },
+  });
+};
