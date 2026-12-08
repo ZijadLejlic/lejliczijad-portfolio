@@ -217,6 +217,46 @@ describe('BeforeAfter', () => {
     expect(html).toContain('alt="New screen"');
     expect(html).toMatch(/<figcaption[^>]*>Old vs new<\/figcaption>/);
   });
+
+  it('ships a hidden role="slider" handle tied to the caption (P1.DS.24)', async () => {
+    const html = await container.renderToString(BeforeAfter, {
+      props: {
+        caption: 'Old vs new',
+        before: { src: before, alt: 'Old screen' },
+        after: { src: after, alt: 'New screen' },
+        beforeLabel: 'Paper',
+        afterLabel: 'App',
+      },
+    });
+    expect(html).toContain('data-before-after-state="static"');
+    const handle = /<span[^>]*role="slider"[^>]*>/.exec(html)?.[0] ?? '';
+    expect(handle).toContain('tabindex="0"');
+    expect(handle).toContain('aria-label="Paper and App divider"');
+    expect(handle).toContain('aria-describedby="before-after-old-vs-new"');
+    expect(handle).toContain('aria-valuemin="0"');
+    expect(handle).toContain('aria-valuemax="100"');
+    expect(handle).toContain('aria-valuenow="50"');
+    expect(handle).toContain('aria-valuetext="Paper 50%, App 50%"');
+    expect(handle).toMatch(/\shidden[\s>]/);
+    expect(html).toContain('<figcaption id="before-after-old-vs-new"');
+    expect(html).toContain('data-cursor="drag"');
+  });
+
+  it('fails the build on empty or identical labels', async () => {
+    const props = {
+      caption: 'Old vs new',
+      before: { src: before, alt: 'Old screen' },
+      after: { src: after, alt: 'New screen' },
+    };
+    await expect(
+      container.renderToString(BeforeAfter, { props: { ...props, beforeLabel: ' ' } }),
+    ).rejects.toThrow(/must not be empty/);
+    await expect(
+      container.renderToString(BeforeAfter, {
+        props: { ...props, beforeLabel: 'Now', afterLabel: 'now' },
+      }),
+    ).rejects.toThrow(/must differ/);
+  });
 });
 
 describe('VideoWalkthrough', () => {

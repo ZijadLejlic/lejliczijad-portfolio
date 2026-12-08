@@ -289,10 +289,19 @@ U `src/components/case-study/`; čisti helperi su u `case-study.ts`, testovi u `
 | `Gallery` | `label`, `images[]: { src, alt, caption? }` | `<ul>` figura; prazna lista ruši build |
 | `Metric` | `value`, `label`, `approximate`, `source` | `source` je obavezan i ne prikazuje se; `approximate` uvijek daje "~" (čitač ekrana čuje "about") |
 | `Quote` | `quote`, `author`, `role`, `company`, `photo?` | tekst dolazi doslovno iz kolekcije `testimonials`; layout (P1.WORK.03) prosljeđuje polja unosa |
-| `BeforeAfter` | `before`, `after` (`{ src, alt }`), `caption`, `beforeLabel?`, `afterLabel?` | bazna verzija: dvije kolone bez JS-a; slider dodaje P1.DS.24 bez promjene MDX API-ja |
+| `BeforeAfter` | `before`, `after` (`{ src, alt }`), `caption`, `beforeLabel?`, `afterLabel?` | bez JS-a i u printu dvije kolone; s JS-om slider (P1.DS.24, ispod) |
 | `VideoWalkthrough` | `youtubeId`, `title`, `duration?`, `poster?`; slot = transkript | bazna verzija: link na YouTube, lokalni poster, 0 zahtjeva prema YouTubeu prije klika; lite embed dodaje P1.DS.20; neispravan ID ruši build |
 
 Sve slike idu kroz zajednički `Picture` wrapper (`src/components/media/Picture.astro`, P1.DS.23).
+
+**BeforeAfter slider (P1.DS.24)**, `src/components/case-study/BeforeAfter.astro` + `before-after.ts` (čista pravila) + `before-after-controller.ts`; testovi u `tests/unit/components/before-after.test.ts`, `case-study.test.ts` i `tests/e2e/before-after.spec.ts`; primjer na `/_dev/ui#before-after`.
+- Stranica nosi dvije označene kolone (`data-before-after-state="static"`), pa radi bez JS-a i u printu. Kontroler na svaki `astro:page-load` (`onPage()`) prebacuje u `interactive` (samo `@media screen`): slike stoje jedna preko druge u istoj grid ćeliji, "before" je gore i odsječena `clip-path: inset(...)` na poziciji pregrade, a pregrada je sloj pune širine pomjeren `translateX(pozicija %)`. Pozicija (0–100, početno 50) je custom property `--before-after-position` na korijenu, upisan kroz CSSOM (`style.setProperty`), što CSP ne blokira (§13.3). Ništa se ne animira; pomjera se samo uz unos.
+- **Ručka** je `<span role="slider" tabindex="0">` (`aria-valuemin` 0, `aria-valuemax` 100, `aria-valuenow` cijeli broj, `aria-valuetext` "Before 60%, After 40%", ime "Before and After divider", `aria-describedby` na figcaption). Do pokretanja kontrolera ima `hidden`. Tasteri (`keyPosition()`): strelice ±1 (desno i gore pokazuju više "before" strane), Shift + strelica i Page Up/Down ±10, Home/End na krajeve; ostali tasteri (Tab) se ne diraju. Cilj dodira je 48 px (`--control-height-md`).
+- **Pokazivač:** prevlačenje kreće bilo gdje na slici (miš lijevim dugmetom, olovka, prst), uz pointer capture, pa prati i izvan slike. `touch-action: pan-y`: horizontalno prevlačenje pomjera pregradu, a vertikalni swipe i dalje skroluje (i prekida prevlačenje kroz `pointercancel`). Mišu se gasi selekcija teksta i povlačenje slike; pritisak fokusira ručku (`preventScroll`), pa se može nastaviti strelicama. Kursor je `data-cursor="drag"` (P1.FX.17); labele na slici nemaju `pointer-events` i nisu selektabilne.
+- Zašto ne `<input type="range">`: na iOS Safariju se nativni range pomjera samo kad se uhvati sam thumb, a pregrada mora pratiti prevlačenje s bilo kojeg mjesta na slici (AGENTS.md §6.2 dozvoljava ARIA kad nativno ne može).
+- Listeneri su delegirani na `document` jednom po posjeti; prevlačenje koje traje u trenutku navigacije se prekida na `astro:before-swap`.
+- Obje slike treba da imaju isti omjer; drugačiji omjer se u slider modu reže (`object-fit: cover`) na višu sliku. `sizes` je puna širina, jer slika u slider modu zauzima cijeli stage.
+- E2E napomena: uz reduced motion (stable fixture) reset daje svakom elementu tranziciju od 0,01 ms, pa WebKit vraća stari pravougaonik pregrade do sljedećeg framea; test mjeri poziciju nakon dva frame-a.
 
 ---
 
