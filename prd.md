@@ -627,7 +627,7 @@ Svaka stranica usluge:
 - [x] **P1.SEO.05** JSON-LD helperi (tipizirani builderi za `@graph`, `@id` reference) · Ko: A · Gotovo kad: unit testovi za svaki builder. · **Bilješka (2026-11-28):** `src/lib/seo/schema.ts` (12 buildera + `createGraph` + `serializeJsonLd`), 41 unit test; `createGraph` ruši build na duplikat `@id` i nedefinisanu referencu. Nije spojeno ni na jednu stranicu (to rade P1.LAY.02, P1.HOME.12, P1.WORK.06, P1.ABOUT.07); validacija u Rich Results Testu ide s prvom stranicom. Detalji u tech.md §12.2.
 - [ ] **P1.SEO.06** Pravila za canonical i trailing slash (bez slasha; redirect `/x/` → `/x` sa 301) · Ko: A · Gotovo kad: E2E test redirecta.
 - [ ] **P1.SEO.07** i18n struktura (`defaultLocale: 'en'`, bez prefiksa za EN; priprema za `de`/`bs`; hreflang komponenta spremna, a dok postoji samo EN emituje samo `x-default`) · Ko: A · Gotovo kad: dodavanje locale-a ne traži refaktor.
-- [ ] **P1.SEO.08** `/.well-known/security.txt` + `/llms.txt` (sažetak sajta za AI pretraživače) · Ko: A · Gotovo kad: oba fajla se serviraju.
+- [~] **P1.SEO.08** (agent: claude, 2026-12-08) `/.well-known/security.txt` + `/llms.txt` (sažetak sajta za AI pretraživače) · Ko: A · Gotovo kad: oba fajla se serviraju.
 - [ ] **P1.SEO.09** Audit headinga i internih linkova (skripta koja traži više H1, preskočene nivoe, siročad stranice) · Ko: A · Gotovo kad: skripta je dio CI-a.
 
 #### P1.ANL: Analitika
