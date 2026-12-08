@@ -40,10 +40,15 @@ test.describe('ProjectCard', () => {
         })
         .toBe(true);
       // A real mouse click: Playwright's own click() refuses a target the stretched link covers.
+      // Aim 12 px in from the left edge at the vertical middle: the media of a large card is taller
+      // than the viewport, so its top edge can sit above the screen or under the sticky header,
+      // while the middle of a centered box is always on screen.
       // A click that lands before the client router has attached is a no-op, so retry it until the
       // URL changes. The client router navigates without a full load event on a slow runner.
+      const x = (box?.x ?? 0) + 12;
+      const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
       await expect(async () => {
-        await page.mouse.click((box?.x ?? 0) + 12, (box?.y ?? 0) + 12);
+        await page.mouse.click(x, y);
         await page.waitForURL('**/work/demo-app', { waitUntil: 'commit', timeout: 3000 });
       }).toPass({ timeout: 20_000 });
     }
