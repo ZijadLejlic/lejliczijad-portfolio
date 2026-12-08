@@ -75,6 +75,17 @@ test('the poster covers the viewport without horizontal overflow', async ({ page
   const height = page.viewportSize()?.height ?? 800;
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height });
+    // WebKit reports the fixed poster's old box for a moment after a resize, so wait until layout
+    // has caught up with the new viewport before measuring.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            document.querySelector('[data-fx-poster]')?.getBoundingClientRect().width ===
+            document.documentElement.clientWidth,
+        ),
+      )
+      .toBe(true);
     const result = await page.evaluate(() => {
       const rect = document.querySelector('[data-fx-poster]')?.getBoundingClientRect();
       return {
@@ -110,18 +121,24 @@ test('hiding and showing the poster causes no layout shift and leaves nothing pa
     }).observe({ type: 'layout-shift', buffered: true });
   });
 
-  // Let late layout (web fonts, the footer clock) settle first: only the poster toggle may be
-  // responsible for a height change below.
+  // Let late layout (web fonts, images, the footer clock) settle first: only the poster toggle may
+  // be responsible for a height change below. Two equal reads in a row are not enough on a slow
+  // CI WebKit, so the height must stay the same for several polls.
+  await page.waitForLoadState('networkidle');
   await page.evaluate(() => document.fonts.ready);
   let before = -1;
+  let stableReads = 0;
   await expect
-    .poll(async () => {
-      const height = await page.evaluate(() => document.documentElement.scrollHeight);
-      const settled = height === before;
-      before = height;
-      return settled;
-    })
-    .toBe(true);
+    .poll(
+      async () => {
+        const height = await page.evaluate(() => document.documentElement.scrollHeight);
+        stableReads = height === before ? stableReads + 1 : 0;
+        before = height;
+        return stableReads;
+      },
+      { intervals: [250] },
+    )
+    .toBeGreaterThanOrEqual(3);
   await page.evaluate(() => {
     document.querySelector('[data-fx-poster]')?.setAttribute('data-state', 'hidden');
   });

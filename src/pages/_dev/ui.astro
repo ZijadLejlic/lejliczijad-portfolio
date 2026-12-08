@@ -28,6 +28,7 @@ import { ICON_NAMES } from '@/components/ui/icons';
 import Link from '@/components/ui/Link.astro';
 import Modal from '@/components/ui/Modal.astro';
 import { MODAL_CLOSE_ATTR, modalTriggerAttributes } from '@/components/ui/modal';
+import MeetMe from '@/components/sections/MeetMe.astro';
 import LiteYouTube from '@/components/media/LiteYouTube.astro';
 import Picture from '@/components/media/Picture.astro';
 import poster from '../../../tests/fixtures/case-study/images/poster.png';
@@ -374,6 +375,19 @@ const COMPONENTS: GalleryEntry[] = [
       { name: 'title', values: 'text (names the link and the iframe)', fallback: 'required' },
       { name: 'poster', values: 'ImageMetadata (local, decorative)', fallback: 'none' },
       { name: 'aspect', values: 'landscape (16:9), portrait (9:16)', fallback: 'landscape' },
+    ],
+  },
+  {
+    id: 'hero-meet-me',
+    name: 'MeetMe',
+    purpose:
+      'Hero "Meet me" button and the modal with the intro video and a Book a call CTA. Renders nothing without a valid intro video ID (site.introVideoYoutubeId), so the live hero shows no button until the video exists. The demo below passes a demo ID.',
+    props: [
+      {
+        name: 'youtubeId',
+        values: '11-character video ID',
+        fallback: 'site.introVideoYoutubeId (none: hidden)',
+      },
     ],
   },
   {
@@ -1155,6 +1169,12 @@ const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte'
                 <LiteYouTube youtubeId="ccccccccccc" title="Demo dialog video" />
               </Modal>
             </Stack>
+          )}
+
+          {primitive.id === 'hero-meet-me' && (
+            <div data-demo="meet-me">
+              <MeetMe youtubeId="ddddddddddd" />
+            </div>
           )}
 
           {primitive.id === 'picture' && (

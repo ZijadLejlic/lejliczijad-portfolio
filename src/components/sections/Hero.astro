@@ -7,8 +7,8 @@
 // with reduced motion the static vortex poster shows behind the copy and nothing else changes.
 //
 // The H1 is plain server-rendered text and the LCP element; nothing here waits on JS or fonts
-// beyond the preloaded Clash Display 600. "Meet me" (intro video) joins in P1.HOME.03, behind the
-// site.introVideoYoutubeId flag.
+// beyond the preloaded Clash Display 600. "Meet me" (intro video modal, P1.HOME.03) sits next to the
+// CTAs and only renders once site.introVideoYoutubeId is set.
 import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
 import Button from '@/components/ui/Button.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
@@ -20,6 +20,7 @@ import { FACE_ANCHOR_ATTRIBUTE } from '@/fx/face/hero-anchor';
 import { fxShieldAttributes } from '@/lib/fx-shield';
 
 import { HERO_COPY } from './hero';
+import MeetMe from './MeetMe.astro';
 
 const faceAnchor = { [FACE_ANCHOR_ATTRIBUTE]: '' };
 ---
@@ -51,6 +52,7 @@ const faceAnchor = { [FACE_ANCHOR_ATTRIBUTE]: '' };
         <Button href={HERO_COPY.secondary.href} variant="secondary" magnetic>
           {HERO_COPY.secondary.label}
         </Button>
+        <MeetMe />
       </div>
     </div>
     <div class="hero__meta">

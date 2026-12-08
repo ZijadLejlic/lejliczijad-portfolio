@@ -1,0 +1,43 @@
+---
+// "Meet me" (P1.HOME.03, prd.md §6.2, flow F5): a secondary hero button that opens a modal with the
+// intro video (60–90 s) and a Book a call CTA. The whole thing is behind the intro video flag:
+// without site.introVideoYoutubeId (the video is not recorded yet, P1.ABOUT.04–05) it renders
+// nothing, so there is no dead button. The video is a LiteYouTube, so nothing from YouTube loads
+// before the click on its poster; closing the dialog stops it.
+import LiteYouTube from '@/components/media/LiteYouTube.astro';
+import Button from '@/components/ui/Button.astro';
+import Modal from '@/components/ui/Modal.astro';
+import { modalTriggerAttributes } from '@/components/ui/modal';
+import { HEADER_CTA } from '@/data/nav';
+import { site } from '@/data/site';
+
+import { MEET_ME, meetMeEnabled } from './meet-me';
+
+interface Props {
+  /** Defaults to the site's intro video. Only the component gallery and tests pass their own. */
+  youtubeId?: string;
+}
+
+const { youtubeId = site.introVideoYoutubeId } = Astro.props;
+const enabled = meetMeEnabled(youtubeId);
+---
+
+{enabled && youtubeId && (
+  <>
+    <Button variant="ghost" magnetic {...modalTriggerAttributes(MEET_ME.modalId)}>
+      {MEET_ME.label}
+    </Button>
+    <Modal
+      id={MEET_ME.modalId}
+      title={MEET_ME.title}
+      description={MEET_ME.description}
+      size="lg"
+      closeLabel="Close intro video"
+    >
+      <LiteYouTube youtubeId={youtubeId} title={MEET_ME.videoTitle} />
+      <Button slot="footer" href={HEADER_CTA.href}>
+        {HEADER_CTA.label}
+      </Button>
+    </Modal>
+  </>
+)}
