@@ -1,0 +1,111 @@
+---
+// StatCounter (P1.DS.17): one big number with a label. It counts from 0 when it scrolls into view
+// (stat-counter-controller.ts). The page ships the final number, so it is right without JS, with
+// reduced motion and in print.
+//
+// Screen readers: the drawn figure is aria-hidden and a visually hidden twin carries the final
+// value ("about 40+"), so the count is never announced digit by digit and the final number is
+// what gets read, whatever the animation is doing. A plain aria-label on a <div> or <span> is not
+// reliably spoken, which is why the twin is text.
+import type { HTMLAttributes } from 'astro/types';
+
+import { fxShieldAttributes } from '@/lib/fx-shield';
+
+import Text from './Text.astro';
+import {
+  STAT_ATTR,
+  STAT_DECIMALS_ATTR,
+  STAT_NUMBER_ATTR,
+  STAT_STATE_ATTR,
+  statParts,
+  validateStat,
+  type StatInput,
+} from './stat-counter';
+
+interface Props extends Omit<HTMLAttributes<'div'>, 'prefix'>, StatInput {}
+
+const {
+  value,
+  label,
+  source,
+  decimals,
+  prefix,
+  suffix,
+  approximate,
+  class: className,
+  ...rest
+} = Astro.props;
+const stat = validateStat({ value, label, source, decimals, prefix, suffix, approximate });
+const parts = statParts(stat);
+const counterAttributes = {
+  [STAT_ATTR]: String(stat.value),
+  [STAT_DECIMALS_ATTR]: String(stat.decimals),
+  [STAT_STATE_ATTR]: 'idle',
+};
+---
+
+<div class:list={['stat-counter', className]} {...counterAttributes} {...rest}>
+  <p class="stat-counter__value" {...fxShieldAttributes('large')}>
+    <!-- data-final reserves the width of the final number, so the count never shifts the layout. -->
+    <!-- Whitespace between the parts would be drawn ("~ 40 %"), so this span is not reformatted. -->
+    <!-- prettier-ignore -->
+    <span class="stat-counter__figure" data-final={parts.final} aria-hidden="true"
+      >{parts.before}<span {...{ [STAT_NUMBER_ATTR]: '' }}>{parts.number}</span>{parts.after}</span
+    >
+    <span class="stat-counter__spoken">{parts.spoken}</span>
+  </p>
+  <Text as="p" tone="muted" shield="muted" class="stat-counter__label">
+    {stat.label}
+  </Text>
+</div>
+
+<style>
+  .stat-counter {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+
+  .stat-counter__value {
+    font-family: var(--font-display);
+    font-size: var(--text-h2);
+    font-weight: var(--weight-medium);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--leading-h2);
+    color: var(--color-text);
+    letter-spacing: var(--tracking-h2);
+  }
+
+  .stat-counter__figure {
+    display: inline-block;
+    max-inline-size: 100%;
+    white-space: nowrap;
+  }
+
+  /* An invisible, zero-height copy of the final figure holds the inline size while the live
+     number is shorter. */
+  .stat-counter__figure::before {
+    display: block;
+    visibility: hidden;
+    block-size: 0;
+    overflow: hidden;
+    content: attr(data-final);
+  }
+
+  /* Read by screen readers, invisible on screen. */
+  .stat-counter__spoken {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+</style>
+
+<script>
+  import { installStatCounters } from './stat-counter-controller';
+
+  installStatCounters();
+</script>

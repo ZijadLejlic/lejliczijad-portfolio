@@ -8,6 +8,7 @@ import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import { breadcrumbList, createGraph, person, serializeJsonLd, webSite } from '@/lib/seo/schema';
 import Accordion from '@/components/ui/Accordion.astro';
 import LogoMarquee from '@/components/ui/LogoMarquee.astro';
+import StatCounter from '@/components/ui/StatCounter.astro';
 import AccordionItem from '@/components/ui/AccordionItem.astro';
 import Button from '@/components/ui/Button.astro';
 import Checkbox from '@/components/forms/Checkbox.astro';
@@ -253,6 +254,29 @@ const COMPONENTS: GalleryEntry[] = [
         name: 'newTabLabel',
         values: 'text spoken after a linked logo',
         fallback: '(opens in a new tab)',
+      },
+    ],
+  },
+  {
+    id: 'stat-counter',
+    name: 'StatCounter',
+    purpose:
+      'A big number with a label that counts up from 0 when it scrolls into view. The page ships the final number, so it is correct without JavaScript, with reduced motion and in print. Screen readers get the final value as text, never the count. Every number needs a source (never shown).',
+    props: [
+      { name: 'value', values: 'number, 0 or more (the final value)', fallback: 'required' },
+      { name: 'label', values: 'what the number measures', fallback: 'required' },
+      {
+        name: 'source',
+        values: 'where the number comes from (content/intake); not rendered',
+        fallback: 'required',
+      },
+      { name: 'decimals', values: '0 to 3', fallback: '0' },
+      { name: 'prefix', values: 'short symbol before the number, e.g. €', fallback: 'none' },
+      { name: 'suffix', values: 'short symbol after the number, e.g. %, +, k', fallback: 'none' },
+      {
+        name: 'approximate',
+        values: 'true adds "~" (screen readers hear "about")',
+        fallback: 'false',
       },
     ],
   },
@@ -939,6 +963,36 @@ const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte'
                   { name: 'Demo Five', src: demoLogoFive },
                 ]}
               />
+            </Stack>
+          )}
+
+          {primitive.id === 'stat-counter' && (
+            <Stack gap={5}>
+              <Text tone="muted" size="small">
+                Demo numbers for the gallery only. Scroll them into view to see the count.
+              </Text>
+              <Grid min="sm" gap={6} data-demo-group="stats">
+                <StatCounter value={42} suffix="+" label="Demo projects shipped" source="demo" />
+                <StatCounter
+                  value={40}
+                  suffix="%"
+                  approximate
+                  label="Demo less paperwork"
+                  source="demo"
+                />
+                <StatCounter
+                  value={1250}
+                  prefix="€"
+                  label="Demo large number with a group separator"
+                  source="demo"
+                />
+                <StatCounter
+                  value={4.8}
+                  decimals={1}
+                  label="Demo number with a decimal"
+                  source="demo"
+                />
+              </Grid>
             </Stack>
           )}
 
