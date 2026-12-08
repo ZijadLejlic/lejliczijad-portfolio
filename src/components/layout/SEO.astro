@@ -2,8 +2,11 @@
 // SEO (P1.LAY.02): everything page-specific that belongs in <head>: title, description, robots,
 // canonical, hreflang, Open Graph, Twitter card and the page's JSON-LD graph. BaseLayout renders
 // it; pages pass their values through BaseLayout props. The rules live in src/lib/seo/meta.ts.
+// A page without its own `image` gets its generated OG card (P1.SEO.03, src/lib/seo/og.ts); the
+// PNG exists only in build output (scripts/og/generate.ts), so in `astro dev` the URL is a 404.
 import { ROBOTS_META } from '@/lib/deploy-env';
 import { buildSeoMeta, type SeoInput } from '@/lib/seo/meta';
+import { defaultOgImage } from '@/lib/seo/og';
 import { serializeJsonLd, type JsonLdGraph } from '@/lib/seo/schema';
 
 interface Props extends Omit<SeoInput, 'path' | 'envRobots'> {
@@ -13,8 +16,14 @@ interface Props extends Omit<SeoInput, 'path' | 'envRobots'> {
   jsonLd?: JsonLdGraph;
 }
 
-const { path = Astro.url.pathname, jsonLd, ...rest } = Astro.props;
-const { title, meta, links } = buildSeoMeta({ ...rest, path, envRobots: ROBOTS_META });
+const { path = Astro.url.pathname, jsonLd, image, ...rest } = Astro.props;
+const ogImage = image ?? (rest.noindex ? undefined : defaultOgImage(path, rest.title));
+const { title, meta, links } = buildSeoMeta({
+  ...rest,
+  ...(ogImage ? { image: ogImage } : {}),
+  path,
+  envRobots: ROBOTS_META,
+});
 ---
 
 <title>{title}</title>

@@ -9,6 +9,7 @@ import { defineConfig, envField } from 'astro/config';
 import type { AstroIntegration } from 'astro';
 
 import { contentReferences } from './scripts/checks/content-references.ts';
+import { ogImages } from './scripts/og/generate.ts';
 import { site } from './src/data/site.ts';
 import { DEV_PAGES, shouldServeDevPages } from './src/lib/dev-pages.ts';
 import { isSitemapPage, serializeSitemapItem } from './src/lib/seo/sitemap.ts';
@@ -52,10 +53,12 @@ export default defineConfig({
   // MDX for content collections (tech.md §2, §5): case studies, posts, services, lab.
   // contentReferences() fails the build on a reference to a missing entry (P1.CNT.05).
   // sitemap(): indexable pages only, lastmod from git (P1.SEO.01); robots.txt links it (P1.SEO.02).
+  // ogImages(): renders the 1200×630 PNG each built page's og:image points at (P1.SEO.03).
   integrations: [
     mdx(),
     sitemap({ filter: isSitemapPage, serialize: (item) => serializeSitemapItem(item) }),
     contentReferences(),
+    ogImages(),
     devPages,
   ],
   adapter: cloudflare({

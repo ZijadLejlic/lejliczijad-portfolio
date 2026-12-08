@@ -44,6 +44,8 @@ content/intake/
 # `pnpm install` downloads and verifies them (scripts/fonts/fetch.ts).
 src/assets/fonts/ClashDisplay-*.woff2
 src/assets/fonts/Satoshi-*.woff2
+src/assets/fonts/ClashDisplay-*.ttf
+src/assets/fonts/Satoshi-*.ttf
 
 # --- Logs --------------------------------------------------------------------
 *.log
