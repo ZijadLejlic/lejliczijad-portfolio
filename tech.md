@@ -884,6 +884,8 @@ Ako tabela sati i satnica uđu u klijentski JS bundle, satnicu može pročitati 
 - `person` čita ime, titulu, email i `sameAs` iz `site.ts` (samo profili koji postoje). `knowsAbout` i opis dolaze od pozivaoca, ništa se ne izmišlja. `areaServed` je `AREA_SERVED` (ISO kodovi iz tabele iznad).
 - `review` uvijek pokazuje na projekat (`itemReviewed`), nikad na sebe, a ocjena (1–5) je opcionalna. `videoObject` gradi `youtube-nocookie.com` embed iz ID-ja (validira 11 znakova) i trajanje iz sekundi.
 
+**Home (P1.HOME.12):** `src/lib/seo/home-graph.ts` (`homeGraph()`) vraća `WebSite` + `Person` + `ProfessionalService` u jednom `@graph`; `src/pages/index.astro` ga prosljeđuje BaseLayoutu kao `jsonLd`. Home nema `BreadcrumbList`. Opisi su `HOME_META.description`, `knowsAbout` je lista 6 usluga (`KNOWS_ABOUT`), a `image` na Person se dodaje kad stigne fotografija (P0.CNT.15). Testovi: `tests/unit/lib/seo/home-graph.test.ts` i `tests/e2e/hero.spec.ts`.
+
 > Napomena: Google ne prikazuje zvjezdice za "self-serving" recenzije (recenzije o sebi na vlastitom sajtu). `Review` markup ostaje semantički ispravan, ali se ne obećavaju zvjezdice u rezultatima pretrage.
 
 ### 12.3 Ostalo
