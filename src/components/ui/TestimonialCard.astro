@@ -1,0 +1,147 @@
+---
+// Testimonial card (P1.DS.15): one client quote with the person behind it. The text must come
+// verbatim from the testimonials collection (consent: true, AGENTS.md §7), so a section passes the
+// entry's fields instead of typing a quote by hand. The card is an opaque surface, so the text on
+// it needs no FX shield (P1.FX.12). It has no links or buttons: inside a TestimonialSlider the
+// off-screen cards stay out of the tab order that way.
+import type { HTMLAttributes } from 'astro/types';
+import type { ImageMetadata } from 'astro';
+
+import Picture from '@/components/media/Picture.astro';
+
+import { testimonialMeta, validateTestimonial, type TestimonialSource } from './testimonial';
+
+interface Props extends Omit<HTMLAttributes<'figure'>, 'role'> {
+  quote: string;
+  author: string;
+  /** Job title ("Practice manager"). Not called `role`: that is an ARIA attribute on elements. */
+  position: string;
+  company: string;
+  photo?: ImageMetadata;
+  /** 1–5, shown as text ("Rated 5 out of 5"). */
+  rating?: number;
+  /** `clutch` and `google` name the platform; `direct` says nothing. */
+  source?: TestimonialSource;
+}
+
+const {
+  quote,
+  author,
+  position,
+  company,
+  photo,
+  rating,
+  source,
+  class: className,
+  ...attributes
+} = Astro.props;
+const testimonial = validateTestimonial({ quote, author, role: position, company, rating, source });
+const meta = testimonialMeta(testimonial);
+// Avatar size in CSS px; Picture adds the 2x candidate for high-density screens.
+const PHOTO_SIZE = 56;
+---
+
+<figure class:list={['testimonial-card', className]} {...attributes}>
+  {meta && <p class="testimonial-card__meta">{meta}</p>}
+  <blockquote class="testimonial-card__quote">
+    <p>{testimonial.quote}</p>
+  </blockquote>
+  <figcaption class="testimonial-card__author">
+    {photo && (
+      <Picture
+        class="testimonial-card__photo"
+        src={photo}
+        alt=""
+        decorative
+        width={PHOTO_SIZE}
+        height={PHOTO_SIZE}
+        placeholder={false}
+      />
+    )}
+    <span class="testimonial-card__who">
+      <span class="testimonial-card__name">{testimonial.author}</span>
+      <span class="testimonial-card__role">
+        {testimonial.role}, {testimonial.company}
+      </span>
+    </span>
+  </figcaption>
+</figure>
+
+<style>
+  .testimonial-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    justify-content: space-between;
+    min-inline-size: 0;
+    padding: var(--space-6);
+    background: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .testimonial-card__meta {
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-mono);
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-mono);
+  }
+
+  .testimonial-card__quote {
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+  }
+
+  /* Curly quotes are typography, not part of the verbatim text. */
+  .testimonial-card__quote p::before {
+    content: '“';
+  }
+
+  .testimonial-card__quote p::after {
+    content: '”';
+  }
+
+  .testimonial-card__author {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    margin-block-start: auto;
+  }
+
+  /* <Picture> renders <picture><img>, so both are reached from the scoped parent. The <picture>
+     is the flex item: without this a long name squeezes it and the round photo turns oval. */
+  .testimonial-card__author > :global(picture) {
+    flex-shrink: 0;
+  }
+
+  .testimonial-card :global(.testimonial-card__photo) {
+    flex-shrink: 0;
+    inline-size: 3.5rem;
+    block-size: 3.5rem;
+    object-fit: cover;
+    border-radius: var(--radius-pill);
+  }
+
+  .testimonial-card__who {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+
+  .testimonial-card__name {
+    font-weight: var(--weight-medium);
+    overflow-wrap: anywhere;
+  }
+
+  .testimonial-card__role {
+    font-size: var(--text-small);
+    line-height: var(--leading-small);
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+</style>

@@ -9,6 +9,8 @@ import { breadcrumbList, createGraph, person, serializeJsonLd, webSite } from '@
 import Accordion from '@/components/ui/Accordion.astro';
 import LogoMarquee from '@/components/ui/LogoMarquee.astro';
 import StatCounter from '@/components/ui/StatCounter.astro';
+import TestimonialCard from '@/components/ui/TestimonialCard.astro';
+import TestimonialSlider from '@/components/ui/TestimonialSlider.astro';
 import AccordionItem from '@/components/ui/AccordionItem.astro';
 import Button from '@/components/ui/Button.astro';
 import Checkbox from '@/components/forms/Checkbox.astro';
@@ -284,6 +286,50 @@ const COMPONENTS: GalleryEntry[] = [
     ],
   },
   {
+    id: 'testimonial-card',
+    name: 'TestimonialCard',
+    purpose:
+      'One client quote on an opaque card, with the name, role and company of the person. The quote is shown verbatim and must come from the testimonials collection (consent: true); a quote over 400 characters fails the build. Rating and source appear as small text. The card has no links, so it adds nothing to the tab order.',
+    props: [
+      { name: 'quote', values: 'verbatim text, 400 characters or fewer', fallback: 'required' },
+      {
+        name: 'author, position, company',
+        values: 'who said it (position is the job title)',
+        fallback: 'required',
+      },
+      {
+        name: 'photo',
+        values: 'imported image; decorative, the name sits beside it',
+        fallback: 'none',
+      },
+      {
+        name: 'rating',
+        values: 'whole number 1 to 5, shown as "Rated 5 out of 5"',
+        fallback: 'none',
+      },
+      { name: 'source', values: 'direct, clutch, google; direct says nothing', fallback: 'none' },
+    ],
+  },
+  {
+    id: 'testimonial-slider',
+    name: 'TestimonialSlider',
+    purpose:
+      'A row of testimonial cards that scrolls sideways and snaps to a card. Swiping, trackpads and the arrow keys (the row takes focus) work without JavaScript. With JavaScript it adds Previous and Next buttons and a position text, only when the cards do not all fit. It never moves on its own, so it needs no pause control.',
+    props: [
+      { name: 'label', values: 'accessible name of the carousel', fallback: 'required' },
+      {
+        name: 'items',
+        values: 'SliderTestimonial[] (quote, author, role, company, photo?, rating?, source?)',
+        fallback: 'required',
+      },
+      {
+        name: 'id',
+        values: 'anchor id, starts with a letter; names the row for the buttons',
+        fallback: 'testimonials',
+      },
+    ],
+  },
+  {
     id: 'tag',
     name: 'Tag',
     purpose:
@@ -546,6 +592,45 @@ const crumbsJsonLd = serializeJsonLd(
 );
 const CARDS = ['One', 'Two', 'Three', 'Four', 'Five'];
 const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte', 'PostgreSQL'];
+
+const demoTestimonials = [
+  {
+    quote: 'Demo quote one: the whole project felt calm from the first call to launch.',
+    author: 'Demo Person One',
+    role: 'Demo Role',
+    company: 'Demo Company',
+    photo: avatar,
+    rating: 5,
+    source: 'clutch' as const,
+  },
+  {
+    quote: 'Demo quote two: clear updates every week and no surprises at the end.',
+    author: 'Demo Person Two',
+    role: 'Demo Role',
+    company: 'Demo Company',
+  },
+  {
+    quote:
+      'Demo quote three, deliberately longer so the cards differ in height: it explains how the work was planned, how the weekly demos went, and how the handover happened at the end of the project.',
+    author: 'Demo Person Three',
+    role: 'Demo Role',
+    company: 'Demo Company',
+    source: 'google' as const,
+  },
+  {
+    quote: 'Demo quote four: fast answers and sensible suggestions.',
+    author: 'Demo Person Four',
+    role: 'Demo Role',
+    company: 'Demo Company',
+    photo: avatar,
+  },
+  {
+    quote: 'Demo quote five: would work together again.',
+    author: 'Demo Person Five',
+    role: 'Demo Role',
+    company: 'Demo Company',
+  },
+];
 ---
 
 <!doctype html>
@@ -1012,6 +1097,53 @@ const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte'
                   source="demo"
                 />
               </Grid>
+            </Stack>
+          )}
+
+          {primitive.id === 'testimonial-card' && (
+            <Stack gap={5}>
+              <Text tone="muted" size="small">
+                Demo text for the gallery only, not a real client.
+              </Text>
+              <Grid min="lg" gap={5} data-demo-group="testimonial-cards">
+                <TestimonialCard
+                  quote="Demo quote about a project that went smoothly and shipped on time."
+                  author="Demo Person"
+                  position="Demo Role"
+                  company="Demo Company"
+                  photo={avatar}
+                  rating={5}
+                  source="clutch"
+                />
+                <TestimonialCard
+                  quote="A second demo quote without a photo, rating or source."
+                  author="Another Demo Person"
+                  position="Demo Role"
+                  company="Another Demo Company"
+                />
+              </Grid>
+            </Stack>
+          )}
+
+          {primitive.id === 'testimonial-slider' && (
+            <Stack gap={5}>
+              <Text tone="muted" size="small">
+                Demo text for the gallery only, not real clients.
+              </Text>
+              <div data-demo-group="testimonial-slider">
+                <TestimonialSlider
+                  id="demo-testimonials"
+                  label="Demo client testimonials"
+                  items={demoTestimonials}
+                />
+              </div>
+              <div data-demo-group="testimonial-slider-few">
+                <TestimonialSlider
+                  id="demo-testimonials-few"
+                  label="One demo testimonial"
+                  items={demoTestimonials.slice(0, 1)}
+                />
+              </div>
             </Stack>
           )}
 

@@ -1,0 +1,225 @@
+---
+// Testimonial slider (P1.DS.15): a row of TestimonialCards that scrolls sideways and snaps to a
+// card. The row is plain native scrolling, so swiping, trackpads and the arrow keys (the row takes
+// focus) work with no JavaScript. With JavaScript, testimonial-slider-controller.ts adds Previous
+// and Next buttons and a position text. There is no autoplay: nothing moves unless the visitor
+// asks, so no pause control is needed (WCAG 2.2.2).
+import type { HTMLAttributes } from 'astro/types';
+
+import { fxShieldAttributes } from '@/lib/fx-shield';
+
+import Icon from './Icon.astro';
+import TestimonialCard from './TestimonialCard.astro';
+import { buttonClasses } from './button';
+import {
+  SLIDER_ATTR,
+  SLIDER_BAR_ATTR,
+  SLIDER_NEXT_ATTR,
+  SLIDER_PREV_ATTR,
+  SLIDER_SLIDE_ATTR,
+  SLIDER_STATE_ATTR,
+  SLIDER_STATUS_ATTR,
+  SLIDER_TRACK_ATTR,
+  slideLabel,
+  statusText,
+  validateTestimonial,
+  type TestimonialInput,
+} from './testimonial';
+import '@/styles/button.css';
+import type { ImageMetadata } from 'astro';
+
+export interface SliderTestimonial extends TestimonialInput {
+  photo?: ImageMetadata;
+}
+
+interface Props extends Omit<HTMLAttributes<'div'>, 'role' | 'aria-label'> {
+  /** Accessible name of the carousel ("Client testimonials"). */
+  label: string;
+  items: SliderTestimonial[];
+}
+
+const { label, items, class: className, id, ...rest } = Astro.props;
+
+if (items.length === 0) throw new Error('TestimonialSlider: items cannot be empty.');
+if (!label.trim()) throw new Error('TestimonialSlider: label is required.');
+
+const slides = items.map((item) => ({ ...validateTestimonial(item), photo: item.photo }));
+// The buttons point at the row they scroll; ids must start with a letter.
+const trackId = `${id ?? 'testimonials'}-track`;
+const buttonClass = [
+  ...buttonClasses({ variant: 'secondary', size: 'md' }),
+  'testimonial-slider__button',
+];
+---
+
+<div
+  class:list={['testimonial-slider', className]}
+  role="region"
+  aria-roledescription="carousel"
+  aria-label={label}
+  id={id}
+  {...{ [SLIDER_ATTR]: '', [SLIDER_STATE_ATTR]: 'static' }}
+  {...rest}
+>
+  {/* Hidden until the controller runs: without JS the buttons would do nothing. */}
+  <div class="testimonial-slider__bar" hidden {...{ [SLIDER_BAR_ATTR]: '' }}>
+    <p
+      class="testimonial-slider__status"
+      role="status"
+      {...fxShieldAttributes('muted')}
+      {...{ [SLIDER_STATUS_ATTR]: '' }}
+    >
+      {statusText({ first: 0, last: 0 }, slides.length)}
+    </p>
+    <div class="testimonial-slider__buttons">
+      <button
+        type="button"
+        class:list={buttonClass}
+        aria-label="Previous testimonial"
+        aria-controls={trackId}
+        {...fxShieldAttributes('text')}
+        {...{ [SLIDER_PREV_ATTR]: '' }}
+      >
+        <span class="button__inner">
+          <span class="button__icon" aria-hidden="true">
+            <Icon name="chevron-left" />
+          </span>
+        </span>
+      </button>
+      <button
+        type="button"
+        class:list={buttonClass}
+        aria-label="Next testimonial"
+        aria-controls={trackId}
+        {...fxShieldAttributes('text')}
+        {...{ [SLIDER_NEXT_ATTR]: '' }}
+      >
+        <span class="button__inner">
+          <span class="button__icon" aria-hidden="true">
+            <Icon name="chevron-right" />
+          </span>
+        </span>
+      </button>
+    </div>
+  </div>
+
+  {/* A scroll area must be focusable for keyboard users (WCAG 2.1.1); lint cannot tell a scroll area from static text. */}
+  {/* eslint-disable astro/jsx-a11y/no-noninteractive-tabindex -- scrollable region, see above */}
+  <div
+    class="testimonial-slider__track"
+    id={trackId}
+    role="group"
+    aria-label={`${label}, slides`}
+    tabindex="0"
+    {...{ [SLIDER_TRACK_ATTR]: '' }}
+  >
+    {slides.map((slide, index) => (
+      <div
+        class="testimonial-slider__slide"
+        role="group"
+        aria-roledescription="slide"
+        aria-label={slideLabel(index, slides.length)}
+        {...{ [SLIDER_SLIDE_ATTR]: '' }}
+      >
+        <TestimonialCard
+          quote={slide.quote}
+          author={slide.author}
+          position={slide.role}
+          company={slide.company}
+          photo={slide.photo}
+          rating={slide.rating}
+          source={slide.source}
+        />
+      </div>
+    ))}
+  </div>
+  {/* eslint-enable astro/jsx-a11y/no-noninteractive-tabindex */}
+</div>
+
+<style>
+  .testimonial-slider {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-inline-size: 0;
+  }
+
+  .testimonial-slider__bar {
+    display: flex;
+    gap: var(--space-4);
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* `hidden` must win over the flex display above. */
+  .testimonial-slider__bar[hidden] {
+    display: none;
+  }
+
+  .testimonial-slider__status {
+    min-inline-size: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-mono);
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-mono);
+  }
+
+  .testimonial-slider__buttons {
+    display: flex;
+    flex-shrink: 0;
+    gap: var(--space-3);
+  }
+
+  /* Icon-only: a square the height of the control, so the touch target is 48 x 48. */
+  .testimonial-slider .testimonial-slider__button {
+    inline-size: var(--control-height-md);
+    padding-inline: 0;
+  }
+
+  .testimonial-slider__track {
+    position: relative; /* the controller measures slides from here (offsetLeft) */
+    display: flex;
+    gap: var(--space-5);
+    padding-block-end: var(--space-2);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+  }
+
+  /* A card narrower than the row lets the next one peek in, which shows the row scrolls. */
+  .testimonial-slider__slide {
+    display: flex;
+    flex: 0 0 min(85%, 26rem);
+    min-inline-size: 0;
+    scroll-snap-align: start;
+  }
+
+  .testimonial-slider__slide > :global(.testimonial-card) {
+    inline-size: 100%;
+  }
+
+  @media print {
+    .testimonial-slider__bar {
+      display: none;
+    }
+
+    .testimonial-slider__track {
+      flex-wrap: wrap;
+      overflow: visible;
+    }
+
+    .testimonial-slider__slide {
+      flex-basis: 20rem;
+      break-inside: avoid;
+    }
+  }
+</style>
+
+<script>
+  import { installTestimonialSliders } from './testimonial-slider-controller';
+
+  installTestimonialSliders();
+</script>
