@@ -8,13 +8,22 @@ import { site } from './src/data/site.ts';
 // By default the suite builds the site and serves dist/ with `astro preview`, so tests run against
 // the same static HTML that ships. CI (P1.ENV.10) points PLAYWRIGHT_BASE_URL at the PR preview
 // deploy instead, and then no local server is started.
+//
+// `pnpm test:e2e:fast` is the quick local loop (AGENTS.md §3): no build, and a running `pnpm dev` is reused,
+// so a run starts in seconds. Dev differs from the
+// shipped build in small ways (no minification, /_dev pages), so CI still runs the built site.
 
 // The repo does not ship @types/node (it would leak Node globals into browser code typings), so the
 // one Node global this file reads is declared locally. Module-scoped, so it does not leak either.
 declare const process: { env: Record<string, string | undefined> };
 
 const PREVIEW_PORT = 4322; // Not 4321, so a running `pnpm dev` does not get picked up by mistake.
-const LOCAL_BASE_URL = `http://localhost:${PREVIEW_PORT}`;
+// The normal `pnpm dev` port: Astro allows one dev server per project, so the fast loop reuses the
+// one already running (or starts it), instead of a second one on another port.
+const FAST_DEV_PORT = 4321;
+const isFast = process.env.npm_lifecycle_event === 'test:e2e:fast';
+const LOCAL_PORT = isFast ? FAST_DEV_PORT : PREVIEW_PORT;
+const LOCAL_BASE_URL = `http://localhost:${LOCAL_PORT}`;
 const externalBaseUrl = process.env.PLAYWRIGHT_BASE_URL;
 const isCI = Boolean(process.env.CI);
 
@@ -58,7 +67,7 @@ export default defineConfig({
   webServer: externalBaseUrl
     ? undefined
     : {
-        command: `pnpm build && pnpm preview --port ${PREVIEW_PORT}`,
+        command: isFast ? 'pnpm dev' : `pnpm build && pnpm preview --port ${PREVIEW_PORT}`,
         url: LOCAL_BASE_URL,
         reuseExistingServer: !isCI,
         timeout: 180_000,
