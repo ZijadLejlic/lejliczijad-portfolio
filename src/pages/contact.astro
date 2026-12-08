@@ -1,0 +1,167 @@
+---
+// Contact (P1.CONT.01, prd.md §7.10): the two call types (Cal.com event types), email, local time,
+// reply time and the availability badge. The click-to-load Cal.com embed is P1.CONT.02 and the
+// contact form P1.CONT.03; until then each call card links to Cal.com directly.
+//
+// Without JS everything except the live clock is visible: the clock stays hidden rather than show
+// the build-time time (local-clock.ts, same as the footer and the hero).
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import CallTypeCard from '@/components/sections/CallTypeCard.astro';
+import {
+  CALL_TYPES,
+  CONTACT_BREADCRUMBS,
+  CONTACT_COPY,
+  CONTACT_META,
+} from '@/components/sections/contact';
+import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Link from '@/components/ui/Link.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import { site } from '@/data/site';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { fxShieldAttributes } from '@/lib/fx-shield';
+import { CONTACT_PATH, contactGraph } from '@/lib/seo/contact-graph';
+---
+
+<BaseLayout
+  title={CONTACT_META.title}
+  description={CONTACT_META.description}
+  path={CONTACT_PATH}
+  jsonLd={contactGraph()}
+>
+  <Section spacing="compact">
+    <Stack gap={7}>
+      <Breadcrumbs items={CONTACT_BREADCRUMBS} />
+      <Stack gap={5} align="start">
+        <Eyebrow tone="accent">{CONTACT_COPY.eyebrow}</Eyebrow>
+        <Heading level={1} class="contact__title">
+          {CONTACT_COPY.title}
+        </Heading>
+        <Text size="lead" tone="muted" shield="muted" measure>
+          {CONTACT_COPY.lead}
+        </Text>
+      </Stack>
+    </Stack>
+  </Section>
+
+  <Section spacing="compact" aria-labelledby="contact-calls-title">
+    <Stack gap={6}>
+      <Heading level={2} size="h2" id="contact-calls-title">
+        {CONTACT_COPY.callsTitle}
+      </Heading>
+      <div class="contact-calls">
+        {CALL_TYPES.map((call) => (
+          <CallTypeCard call={call} />
+        ))}
+      </div>
+    </Stack>
+  </Section>
+
+  <Section aria-labelledby="contact-info-title">
+    <Stack gap={6}>
+      <Heading level={2} size="h2" id="contact-info-title">
+        {CONTACT_COPY.infoTitle}
+      </Heading>
+      <dl class="contact-info">
+        <div class="contact-info__item">
+          <dt {...fxShieldAttributes('muted')}>Email</dt>
+          <dd {...fxShieldAttributes('accent')}>
+            <Link href={`mailto:${site.email}`} class="contact-info__email">
+              {site.email}
+            </Link>
+          </dd>
+        </div>
+        <div class="contact-info__item" data-local-clock hidden>
+          <dt {...fxShieldAttributes('muted')}>My local time</dt>
+          <dd {...fxShieldAttributes('text')}>
+            <time data-local-time></time> <span data-local-zone></span>
+          </dd>
+        </div>
+        <div class="contact-info__item">
+          <dt {...fxShieldAttributes('muted')}>Response time</dt>
+          <dd {...fxShieldAttributes('text')}>{CONTACT_COPY.replyTime}</dd>
+        </div>
+        <div class="contact-info__item">
+          <dt {...fxShieldAttributes('muted')}>Availability</dt>
+          <dd>
+            <AvailabilityBadge {...fxShieldAttributes('muted')} />
+          </dd>
+        </div>
+      </dl>
+    </Stack>
+  </Section>
+</BaseLayout>
+
+<script>
+  import '@/components/layout/local-clock';
+</script>
+
+<style>
+  :global(.contact__title) {
+    max-inline-size: 16ch;
+  }
+
+  /* Two call types: one column on phones, side by side from tablet up. A fixed two-column grid
+     instead of Grid's auto-fill, so the pair fills the row on wide screens. */
+  .contact-calls {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .contact-info {
+    display: grid;
+    gap: var(--space-5) var(--space-7);
+    margin: 0;
+  }
+
+  .contact-info__item {
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+    min-inline-size: 0;
+    padding-block-start: var(--space-4);
+    border-block-start: var(--border-width) solid var(--color-border);
+  }
+
+  .contact-info__item[hidden] {
+    display: none;
+  }
+
+  .contact-info dt {
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-mono);
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-mono);
+  }
+
+  .contact-info dd {
+    margin: 0;
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    color: var(--color-text);
+  }
+
+  /* A long address must wrap on a 320 px screen instead of pushing past the margin. */
+  .contact-info dd :global(.contact-info__email) {
+    overflow-wrap: anywhere;
+  }
+
+  @media (width >= 48em) {
+    .contact-calls,
+    .contact-info {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (width >= 80em) {
+    .contact-info {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>
