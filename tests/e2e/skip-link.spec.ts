@@ -1,10 +1,8 @@
+import { NO_TAB_TO_LINKS, tabKey, tabReachesLinks } from '../fixtures/keyboard';
 import { expect, test } from '../fixtures/stable';
 
 // SkipLink (P1.DS.25) on the component gallery: first Tab reveals it, Enter lands on <main>.
 const link = '.skip-link';
-
-// WebKit, like Safari, tabs only to form fields unless Option is held (same as modal.spec.ts).
-const tabKey = (browserName: string) => (browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
 
 test.describe('SkipLink', () => {
   test('is the first Tab stop and becomes visible inside the viewport', async ({
@@ -13,6 +11,7 @@ test.describe('SkipLink', () => {
     browserName,
   }) => {
     test.skip(isMobile, 'Needs a hardware keyboard.');
+    test.skip(!tabReachesLinks(browserName), NO_TAB_TO_LINKS);
     await page.goto('/_dev/ui');
     const skip = page.locator(link);
 
@@ -31,6 +30,7 @@ test.describe('SkipLink', () => {
     browserName,
   }) => {
     test.skip(isMobile, 'Needs a hardware keyboard.');
+    test.skip(!tabReachesLinks(browserName), NO_TAB_TO_LINKS);
     await page.goto('/_dev/ui');
 
     await page.keyboard.press(tabKey(browserName));
@@ -46,6 +46,7 @@ test.describe('SkipLink', () => {
 
   test('hides again when focus leaves it', async ({ page, isMobile, browserName }) => {
     test.skip(isMobile, 'Needs a hardware keyboard.');
+    test.skip(!tabReachesLinks(browserName), NO_TAB_TO_LINKS);
     await page.goto('/_dev/ui');
     const skip = page.locator(link);
 

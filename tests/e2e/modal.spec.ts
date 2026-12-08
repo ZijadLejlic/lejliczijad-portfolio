@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 
+import { NO_TAB_TO_LINKS, shiftTabKey, tabKey, tabReachesLinks } from '../fixtures/keyboard';
 import { expect, test } from '../fixtures/stable';
 
 // Keyboard behavior of Modal (P1.DS.19) on the component gallery (/_dev/ui exists in dev and
@@ -29,9 +30,9 @@ test.describe('Modal', () => {
     page,
     browserName,
   }) => {
-    // WebKit, like Safari, tabs only to form fields unless Option is held.
-    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
-    const shiftTab = browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab';
+    test.skip(!tabReachesLinks(browserName), NO_TAB_TO_LINKS);
+    const tab = tabKey(browserName);
+    const shiftTab = shiftTabKey(browserName);
     const trigger = page.getByRole('button', { name: 'Open dialog' });
     const dialog = page.getByRole('dialog', { name: 'Meet Zijad' });
 

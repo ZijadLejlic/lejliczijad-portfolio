@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 
+import { NO_TAB_TO_LINKS, shiftTabKey, tabKey, tabReachesLinks } from '../fixtures/keyboard';
 import { expect, test } from '../fixtures/stable';
 
 // Mobile menu (P1.LAY.05): opens from the header toggle below 1024 px, as a fullscreen dialog.
@@ -98,9 +99,9 @@ test.describe('Mobile menu, keyboard', () => {
     page,
     browserName,
   }) => {
-    // WebKit, like Safari, tabs only to form fields unless Option is held.
-    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
-    const shiftTab = browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab';
+    test.skip(!tabReachesLinks(browserName), NO_TAB_TO_LINKS);
+    const tab = tabKey(browserName);
+    const shiftTab = shiftTabKey(browserName);
 
     await toggle(page).focus();
     await page.keyboard.press('Enter');
