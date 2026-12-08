@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { handleContact } from '@/server/contact';
+import { handleContact, type ContactOptions } from '@/server/contact';
 import {
   allowedOrigins,
   guardContentLength,
@@ -13,7 +13,28 @@ import {
 // Transport guards of POST /api/contact (tech.md §9.1 steps 1–4, P1.CONT.05), run inside workerd.
 const SITE = 'https://lejliczijad.com';
 const URL_ = `${SITE}/api/contact`;
-const OPTIONS = { allowedOrigins: [SITE] };
+const REAL_SECRET = '0x4AAAAAAAtestRealLookingSecret';
+
+// Siteverify stub: answers with `body` and records every call, so no test touches the network.
+function siteverify(body: unknown, status = 200) {
+  const calls: URLSearchParams[] = [];
+  const stub: typeof fetch = (_url, init) => {
+    calls.push(new URLSearchParams(String(init?.body)));
+    return Promise.resolve(new Response(JSON.stringify(body), { status }));
+  };
+  return { stub, calls };
+}
+
+const PASS = { success: true, hostname: 'lejliczijad.com', action: 'contact', 'error-codes': [] };
+
+function optionsWith(fetchStub: typeof fetch, secret = REAL_SECRET): ContactOptions {
+  return {
+    allowedOrigins: [SITE],
+    turnstile: { secret, hostnames: ['lejliczijad.com'], allowTestSecret: false, fetch: fetchStub },
+  };
+}
+
+const OPTIONS = optionsWith(siteverify(PASS).stub);
 
 const VALID = {
   name: 'Ada Lovelace',
@@ -214,7 +235,7 @@ describe('POST /api/contact: guard order and response shape', () => {
     expect(await response.text()).not.toContain('script');
   });
 
-  it('never accepts a valid request until spam checks and delivery exist', async () => {
+  it('never accepts a verified request until spam checks and delivery exist', async () => {
     const response = await handleContact(request({ body: JSON.stringify(VALID) }), OPTIONS);
     expect(response.status).toBe(501);
     expect(await errorCode(response)).toBe('internal_error');
@@ -308,5 +329,102 @@ describe('POST /api/contact: validation (422)', () => {
       elapsedMs: 1e308,
     });
     expect(Object.keys(fields).sort()).toEqual(['elapsedMs', 'message', 'name']);
+  });
+});
+
+describe('POST /api/contact: Turnstile (400)', () => {
+  const send = (options: ContactOptions, headers: Record<string, string> = {}) =>
+    handleContact(request({ body: JSON.stringify(VALID), headers }), options);
+
+  it('rejects a fake token that siteverify refuses with 400 captcha_failed', async () => {
+    const { stub } = siteverify({ success: false, 'error-codes': ['invalid-input-response'] });
+    const response = await send(optionsWith(stub));
+    expect(response.status).toBe(400);
+    expect(await errorCode(response)).toBe('captcha_failed');
+  });
+
+  it.each([
+    ['a replayed token', { success: false, 'error-codes': ['timeout-or-duplicate'] }],
+    ['another hostname', { ...PASS, hostname: 'evil.example' }],
+    ['a missing hostname', { success: true, action: 'contact' }],
+    ['another action', { ...PASS, action: 'lead' }],
+    ['a missing action', { success: true, hostname: 'lejliczijad.com' }],
+    ['a truthy non-boolean success', { ...PASS, success: 'true' }],
+  ])('rejects %s', async (_label, body) => {
+    const response = await send(optionsWith(siteverify(body).stub));
+    expect(response.status).toBe(400);
+    expect(await errorCode(response)).toBe('captcha_failed');
+  });
+
+  it('sends secret, token, CF-Connecting-IP and an idempotency key, never X-Forwarded-For', async () => {
+    const { stub, calls } = siteverify(PASS);
+    await send(optionsWith(stub), {
+      'CF-Connecting-IP': '203.0.113.7',
+      'X-Forwarded-For': '198.51.100.1',
+    });
+    expect(calls).toHaveLength(1);
+    const form = calls[0];
+    expect(form?.get('secret')).toBe(REAL_SECRET);
+    expect(form?.get('response')).toBe(VALID.turnstileToken);
+    expect(form?.get('remoteip')).toBe('203.0.113.7');
+    expect(form?.get('idempotency_key')).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('omits remoteip without CF-Connecting-IP', async () => {
+    const { stub, calls } = siteverify(PASS);
+    await send(optionsWith(stub), { 'X-Forwarded-For': '198.51.100.1' });
+    expect(calls[0]?.has('remoteip')).toBe(false);
+  });
+
+  it('does not call siteverify for an invalid body', async () => {
+    const { stub, calls } = siteverify(PASS);
+    const response = await handleContact(
+      request({ body: JSON.stringify({ ...VALID, turnstileToken: '' }) }),
+      optionsWith(stub),
+    );
+    expect(response.status).toBe(422);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('answers 503 internal_error when siteverify is down, retrying once with the same key', async () => {
+    const { stub, calls } = siteverify({ error: 'oops' }, 500);
+    const response = await send(optionsWith(stub));
+    expect(response.status).toBe(503);
+    expect(await errorCode(response)).toBe('internal_error');
+    expect(calls).toHaveLength(2);
+    expect(calls[0]?.get('idempotency_key')).toBe(calls[1]?.get('idempotency_key'));
+  });
+
+  it('answers 503 when the network fails', async () => {
+    const failing: typeof fetch = () => Promise.reject(new TypeError('network'));
+    const response = await send(optionsWith(failing));
+    expect(response.status).toBe(503);
+  });
+
+  it('answers 503 and does not call siteverify without a secret', async () => {
+    const { stub, calls } = siteverify(PASS);
+    const response = await send(optionsWith(stub, ''));
+    expect(response.status).toBe(503);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('refuses a Cloudflare test secret in production', async () => {
+    const { stub, calls } = siteverify({ success: true, hostname: 'example.com' });
+    const response = await send(optionsWith(stub, '1x0000000000000000000000000000000AA'));
+    expect(response.status).toBe(503);
+    expect(calls).toHaveLength(0);
+  });
+
+  it('accepts a test validation outside production (hostname example.com, no action)', async () => {
+    const { stub } = siteverify({ success: true, hostname: 'example.com', 'error-codes': [] });
+    const options = optionsWith(stub, '1x0000000000000000000000000000000AA');
+    options.turnstile = { ...options.turnstile, allowTestSecret: true };
+    const response = await send(options);
+    expect(response.status).toBe(501);
+  });
+
+  it('never echoes the token in the error', async () => {
+    const { stub } = siteverify({ success: false, 'error-codes': ['invalid-input-response'] });
+    expect(await (await send(optionsWith(stub))).text()).not.toContain('DUMMY');
   });
 });
