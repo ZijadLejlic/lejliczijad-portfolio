@@ -56,15 +56,23 @@ export function isPrivateOutput(path: string, repoRoot: string = REPO_ROOT): boo
   return fromPrivate !== '' && !fromPrivate.startsWith('..') && !isAbsolute(fromPrivate);
 }
 
+/** Binary names to look for on PATH; Windows installs `blender.exe`. */
+export function blenderNames(platform: NodeJS.Platform = process.platform): string[] {
+  return platform === 'win32' ? ['blender.exe', 'blender'] : ['blender'];
+}
+
 /** First Blender binary that exists: $BLENDER, then PATH, then the macOS app bundle. */
 export function findBlender(
   env: NodeJS.ProcessEnv = process.env,
   exists: (path: string) => boolean = existsSync,
+  platform: NodeJS.Platform = process.platform,
 ): string | undefined {
   if (env.BLENDER) return exists(env.BLENDER) ? env.BLENDER : undefined;
   for (const dir of (env.PATH ?? '').split(delimiter).filter(Boolean)) {
-    const candidate = join(dir, 'blender');
-    if (exists(candidate)) return candidate;
+    for (const name of blenderNames(platform)) {
+      const candidate = join(dir, name);
+      if (exists(candidate)) return candidate;
+    }
   }
   return exists(MAC_BLENDER) ? MAC_BLENDER : undefined;
 }

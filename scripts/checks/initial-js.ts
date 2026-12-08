@@ -8,7 +8,7 @@
 // Exit codes: 0 = within budget and no three.js, 1 = a page failed, 2 = no build output.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
@@ -77,6 +77,11 @@ function resolveUrl(url: string, fromFile: string | null, root: string): string 
   return fromFile ? resolve(dirname(fromFile), url) : join(root, url);
 }
 
+/** Path relative to `root` with `/` separators, so reports read the same on Windows and macOS. */
+function fromRoot(root: string, file: string): string {
+  return relative(root, file).split(sep).join('/');
+}
+
 export function analyzePage(htmlFile: string, root: string): PageReport {
   const html = readFileSync(htmlFile, 'utf8');
   const seen = new Set<string>();
@@ -86,7 +91,7 @@ export function analyzePage(htmlFile: string, root: string): PageReport {
 
   const visit = (code: string, file: string | null): void => {
     gzipBytes += gzipSync(code).length;
-    if (containsThree(code)) threeFiles.push(file ? relative(root, file) : '(inline script)');
+    if (containsThree(code)) threeFiles.push(file ? fromRoot(root, file) : '(inline script)');
     for (const specifier of staticImports(code)) {
       const next = resolveUrl(specifier, file, root);
       if (next) queue.push(next);
@@ -104,13 +109,13 @@ export function analyzePage(htmlFile: string, root: string): PageReport {
     if (file === undefined || seen.has(file)) continue;
     seen.add(file);
     if (!existsSync(file))
-      throw new Error(`${relative(root, htmlFile)} references missing ${file}`);
+      throw new Error(`${fromRoot(root, htmlFile)} references missing ${file}`);
     visit(readFileSync(file, 'utf8'), file);
   }
 
   return {
-    page: relative(root, htmlFile),
-    files: [...seen].map((file) => relative(root, file)).sort(),
+    page: fromRoot(root, htmlFile),
+    files: [...seen].map((file) => fromRoot(root, file)).sort(),
     gzipBytes,
     threeFiles,
   };

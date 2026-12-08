@@ -125,6 +125,7 @@ describe('content-guard CLI and build:prod', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as {
       scripts: Record<string, string>;
     };
-    expect(pkg.scripts['build:prod']).toBe(`node ${GUARD} && astro build`);
+    // package.json scripts always use `/`, whatever OS runs the test.
+    expect(pkg.scripts['build:prod']).toBe('node scripts/checks/content-guard.ts && astro build');
   });
 });
