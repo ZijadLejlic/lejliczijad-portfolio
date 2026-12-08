@@ -480,6 +480,12 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 - "Meet me" nije u ovom tasku: dolazi u P1.HOME.03 iza `site.introVideoYoutubeId`, zajedno s modalom. JSON-LD Home stranice je P1.HOME.12.
 - **Statični fallback:** bez WebGL-a, bez JS-a i uz reduced motion ostaje poster vortexa (§7.1); hero ništa ne skriva i ne čeka. LCP je H1: izmjereno ~0,85 s uz Lighthouse mobilni profil (Slow 4G, CPU 4×, 412×823) na `static` i na forsiranom `medium` tieru, CLS 0.
 
+**Contact (P1.CONT.01)**, `src/pages/contact.astro` + `src/components/sections/CallTypeCard.astro` + `contact.ts` (copy, `CALL_TYPES`, `CONTACT_META`, `CONTACT_BREADCRUMBS`) + `src/lib/seo/contact-graph.ts`; testovi u `tests/unit/components/contact.test.ts`, `tests/unit/lib/seo/contact-graph.test.ts` i `tests/e2e/contact.spec.ts`.
+- Redom: breadcrumbs, H1 i lead, `h2` "Book a call" s dvije kartice (`<article aria-labelledby>`, fiksne 2 kolone od 48em), pa `h2` "Other ways to reach me" s `<dl>`: email (`mailto:`), lokalno vrijeme (isti `local-clock.ts` kao footer i hero; cijeli red je skriven bez JS-a), vrijeme odgovora i `AvailabilityBadge`.
+- Kartica linkuje direktno na Cal.com event type iz `site.cal` (`target="_blank"`, `rel` preko Buttona, skriveni " (opens in a new tab)", `data-cursor="open"`), pa se s Cal.com ništa ne učitava prije klika. Facade s embedom (P1.CONT.02) i forma (P1.CONT.03) dolaze bez promjene `CALL_TYPES`.
+- Kartica je neprozirna (`surface-1`), pa tekst u njoj nema FX štit (`shield={false}`): ploča štita na posteru bi na kartici nacrtala tamni pravougaonik.
+- JSON-LD: `WebSite`, `Person`, `BreadcrumbList` i `ContactPage` (`mainEntity → #person`).
+
 **Footer (P1.LAY.06)**, `src/components/layout/Footer.astro` + `footer.ts` (čista pravila) + `local-clock.ts` (klijentska skripta, dijeli je i Hero); linkovi u `src/data/nav.ts` (`FOOTER_NAV`, `LEGAL_NAV`); testovi u `tests/unit/components/footer.test.ts` i `tests/e2e/footer.spec.ts`.
 - BaseLayout ga renderuje kao zadani sadržaj slota `footer` (`<Footer path={seo.path} />`); stranica može proslijediti vlastiti sadržaj da ga zamijeni.
 - Sadržaj (prd.md §6.8): završni CTA (`h2` "Have a project in mind?", dugme "Book a call" i `mailto:` link), navigacija (primarni + sekundarni linkovi, `aria-label="Footer"`), društveni profili iz `site.social` (samo oni koji postoje), `AvailabilityBadge`, lokalni sat, pravni linkovi (`aria-label="Legal"`) i © s imenom iz `site.ts`. `aria-current` prati ista pravila kao header (`navCurrent`).
