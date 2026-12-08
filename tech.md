@@ -898,6 +898,10 @@ Ako tabela sati i satnica uđu u klijentski JS bundle, satnicu može pročitati 
 - Ne radi se: `changefreq`, `priority`, zaseban sitemap po tipu, hreflang u sitemapu (dok postoji samo EN). Bing i IndexNow su P0.ACC.09 i P2.BLOG.09.
 - RSS (`/rss.xml`) s punim sadržajem; `<link rel="alternate" type="application/rss+xml">` na svim stranicama.
 - `llms.txt`: kratak opis, glavne stranice, usluge i kontakt.
+
+**Implementacija (P1.SEO.08):** `src/pages/llms.txt.ts` + `src/lib/seo/llms-txt.ts` i `src/pages/.well-known/security.txt.ts` + `src/lib/seo/security-txt.ts`; testovi u `tests/unit/lib/seo/well-known-txt.test.ts`. Oba su prerenderovana teksta (`text/plain; charset=utf-8`), pa se ne pojavljuju u sitemapu.
+- `llms.txt` (llmstxt.org): H1 s imenom, blockquote s odobrenim Home meta opisom (`HOME_META`), usluge (`KNOWS_ABOUT`), stranice i kontakt (email i dva Cal.com linka iz `site.ts`). Stranica se lista samo ako njen route fajl postoji u `src/pages` (`import.meta.glob`, `pageExists()`), pa fajl nikad ne oglašava 404; dinamičke rute (`work/[slug]`) se ne listaju. Novu stranicu treba dodati u `PAGES`.
+- `security.txt` (RFC 9116): `Contact` (mailto i GitHub private vulnerability reporting), `Expires` (vrijeme builda + 364 dana; svaki deploy ga obnavlja, pa sajt koji se mjesecima ne deploya mora dobiti deploy prije isteka), `Preferred-Languages: en`, `Canonical`. `Policy` se dodaje kad postoji politika objave ranjivosti; potpis (PGP) se ne koristi.
 - IndexNow: ključ u `public/<key>.txt` i ping nakon produkcijskog deploya za izmijenjene URL-ove (GitHub Action).
 - Hreflang: komponenta je spremna. Dok postoji samo EN, emituje se `en` + `x-default` (oba na isti URL).
 - Slike: opisni `alt` (bez "image of"), imena fajlova kebab-case i opisna, `width`/`height` uvijek postavljeni.
