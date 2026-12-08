@@ -1,11 +1,12 @@
 ---
 // Home (prd.md §7.1). The hero is the first section (P1.HOME.02); the rest of the sections arrive
-// in P1.HOME.04–10, the JSON-LD graph in P1.HOME.12.
+// in P1.HOME.04–10. The JSON-LD graph is P1.HOME.12.
 import Hero from '@/components/sections/Hero.astro';
 import { HOME_META } from '@/components/sections/hero';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { homeGraph } from '@/lib/seo/home-graph';
 ---
 
-<BaseLayout title={HOME_META.title} description={HOME_META.description}>
+<BaseLayout title={HOME_META.title} description={HOME_META.description} jsonLd={homeGraph()}>
   <Hero />
 </BaseLayout>

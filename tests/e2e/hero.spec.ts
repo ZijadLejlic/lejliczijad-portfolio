@@ -61,3 +61,31 @@ test.describe('Home hero', () => {
     await context.close();
   });
 });
+
+// P1.HOME.12: one JSON-LD script on Home, one @graph, every reference resolves.
+test.describe('Home JSON-LD', () => {
+  test('ships a single valid @graph with WebSite, Person and ProfessionalService', async ({
+    page,
+  }) => {
+    await page.goto('/');
+    const scripts = await page.locator('script[type="application/ld+json"]').allTextContents();
+    expect(scripts).toHaveLength(1);
+
+    const graph = JSON.parse(scripts[0] ?? '') as {
+      '@context': string;
+      '@graph': Array<Record<string, unknown>>;
+    };
+    expect(graph['@context']).toBe('https://schema.org');
+    expect(graph['@graph'].map((node) => node['@type'])).toEqual([
+      'WebSite',
+      'Person',
+      'ProfessionalService',
+    ]);
+    const ids = graph['@graph'].map((node) => node['@id']);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const ref of ['publisher', 'founder']) {
+      const target = graph['@graph'].map((node) => node[ref]).find(Boolean) as { '@id': string };
+      expect(ids).toContain(target['@id']);
+    }
+  });
+});
