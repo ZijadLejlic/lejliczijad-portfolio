@@ -598,7 +598,7 @@ Svaka stranica usluge:
 - [ ] **P1.ABOUT.07** JSON-LD `Person` (`sameAs`, `knowsAbout`, `jobTitle`) · Ko: A · Gotovo kad: validator prolazi.
 
 #### P1.CONT: Contact i API
-- [ ] **P1.CONT.01** Stranica `/contact` (2 kartice tipa poziva, info, badge, sat) · Ko: A · Gotovo kad: responsive i dostupna.
+- [~] **P1.CONT.01** (agent: claude, 2026-12-08) Stranica `/contact` (2 kartice tipa poziva, info, badge, sat) · Ko: A · Gotovo kad: responsive i dostupna.
 - [ ] **P1.CONT.02** Cal.com facade (poster + dugme; embed se učitava na klik; fallback link) · Ko: A · Zavisi: P0.ACC.04–05 · Gotovo kad: 0 zahtjeva prema Cal.com prije klika.
 - [ ] **P1.CONT.03** Kontakt forma UI (polja iz §7.10, klijentska validacija istom zod shemom, stanja) · Ko: A · Gotovo kad: forma radi s JS-om; bez JS-a se prikazuje `<noscript>` s `mailto:` linkom (Turnstile traži JS).
 - [ ] **P1.CONT.04** Turnstile widget (managed, lazy, tamna tema) · Ko: A · Gotovo kad: token se šalje s formom.
