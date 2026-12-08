@@ -1,9 +1,30 @@
 ---
-// Before / after comparison (prd.md §7.3, section 8) as two labelled columns, which prd.md allows
-// and which works without JS. P1.DS.24 adds the keyboard-operable slider on top of this markup;
-// the MDX API stays the same.
+// Before / after comparison (prd.md §7.3, section 8; P1.DS.24). The page ships two labelled
+// columns, so it works without JavaScript and in print. before-after-controller.ts then stacks the
+// images and adds a divider: drag anywhere on the image with mouse, pen or finger, or focus the
+// role="slider" handle and use the arrow keys (Shift or Page Up/Down for 10 %, Home/End).
+// The MDX API is the one from P1.CNT.04.
+//
+// Both images should have the same aspect ratio; a different one is cropped (object-fit: cover)
+// to the taller image in slider mode.
 import Picture from '@/components/media/Picture.astro';
+import Icon from '@/components/ui/Icon.astro';
 
+import {
+  AFTER_LABEL_ATTR,
+  BEFORE_AFTER_ATTR,
+  BEFORE_AFTER_HANDLE_ATTR,
+  BEFORE_AFTER_STAGE_ATTR,
+  BEFORE_AFTER_STATE_ATTR,
+  BEFORE_LABEL_ATTR,
+  POSITION_DEFAULT,
+  POSITION_MAX,
+  POSITION_MIN,
+  beforeAfterCaptionId,
+  handleLabel,
+  positionValueText,
+  validateLabels,
+} from './before-after';
 import type { CaseStudyImage } from './case-study';
 
 interface Props {
@@ -15,32 +36,72 @@ interface Props {
   afterLabel?: string;
 }
 
-const { before, after, caption, beforeLabel = 'Before', afterLabel = 'After' } = Astro.props;
+const { before, after, caption } = Astro.props;
+const [beforeLabel, afterLabel] = validateLabels(
+  Astro.props.beforeLabel ?? 'Before',
+  Astro.props.afterLabel ?? 'After',
+);
+const captionId = beforeAfterCaptionId(caption);
 const sides = [
-  { label: beforeLabel, image: before },
-  { label: afterLabel, image: after },
-];
+  { key: 'before', label: beforeLabel, image: before },
+  { key: 'after', label: afterLabel, image: after },
+] as const;
+
+const rootAttributes = { [BEFORE_AFTER_ATTR]: '', [BEFORE_AFTER_STATE_ATTR]: 'static' };
+const stageAttributes = { [BEFORE_AFTER_STAGE_ATTR]: '' };
+const handleAttributes = {
+  [BEFORE_AFTER_HANDLE_ATTR]: '',
+  [BEFORE_LABEL_ATTR]: beforeLabel,
+  [AFTER_LABEL_ATTR]: afterLabel,
+};
 ---
 
-<figure class="before-after">
-  <div class="before-after__sides">
-    {sides.map(({ label, image }) => (
-      <div class="before-after__side">
+<figure class="before-after" {...rootAttributes}>
+  <!-- Drag target. The custom cursor shows "Drag" and hides the native pointer here (P1.FX.17);
+       the labels are not selectable, so no text is lost under it. -->
+  <div class="before-after__sides" data-cursor="drag" {...stageAttributes}>
+    {sides.map(({ key, label, image }) => (
+      <div class:list={['before-after__side', `before-after__side--${key}`]}>
         <span class="before-after__label">{label}</span>
+        {/* Full width: in slider mode each image fills the whole stage (container max 90rem). */}
         <Picture
           class="before-after__image"
           src={image.src}
           alt={image.alt}
-          sizes="(min-width: 48em) 50vw, 100vw"
+          sizes="(min-width: 90rem) 90rem, 100vw"
         />
       </div>
     ))}
+    <div class="before-after__divider">
+      <!-- Hidden until the controller runs: without JS there is nothing for it to move. -->
+      <span
+        class="before-after__handle"
+        role="slider"
+        tabindex="0"
+        aria-label={handleLabel(beforeLabel, afterLabel)}
+        aria-describedby={captionId}
+        aria-orientation="horizontal"
+        aria-valuemin={POSITION_MIN}
+        aria-valuemax={POSITION_MAX}
+        aria-valuenow={POSITION_DEFAULT}
+        aria-valuetext={positionValueText(POSITION_DEFAULT, beforeLabel, afterLabel)}
+        hidden
+        {...handleAttributes}
+      >
+        <Icon name="chevron-left" size="sm" />
+        <Icon name="chevron-right" size="sm" />
+      </span>
+    </div>
   </div>
-  <figcaption class="before-after__caption">{caption}</figcaption>
+  <figcaption id={captionId} class="before-after__caption">
+    {caption}
+  </figcaption>
 </figure>
 
 <style>
   .before-after {
+    --before-after-position: 50;
+
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
@@ -77,9 +138,122 @@ const sides = [
     border-radius: var(--radius-md);
   }
 
+  .before-after__divider {
+    display: none;
+  }
+
   .before-after__caption {
     font-size: var(--text-small);
     line-height: var(--leading-small);
     color: var(--color-text-muted);
   }
+
+  /* --- Slider mode (screen only; print keeps the two columns) ------------------------------ */
+
+  @media screen {
+    [data-before-after-state='interactive'] .before-after__sides {
+      position: relative;
+      grid-template-areas: 'stack';
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      overflow: hidden;
+
+      /* Horizontal drags move the divider; a vertical swipe still scrolls the page. */
+      touch-action: pan-y;
+      cursor: ew-resize;
+      user-select: none;
+      border: var(--border-width) solid var(--color-border);
+      border-radius: var(--radius-md);
+    }
+
+    [data-before-after-state='interactive'] .before-after__side {
+      position: relative;
+      grid-area: stack;
+    }
+
+    /* The before image sits on top and is cut off at the divider. */
+    [data-before-after-state='interactive'] .before-after__side--before {
+      z-index: 1;
+      clip-path: inset(0 calc(100% - var(--before-after-position) * 1%) 0 0);
+    }
+
+    [data-before-after-state='interactive'] :global(.before-after__image) {
+      height: 100%;
+      object-fit: cover;
+      border: 0;
+      border-radius: 0;
+    }
+
+    /* Labels sit on the image, in the corner of their own side, on a solid chip for contrast. */
+    [data-before-after-state='interactive'] .before-after__label {
+      position: absolute;
+      inset-block-start: var(--space-3);
+      z-index: 1;
+      padding: var(--space-1) var(--space-2);
+      color: var(--color-text);
+      pointer-events: none;
+      background-color: var(--color-bg);
+      border-radius: var(--radius-sm);
+    }
+
+    [data-before-after-state='interactive'] .before-after__side--before .before-after__label {
+      inset-inline-start: var(--space-3);
+    }
+
+    [data-before-after-state='interactive'] .before-after__side--after .before-after__label {
+      inset-inline-end: var(--space-3);
+    }
+
+    /* Full-width layer moved by its own width, so a translate in % equals the position. */
+    [data-before-after-state='interactive'] .before-after__divider {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: block;
+      pointer-events: none;
+      transform: translateX(calc(var(--before-after-position) * 1%));
+    }
+
+    .before-after__divider::before {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      inline-size: var(--border-width-strong);
+      content: '';
+      background-color: var(--color-text);
+      transform: translateX(-50%);
+    }
+
+    .before-after__handle {
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-start: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      /* 48 px: the touch target size from AGENTS.md §9. */
+      inline-size: var(--control-height-md);
+      block-size: var(--control-height-md);
+      color: var(--color-bg);
+      pointer-events: auto;
+      cursor: ew-resize;
+      background-color: var(--color-text);
+      border-radius: var(--radius-pill);
+      box-shadow: var(--shadow-1);
+      transform: translate(-50%, -50%);
+    }
+  }
+
+  @media print {
+    .before-after__divider {
+      display: none;
+    }
+  }
 </style>
+
+<script>
+  import { installBeforeAfter } from './before-after-controller';
+
+  installBeforeAfter();
+</script>

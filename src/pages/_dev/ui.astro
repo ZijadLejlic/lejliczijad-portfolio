@@ -31,6 +31,9 @@ import { MODAL_CLOSE_ATTR, modalTriggerAttributes } from '@/components/ui/modal'
 import MeetMe from '@/components/sections/MeetMe.astro';
 import LiteYouTube from '@/components/media/LiteYouTube.astro';
 import Picture from '@/components/media/Picture.astro';
+import BeforeAfter from '@/components/case-study/BeforeAfter.astro';
+import demoBefore from '../../../tests/fixtures/case-study/images/before.png';
+import demoAfter from '../../../tests/fixtures/case-study/images/after.png';
 import poster from '../../../tests/fixtures/case-study/images/poster.png';
 import avatar from '../../../tests/fixtures/case-study/images/avatar.png';
 import dashboard from '../../../tests/fixtures/case-study/images/screen-dashboard.png';
@@ -409,6 +412,22 @@ const COMPONENTS: GalleryEntry[] = [
         fallback: 'false',
       },
       { name: 'placeholder', values: 'false for images with transparency', fallback: 'true' },
+    ],
+  },
+  {
+    id: 'before-after',
+    name: 'BeforeAfter',
+    purpose:
+      'Case-study comparison. Without JavaScript (and in print) two labelled columns; with it, the images stack and a divider shows more of one or the other. Drag anywhere on the image with mouse, pen or finger, or focus the role="slider" handle: arrows move 1 %, Shift + arrow and Page Up/Down 10 %, Home/End go to the ends. Both images should share an aspect ratio.',
+    props: [
+      { name: 'before / after', values: '{ src: ImageMetadata, alt }', fallback: 'required' },
+      {
+        name: 'caption',
+        values: 'what is compared; also describes the handle',
+        fallback: 'required',
+      },
+      { name: 'beforeLabel', values: 'text, must differ from afterLabel', fallback: 'Before' },
+      { name: 'afterLabel', values: 'text', fallback: 'After' },
     ],
   },
   {
@@ -994,6 +1013,16 @@ const CHIPS = ['Astro', 'TypeScript', 'three.js', 'Cloudflare Workers', 'Svelte'
                 />
               </Grid>
             </Stack>
+          )}
+
+          {primitive.id === 'before-after' && (
+            <div data-demo-group="before-after">
+              <BeforeAfter
+                caption="Demo comparison of an old and a new screen."
+                before={{ src: demoBefore, alt: 'Demo old screen' }}
+                after={{ src: demoAfter, alt: 'Demo new screen' }}
+              />
+            </div>
           )}
 
           {primitive.id === 'accordion' && (
