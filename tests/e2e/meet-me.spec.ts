@@ -30,8 +30,7 @@ test.describe('Meet me', () => {
     );
 
     // Esc closes while focus is in the dialog's own document.
-    // Focus is inside the cross-origin iframe now, so Esc would go to YouTube (tech.md §6.3).
-    await dialog.getByRole('button', { name: 'Close intro video' }).click();
+    await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
 
