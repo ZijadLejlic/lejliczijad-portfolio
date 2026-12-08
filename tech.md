@@ -480,6 +480,11 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 - "Meet me" nije u ovom tasku: dolazi u P1.HOME.03 iza `site.introVideoYoutubeId`, zajedno s modalom. JSON-LD Home stranice je P1.HOME.12.
 - **Statični fallback:** bez WebGL-a, bez JS-a i uz reduced motion ostaje poster vortexa (§7.1); hero ništa ne skriva i ne čeka. LCP je H1: izmjereno ~0,85 s uz Lighthouse mobilni profil (Slow 4G, CPU 4×, 412×823) na `static` i na forsiranom `medium` tieru, CLS 0.
 
+**MeetMe (P1.HOME.03)**, `src/components/sections/MeetMe.astro` + `meet-me.ts` (copy, `meetMeEnabled()`); testovi u `tests/unit/components/meet-me.test.ts` i `tests/e2e/meet-me.spec.ts`.
+- Hero ga renderuje u redu CTA-ova (ghost dugme "Meet me", `magnetic`). Prop `youtubeId` default je `site.introVideoYoutubeId`; **bez važećeg 11-znakovnog ID-a komponenta ne renderuje ništa** (nema mrtvog dugmeta dok video nije snimljen, P1.ABOUT.04–05). Uključivanje je izmjena jednog polja u `site.ts`.
+- Dugme otvara `Modal` (`id="meet-me"`, `size="lg"`, naslov je ime dialoga) s `LiteYouTube` (0 zahtjeva prema YouTubeu prije klika na poster; zatvaranje modala zaustavlja video) i CTA `Book a call` u footeru modala (flow F5). Dok nema asseta, video nema poster (tamna površina s Play dugmetom); poster dolazi uz montažu (P1.ABOUT.05).
+- Galerija `/_dev/ui#hero-meet-me` prosljeđuje demo ID, pa se uključeno stanje može provjeriti bez izmjene `site.ts`. Događaj `meet_me_open` (prd.md §6.10) dolazi s P1.ANL.03.
+
 **Footer (P1.LAY.06)**, `src/components/layout/Footer.astro` + `footer.ts` (čista pravila) + `local-clock.ts` (klijentska skripta, dijeli je i Hero); linkovi u `src/data/nav.ts` (`FOOTER_NAV`, `LEGAL_NAV`); testovi u `tests/unit/components/footer.test.ts` i `tests/e2e/footer.spec.ts`.
 - BaseLayout ga renderuje kao zadani sadržaj slota `footer` (`<Footer path={seo.path} />`); stranica može proslijediti vlastiti sadržaj da ga zamijeni.
 - Sadržaj (prd.md §6.8): završni CTA (`h2` "Have a project in mind?", dugme "Book a call" i `mailto:` link), navigacija (primarni + sekundarni linkovi, `aria-label="Footer"`), društveni profili iz `site.social` (samo oni koji postoje), `AvailabilityBadge`, lokalni sat, pravni linkovi (`aria-label="Legal"`) i © s imenom iz `site.ts`. `aria-current` prati ista pravila kao header (`navCurrent`).
