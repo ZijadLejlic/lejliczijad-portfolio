@@ -11,7 +11,7 @@
 2. **Jedan task = jedna grana = jedan PR.** Radi samo ono što task traži; za ostalo otvori novi task ili predlog.
 3. **Ne mijenjaj odluke same od sebe.** Odluke iz [prd.md §13](prd.md#13-dnevnik-odluka) i [tech.md §20](tech.md#20-adr-zapisi-arhitektonskih-odluka) mijenjaju se samo uz Zijadovo odobrenje i novi ADR.
 4. **Sigurnost i privatnost iznad svega.** Nikad tajne u kodu, nikad korisnički unos bez validacije i escapovanja, nikad nova treća strana bez ažuriranja CSP-a i Privacy Policyja.
-5. **"Gotovo" znači provjereno.** Task nije gotov dok nisi pokrenuo kod, vidio rezultat na 4 širine ekrana i prošao Definition of Done (§13). Izvještavaj iskreno, uključujući ono što ne radi ili što nisi uspio provjeriti.
+5. **"Gotovo" znači provjereno.** Task nije gotov dok nisi pokrenuo kod, provjerio ga na nivou koji task traži (§3.1) i prošao Definition of Done (§13). Izvještavaj iskreno, uključujući ono što ne radi ili što nisi uspio provjeriti.
 
 ---
 
@@ -46,11 +46,27 @@ Ako su dva dokumenta u kontradikciji: stani, navedi oba mjesta i pitaj. Ne biraj
 4. **Pročitaj relevantne sekcije** iz `tech.md` i postojeći kod koji diraš. Ne pretpostavljaj API biblioteka. Gdje piše "provjeriti pri implementaciji", provjeri u zvaničnoj dokumentaciji.
 5. **Implementiraj** najmanju promjenu koja ispunjava "Gotovo kad".
 6. **Testovi:** novi kod ima testove (§13); bug fix počinje testom koji reprodukuje bug.
-7. **Provjeri sam:** `pnpm check` (lint + typecheck + unit) → `pnpm build` → pokreni stranicu, pogledaj na **375, 768, 1280 i 1920 px**, provjeri konzolu (0 grešaka) i tastaturu.
+7. **Provjeri sam**, na nivou iz §3.1 (default je **Lako**).
 8. **Commit** po Conventional Commits (§5).
 9. **Otvori PR** sa šablonom (§5.3): screenshotovi, šta je testirano, šta nije, rizici.
 10. **Ažuriraj `prd.md`:** `[~]` → `[x]` u istom PR-u, tek kad su ispunjeni svi kriteriji. Ako nešto ostane, task ostaje `[~]` uz bilješku, ili se dijeli na novi task.
 11. **Merge radi Zijad** (ili agent, ali samo uz Zijadovo eksplicitno odobrenje za taj PR u chatu). CI mora biti zelen.
+
+### 3.1 Nivo provjere (Zijadova odluka 2026-12-08)
+Provjera treba odgovarati riziku. Većina taskova je **Lako**: CI ionako pokreće sve testove u sva 4 browsera, pa lokalno ne ponavljaj ono što CI radi.
+
+**Lako (default):** docs, testovi, copy i sadržaj, CSS i sitne UI izmjene, komponente bez servera, konfiguracija koja ne dira deploy ni sigurnost.
+- `pnpm check`
+- `pnpm test:e2e:fast <spec>` samo za specove koje diraš (Chromium, postojeći `pnpm dev`, bez builda)
+- ako se mijenja izgled: jedan pogled na 375 i 1280 px, konzola čista
+- bez `--repeat-each`, bez ručnog pregleda na 4 širine i bez svih browsera lokalno
+
+**Temeljno**, samo kad task dira nešto od ovoga: `src/server/**` i `src/pages/api/**`, `_headers`, CSP i sigurnost, forme i slanje emaila, FX i WebGL (FPS, memorija), deploy, CI i ruleset, BaseLayout, header, footer ili novu stranicu, lansiranje.
+- sve iz Lako + `pnpm build` + `pnpm test:e2e <spec>` u svim projektima
+- 375, 768, 1280 i 1920 px; tastatura, reduced motion, `?fx=off` (gdje je relevantno)
+- `--repeat-each` samo kad sumnjaš na flaky test
+
+Ako nisi siguran, izaberi Lako i u PR-u napiši šta nije provjereno.
 
 Task se može blokirati: `[!]` + razlog + šta treba za deblokadu. Odmah obavijesti Zijada.
 
@@ -238,8 +254,8 @@ P1.FX.08 — <link na red u prd.md>
 - [ ] Svi kriteriji "Gotovo kad" iz prd.md su ispunjeni
 - [ ] `pnpm check` i `pnpm build` prolaze lokalno; CI zelen
 - [ ] Testovi: unit za logiku, API test za endpoint, E2E za korisnički tok, vizuelni snapshot za novi UI (ažuriran baseline uz obrazloženje)
-- [ ] Ručno pregledano na 375 / 768 / 1280 / 1920 px; **0 horizontalnog skrola**, ništa ne prelazi margine
-- [ ] Tastatura + reduced motion + `?fx=off` + bez JS-a (gdje je relevantno)
+- [ ] Provjereno na nivou iz §3.1 (Lako ili Temeljno); **0 horizontalnog skrola**, ništa ne prelazi margine
+- [ ] Temeljno: tastatura + reduced motion + `?fx=off` + bez JS-a (gdje je relevantno)
 - [ ] Konzola: 0 grešaka i 0 upozorenja
 - [ ] SEO (§8), A11y (§9), Performanse (§10) i Sigurnost (§11) za ono što task dira
 - [ ] Nema `TODO(content)` u sadržaju koji ide u produkciju (ili je task eksplicitno content-pending)
@@ -301,6 +317,7 @@ Bez uljepšavanja: ako testovi padaju, napiši koji i zašto.
 | `pnpm check` | lint + lint:css + typecheck + test:unit |
 | `pnpm test:unit` / `test:api` | Vitest |
 | `pnpm test:e2e` / `test:visual` / `test:a11y` / `test:overflow` | Playwright |
+| `pnpm test:e2e:fast [spec]` | Brzi E2E: Chromium, postojeći `pnpm dev`, bez builda (§3.1) |
 | `pnpm lhci` | Lighthouse CI lokalno |
 | `pnpm face:prepare` / `face:sample` | Pipeline za sken lica |
 | `pnpm og` | Generisanje OG slika (dio builda) |
