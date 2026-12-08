@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 
+import { NO_TAB_TO_LINKS, tabKey, tabReachesLinks } from '../fixtures/keyboard';
 import { expect, test } from '../fixtures/stable';
 
 // Header (P1.LAY.03) on the Home page, which uses BaseLayout without overriding the header slot.
@@ -77,9 +78,10 @@ test.describe('Header', () => {
     browserName,
   }) => {
     test.skip(isMobile, 'Needs a hardware keyboard.');
+    test.skip(!tabReachesLinks(browserName), NO_TAB_TO_LINKS);
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
-    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+    const tab = tabKey(browserName);
 
     const order: string[] = [];
     for (let i = 0; i < 8; i += 1) {

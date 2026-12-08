@@ -1,3 +1,4 @@
+import { shiftTabKey, tabKey, tabReachesLinks } from '../fixtures/keyboard';
 import { expect, test } from '../fixtures/stable';
 
 // ProjectCard (P1.DS.14) on the component gallery. The preview video is a local fixture.
@@ -40,10 +41,15 @@ test.describe('ProjectCard', () => {
         })
         .toBe(true);
       // A real mouse click: Playwright's own click() refuses a target the stretched link covers.
+      // Aim 12 px in from the left edge at the vertical middle: the media of a large card is taller
+      // than the viewport, so its top edge can sit above the screen or under the sticky header,
+      // while the middle of a centered box is always on screen.
       // A click that lands before the client router has attached is a no-op, so retry it until the
       // URL changes. The client router navigates without a full load event on a slow runner.
+      const x = (box?.x ?? 0) + 12;
+      const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
       await expect(async () => {
-        await page.mouse.click((box?.x ?? 0) + 12, (box?.y ?? 0) + 12);
+        await page.mouse.click(x, y);
         await page.waitForURL('**/work/demo-app', { waitUntil: 'commit', timeout: 3000 });
       }).toPass({ timeout: 20_000 });
     }
@@ -53,11 +59,16 @@ test.describe('ProjectCard', () => {
     test.skip(info.project.name.includes('iphone') || info.project.name.includes('pixel'));
     await page.goto('/_dev/ui#project-card');
     const link = page.locator(CARD).first().getByRole('link');
-    // Tab away and back, so :focus-visible applies (a bare focus() call may not).
     await link.focus();
-    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Shift+Tab' : 'Shift+Tab');
-    // WebKit, like Safari, tabs only to form fields unless Option is held.
-    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+    if (tabReachesLinks(browserName)) {
+      // Tab away and back, so :focus-visible applies (a bare focus() call may not).
+      await page.keyboard.press(shiftTabKey(browserName));
+      await page.keyboard.press(tabKey(browserName));
+    }
+    // Where Tab cannot reach the link (Windows WebKit), WebKit still marks a scripted focus with no
+    // prior pointer input as :focus-visible, so the ring rule is checked all the same.
+    await expect(link).toBeFocused();
+    expect(await link.evaluate((el) => el.matches(':focus-visible'))).toBe(true);
     const outline = await page
       .locator(CARD)
       .first()

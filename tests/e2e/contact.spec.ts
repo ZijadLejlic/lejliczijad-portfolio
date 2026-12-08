@@ -1,5 +1,6 @@
 import { site } from '@/data/site';
 
+import { NO_TAB_TO_LINKS, tabKey, tabReachesLinks } from '../fixtures/keyboard';
 import { expect, test } from '../fixtures/stable';
 
 // P1.CONT.01: /contact shows the two call types, email, reply time, availability and local time,
@@ -53,9 +54,10 @@ test.describe('contact page', () => {
 
   test('reaches the booking links by keyboard', async ({ page, browserName, isMobile }) => {
     test.skip(isMobile, 'No keyboard on touch devices.');
+    test.skip(!tabReachesLinks(browserName), NO_TAB_TO_LINKS);
     await page.goto('/contact');
     const target = page.getByRole('link', { name: /Book an intro call/ });
-    const tab = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+    const tab = tabKey(browserName);
     for (let i = 0; i < 40; i += 1) {
       await page.keyboard.press(tab);
       if (await target.evaluate((el) => el === document.activeElement)) break;
