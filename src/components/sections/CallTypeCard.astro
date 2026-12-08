@@ -1,0 +1,76 @@
+---
+// One call type on /contact (P1.CONT.01, prd.md §7.10): length and price, title, what the call is
+// for, and a button to the Cal.com event type. Until the click-to-load embed (P1.CONT.02) the
+// button is a plain link that opens Cal.com in a new tab, so nothing from Cal.com loads before the
+// visitor asks for it (NFR-08).
+//
+// The card is opaque (surface-1), so the FX canvas never shows behind its text: the text needs no
+// shield (P1.FX.12), and a shield's poster plate would draw a dark box on the card.
+import Button from '@/components/ui/Button.astro';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Icon from '@/components/ui/Icon.astro';
+import Text from '@/components/ui/Text.astro';
+
+import type { CallType } from './contact';
+
+interface Props {
+  call: CallType;
+  /** Spoken after the button label: the link opens a new tab. */
+  newTabLabel?: string;
+}
+
+const { call, newTabLabel = '(opens in a new tab)' } = Astro.props;
+const titleId = `${call.id}-title`;
+---
+
+<article class="call-card" id={call.id} aria-labelledby={titleId}>
+  <Eyebrow tone="accent" shield={false}>
+    {call.meta}
+  </Eyebrow>
+  <Heading level={3} size="h3" id={titleId} shield={false}>
+    {call.title}
+  </Heading>
+  <Text tone="muted" shield={false} class="call-card__text">
+    {call.description}
+  </Text>
+  <Button href={call.href} target="_blank" data-cursor="open" class="call-card__cta" magnetic>
+    {call.cta}
+    <span class="call-card__hint">{` ${newTabLabel}`}</span>
+    <Icon slot="icon-end" name="arrow-up-right" />
+  </Button>
+</article>
+
+<style>
+  .call-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    align-items: flex-start;
+    min-inline-size: 0;
+    padding: var(--space-6);
+    background-color: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  /* The button sits at the bottom of the card, so both cards line up in a row. */
+  .call-card :global(.call-card__text) {
+    flex-grow: 1;
+  }
+
+  .call-card__hint {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+
+  @media (width >= 48em) {
+    .call-card {
+      padding: var(--space-7);
+    }
+  }
+</style>
