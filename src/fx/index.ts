@@ -218,6 +218,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     heroFace.update({
       pixelRatio: renderer.size.pixelRatio,
       time: loop.time,
+      viewportWidth: renderer.size.width,
       viewportHeight: renderer.size.height,
     });
     shields.update(shieldTracker.collect(renderer.size), renderer.size);

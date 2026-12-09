@@ -44,7 +44,10 @@ const full: DebugSources = {
   simulation,
 
   state: { state: 'hero', values: STATE_PRESETS.hero, animating: true },
-  face: { turn: { mode: 'pointer', yawDeg: 12.345, pitchDeg: -3.21 } },
+  face: {
+    turn: { mode: 'pointer', yawDeg: 12.345, pitchDeg: -3.21 },
+    scatter: { amount: 0.4567, radiusPx: 101.6 },
+  },
 };
 
 describe('isDebugRequested', () => {
@@ -128,6 +131,12 @@ describe('formatSnapshot', () => {
     expect(v['face-turn']).toBe('pointer');
     expect(v['face-yaw']).toBe('12.3');
     expect(v['face-pitch']).toBe('-3.2');
+  });
+
+  it('shows the hover scatter amount and radius (P1.FACE.08)', () => {
+    const v = values(full);
+    expect(v['face-scatter']).toBe('0.46');
+    expect(v['face-scatter-radius']).toBe('102');
   });
 
   it('keeps row ids unique across sections', () => {

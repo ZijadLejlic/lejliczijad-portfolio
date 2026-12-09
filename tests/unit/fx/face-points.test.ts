@@ -142,12 +142,25 @@ describe('createFacePoints', () => {
     expect(uniforms.uLumaHigh?.value).toBe(levels.high);
   });
 
-  it('passes the pixel ratio, time and drawing buffer height on update', () => {
+  it('passes the pixel ratio, time, viewport and drawing buffer height on update', () => {
     const face = createFacePoints({ face: fakeFace(10) });
-    face.update({ pixelRatio: 2, time: 3.5, viewportHeight: 800 });
+    face.update({ pixelRatio: 2, time: 3.5, viewportWidth: 1280, viewportHeight: 800 });
     expect(face.points.material.uniforms.uPixelRatio?.value).toBe(2);
     expect(face.points.material.uniforms.uTime?.value).toBe(3.5);
+    expect(face.points.material.uniforms.uViewport?.value.toArray()).toEqual([1280, 800]);
     expect(occluderOf(face).material.uniforms.uViewportHeight?.value).toBe(1600);
+  });
+
+  it('starts without a scatter and sets the scatter field (P1.FACE.08)', () => {
+    const face = createFacePoints({ face: fakeFace(10) });
+    const uniforms = face.points.material.uniforms;
+    expect(uniforms.uScatterAmount?.value).toBe(0);
+    face.setScatter({ x: 900, y: 300, amount: 0.8, radius: 96, push: 40, lift: 0.04 });
+    expect(uniforms.uScatterCenter?.value.toArray()).toEqual([900, 300]);
+    expect(uniforms.uScatterAmount?.value).toBe(0.8);
+    expect(uniforms.uScatterRadius?.value).toBe(96);
+    expect(uniforms.uScatterPush?.value).toBe(40);
+    expect(uniforms.uScatterLift?.value).toBe(0.04);
   });
 
   it('starts with no dim and no fade, and sets the placement look (P1.FACE.10)', () => {
