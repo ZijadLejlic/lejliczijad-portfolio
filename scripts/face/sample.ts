@@ -66,8 +66,8 @@ export const SAMPLE_WEIGHTS = {
   // spread the points evenly and the nose and brows were hard to read.
   darkness: 0.35,
   curvature: 0.9,
-  /** Extra weight for surface facing the camera (normal z = 1 → ×(1 + front)). */
-  front: 1,
+  /** Extra weight for surface facing a camera direction (best n·view = 1 → ×(1 + front)). */
+  front: 0.5,
   /** Luminance percentile treated as "bright skin" (darkness 0) and as "fully dark" (darkness 1). */
   brightPercentile: 0.9,
   darkPercentile: 0.05,
@@ -360,11 +360,18 @@ export function sampleFace(
   const dark = percentile(vertexLuma, SAMPLE_WEIGHTS.darkPercentile);
   const spread = Math.max(1, bright - dark);
 
+  const views = viewDirections();
   const weights = new Float32Array(vertexCount);
   for (let v = 0; v < vertexCount; v += 1) {
     const w = weldMap[v] ?? 0;
     const darkness = Math.min(1, Math.max(0, (bright - (vertexLuma[v] ?? 0)) / spread));
-    const front = Math.max(0, normals[w * 3 + 2] ?? 0);
+    // Facing: the best any camera direction sees this surface, not just the straight-on view, so
+    // the underside of the jaw (seen from below at the yaw and pitch limits) is not starved.
+    const nx = normals[w * 3] ?? 0;
+    const ny = normals[w * 3 + 1] ?? 0;
+    const nz = normals[w * 3 + 2] ?? 0;
+    let front = 0;
+    for (const d of views) front = Math.max(front, nx * d.x + ny * d.y + nz * d.z);
     weights[v] =
       (SAMPLE_WEIGHTS.floor +
         SAMPLE_WEIGHTS.darkness * darkness +
