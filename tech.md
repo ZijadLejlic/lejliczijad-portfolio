@@ -68,7 +68,7 @@
 | Runtime | Node.js LTS (`.nvmrc`), pnpm (`packageManager` polje) | Corepack |
 | Framework | **Astro** (najnovija stabilna) | `output: 'static'` + endpointi s `prerender = false` |
 | Adapter | `@astrojs/cloudflare` | Workers + Static Assets |
-| Islands | **Svelte 5** (`@astrojs/svelte`) | Samo za: filter, kalkulator, forme, modal i interaktivni Lab. Ostalo je Astro + vanilla TS |
+| Islands | **Svelte 5** (`@astrojs/svelte`) | Samo za: filter, kalkulator, forme, modal i interaktivni Lab. Ostalo je Astro + vanilla TS (kontakt forma je Astro + vanilla TS, §6.3, P1.CONT.03) |
 | Sadržaj | `@astrojs/mdx`, Content Layer (`src/content.config.ts`) s zod shemama | |
 | 3D/FX | **three.js** (moduli: WebGLRenderer, BufferGeometry, ShaderMaterial, `GPUComputationRenderer` iz `three/addons`, `MeshSurfaceSampler`) | Lijeno učitavanje |
 | GPU tier | `@pmndrs/detect-gpu` (novo ime paketa `detect-gpu`) | Lijeno; benchmark tabele se bundluju iz `node_modules`, ne s unpkg-a (P1.FX.01) |
@@ -134,9 +134,9 @@ lejliczijad-portfolio/
 │  ├─ components/
 │  │  ├─ ui/                  # Button, Link, Tag, Badge, Icon, Modal, Accordion …
 │  │  ├─ layout/              # Header, MobileMenu, Footer, SEO, SkipLink, Breadcrumbs
-│  │  ├─ sections/            # Hero, LogoMarquee, SelectedWork, ServicesGrid …
+│  │  ├─ sections/            # Hero, ContactForm (+ contact-form.ts, controller), LogoMarquee, SelectedWork …
 │  │  ├─ case-study/          # Summary, Feature, ArchitectureDiagram, Metric …
-│  │  ├─ forms/               # polja (Astro: Input, Textarea, Select, Checkbox, RadioCard, FieldGroup, FieldError, FormStatus + form.ts), ContactForm.svelte, Estimator/*.svelte, LeadForm.svelte
+│  │  ├─ forms/               # polja (Astro: Input, Textarea, Select, Checkbox, RadioCard, FieldGroup, FieldError, FormStatus + form.ts), Estimator/*.svelte, LeadForm.svelte
 │  │  └─ media/               # Picture, LiteYouTube, BeforeAfter, HoverVideo
 │  ├─ content/
 │  │  ├─ projects/<slug>/index.mdx + images/
@@ -524,6 +524,16 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 - Kartica linkuje direktno na Cal.com event type iz `site.cal` (`target="_blank"`, `rel` preko Buttona, skriveni " (opens in a new tab)", `data-cursor="open"`), pa se s Cal.com ništa ne učitava prije klika. Facade s embedom (P1.CONT.02) i forma (P1.CONT.03) dolaze bez promjene `CALL_TYPES`.
 - Kartica je neprozirna (`surface-1`), pa tekst u njoj nema FX štit (`shield={false}`): ploča štita na posteru bi na kartici nacrtala tamni pravougaonik.
 - JSON-LD: `WebSite`, `Person`, `BreadcrumbList` i `ContactPage` (`mainEntity → #person`).
+
+**ContactForm (P1.CONT.03)**, `src/components/sections/ContactForm.astro` + `contact-form.ts` (copy, id-jevi polja, payload, validacija, tumačenje odgovora; čisto) + `contact-form-controller.ts` (ponašanje); testovi u `tests/unit/components/contact-form.test.ts` i `tests/e2e/contact-form.spec.ts`.
+- **Astro + vanilla TS, ne Svelte** (Zijadova odluka 2026-12-09): polja su postojeće Astro komponente iz P1.DS.21 (renderuju se na serveru, bez hidracije), a kontroler od ~250 linija radi validaciju, slanje i stanja. Svelte (ADR-004) ostaje za kalkulator i Lab.
+- Polja i redoslijed (prd.md §7.10, shema §9.2): Name*, Email*, Company, Project type* (select), Budget* (select), Timeline (select), Message* (≤ 5000, brojač), Privacy checkbox* (link na `/privacy`), honeypot `website` (van ekrana, `aria-hidden`, `tabindex="-1"`) i prazno mjesto `[data-turnstile-slot]` za widget (P1.CONT.04). Opcije selecta i labele dolaze iz `src/server/schemas/contact.ts`, pa forma i email koriste iste nazive.
+- **Bez JS-a:** forma ima `hidden` dok je kontroler ne otkrije (Turnstile traži JS, pa se bez njega ne može poslati), a `<noscript>` nudi `mailto:` link. `method="post"` i `novalidate` (poruke su iz sheme, ne browserove).
+- **Validacija:** na submit kontroler gradi payload (`buildPayload()`: sirove vrijednosti, prazan timeline se izostavlja, `elapsedMs` od otkrivanja forme) i provjerava ga **istom** `contactSchema` kao server. Greška vidljivog polja ide na polje (isti markup kao `FieldError`, kloniran iz `<template>`, tekst kroz `textContent`; `aria-invalid` i id greške u `aria-describedby`), fokus ide na prvo nevažeće polje po redu u DOM-u, a status kaže "Please check the highlighted fields.". Greške skrivenih polja (token, honeypot, timer) idu u status tek kad su vidljiva polja ispravna. Poslije prvog submita greška polja prati unos (`input`/`change`).
+- **Token:** čita se iz `cf-turnstile-response`, inputa koji Turnstile widget sam doda formi. Dok P1.CONT.04 ne doda widget, forma ne šalje ništa i traži "Complete the security check.".
+- **Slanje:** `fetch` POST JSON na `/api/contact` (`same-origin`, timeout 30 s preko `AbortController`, jer server u najgorem slučaju čeka Turnstile 2 × 5 s i Resend 2 × 8 s). Dugme dobija isti ugovor kao `Button` `loading` (`data-loading`, `aria-disabled`, spinner, "Sending"), forma `aria-busy`. `interpretResponse()`: `{ ok: true }` + 2xx → uspjeh (forma se prazni, status "Thanks, your message is on its way…" dobija fokus, forma emituje `contact-form:success` za P1.ANL.03); 422 s `fields` → greške po polju; ostale greške → poruka servera (do 200 znakova, kao tekst); bilo šta drugo (HTML stranica proxyja, prazno tijelo) i mrežna greška → generička poruka s email adresom. Kod greške unos ostaje.
+- **Status** je stalno prisutan `role="status"` + `aria-live="polite"` s istim klasama kao `FormStatus`, ali poruka i ikone uvijek postoje u DOM-u, pa kontroler samo mijenja tekst i `hidden`.
+- Kontroler je jedan po dokumentu (`onPage()`); navigacija usred slanja prekida zahtjev.
 
 **Footer (P1.LAY.06)**, `src/components/layout/Footer.astro` + `footer.ts` (čista pravila) + `local-clock.ts` (klijentska skripta, dijeli je i Hero); linkovi u `src/data/nav.ts` (`FOOTER_NAV`, `LEGAL_NAV`); testovi u `tests/unit/components/footer.test.ts` i `tests/e2e/footer.spec.ts`.
 - BaseLayout ga renderuje kao zadani sadržaj slota `footer` (`<Footer path={seo.path} />`); stranica može proslijediti vlastiti sadržaj da ga zamijeni.

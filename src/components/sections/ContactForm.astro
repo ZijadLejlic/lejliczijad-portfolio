@@ -1,0 +1,256 @@
+---
+// Contact form (P1.CONT.03, prd.md §7.10): name, email, company, project type, budget, timeline,
+// message, Privacy consent, a honeypot and the slot for the Turnstile widget (P1.CONT.04). Built
+// from the shared field components (P1.DS.21); contact-form-controller.ts adds validation with
+// the server's zod schema, the send and the status.
+//
+// The form is `hidden` until the controller runs: Turnstile needs JavaScript, so without it the
+// form could never be sent, and a visitor sees the <noscript> email link instead. method="post"
+// keeps field values out of the URL even if the form were somehow submitted natively.
+import Checkbox from '@/components/forms/Checkbox.astro';
+import Input from '@/components/forms/Input.astro';
+import Select from '@/components/forms/Select.astro';
+import Textarea from '@/components/forms/Textarea.astro';
+import Button from '@/components/ui/Button.astro';
+import Icon from '@/components/ui/Icon.astro';
+import Link from '@/components/ui/Link.astro';
+import Text from '@/components/ui/Text.astro';
+import { site } from '@/data/site';
+import { fxShieldAttributes } from '@/lib/fx-shield';
+
+import {
+  BUDGET_OPTIONS,
+  CONTACT_ENDPOINT,
+  CONTACT_FIELD_IDS as IDS,
+  CONTACT_FORM_COPY as COPY,
+  CONTACT_LIMITS,
+  PROJECT_TYPE_OPTIONS,
+  TIMELINE_OPTIONS,
+} from './contact-form';
+
+interface Props {
+  /** Id of the heading that names the form. */
+  labelledBy: string;
+}
+
+const { labelledBy } = Astro.props;
+---
+
+<form
+  class="contact-form"
+  method="post"
+  action={CONTACT_ENDPOINT}
+  novalidate
+  hidden
+  data-contact-form
+  aria-labelledby={labelledBy}
+>
+  <Text size="small" tone="muted" shield="muted">
+    {COPY.required}
+  </Text>
+
+  <div class="contact-form__grid">
+    <Input
+      id={IDS.name}
+      name="name"
+      label={COPY.name}
+      required
+      autocomplete="name"
+      maxlength={CONTACT_LIMITS.nameMax}
+    />
+    <Input
+      id={IDS.email}
+      name="email"
+      type="email"
+      label={COPY.email}
+      required
+      autocomplete="email"
+      spellcheck="false"
+      maxlength={CONTACT_LIMITS.emailMax}
+    />
+    <Input
+      id={IDS.company}
+      name="company"
+      label={COPY.company}
+      autocomplete="organization"
+      maxlength={CONTACT_LIMITS.companyMax}
+    />
+    <Select
+      id={IDS.projectType}
+      name="projectType"
+      label={COPY.projectType}
+      required
+      options={PROJECT_TYPE_OPTIONS}
+      placeholder={COPY.projectTypePlaceholder}
+    />
+    <Select
+      id={IDS.budget}
+      name="budget"
+      label={COPY.budget}
+      required
+      options={BUDGET_OPTIONS}
+      placeholder={COPY.budgetPlaceholder}
+    />
+    <Select
+      id={IDS.timeline}
+      name="timeline"
+      label={COPY.timeline}
+      options={TIMELINE_OPTIONS}
+      placeholder={COPY.timelinePlaceholder}
+    />
+    <Textarea
+      id={IDS.message}
+      name="message"
+      label={COPY.message}
+      hint={COPY.messageHint}
+      required
+      rows={7}
+      maxlength={CONTACT_LIMITS.messageMax}
+      class="contact-form__wide"
+    />
+  </div>
+
+  <Checkbox id={IDS.consent} name="consent" required>
+    {`${COPY.consentBefore} `}
+    <Link href={COPY.privacyHref} variant="inline">
+      {COPY.consentLink}
+    </Link>
+  </Checkbox>
+
+  {/* Honeypot: off screen, out of the tab order and hidden from assistive tech. A person never
+      fills it; the server drops a request that does (tech.md §9.1, step 7). */}
+  <div class="contact-form__trap" aria-hidden="true">
+    <label for="contact-website">{COPY.honeypot}</label>
+    <input id="contact-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+  </div>
+
+  {/* P1.CONT.04 renders the Turnstile widget here; it adds the cf-turnstile-response input. */}
+  <div class="contact-form__turnstile" data-turnstile-slot></div>
+
+  {/* Same classes as FormStatus, but the message, text and icons always exist, so the controller
+      only toggles them and writes text; the polite region announces each change. */}
+  <div
+    class="form-status contact-form__status"
+    data-contact-status
+    data-state="idle"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+    {...fxShieldAttributes('accent')}
+  >
+    <p class="form-status__message" data-status-message hidden>
+      <span
+        class="form-status__spinner"
+        aria-hidden="true"
+        data-status-icon="sending"
+        hidden
+      ></span>
+      <span class="contact-form__icon" data-status-icon="success" hidden>
+        <Icon name="check" size="sm" />
+      </span>
+      <span class="contact-form__icon" data-status-icon="error" hidden>
+        <Icon name="circle-alert" size="sm" />
+      </span>
+      <span data-status-text></span>
+    </p>
+  </div>
+
+  <div class="contact-form__actions">
+    <Button type="submit" size="lg">
+      {COPY.submit}
+    </Button>
+  </div>
+
+  {/* Error markup for fields that had none at build time; matches FieldError. */}
+  <template data-field-error-template>
+    <p class="field__error">
+      <Icon name="circle-alert" size="sm" />
+      <span></span>
+    </p>
+  </template>
+</form>
+
+<noscript>
+  <p class="contact-form__noscript" {...fxShieldAttributes('accent')}>
+    {COPY.noscriptBefore}
+    <a href={`mailto:${site.email}`}>{site.email}</a>.
+  </p>
+</noscript>
+
+<script>
+  import { installContactForms } from './contact-form-controller';
+
+  installContactForms(document);
+</script>
+
+<style>
+  .contact-form {
+    display: grid;
+    gap: var(--space-6);
+    min-inline-size: 0;
+    max-inline-size: 52rem;
+  }
+
+  .contact-form[hidden] {
+    display: none;
+  }
+
+  .contact-form__grid {
+    display: grid;
+    gap: var(--space-5);
+    min-inline-size: 0;
+  }
+
+  .contact-form__grid > :global(*) {
+    min-inline-size: 0;
+  }
+
+  @media (width >= 48em) {
+    .contact-form__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .contact-form__grid > :global(.contact-form__wide) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* Moved off screen rather than display: none, which some bots read as "skip this field". */
+  .contact-form__trap {
+    position: absolute;
+    inset-inline-start: -100vw;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+  }
+
+  .contact-form__turnstile:empty {
+    display: none;
+  }
+
+  /* .form-status__message is a flex row, which would otherwise override [hidden]. */
+  .contact-form__status :global([hidden]) {
+    display: none;
+  }
+
+  .contact-form__icon {
+    display: inline-flex;
+    flex: none;
+  }
+
+  .contact-form__actions {
+    display: flex;
+  }
+
+  .contact-form__noscript {
+    margin: 0;
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    color: var(--color-text);
+  }
+
+  .contact-form__noscript a {
+    color: var(--color-accent);
+    overflow-wrap: anywhere;
+  }
+</style>

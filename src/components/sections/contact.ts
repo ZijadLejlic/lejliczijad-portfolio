@@ -1,6 +1,6 @@
 // Contact page copy and data (P1.CONT.01, prd.md §7.10). The two call types link straight to the
 // Cal.com event types from site.ts; the click-to-load embed (facade) replaces the plain link in
-// P1.CONT.02 and the contact form joins in P1.CONT.03, both without changing this list.
+// P1.CONT.02 without changing this list; the contact form (P1.CONT.03) is in contact-form.ts.
 import type { BreadcrumbItem } from '@/components/layout/breadcrumbs';
 import { site } from '@/data/site';
 
