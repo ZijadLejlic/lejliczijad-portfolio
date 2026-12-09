@@ -19,6 +19,7 @@ import type { RenderLoop } from '../core/loop';
 import type { QualityGovernor } from '../core/quality';
 import type { FxRenderer } from '../core/renderer';
 import { STATE_UNIFORMS, type StateController } from '../core/state';
+import type { FaceTurnSnapshot } from '../face/hero';
 import type { VortexSimulation } from '../vortex/simulation';
 
 /** Class names and attributes other code (tests, CSS) relies on. */
@@ -48,6 +49,8 @@ export interface DebugSources {
     'count' | 'size' | 'steps' | 'building' | 'disposed' | 'inputs'
   >;
   state?: Pick<StateController, 'state' | 'values' | 'animating'>;
+  /** The hero head (P1.FACE.07): what turns it and by how much. */
+  face?: { readonly turn: FaceTurnSnapshot };
 }
 
 export interface DebugRow {
@@ -168,6 +171,21 @@ function inputSection(sources: DebugSources): DebugSection | null {
   };
 }
 
+function faceSection(sources: DebugSources): DebugSection | null {
+  const { face } = sources;
+  if (!face) return null;
+  const { mode, yawDeg, pitchDeg } = face.turn;
+  return {
+    id: 'face',
+    title: 'Head',
+    rows: [
+      row('face-turn', 'Turn', mode),
+      row('face-yaw', 'Yaw (deg)', yawDeg.toFixed(1)),
+      row('face-pitch', 'Pitch (deg)', pitchDeg.toFixed(1)),
+    ],
+  };
+}
+
 /** Reads every source once and returns what the panel shows. Sections without a source are left out. */
 export function formatSnapshot(sources: DebugSources): DebugSection[] {
   return [
@@ -176,6 +194,7 @@ export function formatSnapshot(sources: DebugSources): DebugSection[] {
     vortexSection(sources),
     stateSection(sources),
     inputSection(sources),
+    faceSection(sources),
   ].filter((section): section is DebugSection => section !== null);
 }
 

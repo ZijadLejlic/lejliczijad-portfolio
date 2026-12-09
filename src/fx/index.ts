@@ -168,6 +168,8 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   const shieldTracker = createShieldTracker();
   scene.add(shields.mesh);
 
+  // One pointer input for the vortex field and the head turn (P1.FX.10, P1.FACE.07).
+  const pointer = createPointerInput();
   // The hero head (P1.HOME.02): loads once a page with a face anchor is shown (only Home).
   const isMobile = matchMedia('(pointer: coarse)').matches;
   const heroFace = attachHeroFace({
@@ -178,10 +180,10 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     mobile: isMobile,
     url: faceUrl,
     viewport: () => renderer.size,
+    pointer,
     onError: report,
   });
 
-  const pointer = createPointerInput();
   const mouse = attachMouseField({
     pointer,
     loop,
@@ -261,6 +263,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     tierChanges,
     simulation,
     state,
+    face: heroFace,
   });
 
   function stop(next: FxStatus): void {

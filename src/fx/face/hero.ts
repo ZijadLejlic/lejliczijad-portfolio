@@ -6,12 +6,13 @@
 // The canvas is fixed and the anchor scrolls with the page, so placing the head on the anchor's box
 // every frame makes it scroll away with the hero. Per-breakpoint placement lives in the hero CSS
 // (P1.FACE.10): the anchor's box, plus a dim and a bottom fade read from its custom properties
-// whenever the box changes size. Intro, mouse turn, hover scatter and the scroll dissolve are
-// P1.FACE.06–09.
+// whenever the box changes size. The head turns towards the mouse, or sways slowly without one
+// (P1.FACE.07, turn.ts). Intro, hover scatter and the scroll dissolve are P1.FACE.06, 08 and 09.
 
 import type { PerspectiveCamera, Scene } from 'three';
 
 import type { Quality } from '../core/capabilities';
+import type { PointerSnapshot } from '../core/input';
 import type { RenderLoop } from '../core/loop';
 import { TRANSITION_ATTRIBUTE } from '../transitions/controller';
 import {
@@ -22,6 +23,7 @@ import {
 } from './hero-anchor';
 import { loadFace, type LoadedFace } from './loader';
 import { createFacePoints, type FacePlacementLook, type FacePoints } from './points';
+import { autoTarget, createFaceTurn, pointerTarget, type TurnAngles } from './turn';
 
 const FACE_ANCHOR_SELECTOR = `[${FACE_ANCHOR_ATTRIBUTE}]`;
 
@@ -151,18 +153,44 @@ export interface HeroFaceOptions {
   mobile: boolean;
   url: string;
   viewport: () => { width: number; height: number };
+  /** Mouse or pen position (touch is never present); without one the head sways on its own. */
+  pointer?: Pick<PointerSnapshot, 'present' | 'ndcX' | 'ndcY'>;
   onError?: (error: unknown) => void;
   root?: Document;
+}
+
+/** What drives the head turn: the mouse, the idle sway, or nothing (no head on screen). */
+export type FaceTurnMode = 'pointer' | 'auto' | 'none';
+
+export interface FaceTurnSnapshot {
+  mode: FaceTurnMode;
+  /** Degrees, as applied to the head. */
+  yawDeg: number;
+  pitchDeg: number;
+}
+
+/** Pointer NDC → CSS px in the viewport. */
+function ndcToPx(
+  ndcX: number,
+  ndcY: number,
+  viewport: { width: number; height: number },
+): { x: number; y: number } {
+  return { x: ((ndcX + 1) / 2) * viewport.width, y: ((1 - ndcY) / 2) * viewport.height };
 }
 
 export interface HeroFace {
   /** Call once per frame before rendering. */
   update: (frame: { pixelRatio: number; time: number }) => void;
+  /** The current head turn, for the debug panel and tests. */
+  readonly turn: FaceTurnSnapshot;
   dispose: () => void;
 }
 
 export function attachHeroFace(options: HeroFaceOptions): HeroFace {
-  const { loop, scene, camera, quality, mobile, url, viewport, onError, root = document } = options;
+  const { loop, scene, camera, quality, mobile, url, viewport, pointer, onError } = options;
+  const root = options.root ?? document;
+  const turn = createFaceTurn();
+  let turnMode: FaceTurnMode = 'none';
   let face: FacePoints | null = null;
   let bounds: FaceBounds | null = null;
   let loading = false;
@@ -190,6 +218,8 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
         face = createFacePoints({ face: loaded });
         bounds = faceBounds(loaded.positions, loaded.count);
         face.points.renderOrder = FACE_RENDER_ORDER;
+        // Yaw around the head's own vertical axis, then pitch: a head turns, then nods.
+        face.points.rotation.order = 'YXZ';
         face.points.visible = false;
         scene.add(face.points);
       },
@@ -199,10 +229,11 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
   };
 
   const stop = loop.subscribe(
-    () => {
+    ({ delta, time }) => {
       const anchor = root.querySelector(FACE_ANCHOR_SELECTOR);
       if (!anchor) {
         if (face) face.points.visible = false;
+        turnMode = 'none';
         return;
       }
       if (!loading) load();
@@ -213,9 +244,25 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
         ? placeFace(box, size, { z: camera.position.z, fov: camera.fov }, bounds)
         : null;
       face.points.visible = placement !== null;
-      if (!placement) return;
+      if (!placement) {
+        turnMode = 'none';
+        return;
+      }
       face.points.position.set(placement.x, placement.y, 0);
       face.points.scale.setScalar(placement.scale);
+
+      // The springs only run while the head is on screen; off screen it keeps its last pose.
+      let target: TurnAngles;
+      if (pointer?.present) {
+        turnMode = 'pointer';
+        const center = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+        target = pointerTarget(ndcToPx(pointer.ndcX, pointer.ndcY, size), center, size.height);
+      } else {
+        turnMode = 'auto';
+        target = autoTarget(time);
+      }
+      const angles = turn.step(target, delta);
+      face.points.rotation.set(-angles.pitch, angles.yaw, 0);
       if (anchor !== styledAnchor || box.width !== styledWidth || box.height !== styledHeight) {
         styledAnchor = anchor;
         styledWidth = box.width;
@@ -246,6 +293,13 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
   return {
     update(frame) {
       if (face?.points.visible) face.update(frame);
+    },
+    get turn() {
+      return {
+        mode: turnMode,
+        yawDeg: (turn.yaw * 180) / Math.PI,
+        pitchDeg: (turn.pitch * 180) / Math.PI,
+      };
     },
     dispose() {
       disposed = true;
