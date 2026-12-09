@@ -1,0 +1,5 @@
+# Canonical URLs have no trailing slash (prd.md §5, tech.md §4, §12.1). The static assets handler
+# only issues a temporary 307 for /x/ (html_handling: drop-trailing-slash), so this rule makes it
+# a permanent 301 that search engines consolidate. The query string is kept. Rules here run before
+# the assets handler. Cloudflare reads this file for static assets only (not for the /api Worker).
+/*/ /:splat 301
