@@ -1,0 +1,14 @@
+---
+// Numbered list in a case-study body (P1.WORK.03). It may hold links, so the shield is `accent`.
+import type { HTMLAttributes } from 'astro/types';
+
+import { fxShieldAttributes } from '@/lib/fx-shield';
+
+type Props = HTMLAttributes<'ol'>;
+
+const { class: className, ...rest } = Astro.props;
+---
+
+<ol class:list={['case-study-list', className]} {...fxShieldAttributes('accent')} {...rest}>
+  <slot />
+</ol>

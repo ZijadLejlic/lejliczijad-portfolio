@@ -1,0 +1,24 @@
+---
+// Dev harness for the full case study layout (P1.WORK.03): CaseStudyLayout rendered from demo
+// fixtures (tests/fixtures/case-study/full), so the template can be reviewed and tested before the
+// first real project lands. Never built for production (src/lib/dev-pages.ts).
+import { CASE_STUDY_MDX_COMPONENTS } from '@/components/case-study/mdx-components';
+import CaseStudyLayout from '@/layouts/CaseStudyLayout.astro';
+
+import Body, { getHeadings } from '../../../tests/fixtures/case-study/full/body.mdx';
+import {
+  DEMO_NEXT_PROJECT,
+  DEMO_PROJECT,
+  DEMO_TESTIMONIAL,
+} from '../../../tests/fixtures/case-study/full/project';
+---
+
+<CaseStudyLayout
+  project={DEMO_PROJECT}
+  headings={getHeadings()}
+  testimonial={DEMO_TESTIMONIAL}
+  next={DEMO_NEXT_PROJECT}
+  noindex
+>
+  <Body components={CASE_STUDY_MDX_COMPONENTS} />
+</CaseStudyLayout>

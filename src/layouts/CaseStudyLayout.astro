@@ -1,0 +1,222 @@
+---
+// CaseStudyLayout (P1.WORK.03, prd.md §7.3): the full case study. The layout builds the sections
+// that come from frontmatter and other collections; the MDX body (default slot, rendered with
+// CASE_STUDY_MDX_COMPONENTS) tells the story in between:
+//    1 hero (client, title, summary, cover)       layout
+//    2 summary card                               layout (Summary)
+//    3–10 challenge … video walkthrough           MDX body, `##` headings checked in order
+//   11 testimonial                                layout (Quote, verbatim from the collection)
+//   12 next project                               layout; the page passes `next` (P1.WORK.05).
+//      The closing CTA (Book a call) is the site footer's, right below, so it is not repeated.
+// The page resolves references (testimonial) and passes plain data, so the dev harness
+// (/_dev/case-study) renders the same layout from fixtures.
+import type { MarkdownHeading } from 'astro';
+import type { CollectionEntry } from 'astro:content';
+
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import Quote from '@/components/case-study/Quote.astro';
+import Summary from '@/components/case-study/Summary.astro';
+import Picture from '@/components/media/Picture.astro';
+import Button from '@/components/ui/Button.astro';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Heading from '@/components/ui/Heading.astro';
+import ProjectCard from '@/components/ui/ProjectCard.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import { projectTypeLabel } from '@/components/ui/project-card';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import {
+  assertCaseStudySections,
+  caseStudyBreadcrumbs,
+  caseStudyPath,
+  serviceLabels,
+  summaryTimeline,
+} from '@/layouts/case-study';
+import { breadcrumbList, createGraph, person, webSite } from '@/lib/seo/schema';
+
+type Project = CollectionEntry<'projects'>['data'];
+type Testimonial = Pick<
+  CollectionEntry<'testimonials'>['data'],
+  'quote' | 'author' | 'role' | 'company' | 'photo'
+>;
+
+interface Props {
+  project: Project;
+  /** Headings of the MDX body (`render(entry).headings`), checked against the section order. */
+  headings: readonly MarkdownHeading[];
+  testimonial?: Testimonial;
+  /** The next case study (P1.WORK.05 picks it). */
+  next?: Project;
+  /** Dev harness only: the demo page must stay out of search. */
+  noindex?: boolean;
+}
+
+const { project, headings, testimonial, next, noindex } = Astro.props;
+
+assertCaseStudySections(headings, `projects/${project.slug}/index.mdx`);
+
+const path = caseStudyPath(project.slug);
+const crumbs = caseStudyBreadcrumbs(project.title, project.slug);
+const jsonLd = createGraph([webSite(), person(), breadcrumbList(crumbs)]);
+---
+
+<BaseLayout
+  title={project.seo.title}
+  description={project.seo.description}
+  path={path}
+  type="article"
+  published={project.publishedAt}
+  modified={project.updatedAt}
+  jsonLd={jsonLd}
+  noindex={noindex}
+>
+  <Section spacing="compact" class="case-study__hero">
+    <Stack gap={7}>
+      <Breadcrumbs items={crumbs} />
+      <Stack gap={5} align="start">
+        <Eyebrow tone="accent">
+          {project.client.name} · {projectTypeLabel(project.type)} · {project.year}
+        </Eyebrow>
+        <Heading level={1} class="case-study__title">
+          {project.title}
+        </Heading>
+        <Text size="lead" tone="muted" shield="muted" measure>
+          {project.summary}
+        </Text>
+      </Stack>
+      <Picture
+        class="case-study__cover"
+        src={project.cover}
+        alt={project.coverAlt}
+        sizes="(min-width: 90rem) 1344px, 100vw"
+        widths={[480, 800, 1200, 1600, 2000]}
+        priority
+      />
+    </Stack>
+  </Section>
+
+  <Section spacing="compact">
+    <Summary
+      client={project.client.name}
+      industry={project.client.industry}
+      services={serviceLabels(project.services)}
+      timeline={summaryTimeline(project.duration, project.year)}
+      stack={project.stack}
+      role={project.role}
+      result={project.outcome}
+      liveUrl={project.liveUrl}
+    />
+  </Section>
+
+  <Section spacing="compact">
+    <div class="case-study__body">
+      <slot />
+    </div>
+  </Section>
+
+  {testimonial && (
+    <Section spacing="compact" aria-labelledby="case-study-testimonial-title">
+      <Stack gap={6}>
+        <Heading level={2} size="h2" id="case-study-testimonial-title">
+          In the client's words
+        </Heading>
+        <Quote {...testimonial} />
+      </Stack>
+    </Section>
+  )}
+
+  <Section aria-labelledby="case-study-next-title">
+    <Stack gap={6} align="start">
+      <Heading level={2} size="h2" id="case-study-next-title">
+        {next ? 'Next project' : 'More work'}
+      </Heading>
+      {next && (
+        <ProjectCard
+          class="case-study__next"
+          href={caseStudyPath(next.slug)}
+          title={next.title}
+          client={next.client.name}
+          type={next.type}
+          year={next.year}
+          stack={next.stack}
+          image={next.thumb}
+          imageAlt={next.thumbAlt}
+          headingLevel={3}
+          size="small"
+          format={next.format}
+        />
+      )}
+      <Button href="/work" variant="secondary">
+        All projects
+      </Button>
+    </Stack>
+  </Section>
+</BaseLayout>
+
+<style>
+  :global(.case-study__title) {
+    max-inline-size: 18ch;
+  }
+
+  /* <Picture> renders the img, so the class is reached globally. The cover is cropped to 16:9 so a
+     tall screenshot cannot push the summary card far below the fold. */
+  :global(.case-study__cover) {
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    object-position: top;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  :global(.case-study__next) {
+    max-inline-size: 32rem;
+  }
+
+  /* MDX body: blocks stack with the prose rhythm; components (features, galleries, diagrams) use
+     the full width, text keeps its measure (CASE_STUDY_MDX_COMPONENTS). */
+  .case-study__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-inline-size: 0;
+  }
+
+  .case-study__body > :global(*) {
+    min-inline-size: 0;
+  }
+
+  .case-study__body > :global(h2) {
+    margin-block-start: var(--space-9);
+    scroll-margin-block-start: var(--space-9);
+  }
+
+  .case-study__body > :global(h2:first-child) {
+    margin-block-start: 0;
+  }
+
+  .case-study__body > :global(h3) {
+    margin-block-start: var(--space-6);
+  }
+
+  .case-study__body :global(.case-study-list) {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    max-inline-size: var(--measure-prose);
+    padding-inline-start: var(--space-5);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    list-style: disc;
+  }
+
+  .case-study__body :global(ol.case-study-list) {
+    list-style: decimal;
+  }
+
+  .case-study__body :global(.case-study-list li::marker) {
+    color: var(--color-text-muted);
+  }
+</style>
