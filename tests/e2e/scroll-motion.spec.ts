@@ -1,0 +1,119 @@
+import { expect, test, type Page } from '@playwright/test';
+
+import { withFxOff } from '../fixtures/fx-off';
+
+// Scroll animations (P1.HOME.11). These tests turn motion on themselves; every other spec runs
+// with reduced motion (tests/fixtures/stable.ts), where nothing here may hide anything.
+
+const GSAP_CHUNK = /motion-gsap|\/gsap/;
+const STATE = 'data-reveal-state';
+
+function trackGsap(page: Page): string[] {
+  const urls: string[] = [];
+  page.on('request', (request) => {
+    if (GSAP_CHUNK.test(request.url())) urls.push(request.url());
+  });
+  return urls;
+}
+
+/** Every [data-reveal] element that sat on the first screen when the page loaded. */
+async function aboveFoldStates(page: Page): Promise<(string | null)[]> {
+  return page.evaluate((state) => {
+    return [...document.querySelectorAll('[data-reveal]')]
+      .filter((element) => element.getBoundingClientRect().top < window.innerHeight)
+      .map((element) => element.getAttribute(state));
+  }, STATE);
+}
+
+test.describe('scroll motion with motion allowed', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' });
+
+  test('hides only below-fold content, then reveals it in place', async ({ page }) => {
+    await page.goto(withFxOff('/contact'));
+    const info = page.locator('#contact-info-title');
+    await expect(info).toHaveAttribute(STATE, 'pending');
+    expect(await aboveFoldStates(page)).not.toContain('pending');
+
+    // Split into words while it waits; the heading keeps its accessible name.
+    await expect(info).toHaveAttribute('aria-label', 'Other ways to reach me');
+
+    await info.scrollIntoViewIfNeeded();
+    await expect(info).toHaveAttribute(STATE, 'done', { timeout: 3000 });
+    // Plain text again, with no inline styles or aria-label stand-in left behind.
+    await expect(info).not.toHaveAttribute('aria-label', /./);
+    expect(await info.evaluate((element) => element.children.length)).toBe(0);
+    await expect(info).toHaveText('Other ways to reach me');
+
+    const grid = page.locator('.contact-info');
+    await expect(grid).toHaveAttribute(STATE, 'done', { timeout: 3000 });
+    const styles = await grid.evaluate((element) =>
+      [...element.children].map((child) => (child as HTMLElement).style.cssText),
+    );
+    expect(styles.every((style) => style === '')).toBe(true);
+  });
+
+  test('reveals on the next page after a client-side navigation', async ({ page }) => {
+    await page.goto(withFxOff('/contact'));
+    await expect(page.locator('#contact-info-title')).toHaveAttribute(STATE, 'pending');
+
+    await page.locator('.site-header a[href="/"]').first().click();
+    await expect(page).toHaveURL(/\/$|\/\?/);
+    await page.locator('.site-header a[href="/contact"]').first().click();
+    await expect(page).toHaveURL(/\/contact/);
+
+    const info = page.locator('#contact-info-title');
+    await expect(info).toHaveAttribute(STATE, 'pending');
+    await info.scrollIntoViewIfNeeded();
+    await expect(info).toHaveAttribute(STATE, 'done', { timeout: 3000 });
+  });
+
+  test('moves the hero copy up as the hero scrolls away, and back', async ({ page }) => {
+    await page.goto(withFxOff('/'));
+    const copy = page.locator('.hero__copy');
+    // Wait until GSAP is running on the page (the footer CTA is a pending reveal).
+    await expect(page.locator('#footer-cta-title')).toHaveAttribute(STATE, 'pending');
+
+    const shift = () =>
+      copy.evaluate((element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).m42);
+    expect(await shift()).toBe(0);
+
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await expect.poll(shift).toBeLessThan(-10);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(shift).toBe(0);
+  });
+});
+
+test.describe('scroll motion with reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('never loads GSAP and hides nothing', async ({ page }) => {
+    const gsap = trackGsap(page);
+    await page.goto(withFxOff('/contact'));
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await page.waitForTimeout(300);
+
+    expect(gsap).toEqual([]);
+    const hidden = await page.evaluate(
+      () =>
+        [...document.querySelectorAll('[data-reveal]')].filter(
+          (element) =>
+            element.hasAttribute('data-reveal-state') || getComputedStyle(element).opacity !== '1',
+        ).length,
+    );
+    expect(hidden).toBe(0);
+  });
+});
+
+test.describe('scroll motion without JavaScript', () => {
+  test.use({ javaScriptEnabled: false, reducedMotion: 'no-preference' });
+
+  test('shows every animated element', async ({ page }) => {
+    await page.goto(withFxOff('/contact'));
+    const opacities = await page
+      .locator('[data-reveal]')
+      .evaluateAll((elements) => elements.map((element) => getComputedStyle(element).opacity));
+    expect(opacities.length).toBeGreaterThan(0);
+    expect(opacities.every((opacity) => opacity === '1')).toBe(true);
+  });
+});
