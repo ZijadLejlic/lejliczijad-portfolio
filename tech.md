@@ -178,7 +178,7 @@ lejliczijad-portfolio/
 │  │  ├─ http.ts              # json(), error(), guards (method, content-type, origin, size)
 │  │  ├─ turnstile.ts  ratelimit.ts  tokens.ts  email/ send.ts  templates/*.ts  escape.ts
 │  │  └─ log.ts
-│  ├─ styles/ tokens.css  reset.css  base.css  typography.css  utilities.css  prose.css
+│  ├─ styles/ tokens.css  reset.css  base.css  typography.css  utilities.css  prose.css  page-transition.css
 │  └─ env.d.ts
 └─ tests/
    ├─ unit/  api/  e2e/  visual/  a11y/  fixtures/
@@ -597,6 +597,7 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 - **Kad radi:** samo dok FX crta (`running`) na `high` ili `medium` tieru i bez reduced motion (provjerava se na početku svake navigacije). Inače se ništa ne dira i ostaje Astroov prelaz: `low`, `static`, `?fx=off`, bez JS-a (CSS fallback je P1.FX.15). Pri prvom pokretanju FX-a stanje stranice se primijeni odmah (`immediate`).
 - **Sadržaj:** Web Animations API, samo `transform` i `opacity`, `transform-origin` je centar viewporta u koordinatama elementa. Out animacija drži kraj (`fill: forwards`; stari `<main>` swap ionako ukloni) i nova kreće od trenutnog izgleda, pa druga navigacija usred prve ne skače. In animacija ne ostavlja ništa: `<main>` poslije prelaza nema transform (koji bi zarobio `fixed` potomke).
 - **Faza** je `data-fx-transition="out|in"` na `<html>` od početka out do kraja in tweena (za testove i za lice). Glava od tačaka (§7.4) dok faza postoji čita animiranu providnost `<main>` oko sidra i za toliko se zatamni, pa se utapa i izranja zajedno sa stranicom umjesto da nestane na swapu; van prelaza se ne čita ništa.
+- **Fallback (P1.FX.15):** `src/styles/page-transition.css` (globalni, uvozi ga BaseLayout). Kad čestični prelaz ne radi (`low`, `static`, `?fx=off`, greška WebGL-a), browser s View Transitions API-jem istovremeno gasi stari i pali novi snimak korijena (`::view-transition-old|new(root)`, `page-fade-out`/`page-fade-in`, `--dur-fast` 200 ms, `--ease-in-out`); UA zadržava `plus-lighter`, pa dijelovi koji se ne mijenjaju (header, vortex, poster) ne trepnu, a novi snimak je živ, pa `low` vortex ne staje. Bez API-ja Astroov `animate` fallback (`data-astro-transition-fallback` `old`/`new`) gasi i pali samo `<main>` i footer; pravilo ne važi dok postoji `data-fx-transition`. Sve je unutar `prefers-reduced-motion: no-preference`, a Astro uz reduced motion i sam stavlja `animation: none` na pseudo-elemente, pa uz reduced motion nema animacije. Test: `tests/e2e/page-transition.spec.ts` (`?fx=off` i `?fx=low` s pokretom: cross-fade od 200 ms, bez faze `data-fx-transition`, isti canvas, fokus na H1; reduced motion: nijedna animacija ≥ 1 ms); čestični mod pokriva `fx-transition.spec.ts`.
 - Zastarjeli lanac (nova navigacija usred in tweena) se prepoznaje po brojaču generacija; ako in tween prekine neko drugo stanje (`fx.setState()` sa stranice), stanje stranice se ne postavlja. Safari swipe nazad (`hasUAVisualTransition`) nije posebno obrađen: out animacija se i tad pokrene.
 
 ### 7.2 Nivoi kvaliteta
