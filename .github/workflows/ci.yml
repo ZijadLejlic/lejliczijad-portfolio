@@ -79,6 +79,9 @@ jobs:
       - name: Initial JS check (no three.js, NFR-01 budget)
         run: pnpm check:bundle
 
+      - name: Headings and internal links (one h1, no skipped levels, no orphans)
+        run: pnpm check:headings
+
       # The CI build above is a preview build and has the dev pages on purpose. A second build with
       # the production env must not (P1.DS.26).
       - name: Production build has no /_dev pages
