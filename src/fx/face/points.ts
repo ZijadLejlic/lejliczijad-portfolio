@@ -2,18 +2,22 @@
 // the scan's luminance and by depth behind the nose, soft round dots, a slow shimmer.
 //
 // One vertex per point; positions and luminance go to the GPU once, nothing changes per frame but
-// a few uniforms. Intro (uForm), mouse turn, hover scatter and the scroll dissolve are later tasks
+// a few uniforms. An invisible depth pre-pass of the same points (the occluder, P1.FACE.07) hides
+// the far side of the head, so a turned head shows only the side that faces the viewer. Intro (uForm), mouse turn, hover scatter and the scroll dissolve are later tasks
 // (P1.FACE.06–09); they add uniforms to this material, the look stays here.
 
 import {
   AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
+  NoBlending,
   Points,
   ShaderMaterial,
   Vector3,
 } from 'three';
 
+import occluderFragmentShader from '../shaders/face-occluder.frag.glsl?raw';
+import occluderVertexShader from '../shaders/face-occluder.vert.glsl?raw';
 import fragmentShader from '../shaders/face-points.frag.glsl?raw';
 import vertexShader from '../shaders/face-points.vert.glsl?raw';
 import { PARTICLE_COLORS, hexToRgb } from '../vortex/particles';
@@ -51,6 +55,19 @@ export const FACE_LOOK = {
   SHIMMER_JITTER: 0.0015,
   /** Largest size boost for tiers with fewer points, so a phone's 12k head is not see-through. */
   MAX_DENSITY_SCALE: 1.6,
+  /**
+   * Occluder (P1.FACE.07): splat diameter in model units at the high tier (head height is 1.0),
+   * large enough that neighbouring splats close into a shell, and the push away from the camera
+   * that keeps the front points in front of their own shell but well inside the neck and the head.
+   */
+  OCCLUDER_SPLAT: 0.03,
+  OCCLUDER_BIAS: 0.05,
+  /**
+   * How much further back each splat's rim is than its centre, per unit of distance: the shell
+   * keeps front points on surfaces turned up to atan(6) ≈ 80° from the viewer (the side of the head
+   * at the silhouette), while its deepest point stays well in front of the far side.
+   */
+  OCCLUDER_SLOPE: 6,
 } as const;
 
 /** Points the look is tuned for: the high tier (tech.md §7.2). Fewer points get larger dots. */
@@ -99,15 +116,27 @@ export function luminanceLevels(
   return { low: lo / 255, high: hi / 255 };
 }
 
+/**
+ * Splat size factor for the occluder: fewer points leave wider gaps, so each splat grows with the
+ * square root of the lost density (no cap: a shell with holes lets the far side show through).
+ */
+export function occluderDensityScale(count: number): number {
+  if (count <= 0) return 1;
+  return Math.max(Math.sqrt(FACE_REFERENCE_POINTS / count), 1);
+}
+
 export interface FacePointsOptions {
   face: Pick<LoadedFace, 'positions' | 'luminance' | 'count'>;
 }
 
 export interface FacePoints {
-  /** Add this to the scene; the owner places, scales and turns it. */
+  /** Add this to the scene; the owner places, scales and turns it. The occluder is its child. */
   readonly points: Points<BufferGeometry, ShaderMaterial>;
-  /** Call once per frame before rendering. `time` in seconds (the render loop's time). */
-  update: (frame: { pixelRatio: number; time: number }) => void;
+  /**
+   * Call once per frame before rendering. `time` in seconds (the render loop's time),
+   * `viewportHeight` in CSS px.
+   */
+  update: (frame: { pixelRatio: number; time: number; viewportHeight: number }) => void;
   /** Dim and bottom fade for the current placement (P1.FACE.10). */
   setPlacementLook: (look: FacePlacementLook) => void;
   dispose: () => void;
@@ -171,16 +200,38 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
     fragmentShader,
     transparent: true,
     depthWrite: false,
-    depthTest: false,
+    // Tested against the occluder's shell; nothing else on the canvas writes depth.
+    depthTest: true,
     blending: AdditiveBlending,
   });
   const points = new Points(geometry, material);
 
+  // The occluder: opaque, so three draws it before every transparent object (the vortex and these
+  // points), and a child of the points, so it shares their place, scale, turn and visibility.
+  const occluderUniforms = {
+    uSplatSize: { value: FACE_LOOK.OCCLUDER_SPLAT * occluderDensityScale(face.count) },
+    uDepthBias: { value: FACE_LOOK.OCCLUDER_BIAS },
+    uSlope: { value: FACE_LOOK.OCCLUDER_SLOPE },
+    uViewportHeight: { value: 1 },
+  };
+  const occluderMaterial = new ShaderMaterial({
+    uniforms: occluderUniforms,
+    vertexShader: occluderVertexShader,
+    fragmentShader: occluderFragmentShader,
+    colorWrite: false,
+    depthWrite: true,
+    depthTest: true,
+    blending: NoBlending,
+  });
+  const occluder = new Points(geometry, occluderMaterial);
+  points.add(occluder);
+
   return {
     points,
-    update({ pixelRatio, time }) {
+    update({ pixelRatio, time, viewportHeight }) {
       uniforms.uPixelRatio.value = pixelRatio;
       uniforms.uTime.value = time;
+      occluderUniforms.uViewportHeight.value = viewportHeight * pixelRatio;
     },
     setPlacementLook({ dim, fadeLow, fadeHigh }) {
       uniforms.uDim.value = Math.min(Math.max(dim, 0), 1);
@@ -190,6 +241,7 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
     dispose() {
       geometry.dispose();
       material.dispose();
+      occluderMaterial.dispose();
       points.removeFromParent();
     },
   };

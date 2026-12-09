@@ -44,6 +44,7 @@ const full: DebugSources = {
   simulation,
 
   state: { state: 'hero', values: STATE_PRESETS.hero, animating: true },
+  face: { turn: { mode: 'pointer', yawDeg: 12.345, pitchDeg: -3.21 } },
 };
 
 describe('isDebugRequested', () => {
@@ -120,6 +121,13 @@ describe('formatSnapshot', () => {
     });
     expect(v['loop']).toBe('idle');
     expect(v['tier']).toBe('static');
+  });
+
+  it('shows what turns the head and by how much (P1.FACE.07)', () => {
+    const v = values(full);
+    expect(v['face-turn']).toBe('pointer');
+    expect(v['face-yaw']).toBe('12.3');
+    expect(v['face-pitch']).toBe('-3.2');
   });
 
   it('keeps row ids unique across sections', () => {

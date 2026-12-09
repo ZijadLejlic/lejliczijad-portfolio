@@ -1,4 +1,4 @@
-import { AdditiveBlending, type Vector3 } from 'three';
+import { AdditiveBlending, NoBlending, Points, type ShaderMaterial, type Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -8,7 +8,11 @@ import {
   createFacePoints,
   faceDensityScale,
   luminanceLevels,
+  occluderDensityScale,
+  type FacePoints,
 } from '@/fx/face/points';
+import occluderFragmentShader from '@/fx/shaders/face-occluder.frag.glsl?raw';
+import occluderVertexShader from '@/fx/shaders/face-occluder.vert.glsl?raw';
 import fragmentShader from '@/fx/shaders/face-points.frag.glsl?raw';
 import vertexShader from '@/fx/shaders/face-points.vert.glsl?raw';
 import { PARTICLE_COLORS, hexToRgb } from '@/fx/vortex/particles';
@@ -26,6 +30,13 @@ function fakeFace(count: number, total = count) {
     luminance[i] = i % 256;
   }
   return { positions, luminance, count };
+}
+
+/** The depth pre-pass that hides the far side of the head (P1.FACE.07). */
+function occluderOf(face: FacePoints): Points & { material: ShaderMaterial } {
+  const child = face.points.children[0];
+  if (!(child instanceof Points)) throw new Error('No occluder child');
+  return child as Points & { material: ShaderMaterial };
 }
 
 describe('faceDensityScale', () => {
@@ -69,7 +80,7 @@ describe('luminanceLevels', () => {
 });
 
 describe('createFacePoints', () => {
-  it('draws one additive, depth-free point per decoded face point', () => {
+  it('draws one additive point per decoded face point, tested against the occluder', () => {
     const { points } = createFacePoints({ face: fakeFace(500) });
     expect(points.geometry.getAttribute('position').count).toBe(500);
     const luminance = points.geometry.getAttribute('luminance');
@@ -77,7 +88,42 @@ describe('createFacePoints', () => {
     expect(luminance.normalized).toBe(true);
     expect(points.material.blending).toBe(AdditiveBlending);
     expect(points.material.depthWrite).toBe(false);
+    expect(points.material.depthTest).toBe(true);
     expect(points.material.transparent).toBe(true);
+  });
+
+  it('adds a depth-only occluder that shares the geometry and the transform (P1.FACE.07)', () => {
+    const face = createFacePoints({ face: fakeFace(500) });
+    const occluder = occluderOf(face);
+    expect(occluder.geometry).toBe(face.points.geometry);
+    // Opaque: three draws it before every transparent object, so its depth is ready in time.
+    expect(occluder.material.transparent).toBe(false);
+    expect(occluder.material.colorWrite).toBe(false);
+    expect(occluder.material.depthWrite).toBe(true);
+    expect(occluder.material.blending).toBe(NoBlending);
+    expect(occluder.material.uniforms.uDepthBias?.value).toBe(FACE_LOOK.OCCLUDER_BIAS);
+  });
+
+  it('grows the occluder splats for tiers with fewer points, without a cap', () => {
+    expect(occluderDensityScale(FACE_REFERENCE_POINTS)).toBe(1);
+    expect(occluderDensityScale(FACE_REFERENCE_POINTS * 2)).toBe(1);
+    expect(occluderDensityScale(FACE_REFERENCE_POINTS / 4)).toBeCloseTo(2);
+    const face = createFacePoints({ face: fakeFace(12_000) });
+    expect(occluderOf(face).material.uniforms.uSplatSize?.value).toBeCloseTo(
+      FACE_LOOK.OCCLUDER_SPLAT * occluderDensityScale(12_000),
+    );
+  });
+
+  it('keeps the deepest push (the rim of a phone splat) in front of the far side of the neck', () => {
+    // Head height is 1.0; the neck is about 0.3 deep, the head about 0.6.
+    const phoneRadius = (FACE_LOOK.OCCLUDER_SPLAT * occluderDensityScale(12_000)) / 2;
+    const deepest = FACE_LOOK.OCCLUDER_BIAS + FACE_LOOK.OCCLUDER_SLOPE * phoneRadius;
+    expect(deepest).toBeLessThan(0.25);
+  });
+
+  it('keeps front points on surfaces seen nearly edge-on (the silhouette)', () => {
+    // A neighbour on a surface tilted θ away from the viewer lies tan θ × its distance behind.
+    expect(Math.atan(FACE_LOOK.OCCLUDER_SLOPE) * (180 / Math.PI)).toBeGreaterThan(75);
   });
 
   it('uploads only the first `count` points of a longer buffer', () => {
@@ -96,11 +142,12 @@ describe('createFacePoints', () => {
     expect(uniforms.uLumaHigh?.value).toBe(levels.high);
   });
 
-  it('passes the pixel ratio and time on update', () => {
+  it('passes the pixel ratio, time and drawing buffer height on update', () => {
     const face = createFacePoints({ face: fakeFace(10) });
-    face.update({ pixelRatio: 2, time: 3.5 });
+    face.update({ pixelRatio: 2, time: 3.5, viewportHeight: 800 });
     expect(face.points.material.uniforms.uPixelRatio?.value).toBe(2);
     expect(face.points.material.uniforms.uTime?.value).toBe(3.5);
+    expect(occluderOf(face).material.uniforms.uViewportHeight?.value).toBe(1600);
   });
 
   it('starts with no dim and no fade, and sets the placement look (P1.FACE.10)', () => {
@@ -122,13 +169,14 @@ describe('createFacePoints', () => {
     expect(face.points.material.uniforms.uDim?.value).toBe(0);
   });
 
-  it('frees geometry and material on dispose', () => {
+  it('frees geometry and both materials on dispose', () => {
     const face = createFacePoints({ face: fakeFace(10) });
     let freed = 0;
     face.points.geometry.addEventListener('dispose', () => (freed += 1));
     face.points.material.addEventListener('dispose', () => (freed += 1));
+    occluderOf(face).material.addEventListener('dispose', () => (freed += 1));
     face.dispose();
-    expect(freed).toBe(2);
+    expect(freed).toBe(3);
   });
 });
 
@@ -164,5 +212,15 @@ describe('face look (P1.FACE.05)', () => {
       [...`${vertexShader}\n${fragmentShader}`.matchAll(/^uniform \w+ (\w+);/gm)].map((m) => m[1]),
     );
     expect(new Set(Object.keys(points.material.uniforms))).toEqual(declared);
+  });
+
+  it('declares every occluder uniform in its shaders, and the other way round', () => {
+    const occluder = occluderOf(createFacePoints({ face: fakeFace(10) }));
+    const declared = new Set(
+      [
+        ...`${occluderVertexShader}\n${occluderFragmentShader}`.matchAll(/^uniform \w+ (\w+);/gm),
+      ].map((m) => m[1]),
+    );
+    expect(new Set(Object.keys(occluder.material.uniforms))).toEqual(declared);
   });
 });
