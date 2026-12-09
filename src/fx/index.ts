@@ -7,7 +7,8 @@
 //
 // initFx decides the tier (capabilities), and for a live tier builds the vortex on the site canvas:
 // renderer, render loop, FX state, simulation, particles, text shields, mouse field, scroll reaction,
-// adaptive quality and the hero head (drawn only on a page with a face anchor, P1.HOME.02). The poster stays until the first frame with particles is drawn; it comes
+// adaptive quality, the hero head (drawn only on a page with a face anchor, P1.HOME.02) and the
+// particle page transition (P1.FX.14). The poster stays until the first frame with particles is drawn; it comes
 // back when the context is lost, when adaptive quality falls to `static`, and when FX fails or is
 // disposed.
 
@@ -41,12 +42,16 @@ import { attachHeroFace } from './face/hero';
 import { attachMouseField } from './vortex/mouse';
 import { createVortexParticles } from './vortex/particles';
 import { attachScrollReaction } from './vortex/scroll';
+import { browserPageTransitions } from './transitions/controller';
 import { createShieldLayer, createShieldTracker } from './vortex/shields';
 import { createVortexSimulation } from './vortex/simulation';
 import { createVortexCamera, fitVortexCamera, poseVortex } from './vortex/view';
 
 /** Loop order of the FX state tween: before the mouse field (−150) and the simulation (−100). */
 const STATE_UPDATE_ORDER = -200;
+
+/** Tiers whose vortex carries the particle page transition (P1.FX.14); `low` keeps Astro's fade. */
+const TRANSITION_TIERS: ReadonlySet<Quality> = new Set<Quality>(['high', 'medium']);
 
 export type { FxStatus } from '@/components/layout/fx-canvas';
 
@@ -200,6 +205,12 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     setFxStatus(canvas, next);
   };
 
+  // The particle page transition (P1.FX.14); it also applies the page state from <main>.
+  const transitions = browserPageTransitions({
+    setState: (next, options) => state.setState(next, options),
+    live: () => !stopped && status === 'running' && TRANSITION_TIERS.has(renderer.quality),
+  });
+
   const stopDrawing = loop.subscribe(() => {
     particles.update(renderer.size.pixelRatio);
     heroFace.update({ pixelRatio: renderer.size.pixelRatio, time: loop.time });
@@ -256,6 +267,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     if (stopped) return;
     stopped = true;
     for (const off of offRenderer) off();
+    transitions.dispose();
     stopDrawing();
     stopState();
     adaptive.dispose();
