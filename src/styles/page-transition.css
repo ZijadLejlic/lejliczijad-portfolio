@@ -1,0 +1,51 @@
+/*
+ * Fallback page transition (P1.FX.15, prd.md §6.4, tech.md §7.1).
+ *
+ * The particle transition (src/fx/transitions/controller.ts, P1.FX.14) runs only on the high and
+ * medium tiers without reduced motion, and it skips the browser's View Transition. Everywhere else
+ * (low and static tiers, `?fx=off`, a WebGL failure) the page swap is this short cross-fade:
+ *
+ * - Browsers with the View Transitions API fade the old root snapshot out and the new one in, at
+ *   the same time, with the same duration and easing. The UA keeps `mix-blend-mode: plus-lighter`
+ *   on both images, so their opacities always add up to 1 and parts that do not change (header,
+ *   vortex, poster) never dip. The new image is live, so a low-tier vortex keeps moving.
+ * - Browsers without it use Astro's `animate` fallback, which sets data-astro-transition-fallback
+ *   to `old` before the swap and `new` after it and waits for the animations it starts. <main> and
+ *   the footer fade out and back in; the header and the FX canvas stay as they are.
+ *
+ * With reduced motion nothing animates: every rule sits inside `no-preference`, and Astro's own
+ * view transition CSS sets `animation: none` on the pseudo-elements as well.
+ */
+
+@keyframes page-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes page-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root) {
+    animation: page-fade-out var(--dur-fast) var(--ease-in-out) both;
+  }
+
+  ::view-transition-new(root) {
+    animation: page-fade-in var(--dur-fast) var(--ease-in-out) both;
+  }
+
+  /* `data-fx-transition` means the particle transition owns this navigation. */
+  html[data-astro-transition-fallback='old']:not([data-fx-transition])
+    :is(body > main, .site-footer) {
+    animation: page-fade-out var(--dur-fast) var(--ease-in-out) both;
+  }
+
+  html[data-astro-transition-fallback='new']:not([data-fx-transition])
+    :is(body > main, .site-footer) {
+    animation: page-fade-in var(--dur-fast) var(--ease-in-out) both;
+  }
+}
