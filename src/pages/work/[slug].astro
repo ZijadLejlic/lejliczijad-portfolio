@@ -1,0 +1,30 @@
+---
+// Full case study route (P1.WORK.03): one static page per published full project. Short case
+// studies get their own template (P1.WORK.04) and the circular "next project" comes with
+// P1.WORK.05. Drafts are built for dev and preview, never for production.
+import { getCollection, getEntry, render } from 'astro:content';
+import type { GetStaticPaths } from 'astro';
+
+import { CASE_STUDY_MDX_COMPONENTS } from '@/components/case-study/mdx-components';
+import CaseStudyLayout from '@/layouts/CaseStudyLayout.astro';
+import { isPublished } from '@/layouts/case-study';
+import { isProduction } from '@/lib/deploy-env';
+
+export const getStaticPaths = (async () => {
+  const projects = await getCollection(
+    'projects',
+    ({ data }) => data.format === 'full' && isPublished(data, isProduction),
+  );
+  return projects.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}) satisfies GetStaticPaths;
+
+const { entry } = Astro.props;
+const { Content, headings } = await render(entry);
+const testimonial = entry.data.testimonial
+  ? (await getEntry(entry.data.testimonial))?.data
+  : undefined;
+---
+
+<CaseStudyLayout project={entry.data} headings={headings} testimonial={testimonial}>
+  <Content components={CASE_STUDY_MDX_COMPONENTS} />
+</CaseStudyLayout>

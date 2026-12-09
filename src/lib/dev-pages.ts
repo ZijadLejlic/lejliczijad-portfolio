@@ -2,7 +2,8 @@
 // at /_dev/fx (P1.FX.05), the cursor harness at /_dev/cursor (P1.FX.16) and the View Transitions
 // harness at /_dev/transitions/one|two (P1.LAY.07) and the lifecycle harness at
 // /_dev/lifecycle/one|two (P1.LAY.08), the placeholder head at /_dev/face (P1.FACE.02) and the
-// text shield harness at /_dev/shield (P1.FX.12).
+// text shield harness at /_dev/shield (P1.FX.12) and the full case study harness at /_dev/case-study
+// (P1.WORK.03).
 //
 // Astro never routes files whose name starts with `_`, so `src/pages/_dev/*.astro` produce no page
 // on their own. astro.config.ts injects them as routes only when `shouldServeDevPages()` says so,
@@ -21,6 +22,7 @@ export const DEV_PAGES: readonly DevPage[] = [
   { pattern: '/_dev/cursor', entrypoint: './src/pages/_dev/cursor.astro' },
   { pattern: '/_dev/transitions/[page]', entrypoint: './src/pages/_dev/transitions.astro' },
   { pattern: '/_dev/lifecycle/[page]', entrypoint: './src/pages/_dev/lifecycle.astro' },
+  { pattern: '/_dev/case-study', entrypoint: './src/pages/_dev/case-study.astro' },
 ];
 
 type AstroCommand = 'dev' | 'build' | 'preview' | 'sync';

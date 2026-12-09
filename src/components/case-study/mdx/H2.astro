@@ -1,0 +1,12 @@
+---
+// `##` in a case-study body (P1.WORK.03): a page-level section heading with its FX text shield.
+import type { HTMLAttributes } from 'astro/types';
+
+import Heading from '@/components/ui/Heading.astro';
+
+type Props = HTMLAttributes<'h2'>;
+---
+
+<Heading level={2} size="h2" {...Astro.props}>
+  <slot />
+</Heading>

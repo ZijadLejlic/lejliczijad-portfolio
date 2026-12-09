@@ -1,0 +1,108 @@
+// Pure rules behind CaseStudyLayout (P1.WORK.03, prd.md §7.3). Kept out of the .astro files so unit
+// tests cover them without rendering.
+//
+// A full case study has 12 sections. The layout owns the ones built from frontmatter and other
+// collections (1 hero, 2 summary, 11 testimonial, 12 next project + CTA); the MDX body owns the
+// story in between (3–10) as `##` sections with fixed headings, in this order. The build fails if
+// a required section is missing or the order is wrong, so every case study reads the same way.
+
+import type { SERVICE_SLUGS } from '@/content/schemas/projects';
+import type { BreadcrumbItem } from '@/lib/seo/schema';
+
+export type ServiceSlug = (typeof SERVICE_SLUGS)[number];
+
+export interface CaseStudySection {
+  heading: string;
+  required: boolean;
+}
+
+/** Sections 3–10 of prd.md §7.3, as `##` headings in the MDX body. */
+export const CASE_STUDY_SECTIONS: readonly CaseStudySection[] = [
+  { heading: 'The challenge', required: true },
+  { heading: 'Who uses it and how', required: true },
+  { heading: 'The solution', required: true },
+  { heading: 'Architecture', required: true },
+  { heading: 'Process', required: true },
+  // Old screens do not always exist, and not every project has a recorded walkthrough.
+  { heading: 'Before and after', required: false },
+  { heading: 'Results', required: true },
+  { heading: 'Video walkthrough', required: false },
+];
+
+/** The part of Astro's `MarkdownHeading` the check needs. */
+export interface BodyHeading {
+  depth: number;
+  text: string;
+}
+
+/**
+ * Throws unless the body's `##` headings are exactly the case-study sections, in order, with every
+ * required one present. `###` and deeper are free. `where` names the file in the error.
+ */
+export function assertCaseStudySections(headings: readonly BodyHeading[], where: string): void {
+  const found = headings.filter((h) => h.depth === 2).map((h) => h.text.trim());
+  const known = CASE_STUDY_SECTIONS.map((s) => s.heading);
+  const fail = (problem: string): never => {
+    throw new Error(
+      `${where}: ${problem} Use these ## headings in this order: ${known.join(' · ')} (optional: ${CASE_STUDY_SECTIONS.filter(
+        (s) => !s.required,
+      )
+        .map((s) => s.heading)
+        .join(', ')}).`,
+    );
+  };
+
+  let cursor = 0;
+  for (const text of found) {
+    const index = known.indexOf(text);
+    if (index === -1) fail(`unknown section "## ${text}".`);
+    if (index < cursor) fail(`section "## ${text}" is out of order.`);
+    cursor = index + 1;
+  }
+  for (const section of CASE_STUDY_SECTIONS) {
+    if (section.required && !found.includes(section.heading)) {
+      fail(`missing section "## ${section.heading}".`);
+    }
+  }
+  if (new Set(found).size !== found.length) fail('a section heading appears twice.');
+}
+
+const SERVICE_LABELS: Record<ServiceSlug, string> = {
+  'web-app-development': 'Web app development',
+  'website-development': 'Website development',
+  'promo-videos': 'Promo videos',
+  'educational-videos': 'Educational videos',
+  seo: 'SEO',
+  'ai-integration': 'AI integration',
+};
+
+/** Service names as shown to visitors, e.g. "Web app development". */
+export function serviceLabels(slugs: readonly ServiceSlug[]): string[] {
+  return slugs.map((slug) => SERVICE_LABELS[slug]);
+}
+
+/** Case study URL for a project slug. */
+export function caseStudyPath(slug: string): string {
+  return `/work/${slug}`;
+}
+
+/** Work › Project, the same list for the visible trail and the JSON-LD BreadcrumbList. */
+export function caseStudyBreadcrumbs(title: string, slug: string): BreadcrumbItem[] {
+  return [
+    { name: 'Work', path: '/work' },
+    { name: title, path: caseStudyPath(slug) },
+  ];
+}
+
+/** Timeline in the summary card: the duration when known, otherwise the year. */
+export function summaryTimeline(duration: string | undefined, year: number): string {
+  return duration ?? String(year);
+}
+
+/**
+ * Drafts never reach production; dev and preview show them so a case study can be reviewed on the
+ * PR preview before it is published (tech.md §5.1).
+ */
+export function isPublished(project: { draft: boolean }, production: boolean): boolean {
+  return !production || !project.draft;
+}

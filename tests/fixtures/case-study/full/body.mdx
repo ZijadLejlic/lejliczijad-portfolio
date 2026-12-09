@@ -1,0 +1,88 @@
+import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.astro';
+import BeforeAfter from '@/components/case-study/BeforeAfter.astro';
+import Feature from '@/components/case-study/Feature.astro';
+import Gallery from '@/components/case-study/Gallery.astro';
+import Metric from '@/components/case-study/Metric.astro';
+import VideoWalkthrough from '@/components/case-study/VideoWalkthrough.astro';
+
+import Architecture from '../architecture.svg';
+import after from '../images/after.png';
+import before from '../images/before.png';
+import poster from '../images/poster.png';
+import calendar from '../images/screen-calendar.png';
+import dashboard from '../images/screen-dashboard.png';
+import mobile from '../images/screen-mobile.png';
+// Demo body of a full case study (P1.WORK.03): every section of prd.md §7.3 that lives in MDX,
+// in order. Demo content only: no real client, number or quote. Rendered at /_dev/case-study.
+
+## The challenge
+
+Demo paragraph about how the client worked before and what hurt most. A [demo internal link](/contact) and a [demo external link](https://www.example.com).
+
+## Who uses it and how
+
+- Demo role one, a few people, every day.
+- Demo role two, once a week.
+
+### A typical day
+
+Demo paragraph describing a typical day with the app.
+
+## The solution
+
+<Feature
+  title="Demo feature with a screenshot"
+  image={{ src: dashboard, alt: 'Demo dashboard with placeholder charts' }}
+>
+  Demo description of what the feature does for the people who use it.
+</Feature>
+
+<Feature
+  title="Demo feature, reversed"
+  image={{ src: calendar, alt: 'Demo calendar with placeholder appointments' }}
+  reverse
+>
+  Demo description, image on the other side.
+</Feature>
+
+<Gallery
+  label="Demo screens"
+  images={[
+    { src: dashboard, alt: 'Demo dashboard', caption: 'Dashboard (demo)' },
+    { src: mobile, alt: 'Demo mobile screen', caption: 'Mobile (demo)' },
+  ]}
+/>
+
+## Architecture
+
+<ArchitectureDiagram caption="Demo diagram: browser, Worker and email service.">
+  <Architecture />
+</ArchitectureDiagram>
+
+Demo paragraph on why the stack was chosen.
+
+## Process
+
+1. Demo step one: sketches.
+2. Demo step two: wireframes.
+3. Demo step three: weekly demos.
+
+## Before and after
+
+<BeforeAfter
+  caption="Demo comparison of an old and a new screen."
+  before={{ src: before, alt: 'Demo old screen' }}
+  after={{ src: after, alt: 'Demo new screen' }}
+/>
+
+## Results
+
+<Metric value="40%" label="demo metric, approximate" approximate source="tests/fixtures (demo)" />
+
+Demo paragraph with qualitative results.
+
+## Video walkthrough
+
+<VideoWalkthrough youtubeId="aaaaaaaaaaa" title="Demo walkthrough" duration="2:40" poster={poster}>
+  Demo transcript paragraph.
+</VideoWalkthrough>

@@ -1,0 +1,12 @@
+---
+// Paragraph in a case-study body (P1.WORK.03): readable measure and the FX text shield.
+import type { HTMLAttributes } from 'astro/types';
+
+import Text from '@/components/ui/Text.astro';
+
+type Props = HTMLAttributes<'p'>;
+---
+
+<Text measure {...Astro.props}>
+  <slot />
+</Text>
