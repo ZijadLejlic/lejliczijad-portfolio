@@ -77,7 +77,7 @@
 | Validacija | **zod** | Dijeljene sheme klijent/server u `src/server/schemas` |
 | Email | **Resend** (REST preko `fetch`, bez SDK-a ako to smanjuje bundle) | |
 | Anti-bot | **Cloudflare Turnstile** | managed mode |
-| OG slike | `satori` + `@resvg/resvg-js` (build-time) | |
+| OG slike | `satori` + `@resvg/resvg-js` (build-time) | MPL-2.0, dozvoljeno samo za build ([ADR-018](docs/adr/018-og-images-satori-resvg.md)) |
 | Slike | `astro:assets` (sharp) | AVIF + WebP |
 | Kod u blogu | Shiki (ugrađen u Astro) | Tema usklađena s tokenima |
 | Sitemap | `@astrojs/sitemap` | |
@@ -128,7 +128,7 @@ lejliczijad-portfolio/
 │  └─ .well-known/security.txt
 ├─ src/
 │  ├─ assets/
-│  │  ├─ fonts/               # woff2; Clash/Satoshi originalni, bez subseta (ADR-013), ne commituju se, preuzima ih `pnpm install` (ADR-017)
+│  │  ├─ fonts/               # woff2 (+ TTF samo za OG slike, ADR-018); Clash/Satoshi originalni, bez subseta (ADR-013), ne commituju se, preuzima ih `pnpm install` (ADR-017)
 │  │  ├─ images/              # globalne slike
 │  │  └─ fx/ face.bin  vortex-poster-landscape.avif  vortex-poster-portrait.avif
 │  ├─ components/
@@ -904,7 +904,14 @@ Ako tabela sati i satnica uđu u klijentski JS bundle, satnicu može pročitati 
 - OG: `og:type` (`website` | `article` | `profile`), `og:title`, `og:description`, `og:url` (= canonical), `og:site_name`, `og:locale` `en_US`; slika (`src` + obavezan `alt`, opcionalno `width`/`height` zajedno) daje `og:image*` i `twitter:image*`. Twitter kartica je `summary_large_image` sa slikom, inače `summary`. `article:*` polja su dozvoljena samo za `type: 'article'`, a nevažeći datum ruši build.
 - hreflang: `en` + `x-default` na canonical (tech.md §12.3), lista jezika je konstanta `LOCALES` (P1.SEO.07).
 - JSON-LD: prop `jsonLd` prima `createGraph()` rezultat i ispisuje ga kroz `serializeJsonLd()` u jednom `<script type="application/ld+json">`.
-- OG slika se ne generiše dok P1.SEO.03 ne postoji; do tada stranice ne šalju `image`.
+- OG slika: stranica koja ne pošalje `image` dobija generisanu karticu (P1.SEO.03, ispod).
+
+**OG slike (P1.SEO.03):** `src/lib/seo/og.ts` (čista pravila) + `scripts/og/render.ts` (šablon, satori → SVG → resvg → PNG) + `scripts/og/generate.ts` (Astro integracija `ogImages()` u `astro.config.ts`); testovi u `tests/unit/lib/seo/og.test.ts`, `tests/unit/og/generate.test.ts` i `tests/unit/layouts/base-layout.test.ts`.
+- **Putanja:** iz kanonskog URL-a, `/` → `/og/index.png`, `/contact` → `/og/contact.png`, `/work/avicena` → `/og/work/avicena.png` (`ogImagePath()`). `SEO.astro` je stavlja kao `og:image` (1200×630, `alt` "{naslov} · Zijad Lejlić, Full-Stack Developer") svakoj stranici koja nije `noindex` i ne šalje svoj `image`; Twitter kartica je tada `summary_large_image`.
+- **Generisanje:** u `astro:build:done` integracija čita svaki HTML iz build izlaza i crta tačno onu sliku na koju pokazuje njegov `og:image` pod `/og/`, s `og:title` i `og:description` te stranice. HTML je jedini izvor istine, pa nijedna stranica ne može ostati bez slike, a nema ni slike bez stranice. Dvije stranice s istom putanjom slike ruše build. Slike postoje samo u buildu (lokalno, preview, produkcija); u `astro dev` URL vraća 404.
+- **Šablon po tipu stranice** (`ogTemplate()` po putanji): `home` (`/`), `case-study` (`/work/<slug>`), `article` (`/blog/<slug>`), `page` (sve ostalo). Mijenjaju se labela iznad naslova (`Full-Stack Developer`, `Case study`, `Insights`) i gornji red (Home ne ponavlja ime, jer mu je ime naslov). Naslov je `og:title` bez " — Zijad Lejlić" (i bez " — Case Study" na case studyju), najviše 3 reda (manji font preko 34 znaka); opis najviše 2 reda.
+- **Izgled** (smjer C): pozadina `--color-bg` s akcentnim sjajem desno, tanka mreža od 4 kolone, deterministički "disk" od ~1400 tačaka (~3 % akcentnih) kao SVG, Clash Display 600 za naslov i Satoshi 400/500 za tekst i labele. Boje su `OG_COLORS` (test ih drži jednakim `tokens.css`). Slika je ~175 KB PNG.
+- **Fontovi:** satori ne čita WOFF2, pa renderer koristi originalne TTF fajlove iz istih Fontshare ZIP-ova (`scripts/fonts/fetch.ts`, van gita, [ADR-018](docs/adr/018-og-images-satori-resvg.md)); bez njih build pada s porukom `Run pnpm fonts`.
 
 ### 12.2 Strukturirani podaci (JSON-LD, jedan `@graph` po stranici)
 | Stranica | Tipovi |
@@ -1167,5 +1174,6 @@ Format: `ADR-NNN · Naslov · Status (Accepted/Superseded) · Datum · Kontekst 
 | ADR-015 | Hero H1 i svi H1 u Clash Display 600; preload Clash Display 600 + Satoshi 400 ([docs/adr/015-preload-clash-600.md](docs/adr/015-preload-clash-600.md)) | Accepted |
 | ADR-016 | PR preview preko Workers Previews (`wrangler preview`, `pr-<broj>`) umjesto `wrangler versions upload`; preview ima odvojene vars i bindinge ([docs/adr/016-workers-previews.md](docs/adr/016-workers-previews.md)) | Accepted |
 | ADR-017 | Clash Display i Satoshi se ne commituju; `postinstall` (`scripts/fonts/fetch.ts`) ih preuzima iz Fontshare ZIP-ova i provjerava SHA-256 ([docs/adr/017-fonts-fetched-not-committed.md](docs/adr/017-fonts-fetched-not-committed.md)) | Accepted |
+| ADR-018 | OG slike pri buildu kroz satori + `@resvg/resvg-js` (MPL-2.0, izuzetak samo za build-time alate) i originalne TTF fajlove iz Fontshare ZIP-ova ([docs/adr/018-og-images-satori-resvg.md](docs/adr/018-og-images-satori-resvg.md)) | Accepted |
 
 Nove ADR-ove agent dodaje u `docs/adr/NNN-naslov.md`, a ovu tabelu ažurira u istom PR-u.

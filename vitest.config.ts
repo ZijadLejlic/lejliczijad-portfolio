@@ -1,8 +1,12 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 import { cloudflareTest } from '@cloudflare/vitest-plugin';
 import { getViteConfig } from 'astro/config';
 import { defineProject } from 'vitest/config';
+
+// satori's own location, to resolve its private dependency from there (pnpm keeps it nested).
+const satoriUrl = import.meta.resolve('satori');
 
 // API tests run with the same compatibility date as production. It is read from wrangler.jsonc
 // instead of passing `wrangler.configPath`, because that config's `main` is the Astro server
@@ -31,6 +35,18 @@ export default getViteConfig({
           // Vitest stubs CSS to an empty string by default, even with `?raw`. Token tests
           // (tests/unit/styles) read the real source of src/styles, so let those through.
           css: { include: [/src\/styles\/.+\.css/] },
+          // The OG renderer (P1.SEO.03) pulls in @shuding/opentype.js through satori. Vitest's
+          // module runner loads its UMD `main` with a read-only `exports`, which throws; Node (the
+          // build) is fine. Point the runner at the package's own ESM build instead.
+          alias: [
+            {
+              find: /^@shuding\/opentype\.js$/,
+              replacement: fileURLToPath(
+                import.meta.resolve('@shuding/opentype.js/dist/opentype.module.js', satoriUrl),
+              ),
+            },
+          ],
+          server: { deps: { inline: ['satori'] } },
         },
       },
       defineProject({

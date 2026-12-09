@@ -126,6 +126,16 @@ describe('BaseLayout SEO block (P1.LAY.02)', () => {
     expect(html.match(/name="robots"/g)).toHaveLength(1);
   });
 
+  it('points og:image at the generated card when the page passes no image (P1.SEO.03)', async () => {
+    const html = await render({ title: 'Contact — Zijad Lejlić', path: '/contact' });
+    expect(html).toContain(
+      '<meta property="og:image" content="https://lejliczijad.com/og/contact.png">',
+    );
+    expect(html).toContain('<meta property="og:image:width" content="1200">');
+    expect(html).toContain('<meta property="og:image:height" content="630">');
+    expect(html).toContain('<meta name="twitter:card" content="summary_large_image">');
+  });
+
   it('skips canonical and social tags on a noindex page', async () => {
     const html = await render({ title: '404', noindex: true });
     expect(html).toContain('<meta name="robots" content="noindex,nofollow">');

@@ -11,6 +11,9 @@
 | `ClashDisplay-Semibold.woff2` (16,6 KB) | Clash Display 600 | isto | ITF FFL v2.0 | Ne | `5271b81f6d403a5a` |
 | `Satoshi-Regular.woff2` (27,2 KB) | Satoshi 400 | Fontshare ZIP `api.fontshare.com/v2/fonts/download/satoshi` → `Satoshi_Complete/Fonts/WEB/fonts/` | ITF FFL v2.0 | Ne | `5aa97d938f523dd8` |
 | `Satoshi-Medium.woff2` (27,3 KB) | Satoshi 500 | isto | ITF FFL v2.0 | Ne | `d492ce178ab9042b` |
+| `ClashDisplay-Semibold.ttf` (44,7 KB) | Clash Display 600, samo OG slike pri buildu (P1.SEO.03) | Clash ZIP → `ClashDisplay_Complete/Fonts/WEB/fonts/` | ITF FFL v2.0 | Ne | `ce0644787df5d697` |
+| `Satoshi-Regular.ttf` (71,9 KB) | Satoshi 400, samo OG slike | Satoshi ZIP → `Satoshi_Complete/Fonts/WEB/fonts/` | ITF FFL v2.0 | Ne | `b94308c3dc042ffb` |
+| `Satoshi-Medium.ttf` (72,2 KB) | Satoshi 500, samo OG slike | isto | ITF FFL v2.0 | Ne | `1b8add8dd0143246` |
 | `JetBrainsMono-Medium.latin-ext.woff2` (43,7 KB) | JetBrains Mono 500 | `JetBrains/JetBrainsMono` (`fonts/webfonts/JetBrainsMono-Medium.woff2`, 94 KB) | SIL OFL 1.1 (`JetBrainsMono-OFL.txt`) | Da: subset `latin` + `latin-ext` (fonttools `pyftsubset`, sve OpenType osobine zadržane) | `36910a23db5696ac` |
 
 Preuzeto i provjereno: **2026-11-26** (licenca u ZIP-u: `License/FFL.txt`, "ITF Free Font License (FFL) Version 2.0 - 17 Aug 2026").
@@ -20,6 +23,8 @@ Preuzeto i provjereno: **2026-11-26** (licenca u ZIP-u: `License/FFL.txt`, "ITF 
 - **Zabranjeno bez pismene dozvole ITF-a:** bilo kakva izmjena, uključujući **subsetting, konverziju formata i promjenu imena ili metapodataka** (§02). Zato su fajlovi bajt-za-bajt kopije iz ZIP-a ([ADR-013](adr/013-fonts-no-subset.md)).
 - **Zabranjena redistribucija:** drugi font servisi, **javno dostupni repozitoriji**, slanje fajlova trećim licima (dizajnerima, agencijama), nuđenje fonta kao izbora korisnicima nekog servisa.
 - **Posljedica za repo:** ITF fajlovi se ne commituju ([ADR-017](adr/017-fonts-fetched-not-committed.md)). `pnpm install` ih preuzima iz Fontshare ZIP-ova i provjerava puni SHA-256 (`scripts/fonts/fetch.ts`, gdje su i puni hashevi). Javni repo dobija historiju bez njih (P1.ENV.20).
+
+- **OG slike (P1.SEO.03):** TTF fajlovi se čitaju samo pri buildu i nikad ne idu u `dist/`; na sajt idu samo PNG slike napravljene fontom, što FFL §01 izričito dozvoljava ("Digital Images", "images"), i nisu Derivative Work (definicije u licenci). TTF fajlovi iz ZIP-a su originalni, bez konverzije.
 
 ### SIL OFL 1.1 (JetBrains Mono)
 - Dozvoljeno korištenje, izmjena (uključujući subset) i redistribucija, uz tekst licence uz fajl (`src/assets/fonts/JetBrainsMono-OFL.txt`).
@@ -46,6 +51,14 @@ Fallback lica u `src/styles/fonts.css` su `@font-face` deklaracije nad lokalnim 
 
 **Rezultat** (Chromium, 48 px, 4 uzorka): razlika u širini fallback ↔ web font je od −4,3 % do +2,8 %. Broj redova u bloku širine 600 px je isti za sve fontove i uzorke. CLS na `/` je 0.
 Lokalni fontovi postoje na macOS-u i Windowsu; na Androidu i Linuxu fallback ide na generički `sans-serif`/`monospace` bez korekcije.
+
+## Alati za OG slike (P1.SEO.03)
+| Paket | Verzija | Licenca | Gdje radi |
+|---|---|---|---|
+| `satori` | 0.64.3 | MPL-2.0 | samo build (Node), `scripts/og/render.ts` |
+| `@resvg/resvg-js` | 2.6.2 | MPL-2.0 | samo build (Node), `scripts/og/render.ts` |
+
+MPL-2.0 je izuzetak od liste u AGENTS.md §11, dozvoljen samo za build-time alate ([ADR-018](adr/018-og-images-satori-resvg.md)). Fajlovi paketa se ne mijenjaju.
 
 ## Ikone
 

@@ -1,8 +1,10 @@
 // Font fetch (P1.ENV.19, ADR-017): Clash Display and Satoshi are under the ITF FFL v2.0, which
 // forbids redistributing the files through public repositories (docs/licenses.md). So they are not
-// committed: this script downloads the official Fontshare ZIPs, extracts the exact WOFF2 files and
+// committed: this script downloads the official Fontshare ZIPs, extracts the exact font files and
 // checks each one against a pinned SHA-256 before writing it to src/assets/fonts/. The bytes stay
 // identical to the ZIP (ADR-013: no modification). Runs on `pnpm install` (postinstall).
+// The WOFF2 files are the web fonts; the TTF files are only read at build time by the OG image
+// renderer (scripts/og/render.ts), because satori cannot read WOFF2 (P1.SEO.03).
 //
 // Usage: node scripts/fonts/fetch.ts
 // Exit codes: 0 = all fonts present and verified, 1 = download, extract or hash check failed.
@@ -23,7 +25,7 @@ export interface FontSource {
 
 const DOWNLOAD_BASE = 'https://api.fontshare.com/v2/fonts/download/';
 const DOWNLOAD_TIMEOUT_MS = 60_000;
-// The extractor writes one ~30 KB file to stdout; the default 1 MB buffer is plenty, this is headroom.
+// The extractor writes one ≤ 75 KB file to stdout; the default 1 MB buffer is plenty, this is headroom.
 const MAX_ENTRY_BYTES = 4 * 1024 * 1024;
 
 // Full hashes of the files verified on 2026-11-26 (docs/licenses.md lists the first 16 chars).
@@ -51,6 +53,25 @@ export const FONTS: readonly FontSource[] = [
     family: 'satoshi',
     entry: 'Satoshi_Complete/Fonts/WEB/fonts/Satoshi-Medium.woff2',
     sha256: 'd492ce178ab9042bd6bcad1b9ef49b1436ba5f4f833dee4a7a2ed94e9d8c922e',
+  },
+  // Build-time only, for OG images (verified 2026-12-08).
+  {
+    file: 'ClashDisplay-Semibold.ttf',
+    family: 'clash-display',
+    entry: 'ClashDisplay_Complete/Fonts/WEB/fonts/ClashDisplay-Semibold.ttf',
+    sha256: 'ce0644787df5d697c947208c3f702f3dd3459867981f9414f28b61d9b17f81f1',
+  },
+  {
+    file: 'Satoshi-Regular.ttf',
+    family: 'satoshi',
+    entry: 'Satoshi_Complete/Fonts/WEB/fonts/Satoshi-Regular.ttf',
+    sha256: 'b94308c3dc042ffbca813300ce851412100b6526ee03594c3137a9bbfab60952',
+  },
+  {
+    file: 'Satoshi-Medium.ttf',
+    family: 'satoshi',
+    entry: 'Satoshi_Complete/Fonts/WEB/fonts/Satoshi-Medium.ttf',
+    sha256: '1b8add8dd01432467171646ee43f56ef035190f6f5002f80bc1766f03aa0f024',
   },
 ];
 

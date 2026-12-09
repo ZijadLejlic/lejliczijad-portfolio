@@ -232,7 +232,7 @@ P1.FX.08 — <link na red u prd.md>
 - Svaki unos je nepouzdan: validacija na serveru (zod strict), escapovanje na izlazu, limiti veličine.
 - Nema `innerHTML`, `eval`, `new Function`, `document.write`, `set:html` ni `{@html}` s nestatičnim podacima.
 - Nova treća strana (skripta, iframe, API) = CSP + Privacy Policy + tech.md §15 + ADR + Zijadovo odobrenje.
-- Zavisnosti: samo održavani paketi s jasnom licencom (MIT, Apache-2.0, BSD, ISC, OFL za fontove); tačna verzija; `pnpm audit` čist.
+- Zavisnosti: samo održavani paketi s jasnom licencom (MIT, Apache-2.0, BSD, ISC, OFL za fontove); tačna verzija; `pnpm audit` čist. Izuzetak: MPL-2.0 je dozvoljen samo za alate koji rade pri buildu i ne ulaze u browser ni Worker (satori, resvg; [ADR-018](docs/adr/018-og-images-satori-resvg.md)).
 - Ne isključuj sigurnosne provjere u CI-u da bi PR prošao. Ako provjera pada, popravi uzrok ili pitaj.
 - Pronađeš ranjivost? Prijavi odmah, odvojeno od taska, s procjenom težine.
 
