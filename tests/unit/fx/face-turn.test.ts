@@ -4,6 +4,7 @@ import {
   FACE_TURN,
   autoTarget,
   createFaceTurn,
+  facingCamera,
   pointerTarget,
   stepSpring,
   type SpringAxis,
@@ -64,39 +65,57 @@ describe('stepSpring', () => {
 });
 
 describe('pointerTarget', () => {
-  it('looks straight ahead for a pointer in the centre of the screen', () => {
-    const target = pointerTarget({ x: 0, y: 0 });
+  const viewport = { width: 1280, height: 800 };
+  const head = { x: 1075, y: 440 };
+
+  it('looks at the viewer for a pointer on the face', () => {
+    const target = pointerTarget(head, head, viewport);
     expect(target.yaw).toBeCloseTo(0);
     expect(target.pitch).toBeCloseTo(0);
   });
 
-  it('turns right for a pointer right of centre and left for one left of it', () => {
-    expect(pointerTarget({ x: 0.5, y: 0 }).yaw).toBeGreaterThan(0);
-    expect(pointerTarget({ x: -0.5, y: 0 }).yaw).toBeLessThan(0);
+  it('turns towards a pointer left of the head (the headline), and right for one right of it', () => {
+    expect(pointerTarget({ x: 370, y: 440 }, head, viewport).yaw).toBeLessThan(-20 * DEG);
+    expect(pointerTarget({ x: 1250, y: 440 }, head, viewport).yaw).toBeGreaterThan(0);
   });
 
-  it('looks up for a pointer above the centre and down for one below it', () => {
-    expect(pointerTarget({ x: 0, y: 0.5 }).pitch).toBeGreaterThan(0);
-    expect(pointerTarget({ x: 0, y: -0.5 }).pitch).toBeLessThan(0);
+  it('looks up for a pointer above the face and down for one below it', () => {
+    expect(pointerTarget({ x: 1075, y: 100 }, head, viewport).pitch).toBeGreaterThan(0);
+    expect(pointerTarget({ x: 1075, y: 700 }, head, viewport).pitch).toBeLessThan(0);
   });
 
-  it('follows the pointer evenly: halfway to the edge is half the turn', () => {
-    expect(pointerTarget({ x: 0.5, y: 0.5 }).yaw).toBeCloseTo((FACE_TURN.MAX_YAW_DEG / 2) * DEG);
-    expect(pointerTarget({ x: 0.5, y: 0.5 }).pitch).toBeCloseTo(
-      (FACE_TURN.MAX_PITCH_DEG / 2) * DEG,
-    );
+  it('turns in proportion: half the reach is half the turn', () => {
+    const half = { x: head.x - viewport.width * FACE_TURN.REACH * 0.5, y: head.y };
+    expect(pointerTarget(half, head, viewport).yaw).toBeCloseTo((-FACE_TURN.MAX_YAW_DEG / 2) * DEG);
   });
 
-  it('reaches ±25° yaw and ±12° pitch at the screen edges and never passes them', () => {
-    for (const ndc of [
-      { x: 1, y: 1 },
-      { x: -1, y: -1 },
-      { x: 3, y: -3 },
+  it('never passes ±25° yaw and ±12° pitch', () => {
+    for (const pointer of [
+      { x: -5000, y: -5000 },
+      { x: 5000, y: 5000 },
     ]) {
-      const target = pointerTarget(ndc);
+      const target = pointerTarget(pointer, head, viewport);
       expect(Math.abs(target.yaw)).toBeCloseTo(FACE_TURN.MAX_YAW_DEG * DEG);
       expect(Math.abs(target.pitch)).toBeCloseTo(FACE_TURN.MAX_PITCH_DEG * DEG);
     }
+  });
+});
+
+describe('facingCamera', () => {
+  it('is zero for a head straight in front of the camera', () => {
+    const facing = facingCamera({ x: 0, y: 0 }, 6.5);
+    expect(facing.yaw).toBeCloseTo(0);
+    expect(facing.pitch).toBeCloseTo(0);
+  });
+
+  it('turns a head right of centre to its left, towards the camera', () => {
+    // On a desktop the head sits right of centre: facing the viewer means turning about 22° left.
+    const facing = facingCamera({ x: 2.6, y: 0 }, 6.5);
+    expect(facing.yaw * (180 / Math.PI)).toBeCloseTo(-21.8, 0);
+  });
+
+  it('tilts a head below centre up, towards the camera', () => {
+    expect(facingCamera({ x: 0, y: -1 }, 6.5).pitch).toBeGreaterThan(0);
   });
 });
 
@@ -122,7 +141,11 @@ describe('createFaceTurn', () => {
     for (let t = 0; t < 3; t += FRAME) turn.step(autoTarget(t), FRAME);
     const before = { yaw: turn.yaw, pitch: turn.pitch };
     // The mouse enters at the far right edge: the target jumps, the angle does not.
-    const far = pointerTarget({ x: 1, y: 1 });
+    const far = pointerTarget(
+      { x: 5000, y: -5000 },
+      { x: 500, y: 400 },
+      { width: 1000, height: 800 },
+    );
     const after = turn.step(far, FRAME);
     expect(Math.abs(after.yaw - before.yaw)).toBeLessThan(0.5 * DEG);
     expect(Math.abs(after.pitch - before.pitch)).toBeLessThan(0.5 * DEG);

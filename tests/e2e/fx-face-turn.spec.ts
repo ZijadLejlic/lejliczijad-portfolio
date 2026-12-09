@@ -9,6 +9,9 @@ import { expect, test, type Page } from '@playwright/test';
 
 // The config emulates reduced motion, which keeps FX static; the turn needs the live vortex.
 test.use({ reducedMotion: 'no-preference' });
+// Headed windows running side by side steal focus (a window blur resets the pointer) and catch the
+// real cursor, so this file runs its tests one after another.
+test.describe.configure({ mode: 'serial' });
 
 const row = (id: string): string => `[data-fx-debug] [data-fx-debug-row="${id}"]`;
 
@@ -86,33 +89,37 @@ async function settleAt(page: Page, x: number, y: number): Promise<{ yaw: number
 }
 
 // That a new target never makes the head jump is checked frame by frame in face-turn.test.ts; the
-// panel here refreshes only every 250 ms.
-test('the head looks where the pointer is on the screen', async ({ page }) => {
+// panel here refreshes only every 250 ms. Angles are relative to looking at the viewer.
+test('the head looks towards the pointer, the headline included', async ({ page }) => {
   await open(page);
+  const head = await page.locator('[data-fx-face]').boundingBox();
+  const title = await page.locator('#hero-title').boundingBox();
+  if (!head || !title) throw new Error('No hero boxes');
 
-  // Top right corner: the mouse takes over, and the head turns fully right and up.
-  await point(page, 'mouse', 1279, 0);
+  // On the headline (left of the head): the head turns left, towards it.
+  await point(page, 'mouse', title.x + title.width / 2, title.y + title.height / 2);
   await expect.poll(() => read(page, 'face-turn')).toBe('pointer');
+  const atTitle = await settleAt(page, title.x + title.width / 2, title.y + title.height / 2);
+  expect(atTitle.yaw).toBeLessThan(-15);
+  expect(atTitle.yaw).toBeGreaterThanOrEqual(-25.5);
+
+  // Right edge, high up: the head turns back to the right (the face sits near this edge on a
+  // desktop, so the turn is small) and looks up.
   const corner = await settleAt(page, 1279, 0);
-  expect(corner.yaw).toBeGreaterThan(20);
-  expect(corner.yaw).toBeLessThanOrEqual(25.5);
-  expect(corner.pitch).toBeGreaterThan(9);
+  expect(corner.yaw).toBeGreaterThan(atTitle.yaw + 15);
+  expect(corner.pitch).toBeGreaterThan(5);
   expect(corner.pitch).toBeLessThanOrEqual(12.5);
 
-  // Centre of the screen: straight ahead, wherever the head itself is placed.
-  const centre = await settleAt(page, 640, 400);
-  expect(Math.abs(centre.yaw)).toBeLessThan(1.5);
-  expect(Math.abs(centre.pitch)).toBeLessThan(1.5);
-
-  // Left edge, halfway down: turned left, level.
-  const left = await settleAt(page, 0, 400);
-  expect(left.yaw).toBeLessThan(-20);
-  expect(Math.abs(left.pitch)).toBeLessThan(1.5);
+  // Low on the left: down and left.
+  const low = await settleAt(page, 0, 799);
+  expect(low.yaw).toBeLessThan(-15);
+  expect(low.pitch).toBeLessThan(0);
 });
 
-test('a touch never turns the head', async ({ page }) => {
+test('a touch never turns the head, and hands a mouse turn back to the sway', async ({ page }) => {
   await open(page);
+  await point(page, 'mouse', 1279, 0);
+  await expect.poll(() => read(page, 'face-turn')).toBe('pointer');
   await point(page, 'touch', 1279, 0);
-  await page.waitForTimeout(300);
-  expect(await read(page, 'face-turn')).toBe('auto');
+  await expect.poll(() => read(page, 'face-turn')).toBe('auto');
 });

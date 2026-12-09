@@ -23,7 +23,7 @@ import {
 } from './hero-anchor';
 import { loadFace, type LoadedFace } from './loader';
 import { createFacePoints, type FacePlacementLook, type FacePoints } from './points';
-import { autoTarget, createFaceTurn, pointerTarget, type TurnAngles } from './turn';
+import { autoTarget, createFaceTurn, facingCamera, pointerTarget, type TurnAngles } from './turn';
 
 const FACE_ANCHOR_SELECTOR = `[${FACE_ANCHOR_ATTRIBUTE}]`;
 
@@ -104,6 +104,11 @@ export function placeFace(
   };
 }
 
+/** Height of the camera's view on the z = 0 plane, in world units. */
+function visibleHeightAt(camera: { position: { z: number }; fov: number }): number {
+  return 2 * camera.position.z * Math.tan(((camera.fov / 2) * Math.PI) / 180);
+}
+
 /** A unit share (0..1) from a CSS custom property value; anything unreadable is 0. */
 export function parseUnitShare(value: string): number {
   const number = Number.parseFloat(value);
@@ -164,7 +169,7 @@ export type FaceTurnMode = 'pointer' | 'auto' | 'none';
 
 export interface FaceTurnSnapshot {
   mode: FaceTurnMode;
-  /** Degrees, as applied to the head. */
+  /** Degrees, relative to looking at the viewer (0, 0). */
   yawDeg: number;
   pitchDeg: number;
 }
@@ -246,13 +251,26 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
       let target: TurnAngles;
       if (pointer?.present) {
         turnMode = 'pointer';
-        target = pointerTarget({ x: pointer.ndcX, y: pointer.ndcY });
+        // The face on screen: the model origin (nose tip in x and y) projected from z = 0.
+        const pxPerWorld = size.height / visibleHeightAt(camera);
+        const faceOnScreen = {
+          x: size.width / 2 + placement.x * pxPerWorld,
+          y: size.height / 2 - placement.y * pxPerWorld,
+        };
+        const pointerPx = {
+          x: ((pointer.ndcX + 1) / 2) * size.width,
+          y: ((1 - pointer.ndcY) / 2) * size.height,
+        };
+        target = pointerTarget(pointerPx, faceOnScreen, size);
       } else {
         turnMode = 'auto';
         target = autoTarget(time);
       }
+      // The springs work relative to looking at the viewer; the facing angle is added unsprung, so
+      // the head keeps looking at the viewer while the hero scrolls.
       const angles = turn.step(target, delta);
-      face.points.rotation.set(-angles.pitch, angles.yaw, 0);
+      const facing = facingCamera(placement, camera.position.z);
+      face.points.rotation.set(-(facing.pitch + angles.pitch), facing.yaw + angles.yaw, 0);
       if (anchor !== styledAnchor || box.width !== styledWidth || box.height !== styledHeight) {
         styledAnchor = anchor;
         styledWidth = box.width;

@@ -2,8 +2,8 @@
 // DOM: hero.ts feeds it the pointer and the frame time and applies the result as the head's yaw
 // and pitch.
 //
-// The pointer's place on the screen gives a target angle (centre: straight ahead, edges: the full
-// turn), never the angle itself: each axis is a damped spring (k = 120,
+// The pointer gives a target angle (the head turns towards it; the pointer on the face means looking
+// at the viewer), never the angle itself: each axis is a damped spring (k = 120,
 // c = 18, unit mass, slightly underdamped) pulled towards the target, so the head eases into a new
 // direction, overshoots a touch and settles. When the mouse enters the window, leaves it, or there
 // is no mouse at all (touch devices), the target switches between the pointer and a slow idle sway,
@@ -14,6 +14,11 @@ export const FACE_TURN = {
   /** Largest turn left or right, and up or down (prd.md P1.FACE.07). */
   MAX_YAW_DEG: 25,
   MAX_PITCH_DEG: 12,
+  /**
+   * Distance between the pointer and the face, as a share of the viewport's width (yaw) or height
+   * (pitch), at which the head reaches its full turn; closer, it turns proportionally less.
+   */
+  REACH: 0.5,
   /** Spring per axis: stiffness and damping for unit mass (tech.md §7.4). */
   STIFFNESS: 120,
   DAMPING: 18,
@@ -62,16 +67,36 @@ export function stepSpring(
 }
 
 /**
- * Target angles for a pointer in normalized device coordinates of the viewport (−1 … 1, +y up):
- * the screen's centre means straight ahead, and the edges mean the full turn, so the head looks
- * the way the pointer is, wherever on the page the head itself is placed.
+ * Target angles, relative to looking at the viewer, for a pointer at `pointer` and a head whose
+ * face is at `head` (both CSS px in the viewport): the head turns towards the pointer, so a pointer
+ * on the face means looking at the viewer, and the further the pointer is to one side, the more
+ * the head turns that way, up to the full turn at REACH of the viewport's width (or height) away.
  */
-export function pointerTarget(ndc: { x: number; y: number }): TurnAngles {
+export function pointerTarget(
+  pointer: { x: number; y: number },
+  head: { x: number; y: number },
+  viewport: { width: number; height: number },
+): TurnAngles {
   const clamp = (value: number): number => Math.min(Math.max(value, -1), 1);
+  const reachX = Math.max(viewport.width, 1) * FACE_TURN.REACH;
+  const reachY = Math.max(viewport.height, 1) * FACE_TURN.REACH;
   return {
-    yaw: FACE_TURN.MAX_YAW_DEG * DEG * clamp(ndc.x),
-    // NDC y grows upwards: a pointer above the centre makes the head look up.
-    pitch: FACE_TURN.MAX_PITCH_DEG * DEG * clamp(ndc.y),
+    yaw: FACE_TURN.MAX_YAW_DEG * DEG * clamp((pointer.x - head.x) / reachX),
+    // Screen y grows downwards: a pointer above the face makes the head look up.
+    pitch: FACE_TURN.MAX_PITCH_DEG * DEG * clamp((head.y - pointer.y) / reachY),
+  };
+}
+
+/**
+ * The model turn that makes a head at `position` (world units, on a perspective camera at
+ * `cameraZ` on the z axis) look at the camera. Turn angles are added to this, so "straight ahead"
+ * always means "looking at the viewer", wherever on the screen the head is placed, and the limits
+ * are measured from the view the scan was sampled for (P1.FACE.03).
+ */
+export function facingCamera(position: { x: number; y: number }, cameraZ: number): TurnAngles {
+  return {
+    yaw: Math.atan2(-position.x, cameraZ),
+    pitch: Math.atan2(-position.y, Math.hypot(position.x, cameraZ)),
   };
 }
 
