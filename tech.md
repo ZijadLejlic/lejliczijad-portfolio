@@ -72,7 +72,7 @@
 | Sadržaj | `@astrojs/mdx`, Content Layer (`src/content.config.ts`) s zod shemama | |
 | 3D/FX | **three.js** (moduli: WebGLRenderer, BufferGeometry, ShaderMaterial, `GPUComputationRenderer` iz `three/addons`, `MeshSurfaceSampler`) | Lijeno učitavanje |
 | GPU tier | `@pmndrs/detect-gpu` (novo ime paketa `detect-gpu`) | Lijeno; benchmark tabele se bundluju iz `node_modules`, ne s unpkg-a (P1.FX.01) |
-| Animacije | **GSAP** (core, ScrollTrigger, SplitText, Flip) | GSAP je od 2025. besplatan, uključujući sve pluginove; licencu provjeriti pri implementaciji |
+| Animacije | **GSAP** (core, ScrollTrigger, SplitText, Flip) | "Standard no-charge" licenca (besplatna, uključujući sve pluginove), izuzetak od AGENTS.md §11 ([ADR-019](docs/adr/019-gsap-license.md)); lijeno, nikad u početnom bundleu |
 | Smooth scroll | **Lenis** | Samo desktop, bez reduced motion |
 | Validacija | **zod** | Dijeljene sheme klijent/server u `src/server/schemas` |
 | Email | **Resend** (REST preko `fetch`, bez SDK-a ako to smanjuje bundle) | |
@@ -161,7 +161,7 @@ lejliczijad-portfolio/
 │  ├─ layouts/ BaseLayout.astro  CaseStudyLayout.astro  PostLayout.astro  LegalLayout.astro
 │  ├─ lib/
 │  │  ├─ seo/ meta.ts  schema.ts  og.ts
-│  │  ├─ analytics.ts  motion.ts  lifecycle.ts  format.ts  dom.ts
+│  │  ├─ analytics.ts  motion.ts  motion-controller.ts  motion-gsap.ts  lifecycle.ts  format.ts  dom.ts
 │  ├─ pages/
 │  │  ├─ index.astro  about.astro  process.astro  contact.astro  estimate.astro
 │  │  ├─ resume.astro  faq.astro  privacy.astro  impressum.astro  terms.astro  404.astro
@@ -770,6 +770,12 @@ Na skenu 2: vrat na 0,281 m, visina glave 0,232 m, 29.415 vertexa / 58.291 troku
 - **Biblioteke:** GSAP core + ScrollTrigger + SplitText + Flip, Lenis. Sve se importuje lijeno po stranici gdje treba.
 - **Lifecycle:** svaka skripta koristi `onPage(init)` iz `src/lib/lifecycle.ts`. Taj helper zove `init` na `astro:page-load` i automatski poziva vraćeni cleanup na `astro:before-swap` (ScrollTrigger `kill`, `gsap.context().revert()`, uklanjanje listenera).
 - **Implementacija (P1.LAY.08):** `onPage(init, { target?, onError? })` u `src/lib/lifecycle.ts` vraća `dispose` funkciju. `init` se zove na svaki `astro:page-load`, a vraćeni cleanup na `astro:before-swap`; svaki cleanup se izvršava tačno jednom. Page-load bez prethodnog swapa prvo očisti staru stranicu, pa se listeneri ne slažu jedni na druge. Greška u `init` ili cleanupu ide kroz `reportError` i ne zaustavlja ostale `onPage` handlere. Poziva se jednom, sinhrono, iz skripte stranice (Astro izvršava modul jednom po posjeti); `init` se zove i na stranicama bez tvojih elemenata, pa elemente traži unutar `init` i izlazi rano. Kod koji se učita lijeno nakon prvog `astro:page-load` sam pokreće prvi `init`. Dokaz: `tests/unit/lib/lifecycle.test.ts` i `tests/e2e/lifecycle.spec.ts` (dev stranica `/_dev/lifecycle/one|two` broji listenere na `window` i `document` kroz patchiran `addEventListener`, intervale i observere; nakon 50 navigacija brojevi su isti kao nakon prvog učitavanja, a u Chromiumu heap (nakon GC-a) raste manje od 3 MB; `?leak=1` namjerno preskače cleanup, pa drugi test dokazuje da brojač vidi curenje). WebKit baca `SecurityError` poslije 100 `history.replaceState()` poziva u 10 s, pa E2E u WebKitu (i iPhone projektu) čeka 350 ms između navigacija.
+- **Scroll animacije (P1.HOME.11):** `src/lib/motion.ts` (ugovor i čista pravila) + `motion-controller.ts` (početni bundle, ~0,8 KB) + `motion-gsap.ts` (lijeni chunk, GSAP core + ScrollTrigger + SplitText, 47,8 KB gzip) + `src/components/layout/ScrollMotion.astro` (u BaseLayoutu, ne renderuje ništa); testovi `tests/unit/lib/motion.test.ts` i `tests/e2e/scroll-motion.spec.ts`.
+  - **Ugovor su atributi**, sekcija ne zna za GSAP: `revealAttributes('fade' | 'stagger' | 'words')` daje `data-reveal` (element, direktna djeca jedno za drugim, naslov riječ po riječ kroz SplitText), a `scrollOutAttributes()` daje `data-scroll-out` (parallax dok sekcija odlazi; samo `transform`, nikad `opacity`, da tekst ima AA kontrast na svakoj poziciji skrola). Prazna vrijednost je `fade`, nepoznata znači bez animacije.
+  - **Kad:** kontroler kroz `onPage()` na svakoj stranici provjeri `(prefers-reduced-motion: no-preference)` i postoji li ijedan atribut; tek tada importuje `motion-gsap`. Uz reduced motion GSAP se ne preuzima. Sve živi u jednom `gsap.matchMedia()` kontekstu, pa uključivanje reduced motiona usred posjete i `astro:before-swap` vraćaju svaki tween, ScrollTrigger i split jednim `revert()`.
+  - **Ništa vidljivo se ne skriva:** početno stanje postavlja JS (`gsap.from`), samo za elemente čiji je vrh ispod prvog ekrana u trenutku pokretanja (`startsBelowFold()`), pa LCP naslov i sve što posjetilac već vidi ostaju netaknuti. Reveal kreće na `clamp(top 88%)` (`clamp` drži start u rasponu skrola, pa i element pri kraju kratke stranice dobija reveal), jednom (`once`), traje 0,45 s + najviše 0,15 s raspona (`REVEAL_MAX_S` 0,6 s, prd.md §6.5), a na kraju `clearProps` briše inline stilove i split naslov se vraća u običan tekst (`split.revert()`, bez `aria-label` zamjene). `data-reveal-state` je `pending` dok čeka i `done` poslije (za testove). Na `beforeprint` se svi reveali završe.
+  - Prelaz stranica (P1.FX.14) skalira `<main>`; kad `data-fx-transition` nestane s `<html>`, poziva se `ScrollTrigger.refresh()`. `ignoreMobileResize` sprječava skok pri skrivanju trake adrese.
+  - **Gdje je uključeno:** hero copy (`data-scroll-out`), footer CTA (naslov `words`, akcije `fade`), Contact (h2 `words`, kartice poziva i info `stagger`). Sekcije P1.HOME.04–10 samo dodaju atribut.
 - **Reveal:** početno stanje se postavlja **u JS-u** (`gsap.set`), nikad u CSS-u. Bez JS-a je sve vidljivo. `SplitText` se poziva tek nakon `document.fonts.ready`, a linije se ponovo dijele na resize (debounce 200 ms).
 - **Lenis:** `lerp 0.1`, `smoothWheel: true`, bez smooth touch. Integracija s ScrollTriggerom preko `lenis.on('scroll', ScrollTrigger.update)` i GSAP tickera. Na navigaciji ide `lenis.scrollTo(0, { immediate: true })`, osim kod back/forward (restauracija pozicije).
 - **Marquee:** čisti CSS (`@keyframes translateX`), duplirani set ima `aria-hidden="true"`, a `animation-play-state: paused` je na `:hover` i `:focus-within`.
@@ -1218,5 +1224,6 @@ Format: `ADR-NNN · Naslov · Status (Accepted/Superseded) · Datum · Kontekst 
 | ADR-016 | PR preview preko Workers Previews (`wrangler preview`, `pr-<broj>`) umjesto `wrangler versions upload`; preview ima odvojene vars i bindinge ([docs/adr/016-workers-previews.md](docs/adr/016-workers-previews.md)) | Accepted |
 | ADR-017 | Clash Display i Satoshi se ne commituju; `postinstall` (`scripts/fonts/fetch.ts`) ih preuzima iz Fontshare ZIP-ova i provjerava SHA-256 ([docs/adr/017-fonts-fetched-not-committed.md](docs/adr/017-fonts-fetched-not-committed.md)) | Accepted |
 | ADR-018 | OG slike pri buildu kroz satori + `@resvg/resvg-js` (MPL-2.0, izuzetak samo za build-time alate) i originalne TTF fajlove iz Fontshare ZIP-ova ([docs/adr/018-og-images-satori-resvg.md](docs/adr/018-og-images-satori-resvg.md)) | Accepted |
+| ADR-019 | GSAP pod "Standard no-charge" licencom, izuzetak od AGENTS.md §11; učitava se lijeno ([docs/adr/019-gsap-license.md](docs/adr/019-gsap-license.md)) | Accepted |
 
 Nove ADR-ove agent dodaje u `docs/adr/NNN-naslov.md`, a ovu tabelu ažurira u istom PR-u.

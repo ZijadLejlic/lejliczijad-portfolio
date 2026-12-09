@@ -25,6 +25,7 @@ import Text from '@/components/ui/Text.astro';
 import { site } from '@/data/site';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { fxShieldAttributes } from '@/lib/fx-shield';
+import { revealAttributes } from '@/lib/motion';
 import { CONTACT_PATH, contactGraph } from '@/lib/seo/contact-graph';
 ---
 
@@ -51,10 +52,10 @@ import { CONTACT_PATH, contactGraph } from '@/lib/seo/contact-graph';
 
   <Section spacing="compact" aria-labelledby="contact-calls-title">
     <Stack gap={6}>
-      <Heading level={2} size="h2" id="contact-calls-title">
+      <Heading level={2} size="h2" id="contact-calls-title" {...revealAttributes('words')}>
         {CONTACT_COPY.callsTitle}
       </Heading>
-      <div class="contact-calls">
+      <div class="contact-calls" {...revealAttributes('stagger')}>
         {CALL_TYPES.map((call) => (
           <CallTypeCard call={call} />
         ))}
@@ -65,7 +66,7 @@ import { CONTACT_PATH, contactGraph } from '@/lib/seo/contact-graph';
   <Section spacing="compact" aria-labelledby="contact-form-title">
     <Stack gap={6}>
       <Stack gap={4} align="start">
-        <Heading level={2} size="h2" id="contact-form-title">
+        <Heading level={2} size="h2" id="contact-form-title" {...revealAttributes('words')}>
           {CONTACT_FORM_COPY.title}
         </Heading>
         <Text tone="muted" shield="muted" measure>
@@ -78,10 +79,10 @@ import { CONTACT_PATH, contactGraph } from '@/lib/seo/contact-graph';
 
   <Section aria-labelledby="contact-info-title">
     <Stack gap={6}>
-      <Heading level={2} size="h2" id="contact-info-title">
+      <Heading level={2} size="h2" id="contact-info-title" {...revealAttributes('words')}>
         {CONTACT_COPY.infoTitle}
       </Heading>
-      <dl class="contact-info">
+      <dl class="contact-info" {...revealAttributes('stagger')}>
         <div class="contact-info__item">
           <dt {...fxShieldAttributes('muted')}>Email</dt>
           <dd {...fxShieldAttributes('accent')}>
