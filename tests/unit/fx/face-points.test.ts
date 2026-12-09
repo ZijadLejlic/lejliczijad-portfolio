@@ -114,9 +114,16 @@ describe('createFacePoints', () => {
     );
   });
 
-  it('keeps the push smaller than half a head, so the far side stays hidden', () => {
-    expect(FACE_LOOK.OCCLUDER_BIAS).toBeGreaterThan(FACE_LOOK.OCCLUDER_SPLAT);
-    expect(FACE_LOOK.OCCLUDER_BIAS).toBeLessThan(0.15);
+  it('keeps the deepest push (the rim of a phone splat) in front of the far side of the neck', () => {
+    // Head height is 1.0; the neck is about 0.3 deep, the head about 0.6.
+    const phoneRadius = (FACE_LOOK.OCCLUDER_SPLAT * occluderDensityScale(12_000)) / 2;
+    const deepest = FACE_LOOK.OCCLUDER_BIAS + FACE_LOOK.OCCLUDER_SLOPE * phoneRadius;
+    expect(deepest).toBeLessThan(0.25);
+  });
+
+  it('keeps front points on surfaces seen nearly edge-on (the silhouette)', () => {
+    // A neighbour on a surface tilted θ away from the viewer lies tan θ × its distance behind.
+    expect(Math.atan(FACE_LOOK.OCCLUDER_SLOPE) * (180 / Math.PI)).toBeGreaterThan(75);
   });
 
   it('uploads only the first `count` points of a longer buffer', () => {

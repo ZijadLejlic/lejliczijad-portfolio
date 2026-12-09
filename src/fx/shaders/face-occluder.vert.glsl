@@ -3,15 +3,24 @@
 // pushed a little away from the camera. Together the splats form a closed "shell" of the side that
 // faces the camera; the visible face points then pass the depth test only where nothing nearer
 // covers them, so the other ear, the inside of the neck and the back of the head no longer show
-// through when the head turns. The push keeps the front points from hiding behind their own shell.
+// through when the head turns. The fragment stage pushes each splat further back towards its rim
+// (a cone), so on a surface seen nearly edge-on (the side of the head) neighbouring front points
+// are not hidden by each other's splats.
 //
 // Attributes: position (model units, as face-points.vert.glsl).
-// Uniforms: uSplatSize (splat diameter, model units), uDepthBias (push away from the camera, model
-//           units), uViewportHeight (drawing buffer height, device px).
+// Uniforms: uSplatSize (splat diameter, model units), uDepthBias (push away from the camera at the
+//           splat's centre, model units), uViewportHeight (drawing buffer height, device px).
+// Varyings: vViewZ (view-space z of the pushed centre), vRadius (splat radius, view units),
+//           vDepthA, vDepthB (projectionMatrix[2][2] and [3][2], for the fragment depth).
 
 uniform float uSplatSize;
 uniform float uDepthBias;
 uniform float uViewportHeight;
+
+varying float vViewZ;
+varying float vRadius;
+varying float vDepthA;
+varying float vDepthB;
 
 void main() {
   vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
@@ -23,4 +32,9 @@ void main() {
   // Device px per view unit at this depth: projectionMatrix[1][1] is 1 / tan(fov / 2).
   float pxPerUnit = projectionMatrix[1][1] * 0.5 * uViewportHeight / depth;
   gl_PointSize = max(uSplatSize * scale * pxPerUnit, 1.0);
+
+  vViewZ = mvPosition.z;
+  vRadius = 0.5 * uSplatSize * scale;
+  vDepthA = projectionMatrix[2][2];
+  vDepthB = projectionMatrix[3][2];
 }

@@ -83,7 +83,12 @@ test('the head turns towards the mouse, eases in and stays within its limits', a
   expect(Math.abs(early.yaw - before.yaw)).toBeLessThan(15);
 
   await expect.poll(async () => (await angles(page)).yaw, { timeout: 3000 }).toBeGreaterThan(0);
-  await page.waitForTimeout(1500);
+  // Headed windows running in parallel steal focus from each other, and a window `blur` resets the
+  // pointer (it is no longer where the user looks); move it again before reading the settled turn.
+  for (let i = 0; i < 5; i += 1) {
+    await point(page, 'mouse', 1279, 0);
+    await page.waitForTimeout(300);
+  }
   const settled = await angles(page);
   expect(settled.yaw).toBeGreaterThan(3);
   expect(settled.yaw).toBeLessThanOrEqual(25.5);

@@ -61,7 +61,13 @@ export const FACE_LOOK = {
    * that keeps the front points in front of their own shell but well inside the neck and the head.
    */
   OCCLUDER_SPLAT: 0.03,
-  OCCLUDER_BIAS: 0.06,
+  OCCLUDER_BIAS: 0.05,
+  /**
+   * How much further back each splat's rim is than its centre, per unit of distance: the shell
+   * keeps front points on surfaces turned up to atan(6) ≈ 80° from the viewer (the side of the head
+   * at the silhouette), while its deepest point stays well in front of the far side.
+   */
+  OCCLUDER_SLOPE: 6,
 } as const;
 
 /** Points the look is tuned for: the high tier (tech.md §7.2). Fewer points get larger dots. */
@@ -205,6 +211,7 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
   const occluderUniforms = {
     uSplatSize: { value: FACE_LOOK.OCCLUDER_SPLAT * occluderDensityScale(face.count) },
     uDepthBias: { value: FACE_LOOK.OCCLUDER_BIAS },
+    uSlope: { value: FACE_LOOK.OCCLUDER_SLOPE },
     uViewportHeight: { value: 1 },
   };
   const occluderMaterial = new ShaderMaterial({
