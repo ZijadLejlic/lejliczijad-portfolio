@@ -53,7 +53,14 @@ export default getViteConfig({
         resolve: { tsconfigPaths: true },
         plugins: [
           cloudflareTest({
-            miniflare: { compatibilityDate: WORKERS_COMPATIBILITY_DATE },
+            miniflare: {
+              compatibilityDate: WORKERS_COMPATIBILITY_DATE,
+              // Same rate-limit bindings as wrangler.jsonc, simulated locally (P1.CONT.08).
+              ratelimits: {
+                RL_FORMS: { namespace_id: '1001', simple: { limit: 5, period: 60 } },
+              },
+              kvNamespaces: ['RL_DAILY'],
+            },
           }),
         ],
         test: {

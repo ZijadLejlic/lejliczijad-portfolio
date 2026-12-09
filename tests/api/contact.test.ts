@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 
 import { handleContact, type ContactOptions } from '@/server/contact';
@@ -9,6 +10,13 @@ import {
   MAX_BODY_BYTES,
   readBody,
 } from '@/server/http';
+import type { LogEvent } from '@/server/log';
+import {
+  isCounterStore,
+  isRateLimiter,
+  type CounterStore,
+  type RateLimiter,
+} from '@/server/ratelimit';
 
 // Transport guards of POST /api/contact (tech.md §9.1 steps 1–4, P1.CONT.05), run inside workerd.
 const SITE = 'https://lejliczijad.com';
@@ -27,10 +35,25 @@ function siteverify(body: unknown, status = 200) {
 
 const PASS = { success: true, hostname: 'lejliczijad.com', action: 'contact', 'error-codes': [] };
 
-function optionsWith(fetchStub: typeof fetch, secret = REAL_SECRET): ContactOptions {
+const SALT = 's'.repeat(32);
+
+// Permissive limits for tests about other steps; the rate-limit tests below use real bindings.
+const NO_LIMIT: ContactOptions['rateLimit'] = {
+  perMinute: { limit: () => Promise.resolve({ success: true }) },
+  daily: { get: () => Promise.resolve(null), put: () => Promise.resolve() },
+  salt: SALT,
+};
+
+function optionsWith(
+  fetchStub: typeof fetch,
+  secret = REAL_SECRET,
+  rateLimit = NO_LIMIT,
+): ContactOptions {
   return {
     allowedOrigins: [SITE],
     turnstile: { secret, hostnames: ['lejliczijad.com'], allowTestSecret: false, fetch: fetchStub },
+    rateLimit,
+    log: () => undefined,
   };
 }
 
@@ -235,7 +258,7 @@ describe('POST /api/contact: guard order and response shape', () => {
     expect(await response.text()).not.toContain('script');
   });
 
-  it('never accepts a verified request until spam checks and delivery exist', async () => {
+  it('never accepts a verified request until delivery exists', async () => {
     const response = await handleContact(request({ body: JSON.stringify(VALID) }), OPTIONS);
     expect(response.status).toBe(501);
     expect(await errorCode(response)).toBe('internal_error');
@@ -426,5 +449,103 @@ describe('POST /api/contact: Turnstile (400)', () => {
   it('never echoes the token in the error', async () => {
     const { stub } = siteverify({ success: false, 'error-codes': ['invalid-input-response'] });
     expect(await (await send(optionsWith(stub))).text()).not.toContain('DUMMY');
+  });
+});
+
+// Steps 7–8 (P1.CONT.08). The miniflare bindings in vitest.config.ts mirror wrangler.jsonc, so the
+// per-minute limit is the real Rate Limiting simulator, not a stub. Each test uses its own IP,
+// because the bindings keep their state for the whole file.
+function realBindings(): { perMinute: RateLimiter; daily: CounterStore } {
+  if (!isRateLimiter(env.RL_FORMS) || !isCounterStore(env.RL_DAILY)) {
+    throw new Error('RL_FORMS and RL_DAILY must be bound in vitest.config.ts');
+  }
+  return { perMinute: env.RL_FORMS, daily: env.RL_DAILY };
+}
+
+function limited(stub: typeof fetch, extra: Partial<ContactOptions['rateLimit']> = {}) {
+  return optionsWith(stub, REAL_SECRET, { ...realBindings(), salt: SALT, ...extra });
+}
+
+const submit = (options: ContactOptions, headers: Record<string, string>, body: unknown = VALID) =>
+  handleContact(request({ body: JSON.stringify(body), headers }), options);
+
+describe('POST /api/contact: honeypot and fill time (silent 200)', () => {
+  it.each([
+    ['a filled honeypot', { website: 'https://spam.example' }],
+    ['a submit under 3 s', { elapsedMs: 2999 }],
+  ])('fakes success for %s without siteverify or a counter', async (_label, patch) => {
+    const verify = siteverify(PASS);
+    const events: LogEvent[] = [];
+    const options = { ...limited(verify.stub), log: (entry: LogEvent) => events.push(entry) };
+    const response = await submit(
+      options,
+      { 'CF-Connecting-IP': '198.51.100.1' },
+      { ...VALID, ...patch },
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ ok: true });
+    expect(verify.calls).toHaveLength(0);
+    expect(events).toEqual([expect.objectContaining({ event: 'spam_dropped' })]);
+    expect(JSON.stringify(events)).not.toContain('spam.example');
+  });
+
+  it('lets a slow human with an empty honeypot through to the next steps', async () => {
+    const verify = siteverify(PASS);
+    const response = await submit(limited(verify.stub), { 'CF-Connecting-IP': '198.51.100.2' });
+    expect(response.status).toBe(501);
+    expect(verify.calls).toHaveLength(1);
+  });
+});
+
+describe('POST /api/contact: rate limit (429)', () => {
+  it('answers the sixth request in a minute with 429 and Retry-After', async () => {
+    const verify = siteverify(PASS);
+    const options = limited(verify.stub);
+    const headers = { 'CF-Connecting-IP': '198.51.100.10' };
+    for (let i = 0; i < 5; i++) expect((await submit(options, headers)).status).toBe(501);
+    const response = await submit(options, headers);
+    expect(response.status).toBe(429);
+    expect(response.headers.get('Retry-After')).toBe('60');
+    expect(await errorCode(response)).toBe('rate_limited');
+    // Siteverify was never called for the refused request.
+    expect(verify.calls).toHaveLength(5);
+  });
+
+  it('ignores X-Forwarded-For, so rotating it does not reset the limit', async () => {
+    const options = limited(siteverify(PASS).stub);
+    const statuses: number[] = [];
+    for (let i = 0; i < 6; i++) {
+      const headers = { 'CF-Connecting-IP': '198.51.100.11', 'X-Forwarded-For': `10.0.0.${i}` };
+      statuses.push((await submit(options, headers)).status);
+    }
+    expect(statuses).toEqual([501, 501, 501, 501, 501, 429]);
+  });
+
+  it('keeps a separate budget per IP', async () => {
+    const options = limited(siteverify(PASS).stub);
+    for (let i = 0; i < 6; i++) await submit(options, { 'CF-Connecting-IP': '198.51.100.12' });
+    expect((await submit(options, { 'CF-Connecting-IP': '198.51.100.13' })).status).toBe(501);
+  });
+
+  it('refuses past the daily limit until UTC midnight', async () => {
+    const options = limited(siteverify(PASS).stub, {
+      dailyLimit: 2,
+      now: () => new Date('2027-03-10T18:00:00Z'),
+    });
+    const headers = { 'CF-Connecting-IP': '198.51.100.14' };
+    expect((await submit(options, headers)).status).toBe(501);
+    expect((await submit(options, headers)).status).toBe(501);
+    const response = await submit(options, headers);
+    expect(response.status).toBe(429);
+    expect(response.headers.get('Retry-After')).toBe(String(6 * 60 * 60));
+  });
+
+  it('answers 503 and skips siteverify when a binding is missing', async () => {
+    const verify = siteverify(PASS);
+    const options = limited(verify.stub, { daily: undefined });
+    const response = await submit(options, { 'CF-Connecting-IP': '198.51.100.15' });
+    expect(response.status).toBe(503);
+    expect(await errorCode(response)).toBe('internal_error');
+    expect(verify.calls).toHaveLength(0);
   });
 });

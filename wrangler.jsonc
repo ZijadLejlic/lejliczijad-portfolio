@@ -2,7 +2,7 @@
 // Every page is prerendered into dist/client and served as a static asset; the Worker only runs
 // for /api/*. `astro build` reads this file and writes the deployable config to
 // dist/server/wrangler.json, which `wrangler deploy` picks up through .wrangler/deploy/config.json.
-// Bindings for later tasks (RL_FORMS, RL_DOWNLOAD, RL_DAILY, GUIDES) are added with those tasks.
+// Bindings for later tasks (RL_DAILY in P1.CONT.14, RL_DOWNLOAD, GUIDES) are added with those tasks.
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "lejliczijad",
@@ -25,6 +25,12 @@
     "CONTACT_TO": "support@lejliczijad.com",
     "MAIL_FROM": "Zijad Lejlić <support@lejliczijad.com>",
   },
+  // Form rate limits (tech.md §9.1 step 8, P1.CONT.08). RL_FORMS: 5 requests / 60 s per key; the
+  // namespace_id is an account-unique number we choose, no resource has to be created.
+  // src/server/ratelimit.ts MINUTE_PERIOD_S must match `period`.
+  "ratelimits": [
+    { "name": "RL_FORMS", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+  ],
   // PR Previews (`wrangler preview`, P1.ENV.14, ADR-016) do not inherit production settings, so
   // vars and every later binding must be repeated here. Bind preview-only resources (a separate KV
   // namespace, rate limit namespace_id, R2 bucket) so a PR can never touch production data.
@@ -33,6 +39,10 @@
       "CONTACT_TO": "support@lejliczijad.com",
       "MAIL_FROM": "Zijad Lejlić <support@lejliczijad.com>",
     },
+    // Own rate-limit namespace (and, from P1.CONT.14, own KV namespace), so PR traffic never counts against production.
+    "ratelimits": [
+      { "name": "RL_FORMS", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } },
+    ],
   },
   // Workers Logs with 100 % sampling; only /api/* runs in the Worker (tech.md §19).
   "observability": {

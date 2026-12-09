@@ -1,5 +1,15 @@
 import { contactSchema } from '@/server/schemas/contact';
-import { errorResponse, guardPost, parseJson, validate, type GuardOptions } from '@/server/http';
+import {
+  errorResponse,
+  guardPost,
+  json,
+  parseJson,
+  validate,
+  type GuardOptions,
+} from '@/server/http';
+import { logEvent, type Logger } from '@/server/log';
+import { checkRateLimit, type RateLimitConfig } from '@/server/ratelimit';
+import { spamReason } from '@/server/spam';
 import { verifyTurnstile, type TurnstileConfig } from '@/server/turnstile';
 
 /** Turnstile `action` the contact widget is rendered with (tech.md §9.2). */
@@ -7,13 +17,15 @@ export const CONTACT_ACTION = 'contact';
 
 export interface ContactOptions extends GuardOptions {
   turnstile: TurnstileConfig;
+  rateLimit: Omit<RateLimitConfig, 'endpoint' | 'log'>;
+  log?: Logger;
 }
 
 /**
  * POST /api/contact (tech.md §9.2). Transport guards (P1.CONT.05), JSON parsing and strict schema
- * validation (P1.CONT.06) and Turnstile siteverify (P1.CONT.07) are in place. Until the honeypot,
- * rate limit and delivery land (P1.CONT.08–11), a verified request gets a generic 501, so nothing
- * is ever accepted and silently dropped.
+ * validation (P1.CONT.06), honeypot, minimum fill time and rate limits (P1.CONT.08) and Turnstile
+ * siteverify (P1.CONT.07) are in place. Until delivery lands (P1.CONT.09–11), a verified request
+ * gets a generic 501, so a real message is never accepted and silently dropped.
  */
 export async function handleContact(request: Request, options: ContactOptions): Promise<Response> {
   const body = await guardPost(request, options);
@@ -23,14 +35,31 @@ export async function handleContact(request: Request, options: ContactOptions): 
   const input = validate(contactSchema, parsed.value);
   if (!input.ok) return input.response;
 
-  // Step 9. Steps 7–8 (honeypot, minimum time, rate limit) slot in before this in P1.CONT.08, so
-  // siteverify is never called for traffic that cheaper checks already drop.
+  const log = options.log ?? logEvent;
+  // Only Cloudflare's header; X-Forwarded-For is client-controlled (tech.md §9.1).
+  const ip = request.headers.get('CF-Connecting-IP');
+
+  // Step 7: a bot gets the same answer as a person, so it cannot tell which check caught it.
+  const spam = spamReason(input.data);
+  if (spam) {
+    log({ event: 'spam_dropped', endpoint: CONTACT_ACTION, reason: spam });
+    return json({ ok: true });
+  }
+
+  // Step 8, before siteverify, so a flood never reaches Cloudflare's API on our secret.
+  const limit = await checkRateLimit(ip, { ...options.rateLimit, endpoint: CONTACT_ACTION, log });
+  if (!limit.ok) {
+    return limit.reason === 'misconfigured'
+      ? errorResponse('internal_error', 503)
+      : errorResponse('rate_limited', 429, { 'Retry-After': String(limit.retryAfter) });
+  }
+
+  // Step 9.
   const captcha = await verifyTurnstile(
     {
       token: input.data.turnstileToken,
       action: CONTACT_ACTION,
-      // Only Cloudflare's header; X-Forwarded-For is client-controlled (tech.md §9.1).
-      remoteIp: request.headers.get('CF-Connecting-IP'),
+      remoteIp: ip,
     },
     options.turnstile,
   );
