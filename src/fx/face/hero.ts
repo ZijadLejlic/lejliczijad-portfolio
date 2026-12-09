@@ -7,7 +7,8 @@
 // every frame makes it scroll away with the hero. Per-breakpoint placement lives in the hero CSS
 // (P1.FACE.10): the anchor's box, plus a dim and a bottom fade read from its custom properties
 // whenever the box changes size. The head turns towards the mouse, or sways slowly without one
-// (P1.FACE.07, turn.ts). Intro, hover scatter and the scroll dissolve are P1.FACE.06, 08 and 09.
+// (P1.FACE.07, turn.ts), and the points around the mouse scatter and spring back (P1.FACE.08,
+// scatter.ts). Intro and the scroll dissolve are P1.FACE.06 and 09.
 
 import type { PerspectiveCamera, Scene } from 'three';
 
@@ -22,7 +23,13 @@ import {
   FACE_FADE_PROPERTY,
 } from './hero-anchor';
 import { loadFace, type LoadedFace } from './loader';
-import { createFacePoints, type FacePlacementLook, type FacePoints } from './points';
+import {
+  createFacePoints,
+  type FacePlacementLook,
+  type FacePoints,
+  type FacePointsFrame,
+} from './points';
+import { createFaceScatter, FACE_SCATTER } from './scatter';
 import { autoTarget, createFaceTurn, facingCamera, pointerTarget, type TurnAngles } from './turn';
 
 const FACE_ANCHOR_SELECTOR = `[${FACE_ANCHOR_ATTRIBUTE}]`;
@@ -174,11 +181,20 @@ export interface FaceTurnSnapshot {
   pitchDeg: number;
 }
 
+export interface FaceScatterSnapshot {
+  /** The scatter field's amount: 0 at rest, ~0.3 under a resting mouse, up to ~1.2 moving. */
+  amount: number;
+  /** Field radius in CSS px (a share of the head's height on screen); 0 with no head. */
+  radiusPx: number;
+}
+
 export interface HeroFace {
   /** Call once per frame before rendering. */
-  update: (frame: { pixelRatio: number; time: number; viewportHeight: number }) => void;
+  update: (frame: FacePointsFrame) => void;
   /** The current head turn, for the debug panel and tests. */
   readonly turn: FaceTurnSnapshot;
+  /** The hover scatter (P1.FACE.08), for the debug panel and tests. */
+  readonly scatter: FaceScatterSnapshot;
   dispose: () => void;
 }
 
@@ -186,6 +202,8 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
   const { loop, scene, camera, quality, mobile, url, viewport, pointer, onError } = options;
   const root = options.root ?? document;
   const turn = createFaceTurn();
+  const scatter = createFaceScatter();
+  let scatterRadius = 0;
   let turnMode: FaceTurnMode = 'none';
   let face: FacePoints | null = null;
   let bounds: FaceBounds | null = null;
@@ -247,19 +265,35 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
       face.points.position.set(placement.x, placement.y, 0);
       face.points.scale.setScalar(placement.scale);
 
+      const pxPerWorld = size.height / visibleHeightAt(camera);
+      const pointerPx = pointer?.present
+        ? {
+            x: ((pointer.ndcX + 1) / 2) * size.width,
+            y: ((1 - pointer.ndcY) / 2) * size.height,
+          }
+        : null;
+
+      // Hover scatter (P1.FACE.08): the radius follows the head's size on screen, so the hole looks
+      // the same on every breakpoint.
+      const field = scatter.step({ pointer: pointerPx, delta, viewportHeight: size.height });
+      scatterRadius = FACE_SCATTER.RADIUS * bounds.height * placement.scale * pxPerWorld;
+      face.setScatter({
+        x: field.x,
+        y: field.y,
+        amount: field.amount,
+        radius: scatterRadius,
+        push: FACE_SCATTER.PUSH * scatterRadius,
+        lift: FACE_SCATTER.LIFT,
+      });
+
       // The springs only run while the head is on screen; off screen it keeps its last pose.
       let target: TurnAngles;
-      if (pointer?.present) {
+      if (pointerPx) {
         turnMode = 'pointer';
         // The face on screen: the model origin (nose tip in x and y) projected from z = 0.
-        const pxPerWorld = size.height / visibleHeightAt(camera);
         const faceOnScreen = {
           x: size.width / 2 + placement.x * pxPerWorld,
           y: size.height / 2 - placement.y * pxPerWorld,
-        };
-        const pointerPx = {
-          x: ((pointer.ndcX + 1) / 2) * size.width,
-          y: ((1 - pointer.ndcY) / 2) * size.height,
         };
         target = pointerTarget(pointerPx, faceOnScreen, size);
       } else {
@@ -308,6 +342,9 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
         yawDeg: (turn.yaw * 180) / Math.PI,
         pitchDeg: (turn.pitch * 180) / Math.PI,
       };
+    },
+    get scatter() {
+      return { amount: scatter.field.amount, radiusPx: scatterRadius };
     },
     dispose() {
       disposed = true;

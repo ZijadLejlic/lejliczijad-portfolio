@@ -3,8 +3,10 @@
 //
 // One vertex per point; positions and luminance go to the GPU once, nothing changes per frame but
 // a few uniforms. An invisible depth pre-pass of the same points (the occluder, P1.FACE.07) hides
-// the far side of the head, so a turned head shows only the side that faces the viewer. Intro (uForm), mouse turn, hover scatter and the scroll dissolve are later tasks
-// (P1.FACE.06–09); they add uniforms to this material, the look stays here.
+// the far side of the head, so a turned head shows only the side that faces the viewer. The hover
+// scatter (P1.FACE.08) pushes points away from the mouse in the vertex shader; its spring lives in
+// scatter.ts. Intro (uForm) and the scroll dissolve (P1.FACE.06, 09) add uniforms to this
+// material, the look stays here.
 
 import {
   AdditiveBlending,
@@ -13,6 +15,7 @@ import {
   NoBlending,
   Points,
   ShaderMaterial,
+  Vector2,
   Vector3,
 } from 'three';
 
@@ -68,6 +71,11 @@ export const FACE_LOOK = {
    * at the silhouette), while its deepest point stays well in front of the far side.
    */
   OCCLUDER_SLOPE: 6,
+  /**
+   * Hover scatter (P1.FACE.08): each point's push varies by ± this share, so the edge of the hole
+   * is ragged dust. Strength and springs are in scatter.ts.
+   */
+  SCATTER_SPREAD: 0.25,
 } as const;
 
 /** Points the look is tuned for: the high tier (tech.md §7.2). Fewer points get larger dots. */
@@ -133,13 +141,32 @@ export interface FacePoints {
   /** Add this to the scene; the owner places, scales and turns it. The occluder is its child. */
   readonly points: Points<BufferGeometry, ShaderMaterial>;
   /**
-   * Call once per frame before rendering. `time` in seconds (the render loop's time),
-   * `viewportHeight` in CSS px.
+   * Call once per frame before rendering. `time` in seconds (the render loop's time), the viewport
+   * in CSS px.
    */
-  update: (frame: { pixelRatio: number; time: number; viewportHeight: number }) => void;
+  update: (frame: FacePointsFrame) => void;
+  /** The hover scatter field (P1.FACE.08); `amount` 0 turns it off. */
+  setScatter: (scatter: FaceScatterUniforms) => void;
   /** Dim and bottom fade for the current placement (P1.FACE.10). */
   setPlacementLook: (look: FacePlacementLook) => void;
   dispose: () => void;
+}
+
+export interface FacePointsFrame {
+  pixelRatio: number;
+  time: number;
+  viewportWidth: number;
+  viewportHeight: number;
+}
+
+/** The scatter field in CSS px of the viewport (y down); `lift` in model units. */
+export interface FaceScatterUniforms {
+  x: number;
+  y: number;
+  amount: number;
+  radius: number;
+  push: number;
+  lift: number;
 }
 
 /**
@@ -190,6 +217,14 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
     uDim: { value: 0 },
     uFadeLow: { value: 0 },
     uFadeHigh: { value: 0 },
+    // Hover scatter (P1.FACE.08): off until the owner sets a field.
+    uViewport: { value: new Vector2(1, 1) },
+    uScatterCenter: { value: new Vector2(0, 0) },
+    uScatterAmount: { value: 0 },
+    uScatterRadius: { value: 0 },
+    uScatterPush: { value: 0 },
+    uScatterLift: { value: 0 },
+    uScatterSpread: { value: FACE_LOOK.SCATTER_SPREAD },
     // Vector3, not three's Color: Color converts hex to linear, but this material writes sRGB.
     uColorWhite: { value: new Vector3(...hexToRgb(FACE_COLORS.white)) },
     uColorGrey: { value: new Vector3(...hexToRgb(FACE_COLORS.grey)) },
@@ -228,10 +263,18 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
 
   return {
     points,
-    update({ pixelRatio, time, viewportHeight }) {
+    update({ pixelRatio, time, viewportWidth, viewportHeight }) {
       uniforms.uPixelRatio.value = pixelRatio;
       uniforms.uTime.value = time;
+      uniforms.uViewport.value.set(viewportWidth, viewportHeight);
       occluderUniforms.uViewportHeight.value = viewportHeight * pixelRatio;
+    },
+    setScatter({ x, y, amount, radius, push, lift }) {
+      uniforms.uScatterCenter.value.set(x, y);
+      uniforms.uScatterAmount.value = amount;
+      uniforms.uScatterRadius.value = radius;
+      uniforms.uScatterPush.value = push;
+      uniforms.uScatterLift.value = lift;
     },
     setPlacementLook({ dim, fadeLow, fadeHigh }) {
       uniforms.uDim.value = Math.min(Math.max(dim, 0), 1);
