@@ -32,5 +32,11 @@ export const ALL: APIRoute = ({ request }) => {
       daily: 'disabled',
       salt: getSecret('IP_HASH_SALT') ?? '',
     },
+    // A missing key or address answers 503 ('misconfigured') instead of crashing the route.
+    email: {
+      apiKey: getSecret('RESEND_API_KEY') ?? '',
+      from: getSecret('MAIL_FROM') ?? '',
+      to: getSecret('CONTACT_TO') ?? '',
+    },
   });
 };

@@ -33,6 +33,26 @@ function siteverify(body: unknown, status = 200) {
   return { stub, calls };
 }
 
+// Resend stub: records every call and answers with the given statuses in turn (last one repeats).
+function resend(...answers: Array<{ status: number; body: unknown }>) {
+  const calls: Array<{ headers: Headers; body: Record<string, unknown> }> = [];
+  const stub: typeof fetch = (_url, init) => {
+    calls.push({
+      headers: new Headers(init?.headers),
+      body: JSON.parse(String(init?.body)) as Record<string, unknown>,
+    });
+    const answer = answers[Math.min(calls.length - 1, answers.length - 1)] ?? {
+      status: 200,
+      body: { id: 'email-1' },
+    };
+    return Promise.resolve(new Response(JSON.stringify(answer.body), { status: answer.status }));
+  };
+  return { stub, calls };
+}
+
+const SENT = { status: 200, body: { id: 'email-1' } };
+const RESEND_DOWN = { status: 503, body: { name: 'service_unavailable', message: 'down' } };
+
 const PASS = { success: true, hostname: 'lejliczijad.com', action: 'contact', 'error-codes': [] };
 
 const SALT = 's'.repeat(32);
@@ -48,11 +68,19 @@ function optionsWith(
   fetchStub: typeof fetch,
   secret = REAL_SECRET,
   rateLimit = NO_LIMIT,
+  resendStub: typeof fetch = resend(SENT).stub,
 ): ContactOptions {
   return {
     allowedOrigins: [SITE],
     turnstile: { secret, hostnames: ['lejliczijad.com'], allowTestSecret: false, fetch: fetchStub },
     rateLimit,
+    email: {
+      apiKey: 're_test_key',
+      from: 'Zijad Lejlić <support@lejliczijad.com>',
+      to: 'support@lejliczijad.com',
+      fetch: resendStub,
+      retryDelayMs: 0,
+    },
     log: () => undefined,
   };
 }
@@ -258,10 +286,10 @@ describe('POST /api/contact: guard order and response shape', () => {
     expect(await response.text()).not.toContain('script');
   });
 
-  it('never accepts a verified request until delivery exists', async () => {
+  it('answers a delivered message with 200 { ok: true }', async () => {
     const response = await handleContact(request({ body: JSON.stringify(VALID) }), OPTIONS);
-    expect(response.status).toBe(501);
-    expect(await errorCode(response)).toBe('internal_error');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toStrictEqual({ ok: true });
   });
 });
 
@@ -443,7 +471,7 @@ describe('POST /api/contact: Turnstile (400)', () => {
     const options = optionsWith(stub, '1x0000000000000000000000000000000AA');
     options.turnstile = { ...options.turnstile, allowTestSecret: true };
     const response = await send(options);
-    expect(response.status).toBe(501);
+    expect(response.status).toBe(200);
   });
 
   it('never echoes the token in the error', async () => {
@@ -492,7 +520,7 @@ describe('POST /api/contact: honeypot and fill time (silent 200)', () => {
   it('lets a slow human with an empty honeypot through to the next steps', async () => {
     const verify = siteverify(PASS);
     const response = await submit(limited(verify.stub), { 'CF-Connecting-IP': '198.51.100.2' });
-    expect(response.status).toBe(501);
+    expect(response.status).toBe(200);
     expect(verify.calls).toHaveLength(1);
   });
 });
@@ -502,7 +530,7 @@ describe('POST /api/contact: rate limit (429)', () => {
     const verify = siteverify(PASS);
     const options = limited(verify.stub);
     const headers = { 'CF-Connecting-IP': '198.51.100.10' };
-    for (let i = 0; i < 5; i++) expect((await submit(options, headers)).status).toBe(501);
+    for (let i = 0; i < 5; i++) expect((await submit(options, headers)).status).toBe(200);
     const response = await submit(options, headers);
     expect(response.status).toBe(429);
     expect(response.headers.get('Retry-After')).toBe('60');
@@ -518,13 +546,13 @@ describe('POST /api/contact: rate limit (429)', () => {
       const headers = { 'CF-Connecting-IP': '198.51.100.11', 'X-Forwarded-For': `10.0.0.${i}` };
       statuses.push((await submit(options, headers)).status);
     }
-    expect(statuses).toEqual([501, 501, 501, 501, 501, 429]);
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 429]);
   });
 
   it('keeps a separate budget per IP', async () => {
     const options = limited(siteverify(PASS).stub);
     for (let i = 0; i < 6; i++) await submit(options, { 'CF-Connecting-IP': '198.51.100.12' });
-    expect((await submit(options, { 'CF-Connecting-IP': '198.51.100.13' })).status).toBe(501);
+    expect((await submit(options, { 'CF-Connecting-IP': '198.51.100.13' })).status).toBe(200);
   });
 
   it('refuses past the daily limit until UTC midnight', async () => {
@@ -533,8 +561,8 @@ describe('POST /api/contact: rate limit (429)', () => {
       now: () => new Date('2027-03-10T18:00:00Z'),
     });
     const headers = { 'CF-Connecting-IP': '198.51.100.14' };
-    expect((await submit(options, headers)).status).toBe(501);
-    expect((await submit(options, headers)).status).toBe(501);
+    expect((await submit(options, headers)).status).toBe(200);
+    expect((await submit(options, headers)).status).toBe(200);
     const response = await submit(options, headers);
     expect(response.status).toBe(429);
     expect(response.headers.get('Retry-After')).toBe(String(6 * 60 * 60));
@@ -547,5 +575,74 @@ describe('POST /api/contact: rate limit (429)', () => {
     expect(response.status).toBe(503);
     expect(await errorCode(response)).toBe('internal_error');
     expect(verify.calls).toHaveLength(0);
+  });
+});
+
+// Step 10 (P1.CONT.11): delivery through Resend, stubbed so no test sends a real email.
+describe('POST /api/contact: delivery (502)', () => {
+  const deliver = (resendStub: typeof fetch, events: LogEvent[] = []) => {
+    const options = optionsWith(siteverify(PASS).stub, REAL_SECRET, NO_LIMIT, resendStub);
+    options.log = (entry) => events.push(entry);
+    return handleContact(request({ body: JSON.stringify(VALID) }), options);
+  };
+
+  it('sends the notification to CONTACT_TO from MAIL_FROM, with the visitor only as reply_to', async () => {
+    const mail = resend(SENT);
+    expect((await deliver(mail.stub)).status).toBe(200);
+    expect(mail.calls).toHaveLength(1);
+    const body = mail.calls[0]?.body;
+    expect(body?.from).toBe('Zijad Lejlić <support@lejliczijad.com>');
+    expect(body?.to).toEqual(['support@lejliczijad.com']);
+    expect(body?.reply_to).toBe('ada@example.com');
+    expect(body?.subject).toBe('New project inquiry from Ada Lovelace');
+    expect(mail.calls[0]?.headers.get('Authorization')).toBe('Bearer re_test_key');
+  });
+
+  it('answers 502 "Please email me directly" when Resend is down, after one retry', async () => {
+    const mail = resend(RESEND_DOWN);
+    const events: LogEvent[] = [];
+    const response = await deliver(mail.stub, events);
+    expect(response.status).toBe(502);
+    const body: { error: { code: string; message: string } } = await response.json();
+    expect(body.error.code).toBe('delivery_failed');
+    expect(body.error.message).toContain('Please email me directly');
+    expect(mail.calls).toHaveLength(2);
+    expect(events).toEqual([
+      expect.objectContaining({ event: 'email_failed', reason: 'unavailable', status: 503 }),
+    ]);
+  });
+
+  it('answers 502 when Resend cannot be reached at all', async () => {
+    const failing: typeof fetch = () => Promise.reject(new TypeError('network'));
+    expect((await deliver(failing)).status).toBe(502);
+  });
+
+  it('logs no personal data when delivery fails', async () => {
+    const events: LogEvent[] = [];
+    await deliver(resend(RESEND_DOWN).stub, events);
+    const logged = JSON.stringify(events);
+    for (const value of ['ada@example.com', 'Ada', 'booking system', 'DUMMY']) {
+      expect(logged).not.toContain(value);
+    }
+  });
+
+  it('answers 503 without calling Resend when the API key is missing', async () => {
+    const mail = resend(SENT);
+    const options = optionsWith(siteverify(PASS).stub, REAL_SECRET, NO_LIMIT, mail.stub);
+    options.email = { ...options.email, apiKey: '' };
+    const response = await handleContact(request({ body: JSON.stringify(VALID) }), options);
+    expect(response.status).toBe(503);
+    expect(await errorCode(response)).toBe('internal_error');
+    expect(mail.calls).toHaveLength(0);
+  });
+
+  it('does not send anything for a failed captcha', async () => {
+    const mail = resend(SENT);
+    const verify = siteverify({ success: false, 'error-codes': ['invalid-input-response'] });
+    const options = optionsWith(verify.stub, REAL_SECRET, NO_LIMIT, mail.stub);
+    expect((await handleContact(request({ body: JSON.stringify(VALID) }), options)).status).toBe(
+      400,
+    );
+    expect(mail.calls).toHaveLength(0);
   });
 });
