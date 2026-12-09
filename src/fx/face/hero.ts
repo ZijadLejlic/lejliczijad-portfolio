@@ -13,6 +13,7 @@ import type { PerspectiveCamera, Scene } from 'three';
 
 import type { Quality } from '../core/capabilities';
 import type { RenderLoop } from '../core/loop';
+import { TRANSITION_ATTRIBUTE } from '../transitions/controller';
 import {
   FACE_ANCHOR_ATTRIBUTE,
   FACE_DIM_PROPERTY,
@@ -134,6 +135,14 @@ export function boxOnScreen(box: AnchorBox, viewport: { width: number; height: n
   );
 }
 
+/** The opacity of the <main> around the anchor (animated by the page transition), 0..1. */
+export function contentOpacityOf(anchor: Element): number {
+  const main = anchor.closest('main');
+  if (!main) return 1;
+  const value = Number.parseFloat(getComputedStyle(main).opacity);
+  return Number.isFinite(value) ? Math.min(Math.max(value, 0), 1) : 1;
+}
+
 export interface HeroFaceOptions {
   loop: RenderLoop;
   scene: Scene;
@@ -163,6 +172,15 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
   let styledAnchor: Element | null = null;
   let styledWidth = -1;
   let styledHeight = -1;
+  let look: FacePlacementLook | null = null;
+  // How visible the page around the head is: 1, except during a page transition (P1.FX.14), when
+  // <main> fades into the vortex and the head must fade with it instead of popping off at the swap.
+  let contentOpacity = 1;
+
+  const applyLook = (): void => {
+    if (!face || !look) return;
+    face.setPlacementLook({ ...look, dim: 1 - (1 - look.dim) * contentOpacity });
+  };
 
   const load = (): void => {
     loading = true;
@@ -207,12 +225,19 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
           anchor.setAttribute(FACE_ANCHOR_ATTRIBUTE, FACE_DRAWN);
         }
         const style = getComputedStyle(anchor);
-        face.setPlacementLook(
-          placementLook(bounds, {
-            dim: parseUnitShare(style.getPropertyValue(FACE_DIM_PROPERTY)),
-            fade: parseUnitShare(style.getPropertyValue(FACE_FADE_PROPERTY)),
-          }),
-        );
+        look = placementLook(bounds, {
+          dim: parseUnitShare(style.getPropertyValue(FACE_DIM_PROPERTY)),
+          fade: parseUnitShare(style.getPropertyValue(FACE_FADE_PROPERTY)),
+        });
+        applyLook();
+      }
+      // The animated opacity is read only while a transition runs, never on a still page.
+      const opacity = root.documentElement.hasAttribute(TRANSITION_ATTRIBUTE)
+        ? contentOpacityOf(anchor)
+        : 1;
+      if (opacity !== contentOpacity) {
+        contentOpacity = opacity;
+        applyLook();
       }
     },
     { order: HERO_FACE_ORDER },
