@@ -1,18 +1,20 @@
 ---
-// Contact (P1.CONT.01, prd.md §7.10): the two call types (Cal.com event types), email, local time,
-// reply time and the availability badge. The click-to-load Cal.com embed is P1.CONT.02 and the
-// contact form P1.CONT.03; until then each call card links to Cal.com directly.
+// Contact (P1.CONT.01, prd.md §7.10): the two call types (Cal.com event types), the contact form
+// (P1.CONT.03), email, local time, reply time and the availability badge. The click-to-load
+// Cal.com embed is P1.CONT.02; until then each call card links to Cal.com directly.
 //
 // Without JS everything except the live clock is visible: the clock stays hidden rather than show
 // the build-time time (local-clock.ts, same as the footer and the hero).
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import CallTypeCard from '@/components/sections/CallTypeCard.astro';
+import ContactForm from '@/components/sections/ContactForm.astro';
 import {
   CALL_TYPES,
   CONTACT_BREADCRUMBS,
   CONTACT_COPY,
   CONTACT_META,
 } from '@/components/sections/contact';
+import { CONTACT_FORM_COPY } from '@/components/sections/contact-form';
 import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Heading from '@/components/ui/Heading.astro';
@@ -57,6 +59,20 @@ import { CONTACT_PATH, contactGraph } from '@/lib/seo/contact-graph';
           <CallTypeCard call={call} />
         ))}
       </div>
+    </Stack>
+  </Section>
+
+  <Section spacing="compact" aria-labelledby="contact-form-title">
+    <Stack gap={6}>
+      <Stack gap={4} align="start">
+        <Heading level={2} size="h2" id="contact-form-title">
+          {CONTACT_FORM_COPY.title}
+        </Heading>
+        <Text tone="muted" shield="muted" measure>
+          {CONTACT_FORM_COPY.lead}
+        </Text>
+      </Stack>
+      <ContactForm labelledBy="contact-form-title" />
     </Stack>
   </Section>
 
