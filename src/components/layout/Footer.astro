@@ -23,6 +23,7 @@ import {
 } from '@/data/nav';
 import { site } from '@/data/site';
 import { fxShieldAttributes } from '@/lib/fx-shield';
+import { revealAttributes } from '@/lib/motion';
 
 import { socialLinks } from './footer';
 import { navCurrent } from './header';
@@ -41,10 +42,10 @@ const year = new Date().getFullYear();
   <Container>
     <section class="site-footer__cta" aria-labelledby="footer-cta-title">
       <Eyebrow>Let's work together</Eyebrow>
-      <Heading level={2} size="h1" id="footer-cta-title">
+      <Heading level={2} size="h1" id="footer-cta-title" {...revealAttributes('words')}>
         Have a project in mind?
       </Heading>
-      <Cluster gap={5} class="site-footer__cta-actions">
+      <Cluster gap={5} class="site-footer__cta-actions" {...revealAttributes()}>
         <Button href={HEADER_CTA.href} size="lg" magnetic data-astro-prefetch="hover">
           {HEADER_CTA.label}
         </Button>
