@@ -18,16 +18,26 @@ const DEFAULT_DIR = join('dist', 'client');
 /** Pages that are not content: no audit, and their links are not inbound links. */
 const EXCLUDED_PAGE = /^(404|_dev\/.*)$/;
 
-/** Markup whose headings and links are not part of the visible page. */
-function stripInert(html: string): string {
-  return html
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<(script|style|template)\b[\s\S]*?<\/\1>/gi, '');
+/**
+ * Every heading and link in one pass. Comments, scripts, styles and templates are matched as
+ * tokens and skipped, so nothing inside them counts. The page is only read, never rewritten.
+ */
+const TOKEN =
+  /<!--[\s\S]*?-->|<(script|style|template)\b[\s\S]*?<\/\1\s*>|<h([1-6])\b|<a\b[^>]*?\bhref="([^"]*)"/gi;
+
+function scan(html: string): { levels: number[]; hrefs: string[] } {
+  const levels: number[] = [];
+  const hrefs: string[] = [];
+  for (const match of html.matchAll(TOKEN)) {
+    if (match[2]) levels.push(Number(match[2]));
+    else if (match[3] !== undefined) hrefs.push(match[3]);
+  }
+  return { levels, hrefs };
 }
 
 /** Heading levels in document order. */
 export function headingLevels(html: string): number[] {
-  return [...stripInert(html).matchAll(/<h([1-6])\b/gi)].map((match) => Number(match[1]));
+  return scan(html).levels;
 }
 
 /** Problems with one page's heading outline; empty when it is sound. */
@@ -55,8 +65,8 @@ export function routeOf(file: string): string {
 /** Internal targets (routes) of the page's links, as routes without query or fragment. */
 export function internalLinks(html: string, origin = site.url): string[] {
   const routes: string[] = [];
-  for (const match of stripInert(html).matchAll(/<a\b[^>]*?\bhref="([^"]*)"/gi)) {
-    const href = (match[1] ?? '').replace(/&amp;/g, '&').trim();
+  for (const raw of scan(html).hrefs) {
+    const href = raw.replace(/&amp;/g, '&').trim();
     let path: string;
     if (href.startsWith('/') && !href.startsWith('//')) path = href;
     else if (href.startsWith(origin + '/') || href === origin)
