@@ -16,6 +16,7 @@ import {
   parsePgm,
   percentile,
   sampleFace,
+  SAMPLE_WEIGHTS,
   sampleLuminance,
   seededRandom,
   spatialOrderWithinTiers,
@@ -283,8 +284,10 @@ describe('sampleFace', () => {
         expect(l).toBeGreaterThan(215);
       }
     }
-    // floor 0.15 vs 0.15 + 0.6: about 4.7× the density on the dark half.
-    expect(darkSide / (SMALL.high - darkSide)).toBeGreaterThan(3);
+    // Flat plane, so only darkness differs: (floor + darkness) / floor times the density on the
+    // dark half (about 3.3× with 0.15 and 0.35); blending at the seam takes some of it back.
+    const ideal = (SAMPLE_WEIGHTS.floor + SAMPLE_WEIGHTS.darkness) / SAMPLE_WEIGHTS.floor;
+    expect(darkSide / (SMALL.high - darkSide)).toBeGreaterThan(ideal * 0.6);
   });
 
   it('is reproducible for a seed, and every tier prefix covers the whole surface', () => {

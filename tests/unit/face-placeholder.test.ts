@@ -108,6 +108,13 @@ describe('src/assets/fx/face.bin', () => {
     expect(Buffer.from(file).equals(Buffer.from(expected))).toBe(true);
   });
 
+  it('is not the placeholder once site.facePlaceholder is false (P1.FACE.11)', () => {
+    if (site.facePlaceholder) return;
+    const file = new Uint8Array(readFileSync(FACE_BIN));
+    const placeholder = encodeFaceBin(buildPlaceholderHead());
+    expect(Buffer.from(file).equals(Buffer.from(placeholder))).toBe(false);
+  });
+
   it('is a valid face.bin the loader can read', () => {
     const file = new Uint8Array(readFileSync(FACE_BIN));
     const header = readFaceBinHeader(file);

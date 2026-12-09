@@ -45,11 +45,11 @@ describe('faceDensityScale', () => {
 });
 
 describe('luminanceLevels', () => {
-  it('takes the 5th and 95th percentile as black and white', () => {
+  it('takes the 5th and 90th percentile as black and white', () => {
     const values = new Uint8Array(101).map((_, i) => i * 2); // 0, 2, …, 200
     const { low, high } = luminanceLevels(values);
     expect(low * 255).toBe(10);
-    expect(high * 255).toBe(190);
+    expect(high * 255).toBe(180);
   });
 
   it('ignores a few stray highlights', () => {

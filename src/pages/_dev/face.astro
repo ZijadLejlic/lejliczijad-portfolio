@@ -1,11 +1,11 @@
 ---
-// Placeholder head harness (P1.FACE.02). Served at /_dev/face in dev and preview builds only
+// Face point cloud harness (P1.FACE.02, P1.FACE.11). Served at /_dev/face in dev and preview builds only
 // (src/lib/dev-pages.ts). It loads src/assets/fx/face.bin through the real loader (P1.FACE.04) and
 // draws the points as a plain 2D orthographic projection, so the file, the format and the loader
 // can be checked without WebGL. The point shader (P1.FACE.05) draws it on /_dev/fx?scene=face; the
 // hero comes with P1.HOME.02.
 // `?tier=high|medium|low` and `?mobile=1` pick the same budget the loader gives a device; moving
-// the mouse (or the range input) turns the head. tests/e2e/face-placeholder.spec.ts drives it.
+// the mouse (or the range input) turns the head. tests/e2e/face-bin.spec.ts drives it.
 import Container from '@/components/ui/Container.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Stack from '@/components/ui/Stack.astro';
@@ -14,22 +14,18 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
 import { site } from '@/data/site';
 ---
 
-<BaseLayout title="Placeholder head — dev" noindex fx="manual">
+<BaseLayout title="Face point cloud — dev" noindex fx="manual">
   <Container>
     <Stack gap={5}>
       <Heading level={1} size="h2">
-        Placeholder head
+        Face point cloud
       </Heading>
       <Text tone="muted">
-        The procedural placeholder (<code>pnpm face:placeholder</code>) loaded through the face.bin
-        loader. Replaced by the scan in P1.FACE.11.
+        <code>src/assets/fx/face.bin</code> loaded through the face.bin loader: the scan (
+        <code>pnpm face:sample</code>) or, while the flag below is true, the procedural placeholder
+        (<code>pnpm face:placeholder</code>).
       </Text>
-      <canvas
-        class="head"
-        width="720"
-        height="900"
-        aria-label="Placeholder head as a point cloud"
-      ></canvas>
+      <canvas class="head" width="720" height="900" aria-label="Head as a point cloud"></canvas>
       <label class="turn">
         Turn
         <input type="range" min="-90" max="90" value="0" step="1" data-face="yaw" />
