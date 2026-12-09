@@ -214,6 +214,12 @@ test.describe('contact form', () => {
 
   test('stays inside a 320 px viewport', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
+    // Load at that width, as a phone would; WebKit can keep a 1 px leftover after a live resize.
+    await page.goto('/contact');
+    await expect(page.locator('form[data-contact-form]')).toBeVisible();
+    // Show every error, the widest state of the form.
+    await page.locator('form[data-contact-form] button[type="submit"]').click();
+    await expect(page.locator('#contact-name')).toHaveAttribute('aria-invalid', 'true');
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
