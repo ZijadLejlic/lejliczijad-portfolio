@@ -14,7 +14,7 @@
   "assets": {
     "binding": "ASSETS",
     // Pages are built as /about.html (build.format: 'file'); serve them at /about and 307 /about/
-    // to /about. The permanent 301 for trailing slashes is P1.SEO.06.
+    // to /about. public/_redirects upgrades that 307 to a permanent 301 (P1.SEO.06).
     "html_handling": "drop-trailing-slash",
     "not_found_handling": "404-page",
     // Static assets never invoke the Worker, so they cost nothing and cannot hit Worker limits.
