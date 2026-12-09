@@ -1,0 +1,11 @@
+---
+// Starts the scroll animations (P1.HOME.11). Renders nothing; the script runs once per visit and
+// sets up each page through onPage(). GSAP itself is loaded only on pages with something to
+// animate, and never with reduced motion. See src/lib/motion.ts for the attribute contract.
+---
+
+<script>
+  import { installScrollMotion } from '@/lib/motion-controller';
+
+  installScrollMotion();
+</script>
