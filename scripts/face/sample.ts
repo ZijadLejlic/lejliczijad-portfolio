@@ -62,8 +62,10 @@ export function brotliSize(bytes: Uint8Array): number {
 export const SAMPLE_WEIGHTS = {
   /** Every visible surface keeps some points, so smooth bright skin is not left empty. */
   floor: 0.15,
-  darkness: 0.6,
-  curvature: 0.4,
+  // Curvature leads since P1.FACE.11 (variant B, Zijad's pick): on the scan, darkness-led density
+  // spread the points evenly and the nose and brows were hard to read.
+  darkness: 0.35,
+  curvature: 0.9,
   /** Extra weight for surface facing the camera (normal z = 1 → ×(1 + front)). */
   front: 1,
   /** Luminance percentile treated as "bright skin" (darkness 0) and as "fully dark" (darkness 1). */

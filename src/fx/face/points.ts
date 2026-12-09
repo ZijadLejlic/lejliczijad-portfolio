@@ -29,16 +29,19 @@ export const FACE_LOOK = {
   MAX_POINT_SIZE: 5,
   /** Peak alpha of one dot; additive blending builds the skin where points overlap. */
   OPACITY: 0.85,
-  /** Size and alpha factor of the darkest points (brows, eyes, lips); the brightest get 1. */
-  LUMA_SIZE_MIN: 0.45,
-  LUMA_ALPHA_MIN: 0.18,
+  /**
+   * Size and alpha factor of the darkest points (brows, eyes, lips); the brightest get 1. Tuned on
+   * the real scan in P1.FACE.11 (variant B): darker darks, tighter levels, stronger depth fade.
+   */
+  LUMA_SIZE_MIN: 0.35,
+  LUMA_ALPHA_MIN: 0.06,
   /** Luminance percentiles used as black and white levels, so a dull scan still spans 0–1. */
-  LUMA_LOW_PERCENTILE: 0.05,
-  LUMA_HIGH_PERCENTILE: 0.95,
+  LUMA_LOW_PERCENTILE: 0.1,
+  LUMA_HIGH_PERCENTILE: 0.9,
   /** Model units behind the nose tip where the depth fade ends (about the ears). */
   DEPTH_RANGE: 0.35,
   DEPTH_SIZE_MIN: 0.7,
-  DEPTH_ALPHA_MIN: 0.15,
+  DEPTH_ALPHA_MIN: 0.08,
   /** Base shimmer speed in Hz; each point runs at 0.6–1.4 × this, far below 3 flashes a second. */
   SHIMMER_SPEED: 0.35,
   /** Relative alpha and size amplitude of the shimmer, and a position jitter in model units. */
