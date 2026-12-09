@@ -1,0 +1,16 @@
+// Structured Worker logs (Workers Logs, tech.md §19). Events never carry PII: no email, name,
+// message, token or raw IP. An IP appears only as the daily salted hash from `hashIp()`, and only
+// on rate-limit events (tech.md §13.4).
+
+export type LogEvent =
+  | { event: 'spam_dropped'; endpoint: string; reason: 'honeypot' | 'too_fast' }
+  | { event: 'rate_limited'; endpoint: string; scope: 'minute' | 'daily'; ipHash: string }
+  | { event: 'rate_limit_error'; endpoint: string; scope: 'minute' | 'daily' };
+
+export type Logger = (entry: LogEvent) => void;
+
+// Every event here is a security signal (a dropped bot, a limit hit, a broken binding), so `warn`
+// is the honest level and the one the lint rule allows.
+export const logEvent: Logger = (entry) => {
+  console.warn(JSON.stringify(entry));
+};
