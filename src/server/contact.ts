@@ -1,3 +1,5 @@
+import { sendEmail, type SendConfig } from '@/server/email/send';
+import { contactNotify } from '@/server/email/templates/contact-notify';
 import { contactSchema } from '@/server/schemas/contact';
 import {
   errorResponse,
@@ -18,14 +20,17 @@ export const CONTACT_ACTION = 'contact';
 export interface ContactOptions extends GuardOptions {
   turnstile: TurnstileConfig;
   rateLimit: Omit<RateLimitConfig, 'endpoint' | 'log'>;
+  /** Resend config plus the inbox that receives contact messages (CONTACT_TO). */
+  email: SendConfig & { to: string };
   log?: Logger;
+  now?: () => Date;
 }
 
 /**
  * POST /api/contact (tech.md §9.2). Transport guards (P1.CONT.05), JSON parsing and strict schema
  * validation (P1.CONT.06), honeypot, minimum fill time and rate limits (P1.CONT.08) and Turnstile
- * siteverify (P1.CONT.07) are in place. Until delivery lands (P1.CONT.09–11), a verified request
- * gets a generic 501, so a real message is never accepted and silently dropped.
+ * siteverify (P1.CONT.07) run first; then the message goes to Zijad through Resend (P1.CONT.09,
+ * P1.CONT.11). A failed send answers 502 "Please email me directly", never a fake success.
  */
 export async function handleContact(request: Request, options: ContactOptions): Promise<Response> {
   const body = await guardPost(request, options);
@@ -70,5 +75,23 @@ export async function handleContact(request: Request, options: ContactOptions): 
       : errorResponse('captcha_failed', 400);
   }
 
-  return errorResponse('internal_error', 501);
+  // Step 10. The visitor's address is only Reply-To; From and To come from Worker vars.
+  const { to, ...sendConfig } = options.email;
+  const content = contactNotify(input.data, { receivedAt: (options.now ?? (() => new Date()))() });
+  const sent = await sendEmail({ ...content, to }, sendConfig);
+  if (!sent.ok) {
+    log({
+      event: 'email_failed',
+      endpoint: CONTACT_ACTION,
+      template: 'contact-notify',
+      reason: sent.reason,
+      status: sent.status,
+      code: sent.code,
+    });
+    return sent.reason === 'misconfigured'
+      ? errorResponse('internal_error', 503)
+      : errorResponse('delivery_failed', 502);
+  }
+
+  return json({ ok: true });
 }

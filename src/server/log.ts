@@ -5,11 +5,20 @@
 export type LogEvent =
   | { event: 'spam_dropped'; endpoint: string; reason: 'honeypot' | 'too_fast' }
   | { event: 'rate_limited'; endpoint: string; scope: 'minute' | 'daily'; ipHash: string }
-  | { event: 'rate_limit_error'; endpoint: string; scope: 'minute' | 'daily' };
+  | { event: 'rate_limit_error'; endpoint: string; scope: 'minute' | 'daily' }
+  | {
+      event: 'email_failed';
+      endpoint: string;
+      template: string;
+      reason: 'misconfigured' | 'rejected' | 'unavailable';
+      status: number | null;
+      code: string | null;
+    };
 
 export type Logger = (entry: LogEvent) => void;
 
-// Every event here is a security signal (a dropped bot, a limit hit, a broken binding), so `warn`
+// Every event here is a security or delivery signal (a dropped bot, a limit hit, a broken binding,
+// an email that did not go out), so `warn`
 // is the honest level and the one the lint rule allows.
 export const logEvent: Logger = (entry) => {
   console.warn(JSON.stringify(entry));
