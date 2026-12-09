@@ -59,7 +59,8 @@ export const site: Site = {
   social: {
     github: 'https://github.com/ZijadLejlic',
   },
-  facePlaceholder: true,
+  // The real scan replaced the placeholder head (P1.FACE.11).
+  facePlaceholder: false,
 };
 
 /** `From` header for transactional email (tech.md §10); also the MAIL_FROM Worker var. */

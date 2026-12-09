@@ -1,12 +1,10 @@
 import { expect, test } from '../fixtures/stable';
 
-// P1.FACE.02: the placeholder face.bin loads through the real loader and is drawn, with the
+// P1.FACE.02, P1.FACE.11: face.bin (the scan since P1.FACE.11) loads through the real loader and is drawn, with the
 // budgets a device gets (P1.FACE.03/04). /_dev/face exists in dev and preview builds only
 // (src/lib/dev-pages.ts). It draws with a 2D canvas, so the spec needs no WebGL.
 
-test('the placeholder head loads and draws, flagged as a placeholder in site.ts', async ({
-  page,
-}) => {
+test('face.bin loads and draws, and site.ts no longer flags a placeholder', async ({ page }) => {
   const problems: string[] = [];
   page.on('console', (m) => {
     // Astro's router warns once that reduced motion turned its transitions off; not this page.
@@ -19,7 +17,7 @@ test('the placeholder head loads and draws, flagged as a placeholder in site.ts'
   await expect(page.locator('[data-face="status"]')).toHaveText('ready');
   await expect(page.locator('[data-face="tier"]')).toHaveText('high');
   await expect(page.locator('[data-face="points"]')).toHaveText('35000');
-  await expect(page.locator('[data-face="flag"]')).toHaveText('true');
+  await expect(page.locator('[data-face="flag"]')).toHaveText('false');
 
   // Something is actually drawn, and turning the head changes the picture.
   // A blank canvas of the same size encodes to a much shorter PNG than a drawn head.
