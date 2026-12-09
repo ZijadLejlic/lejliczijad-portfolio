@@ -7,7 +7,9 @@
 // across pages (P1.LAY.07). FxPoster (the static vortex still, P1.FX.03) and FxCanvas sit right
 // after the skip link, behind all content (P1.FX.02); neither is focusable, so the skip link stays
 // the first Tab stop. FxCanvas boots the live vortex after load (P1.FX.04). RouteFocus moves focus
-// to the new page's <h1> after each client-side navigation (P1.LAY.09).
+// to the new page's <h1> after each client-side navigation (P1.LAY.09). Without the particle transition
+// (low and static tiers, reduced motion) the swap is a short cross-fade from page-transition.css
+// (P1.FX.15).
 //
 // Page-specific head tags (title, description, robots, canonical, hreflang, OG, Twitter, JSON-LD)
 // come from SEO.astro (P1.LAY.02); pages just pass the props below. The Header (P1.LAY.03) fills
@@ -30,6 +32,7 @@ import '@/styles/fonts.css';
 import '@/styles/reset.css';
 import '@/styles/base.css';
 import '@/styles/motion.css';
+import '@/styles/page-transition.css';
 import '@/styles/fx-shield.css';
 
 interface Props extends Pick<

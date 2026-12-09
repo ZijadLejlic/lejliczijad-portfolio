@@ -10,7 +10,7 @@
 // OUT_WAIT_MAX_MS, and never at all once the page has loaded and the out half is done.
 //
 // Runs only while the live vortex can carry it (high and medium tiers, no reduced motion); in every
-// other case Astro's own transition runs unchanged (the CSS fallback is P1.FX.15). This module has
+// other case the CSS cross-fade from src/styles/page-transition.css runs (P1.FX.15). This module has
 // no WebGL: it talks to the FX state controller and to a content animator, so tests drive it with
 // fake events.
 
