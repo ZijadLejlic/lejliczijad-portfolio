@@ -1114,6 +1114,7 @@ Privacy Policy mora navesti svaki red iz ove tabele. Dodavanje reda zahtijeva AD
 
 **Workflowi:**
 - `ci.yml` (PR + push): install (pnpm cache) → `lint` → `typecheck` → `test:unit` → `test:api` → `build` → `check:bundle` → upload preview → `test:e2e` + `test:visual` + `test:a11y` + `test:overflow` protiv preview URL-a.
+- **Audit headinga i linkova (P1.SEO.09):** `pnpm check:headings` (`scripts/checks/headings.ts`, CI nakon builda) za svaku stranicu u `dist/client` (bez 404 i `_dev/`) traži tačno jedan `h1`, outline koji počinje na `h1` i ne preskače nivo pri spuštanju, te bar jedan interni link s druge stranice (siročad); Home je izuzet od provjere dolaznih linkova. Pokvareni linkovi nisu dio ovoga (P1.QA.07).
 - **Provjera početnog JS-a (P1.FX.04):** `pnpm check:bundle` (`scripts/checks/initial-js.ts`) za svaku stranicu u `dist/client` (bez `_dev/`, gdje se three.js namjerno učitava odmah) prati module skripte, inline module, `modulepreload` linkove i njihove statičke importe (dinamički `import()` ne prati) i pada ako je three.js (`__THREE__`, `THREE.WebGLRenderer`) među njima ili ako početni JS pređe 90 KB gzip (NFR-01).
 - `lighthouse.yml` (PR): LHCI protiv preview URL-a.
 - `security.yml` (PR + push na `main` + sedmično + ručno): gitleaks (CLI s provjerom SHA-256, cijela historija), `pnpm audit --audit-level=high`, CodeQL (JS/TS, `security-extended`). CodeQL se pokreće samo uz repo varijablu `CODEQL_ENABLED=true`, jer code scanning na privatnom repou traži GitHub Code Security (P1.ENV.11).

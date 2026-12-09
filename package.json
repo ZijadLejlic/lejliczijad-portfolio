@@ -15,6 +15,7 @@
     "check:content": "node scripts/checks/content-guard.ts",
     "check:bundle": "node scripts/checks/initial-js.ts",
     "check:dev-pages": "node scripts/checks/dist-dev-pages.ts",
+    "check:headings": "node scripts/checks/headings.ts",
     "face:prepare": "node scripts/face/prepare.ts",
     "face:sample": "node scripts/face/sample.ts",
     "face:placeholder": "node scripts/face/placeholder.ts",
