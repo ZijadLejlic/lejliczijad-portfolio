@@ -79,6 +79,15 @@ jobs:
       - name: Initial JS check (no three.js, NFR-01 budget)
         run: pnpm check:bundle
 
+      # The CI build above is a preview build and has the dev pages on purpose. A second build with
+      # the production env must not (P1.DS.26).
+      - name: Production build has no /_dev pages
+        env:
+          PUBLIC_DEPLOY_ENV: production
+        run: |
+          pnpm exec astro build --outDir dist-prod-check
+          pnpm check:dev-pages
+
   e2e:
     name: E2E (${{ matrix.project }})
     runs-on: ubuntu-24.04

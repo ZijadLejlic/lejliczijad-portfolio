@@ -31,6 +31,9 @@ import Link from '@/components/ui/Link.astro';
 import Modal from '@/components/ui/Modal.astro';
 import { MODAL_CLOSE_ATTR, modalTriggerAttributes } from '@/components/ui/modal';
 import MeetMe from '@/components/sections/MeetMe.astro';
+import CallTypeCard from '@/components/sections/CallTypeCard.astro';
+import { CALL_TYPES } from '@/components/sections/contact';
+import CaseStudyExample from '../../../tests/fixtures/case-study/example.mdx';
 import LiteYouTube from '@/components/media/LiteYouTube.astro';
 import Picture from '@/components/media/Picture.astro';
 import BeforeAfter from '@/components/case-study/BeforeAfter.astro';
@@ -565,6 +568,48 @@ const COMPONENTS: GalleryEntry[] = [
       },
       { name: 'FieldGroup layout', values: 'stack, grid', fallback: 'stack' },
       { name: 'FieldGroup hint, error, required', values: 'as Input', fallback: '–' },
+    ],
+  },
+  {
+    id: 'call-type-card',
+    name: 'CallTypeCard',
+    purpose:
+      'One call type on /contact: length and price, title, what the call is for and a link to the Cal.com event type. An opaque card, so its text needs no FX shield.',
+    props: [
+      {
+        name: 'call',
+        values: 'CallType (id, title, meta, description, href, cta)',
+        fallback: 'required',
+      },
+      {
+        name: 'newTabLabel',
+        values: 'spoken after the button label',
+        fallback: '(opens in a new tab)',
+      },
+    ],
+  },
+  {
+    id: 'case-study',
+    name: 'Case study components',
+    purpose:
+      'The MDX components of a full case study: Summary, Feature, ArchitectureDiagram, Gallery, Metric, Quote, BeforeAfter and VideoWalkthrough, rendered from the demo MDX in tests/fixtures/case-study. Demo content only; props are in tech.md §5.4.',
+    props: [
+      {
+        name: 'Summary',
+        values: 'client, industry, services, timeline, stack, role, result, liveUrl?',
+        fallback: 'required',
+      },
+      {
+        name: 'Metric',
+        values: 'value, label, approximate, source (never shown)',
+        fallback: 'required',
+      },
+      { name: 'Quote', values: 'quote, author, role, company, photo?', fallback: 'required' },
+      {
+        name: 'VideoWalkthrough',
+        values: 'youtubeId, title, duration?, poster?',
+        fallback: 'required',
+      },
     ],
   },
   {
@@ -1506,6 +1551,20 @@ const demoTestimonials = [
                 <RadioCard id="demo-speed-std" name="speed" value="standard" label="Standard" />
                 <RadioCard id="demo-speed-fast" name="speed" value="fast" label="Fast-track" />
               </FieldGroup>
+            </Stack>
+          )}
+
+          {primitive.id === 'call-type-card' && (
+            <Grid min="md" gap={5}>
+              {CALL_TYPES.map((call) => (
+                <CallTypeCard call={call} />
+              ))}
+            </Grid>
+          )}
+
+          {primitive.id === 'case-study' && (
+            <Stack gap={7}>
+              <CaseStudyExample />
             </Stack>
           )}
 
