@@ -215,7 +215,11 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
 
   const stopDrawing = loop.subscribe(() => {
     particles.update(renderer.size.pixelRatio);
-    heroFace.update({ pixelRatio: renderer.size.pixelRatio, time: loop.time });
+    heroFace.update({
+      pixelRatio: renderer.size.pixelRatio,
+      time: loop.time,
+      viewportHeight: renderer.size.height,
+    });
     shields.update(shieldTracker.collect(renderer.size), renderer.size);
     renderer.three.render(scene, camera);
     if (!posterHidden && particles.points.visible) {

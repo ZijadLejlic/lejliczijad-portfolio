@@ -380,7 +380,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
         if (workIterations > 0) spin(workIterations);
         if (mesh) mesh.rotation.z += ROTATION_PER_S * delta;
         particles?.update(fx.size.pixelRatio);
-        face?.update({ pixelRatio: fx.size.pixelRatio, time });
+        face?.update({ pixelRatio: fx.size.pixelRatio, time, viewportHeight: fx.size.height });
         fx.three.render(scene, camera);
         draws += 1;
         show('frames', frame);

@@ -180,7 +180,7 @@ function ndcToPx(
 
 export interface HeroFace {
   /** Call once per frame before rendering. */
-  update: (frame: { pixelRatio: number; time: number }) => void;
+  update: (frame: { pixelRatio: number; time: number; viewportHeight: number }) => void;
   /** The current head turn, for the debug panel and tests. */
   readonly turn: FaceTurnSnapshot;
   dispose: () => void;
