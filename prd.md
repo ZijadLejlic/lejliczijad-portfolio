@@ -565,7 +565,7 @@ Svaka stranica usluge:
 #### P1.WORK: Work i case studyji
 - [ ] **P1.WORK.01** `/work` listing (mreža, sortiranje: istaknuti pa po godini) · Ko: A · Zavisi: P1.CNT.01 · Gotovo kad: svi projekti su prikazani i bez JS-a.
 - [ ] **P1.WORK.02** Filter tabovi (`?type=`), `aria-pressed`, animirano preraspoređivanje (FLIP), najava broja rezultata · Ko: A · Gotovo kad: link s filterom se može dijeliti; radi Nazad u browseru.
-- [ ] **P1.WORK.03** Šablon punog case studyja (`/work/[slug]`, svih 12 sekcija iz §7.3) · Ko: A · Zavisi: P1.CNT.04 · Gotovo kad: primjer projekta se renderuje bez grešaka.
+- [~] **P1.WORK.03** Šablon punog case studyja (`/work/[slug]`, svih 12 sekcija iz §7.3) (agent: claude, 2026-12-09) · Ko: A · Zavisi: P1.CNT.04 · Gotovo kad: primjer projekta se renderuje bez grešaka.
 - [ ] **P1.WORK.04** Šablon kratkog case studyja · Ko: A · Gotovo kad: primjer se renderuje.
 - [ ] **P1.WORK.05** "Next project" navigacija (kružno) · Ko: A · Gotovo kad: zadnji projekat vodi na prvi.
 - [ ] **P1.WORK.06** JSON-LD za case study (`CreativeWork` ili `SoftwareApplication` + `VideoObject` + `BreadcrumbList`) · Ko: A · Gotovo kad: validator nema grešaka.
