@@ -169,15 +169,6 @@ export interface FaceTurnSnapshot {
   pitchDeg: number;
 }
 
-/** Pointer NDC → CSS px in the viewport. */
-function ndcToPx(
-  ndcX: number,
-  ndcY: number,
-  viewport: { width: number; height: number },
-): { x: number; y: number } {
-  return { x: ((ndcX + 1) / 2) * viewport.width, y: ((1 - ndcY) / 2) * viewport.height };
-}
-
 export interface HeroFace {
   /** Call once per frame before rendering. */
   update: (frame: { pixelRatio: number; time: number; viewportHeight: number }) => void;
@@ -255,8 +246,7 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
       let target: TurnAngles;
       if (pointer?.present) {
         turnMode = 'pointer';
-        const center = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-        target = pointerTarget(ndcToPx(pointer.ndcX, pointer.ndcY, size), center, size.height);
+        target = pointerTarget({ x: pointer.ndcX, y: pointer.ndcY });
       } else {
         turnMode = 'auto';
         target = autoTarget(time);

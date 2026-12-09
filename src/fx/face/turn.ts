@@ -2,7 +2,8 @@
 // DOM: hero.ts feeds it the pointer and the frame time and applies the result as the head's yaw
 // and pitch.
 //
-// The pointer gives a target angle, never the angle itself: each axis is a damped spring (k = 120,
+// The pointer's place on the screen gives a target angle (centre: straight ahead, edges: the full
+// turn), never the angle itself: each axis is a damped spring (k = 120,
 // c = 18, unit mass, slightly underdamped) pulled towards the target, so the head eases into a new
 // direction, overshoots a touch and settles. When the mouse enters the window, leaves it, or there
 // is no mouse at all (touch devices), the target switches between the pointer and a slow idle sway,
@@ -16,11 +17,6 @@ export const FACE_TURN = {
   /** Spring per axis: stiffness and damping for unit mass (tech.md §7.4). */
   STIFFNESS: 120,
   DAMPING: 18,
-  /**
-   * Pointer distance from the head's centre, in viewport heights, at which the turn reaches
-   * tanh(1) ≈ 76 % of its maximum. A soft curve, so the head never snaps against the limit.
-   */
-  REACH: 0.45,
   /** Idle sway when there is no mouse: small, slow and never in step on both axes. */
   AUTO_YAW_DEG: 8,
   AUTO_PITCH_DEG: 3,
@@ -66,19 +62,16 @@ export function stepSpring(
 }
 
 /**
- * Target angles for a pointer at `pointer` (CSS px, viewport) and a head centred at `center`. The
- * offset is measured in viewport heights on both axes, so the feel is the same on any aspect ratio.
+ * Target angles for a pointer in normalized device coordinates of the viewport (−1 … 1, +y up):
+ * the screen's centre means straight ahead, and the edges mean the full turn, so the head looks
+ * the way the pointer is, wherever on the page the head itself is placed.
  */
-export function pointerTarget(
-  pointer: { x: number; y: number },
-  center: { x: number; y: number },
-  viewportHeight: number,
-): TurnAngles {
-  const unit = Math.max(viewportHeight, 1) * FACE_TURN.REACH;
+export function pointerTarget(ndc: { x: number; y: number }): TurnAngles {
+  const clamp = (value: number): number => Math.min(Math.max(value, -1), 1);
   return {
-    yaw: FACE_TURN.MAX_YAW_DEG * DEG * Math.tanh((pointer.x - center.x) / unit),
-    // Screen y grows downwards; a pointer above the head makes it look up.
-    pitch: FACE_TURN.MAX_PITCH_DEG * DEG * Math.tanh((center.y - pointer.y) / unit),
+    yaw: FACE_TURN.MAX_YAW_DEG * DEG * clamp(ndc.x),
+    // NDC y grows upwards: a pointer above the centre makes the head look up.
+    pitch: FACE_TURN.MAX_PITCH_DEG * DEG * clamp(ndc.y),
   };
 }
 

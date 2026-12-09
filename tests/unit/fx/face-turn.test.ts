@@ -64,36 +64,39 @@ describe('stepSpring', () => {
 });
 
 describe('pointerTarget', () => {
-  const center = { x: 500, y: 400 };
-
-  it('is zero for a pointer on the head', () => {
-    const target = pointerTarget(center, center, 800);
+  it('looks straight ahead for a pointer in the centre of the screen', () => {
+    const target = pointerTarget({ x: 0, y: 0 });
     expect(target.yaw).toBeCloseTo(0);
     expect(target.pitch).toBeCloseTo(0);
   });
 
-  it('turns right for a pointer to the right and looks up for a pointer above', () => {
-    const target = pointerTarget({ x: 700, y: 200 }, center, 800);
-    expect(target.yaw).toBeGreaterThan(0);
-    expect(target.pitch).toBeGreaterThan(0);
+  it('turns right for a pointer right of centre and left for one left of it', () => {
+    expect(pointerTarget({ x: 0.5, y: 0 }).yaw).toBeGreaterThan(0);
+    expect(pointerTarget({ x: -0.5, y: 0 }).yaw).toBeLessThan(0);
   });
 
-  it('never passes ±25° yaw and ±12° pitch', () => {
-    for (const pointer of [
-      { x: 1e6, y: -1e6 },
-      { x: -1e6, y: 1e6 },
+  it('looks up for a pointer above the centre and down for one below it', () => {
+    expect(pointerTarget({ x: 0, y: 0.5 }).pitch).toBeGreaterThan(0);
+    expect(pointerTarget({ x: 0, y: -0.5 }).pitch).toBeLessThan(0);
+  });
+
+  it('follows the pointer evenly: halfway to the edge is half the turn', () => {
+    expect(pointerTarget({ x: 0.5, y: 0.5 }).yaw).toBeCloseTo((FACE_TURN.MAX_YAW_DEG / 2) * DEG);
+    expect(pointerTarget({ x: 0.5, y: 0.5 }).pitch).toBeCloseTo(
+      (FACE_TURN.MAX_PITCH_DEG / 2) * DEG,
+    );
+  });
+
+  it('reaches ±25° yaw and ±12° pitch at the screen edges and never passes them', () => {
+    for (const ndc of [
+      { x: 1, y: 1 },
+      { x: -1, y: -1 },
+      { x: 3, y: -3 },
     ]) {
-      const target = pointerTarget(pointer, center, 800);
-      expect(Math.abs(target.yaw)).toBeLessThanOrEqual(FACE_TURN.MAX_YAW_DEG * DEG + 1e-9);
-      expect(Math.abs(target.pitch)).toBeLessThanOrEqual(FACE_TURN.MAX_PITCH_DEG * DEG + 1e-9);
-      expect(Math.abs(target.yaw)).toBeGreaterThan(0.99 * FACE_TURN.MAX_YAW_DEG * DEG);
+      const target = pointerTarget(ndc);
+      expect(Math.abs(target.yaw)).toBeCloseTo(FACE_TURN.MAX_YAW_DEG * DEG);
+      expect(Math.abs(target.pitch)).toBeCloseTo(FACE_TURN.MAX_PITCH_DEG * DEG);
     }
-  });
-
-  it('measures in viewport heights, so a taller viewport turns less for the same px', () => {
-    const small = pointerTarget({ x: 700, y: 400 }, center, 600).yaw;
-    const tall = pointerTarget({ x: 700, y: 400 }, center, 1200).yaw;
-    expect(small).toBeGreaterThan(tall);
   });
 });
 
@@ -119,7 +122,7 @@ describe('createFaceTurn', () => {
     for (let t = 0; t < 3; t += FRAME) turn.step(autoTarget(t), FRAME);
     const before = { yaw: turn.yaw, pitch: turn.pitch };
     // The mouse enters at the far right edge: the target jumps, the angle does not.
-    const far = pointerTarget({ x: 2000, y: 0 }, { x: 500, y: 400 }, 800);
+    const far = pointerTarget({ x: 1, y: 1 });
     const after = turn.step(far, FRAME);
     expect(Math.abs(after.yaw - before.yaw)).toBeLessThan(0.5 * DEG);
     expect(Math.abs(after.pitch - before.pitch)).toBeLessThan(0.5 * DEG);
