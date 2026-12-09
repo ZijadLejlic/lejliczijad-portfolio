@@ -880,6 +880,13 @@ Lokalno: `.env` (build, `PUBLIC_*`) i `.dev.vars` (Worker runtime), oba u gitign
 - **Dizajn:** tamni header s wordmarkom, svijetlo tijelo (bolja čitljivost u email klijentima), max-width 600 px, inline CSS, bez spoljnih fontova i trackinga.
 - **Deliverability:** SPF, DKIM i DMARC usklađeni; test mail-tester.com ≥ 9/10 prije lansiranja.
 
+**Implementacija (P1.CONT.09):** `src/server/email/escape.ts` + `src/server/email/templates/contact-notify.ts`; testovi u `tests/unit/server/email/contact-notify.test.ts`.
+- `escapeHtml()` escapuje `& < > " '`; `escapeMultiline()` zatim pretvara prelome u `<br>`. Svaka vrijednost u HTML-u (i labele i fiksni tekst) ide kroz njih, a `text` dio nosi poruku doslovno.
+- `headerText()` (subject): kontrolni znakovi (i CR/LF), U+2028/2029 i bidi kontrole postaju razmak, razmaci se skupljaju, najviše 60 znakova (`HEADER_TEXT_MAX`) bez sječenja emojija, a dugo ime dobija `…`.
+- `safeReplyTo()`: jedna gola ASCII adresa (zod email, ≤ 254) bez razmaka, `,;<>"()` i `\`; inače `undefined` i email ide bez `Reply-To`. Ime posjetioca se nikad ne stavlja kao display name.
+- `contactNotify(data, { receivedAt })` vraća `{ subject, html, text, replyTo? }`. Subject je `New project inquiry from <ime>`; to je jedini korisnički unos u headerima (tech.md ima prednost nad prd.md P1.CONT.09, koji kaže "bez korisničkog unosa u ostalim headerima"). `From` i `To` dodaje slanje (P1.CONT.11) iz Worker varijabli. Nijedan link se ne gradi iz unosa (email je tekst, ne `mailto:`). Labele opcija (`PROJECT_TYPE_LABELS`, `BUDGET_LABELS`, `TIMELINE_LABELS`) su u `src/server/schemas/contact.ts`, da ih dijeli forma (P1.CONT.03). IP se u emailu ne prikazuje.
+- Šablon još nije spojen na `/api/contact` (ruta vraća 501 dok ne stigne P1.CONT.11).
+
 ---
 
 ## 11. Kalkulator procjene

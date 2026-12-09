@@ -112,3 +112,28 @@ export const contactSchema = z.strictObject({
 export type ContactInput = z.input<typeof contactSchema>;
 export type ContactData = z.output<typeof contactSchema>;
 export type ContactField = keyof typeof contactSchema.shape;
+
+// Human-readable labels for the select options, shared by the form and the notification email.
+export const PROJECT_TYPE_LABELS: Record<(typeof PROJECT_TYPES)[number], string> = {
+  'web-app': 'Web app',
+  website: 'Website',
+  'promo-video': 'Promo video',
+  'educational-video': 'Educational video',
+  seo: 'SEO',
+  ai: 'AI integration',
+  other: 'Other',
+};
+export const BUDGET_LABELS: Record<(typeof BUDGETS)[number], string> = {
+  '<5k': 'Under €5k',
+  '5-10k': '€5k–10k',
+  '10-25k': '€10k–25k',
+  '25-50k': '€25k–50k',
+  '50k+': '€50k+',
+  'not-sure': 'Not sure yet',
+};
+export const TIMELINE_LABELS: Record<(typeof TIMELINES)[number], string> = {
+  asap: 'As soon as possible',
+  '1-3-months': '1–3 months',
+  '3-6-months': '3–6 months',
+  flexible: 'Flexible',
+};
