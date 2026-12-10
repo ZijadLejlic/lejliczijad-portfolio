@@ -19,7 +19,7 @@ import type { RenderLoop } from '../core/loop';
 import type { QualityGovernor } from '../core/quality';
 import type { FxRenderer } from '../core/renderer';
 import { STATE_UNIFORMS, type StateController } from '../core/state';
-import type { FaceScatterSnapshot, FaceTurnSnapshot } from '../face/hero';
+import type { FaceIntroSnapshot, FaceScatterSnapshot, FaceTurnSnapshot } from '../face/hero';
 import type { VortexSimulation } from '../vortex/simulation';
 
 /** Class names and attributes other code (tests, CSS) relies on. */
@@ -50,7 +50,11 @@ export interface DebugSources {
   >;
   state?: Pick<StateController, 'state' | 'values' | 'animating'>;
   /** The hero head (P1.FACE.07): what turns it and by how much. */
-  face?: { readonly turn: FaceTurnSnapshot; readonly scatter?: FaceScatterSnapshot };
+  face?: {
+    readonly turn: FaceTurnSnapshot;
+    readonly scatter?: FaceScatterSnapshot;
+    readonly intro?: FaceIntroSnapshot;
+  };
 }
 
 export interface DebugRow {
@@ -184,6 +188,12 @@ function faceSection(sources: DebugSources): DebugSection | null {
     rows.push(
       row('face-scatter', 'Scatter', face.scatter.amount.toFixed(2)),
       row('face-scatter-radius', 'Scatter radius (px)', formatCount(face.scatter.radiusPx)),
+    );
+  }
+  if (face.intro) {
+    rows.push(
+      row('face-intro', 'Intro', face.intro.phase),
+      row('face-intro-progress', 'Intro progress', face.intro.progress.toFixed(2)),
     );
   }
   return { id: 'face', title: 'Head', rows };

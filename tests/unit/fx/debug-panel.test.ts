@@ -47,6 +47,7 @@ const full: DebugSources = {
   face: {
     turn: { mode: 'pointer', yawDeg: 12.345, pitchDeg: -3.21 },
     scatter: { amount: 0.4567, radiusPx: 101.6 },
+    intro: { phase: 'playing', progress: 0.4321 },
   },
 };
 
@@ -137,6 +138,12 @@ describe('formatSnapshot', () => {
     const v = values(full);
     expect(v['face-scatter']).toBe('0.46');
     expect(v['face-scatter-radius']).toBe('102');
+  });
+
+  it('shows the intro phase and progress (P1.FACE.06)', () => {
+    const v = values(full);
+    expect(v['face-intro']).toBe('playing');
+    expect(v['face-intro-progress']).toBe('0.43');
   });
 
   it('keeps row ids unique across sections', () => {

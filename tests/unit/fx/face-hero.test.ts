@@ -4,6 +4,7 @@ import {
   FACE_ANCHOR_FILL,
   boxOnScreen,
   faceBounds,
+  introRange,
   parseUnitShare,
   placeFace,
   placementLook,
@@ -121,5 +122,28 @@ describe('placementLook', () => {
   it('turns the fade off for a zero share', () => {
     const look = placementLook(bounds, { dim: 0.3, fade: 0 });
     expect(look).toEqual({ dim: 0.3, fadeLow: 0, fadeHigh: 0 });
+  });
+});
+
+describe('introRange (P1.FACE.06)', () => {
+  const bounds = { centerX: 0, centerY: 0.1, width: 0.8, height: 1.2 };
+
+  it('runs from the top of the head to its bottom without a fade', () => {
+    expect(introRange(bounds, null)).toEqual({ top: 0.7, bottom: -0.5 });
+    expect(introRange(bounds, { dim: 0, fadeLow: 0, fadeHigh: 0 })).toEqual({
+      top: 0.7,
+      bottom: -0.5,
+    });
+  });
+
+  it('ends at the middle of the bottom fade, so the faded neck lands last and quickly', () => {
+    const range = introRange(bounds, { dim: 0, fadeLow: -0.6, fadeHigh: -0.2 });
+    expect(range.top).toBeCloseTo(0.7);
+    expect(range.bottom).toBeCloseTo(-0.4);
+  });
+
+  it('never puts the bottom above the top', () => {
+    const range = introRange(bounds, { dim: 0, fadeLow: 0.8, fadeHigh: 1.2 });
+    expect(range.bottom).toBeLessThanOrEqual(range.top);
   });
 });

@@ -6,9 +6,11 @@
 // through when the head turns. The fragment stage pushes each splat further back towards its rim
 // (a cone), so on a surface seen nearly edge-on (the side of the head) neighbouring front points
 // are not hidden by each other's splats.
+// Intro (P1.FACE.06): face-intro.glsl is prepended, and a splat is drawn only once its point has
+// landed, so the shell grows with the head instead of hiding points that are still in flight.
 //
 // Attributes: position (model units, as face-points.vert.glsl).
-// Uniforms: uSplatSize (splat diameter, model units), uDepthBias (push away from the camera at the
+// Uniforms: the intro uniforms of face-intro.glsl, uSplatSize (splat diameter, model units), uDepthBias (push away from the camera at the
 //           splat's centre, model units), uViewportHeight (drawing buffer height, device px).
 // Varyings: vViewZ (view-space z of the pushed centre), vRadius (splat radius, view units),
 //           vDepthA, vDepthB (projectionMatrix[2][2] and [3][2], for the fragment depth).
@@ -22,7 +24,19 @@ varying float vRadius;
 varying float vDepthA;
 varying float vDepthB;
 
+// Outside the clip volume on every axis, so the point is dropped before rasterising.
+const vec4 CULLED = vec4(2.0, 2.0, 2.0, 1.0);
+
 void main() {
+  if (uForm < 1.0 && introPointForm(position, hash13(position * 1000.0)) < 1.0) {
+    gl_Position = CULLED;
+    gl_PointSize = 0.0;
+    vViewZ = 0.0;
+    vRadius = 0.0;
+    vDepthA = 0.0;
+    vDepthB = 0.0;
+    return;
+  }
   vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   // Model units → view units, so the shell keeps its shape when the head is scaled per breakpoint.
   float scale = length(modelViewMatrix[0].xyz);

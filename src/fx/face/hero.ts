@@ -8,9 +8,11 @@
 // (P1.FACE.10): the anchor's box, plus a dim and a bottom fade read from its custom properties
 // whenever the box changes size. The head turns towards the mouse, or sways slowly without one
 // (P1.FACE.07, turn.ts), and the points around the mouse scatter and spring back (P1.FACE.08,
-// scatter.ts). Intro and the scroll dissolve are P1.FACE.06 and 09.
+// scatter.ts). The first time in a session the head is on screen, its points fly in from the vortex
+// (P1.FACE.06, intro.ts); the anchor is `forming` during the intro and `drawn` once the head is
+// formed. The scroll dissolve is P1.FACE.09.
 
-import type { PerspectiveCamera, Scene } from 'three';
+import { Matrix4, type Object3D, type PerspectiveCamera, type Scene } from 'three';
 
 import type { Quality } from '../core/capabilities';
 import type { PointerSnapshot } from '../core/input';
@@ -21,7 +23,9 @@ import {
   FACE_DIM_PROPERTY,
   FACE_DRAWN,
   FACE_FADE_PROPERTY,
+  FACE_FORMING,
 } from './hero-anchor';
+import { createFaceIntro, type IntroOverride, type IntroPhase, type IntroStorage } from './intro';
 import { loadFace, type LoadedFace } from './loader';
 import {
   createFacePoints,
@@ -167,6 +171,12 @@ export interface HeroFaceOptions {
   viewport: () => { width: number; height: number };
   /** Mouse or pen position (touch is never present); without one the head sways on its own. */
   pointer?: Pick<PointerSnapshot, 'present' | 'ndcX' | 'ndcY'>;
+  /** The posed vortex particles: the intro's points start in this disk (P1.FACE.06). */
+  vortex?: Object3D;
+  /** Where the intro remembers it has played (sessionStorage); null plays it every page load. */
+  introStorage?: IntroStorage | null;
+  /** `?intro=on|off` (dev and tests). */
+  introOverride?: IntroOverride;
   onError?: (error: unknown) => void;
   root?: Document;
 }
@@ -188,6 +198,27 @@ export interface FaceScatterSnapshot {
   radiusPx: number;
 }
 
+export interface FaceIntroSnapshot {
+  phase: IntroPhase;
+  /** 0 … 1; 1 once the head is formed. */
+  progress: number;
+}
+
+/**
+ * The intro's model y range, top first: from the top of the head down to the middle of the bottom
+ * fade, so points that end up faded out (the neck) do not take the last part of the intro.
+ */
+export function introRange(
+  bounds: FaceBounds,
+  look: FacePlacementLook | null,
+): { top: number; bottom: number } {
+  const top = bounds.centerY + bounds.height / 2;
+  const boundsBottom = bounds.centerY - bounds.height / 2;
+  const fadeMiddle =
+    look && look.fadeHigh > look.fadeLow ? (look.fadeLow + look.fadeHigh) / 2 : -Infinity;
+  return { top, bottom: Math.min(Math.max(boundsBottom, fadeMiddle), top) };
+}
+
 export interface HeroFace {
   /** Call once per frame before rendering. */
   update: (frame: FacePointsFrame) => void;
@@ -195,12 +226,18 @@ export interface HeroFace {
   readonly turn: FaceTurnSnapshot;
   /** The hover scatter (P1.FACE.08), for the debug panel and tests. */
   readonly scatter: FaceScatterSnapshot;
+  /** The intro (P1.FACE.06), for the debug panel and tests. */
+  readonly intro: FaceIntroSnapshot;
   dispose: () => void;
 }
 
 export function attachHeroFace(options: HeroFaceOptions): HeroFace {
-  const { loop, scene, camera, quality, mobile, url, viewport, pointer, onError } = options;
+  const { loop, scene, camera, quality, mobile, url, viewport, pointer, vortex, onError } = options;
   const root = options.root ?? document;
+  const intro = createFaceIntro({
+    storage: options.introStorage ?? null,
+    override: options.introOverride ?? null,
+  });
   const turn = createFaceTurn();
   const scatter = createFaceScatter();
   let scatterRadius = 0;
@@ -235,6 +272,10 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
         // Yaw around the head's own vertical axis, then pitch: a head turns, then nods.
         face.points.rotation.order = 'YXZ';
         face.points.visible = false;
+        if (vortex) {
+          vortex.updateMatrixWorld();
+          face.setVortexFrame(new Matrix4().copy(vortex.matrixWorld));
+        }
         scene.add(face.points);
       },
       // No head is fine: the vortex keeps running on its own.
@@ -252,6 +293,8 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
       }
       if (!loading) load();
       if (!face || !bounds) return;
+      // The intro runs on its own clock once started, also while the hero is scrolled away.
+      intro.step(delta);
       const size = viewport();
       const box = anchor.getBoundingClientRect();
       const placement = boxOnScreen(box, size)
@@ -264,6 +307,8 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
       }
       face.points.position.set(placement.x, placement.y, 0);
       face.points.scale.setScalar(placement.scale);
+      // The first frame on screen starts the intro (or skips it, when this session has seen it).
+      intro.begin();
 
       const pxPerWorld = size.height / visibleHeightAt(camera);
       const pointerPx = pointer?.present
@@ -309,16 +354,19 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
         styledAnchor = anchor;
         styledWidth = box.width;
         styledHeight = box.height;
-        // Marks the anchor once the head is on it, for tests and debugging; the anchor stays empty.
-        if (anchor.getAttribute(FACE_ANCHOR_ATTRIBUTE) !== FACE_DRAWN) {
-          anchor.setAttribute(FACE_ANCHOR_ATTRIBUTE, FACE_DRAWN);
-        }
         const style = getComputedStyle(anchor);
         look = placementLook(bounds, {
           dim: parseUnitShare(style.getPropertyValue(FACE_DIM_PROPERTY)),
           fade: parseUnitShare(style.getPropertyValue(FACE_FADE_PROPERTY)),
         });
         applyLook();
+      }
+      face.setIntro({ form: intro.progress, ...introRange(bounds, look) });
+      // Marks the anchor for tests and debugging (the anchor itself stays empty): `forming` while
+      // the points fly in, `drawn` once the head is formed.
+      const mark = intro.phase === 'playing' ? FACE_FORMING : FACE_DRAWN;
+      if (anchor.getAttribute(FACE_ANCHOR_ATTRIBUTE) !== mark) {
+        anchor.setAttribute(FACE_ANCHOR_ATTRIBUTE, mark);
       }
       // The animated opacity is read only while a transition runs, never on a still page.
       const opacity = root.documentElement.hasAttribute(TRANSITION_ATTRIBUTE)
@@ -345,6 +393,9 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
     },
     get scatter() {
       return { amount: scatter.field.amount, radiusPx: scatterRadius };
+    },
+    get intro() {
+      return { phase: intro.phase, progress: intro.progress };
     },
     dispose() {
       disposed = true;
