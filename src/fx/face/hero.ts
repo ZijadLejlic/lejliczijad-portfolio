@@ -10,7 +10,8 @@
 // (P1.FACE.07, turn.ts), and the points around the mouse scatter and spring back (P1.FACE.08,
 // scatter.ts). The first time in a session the head is on screen, its points fly in from the vortex
 // (P1.FACE.06, intro.ts); the anchor is `forming` during the intro and `drawn` once the head is
-// formed. The scroll dissolve is P1.FACE.09.
+// formed. While the hero scrolls away the points fly back into the vortex, and return on the way
+// up (P1.FACE.09, dissolve.ts); a fully dissolved head is not drawn.
 
 import { Matrix4, type Object3D, type PerspectiveCamera, type Scene } from 'three';
 
@@ -25,6 +26,7 @@ import {
   FACE_FADE_PROPERTY,
   FACE_FORMING,
 } from './hero-anchor';
+import { createFaceDissolve, heroScrollProgress } from './dissolve';
 import { createFaceIntro, type IntroOverride, type IntroPhase, type IntroStorage } from './intro';
 import { loadFace, type LoadedFace } from './loader';
 import {
@@ -219,6 +221,14 @@ export function introRange(
   return { top, bottom: Math.min(Math.max(boundsBottom, fadeMiddle), top) };
 }
 
+/**
+ * The element whose scroll drives the dissolve: the hero section around the anchor (the anchor
+ * itself is oversized and offset per breakpoint, so its box says little about the hero's scroll).
+ */
+export function dissolveSection(anchor: Element): Element {
+  return anchor.closest('section') ?? anchor;
+}
+
 export interface HeroFace {
   /** Call once per frame before rendering. */
   update: (frame: FacePointsFrame) => void;
@@ -228,6 +238,8 @@ export interface HeroFace {
   readonly scatter: FaceScatterSnapshot;
   /** The intro (P1.FACE.06), for the debug panel and tests. */
   readonly intro: FaceIntroSnapshot;
+  /** The scroll dissolve (P1.FACE.09): 0 = whole head, 1 = back in the vortex. */
+  readonly dissolve: number;
   dispose: () => void;
 }
 
@@ -240,6 +252,7 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
   });
   const turn = createFaceTurn();
   const scatter = createFaceScatter();
+  const dissolve = createFaceDissolve();
   let scatterRadius = 0;
   let turnMode: FaceTurnMode = 'none';
   let face: FacePoints | null = null;
@@ -300,11 +313,21 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
       const placement = boxOnScreen(box, size)
         ? placeFace(box, size, { z: camera.position.z, fov: camera.fov }, bounds)
         : null;
-      face.points.visible = placement !== null;
-      if (!placement) {
+      // Scroll dissolve (P1.FACE.09): off screen the progress jumps to the scroll target, so a head
+      // brought back by a jump (Home, an anchor link) re-forms in view instead of the other way.
+      const section = dissolveSection(anchor);
+      const sectionBox = section === anchor ? box : section.getBoundingClientRect();
+      const gone = dissolve.step(
+        heroScrollProgress(sectionBox.top, sectionBox.height),
+        delta,
+        placement === null,
+      );
+      face.points.visible = placement !== null && gone < 1;
+      if (!placement || gone >= 1) {
         turnMode = 'none';
         return;
       }
+      face.setDissolve(gone);
       face.points.position.set(placement.x, placement.y, 0);
       face.points.scale.setScalar(placement.scale);
       // The first frame on screen starts the intro (or skips it, when this session has seen it).
@@ -396,6 +419,9 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
     },
     get intro() {
       return { phase: intro.phase, progress: intro.progress };
+    },
+    get dissolve() {
+      return dissolve.progress;
     },
     dispose() {
       disposed = true;

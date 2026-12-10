@@ -7,7 +7,8 @@
 // scatter (P1.FACE.08) pushes points away from the mouse in the vertex shader; its spring lives in
 // scatter.ts. The intro (P1.FACE.06) flies every point in from the vortex disk while uForm < 1;
 // its timing lives in intro.ts and face-intro.glsl, which both vertex stages share. The scroll
-// dissolve (P1.FACE.09) adds uniforms to this material; the look stays here.
+// dissolve (P1.FACE.09) runs the same flight backwards while uDissolve > 0; its progress lives in
+// dissolve.ts.
 
 import {
   AdditiveBlending,
@@ -28,6 +29,7 @@ import fragmentShader from '../shaders/face-points.frag.glsl?raw';
 import pointsVertexShader from '../shaders/face-points.vert.glsl?raw';
 import { PARTICLE_COLORS, hexToRgb } from '../vortex/particles';
 import { VORTEX } from '../vortex/simulation';
+import { FACE_DISSOLVE } from './dissolve';
 import { FACE_INTRO } from './intro';
 import type { LoadedFace } from './loader';
 
@@ -161,6 +163,8 @@ export interface FacePoints {
   setPlacementLook: (look: FacePlacementLook) => void;
   /** Intro progress and the head's height range in model y (P1.FACE.06); form 1 = formed. */
   setIntro: (intro: FaceIntroUniforms) => void;
+  /** Scroll dissolve progress (P1.FACE.09): 0 = whole head, 1 = every point back in the vortex. */
+  setDissolve: (dissolve: number) => void;
   /** Where the vortex disk is (its world matrix), the start of every flight in the intro. */
   setVortexFrame: (matrix: Matrix4) => void;
   dispose: () => void;
@@ -223,6 +227,10 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
     uIntroJitter: { value: FACE_INTRO.JITTER },
     uIntroTop: { value: 1 },
     uIntroBottom: { value: 0 },
+    // Scroll dissolve (P1.FACE.09): whole until the owner scrolls the hero away.
+    uDissolve: { value: 0 },
+    uDissolveStagger: { value: FACE_DISSOLVE.STAGGER },
+    uDissolveJitter: { value: FACE_DISSOLVE.JITTER },
   };
   const uniforms = {
     uTime: { value: 0 },
@@ -265,6 +273,8 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
     uIntroFlightAlpha: { value: FACE_INTRO.FLIGHT_ALPHA },
     uIntroFlightSize: { value: FACE_INTRO.FLIGHT_SIZE },
     uIntroFadeIn: { value: FACE_INTRO.FADE_IN },
+    uDissolveSpin: { value: FACE_DISSOLVE.SPIN },
+    uDissolveFadeOut: { value: FACE_DISSOLVE.FADE_OUT },
     // Vector3, not three's Color: Color converts hex to linear, but this material writes sRGB.
     uColorWhite: { value: new Vector3(...hexToRgb(FACE_COLORS.white)) },
     uColorGrey: { value: new Vector3(...hexToRgb(FACE_COLORS.grey)) },
@@ -326,6 +336,9 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
       introUniforms.uForm.value = Math.min(Math.max(form, 0), 1);
       introUniforms.uIntroTop.value = top;
       introUniforms.uIntroBottom.value = bottom;
+    },
+    setDissolve(dissolve) {
+      introUniforms.uDissolve.value = Math.min(Math.max(dissolve, 0), 1);
     },
     setVortexFrame(matrix) {
       uniforms.uVortexMatrix.value.copy(matrix);

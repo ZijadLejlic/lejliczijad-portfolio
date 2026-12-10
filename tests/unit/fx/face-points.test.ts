@@ -8,6 +8,7 @@ import {
 } from 'three';
 import { describe, expect, it } from 'vitest';
 
+import { FACE_DISSOLVE } from '@/fx/face/dissolve';
 import {
   FACE_COLORS,
   FACE_LOOK,
@@ -287,8 +288,34 @@ describe('intro uniforms (P1.FACE.06)', () => {
   });
 
   it('hides the shell of a point until it has landed', () => {
-    expect(occluderVertexShader).toContain('introPointForm(position, hash13(position * 1000.0))');
+    expect(occluderVertexShader).toContain('float h = hash13(position * 1000.0);');
+    expect(occluderVertexShader).toContain('introPointForm(position, h) < 1.0');
     expect(vertexShader).toContain('introPointForm(position, h)');
     expect(vertexShader).toContain('float h = hash13(position * 1000.0);');
+  });
+});
+
+describe('dissolve uniforms (P1.FACE.09)', () => {
+  it('starts whole, so a head that is not scrolled away is drawn in place', () => {
+    const face = createFacePoints({ face: fakeFace(10) });
+    expect(face.points.material.uniforms.uDissolve?.value).toBe(0);
+    expect(face.points.material.uniforms.uDissolveStagger?.value).toBe(FACE_DISSOLVE.STAGGER);
+    expect(face.points.material.uniforms.uDissolveSpin?.value).toBe(FACE_DISSOLVE.SPIN);
+  });
+
+  it('moves the points and their depth shell with one write, clamped to 0..1', () => {
+    const face = createFacePoints({ face: fakeFace(10) });
+    face.setDissolve(0.4);
+    expect(face.points.material.uniforms.uDissolve?.value).toBe(0.4);
+    expect(occluderOf(face).material.uniforms.uDissolve?.value).toBe(0.4);
+    face.setDissolve(-1);
+    expect(face.points.material.uniforms.uDissolve?.value).toBe(0);
+    face.setDissolve(3);
+    expect(face.points.material.uniforms.uDissolve?.value).toBe(1);
+  });
+
+  it('runs the same per-point window in the visible pass and in the depth shell', () => {
+    expect(vertexShader).toContain('dissolvePointForm(position, h)');
+    expect(occluderVertexShader).toContain('dissolvePointForm(position, h) > 0.0');
   });
 });

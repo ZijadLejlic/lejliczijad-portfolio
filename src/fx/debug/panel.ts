@@ -54,6 +54,7 @@ export interface DebugSources {
     readonly turn: FaceTurnSnapshot;
     readonly scatter?: FaceScatterSnapshot;
     readonly intro?: FaceIntroSnapshot;
+    readonly dissolve?: number;
   };
 }
 
@@ -195,6 +196,9 @@ function faceSection(sources: DebugSources): DebugSection | null {
       row('face-intro', 'Intro', face.intro.phase),
       row('face-intro-progress', 'Intro progress', face.intro.progress.toFixed(2)),
     );
+  }
+  if (face.dissolve !== undefined) {
+    rows.push(row('face-dissolve', 'Dissolve', face.dissolve.toFixed(2)));
   }
   return { id: 'face', title: 'Head', rows };
 }

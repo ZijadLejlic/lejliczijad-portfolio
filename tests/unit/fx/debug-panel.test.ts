@@ -48,6 +48,7 @@ const full: DebugSources = {
     turn: { mode: 'pointer', yawDeg: 12.345, pitchDeg: -3.21 },
     scatter: { amount: 0.4567, radiusPx: 101.6 },
     intro: { phase: 'playing', progress: 0.4321 },
+    dissolve: 0.256,
   },
 };
 
@@ -144,6 +145,10 @@ describe('formatSnapshot', () => {
     const v = values(full);
     expect(v['face-intro']).toBe('playing');
     expect(v['face-intro-progress']).toBe('0.43');
+  });
+
+  it('shows the scroll dissolve (P1.FACE.09)', () => {
+    expect(values(full)['face-dissolve']).toBe('0.26');
   });
 
   it('keeps row ids unique across sections', () => {
