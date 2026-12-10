@@ -82,7 +82,7 @@ describe('timing', () => {
 
   it('uses the same formula in the shader', () => {
     expect(introGlsl).toContain(
-      'float delay = (top * (1.0 - uIntroJitter) + random * uIntroJitter) * uIntroStagger;',
+      'float delay = (headHeightShare(p) * (1.0 - uIntroJitter) + random * uIntroJitter) * uIntroStagger;',
     );
     expect(introGlsl).toContain('clamp((uForm - delay) / (1.0 - uIntroStagger), 0.0, 1.0)');
   });

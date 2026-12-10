@@ -11,6 +11,9 @@
 // place on the face, in its own window (face-intro.glsl, prepended to this file): eased, along a
 // small arc towards the camera, starting small and faint like a vortex grain. The start spots turn
 // with the vortex during the intro.
+// Scroll dissolve (P1.FACE.09): while uDissolve > 0 the same path runs backwards, the neck first:
+// each point flies from the face to its spot in the disk, shrinking to a vortex grain, and fades
+// out at the end of its flight. The disk keeps turning by uDissolveSpin over the dissolve.
 //
 // Attributes: position (model units: head height 1.0, origin at the nose tip, face towards +z),
 //             luminance (0..1, normalized from u8).
@@ -33,7 +36,10 @@
 //           uDiskInner, uDiskOuter, uDiskThickness (start spots in the disk, world units),
 //           uIntroSpin (radians the start spots turn over the intro), uIntroArc (model units
 //           towards the camera mid-flight), uIntroFlightAlpha, uIntroFlightSize (look at take-off),
-//           uIntroFadeIn (share of the intro over which the flying points fade in).
+//           uIntroFadeIn (share of the intro over which the flying points fade in),
+//           the dissolve uniforms of face-intro.glsl, uDissolveSpin (radians the landing spots
+//           turn over the dissolve), uDissolveFadeOut (share of a point's flight, from its end,
+//           over which it fades out).
 // Varyings: vAlpha (luminance × depth × shimmer), vLuma (levelled luminance, for colour).
 
 uniform float uTime;
@@ -71,6 +77,8 @@ uniform float uIntroArc;
 uniform float uIntroFlightAlpha;
 uniform float uIntroFlightSize;
 uniform float uIntroFadeIn;
+uniform float uDissolveSpin;
+uniform float uDissolveFadeOut;
 
 attribute float luminance;
 
@@ -105,14 +113,23 @@ void main() {
   vec4 mvPosition = modelViewMatrix * vec4(position + jitter, 1.0);
   float scale = length(modelViewMatrix[0].xyz);
 
-  // Intro (P1.FACE.06): 1 = landed, which is every point once uForm reaches 1.
+  // Intro (P1.FACE.06) and scroll dissolve (P1.FACE.09): 1 = on the face, 0 = in the vortex disk.
+  // Every point is on the face once uForm reaches 1 and uDissolve is 0.
   float landed = 1.0;
-  if (uForm < 1.0) {
-    landed = easeInOutCubic(introPointForm(position, h));
+  float fadeOut = 1.0;
+  if (uForm < 1.0 || uDissolve > 0.0) {
+    float formed = uForm < 1.0 ? easeInOutCubic(introPointForm(position, h)) : 1.0;
+    float gone = 0.0;
+    if (uDissolve > 0.0) {
+      float leaving = dissolvePointForm(position, h);
+      gone = easeInOutCubic(leaving);
+      fadeOut = 1.0 - smoothstep(1.0 - uDissolveFadeOut, 1.0, leaving);
+    }
+    landed = formed * (1.0 - gone);
     float h3 = hash13(position * 1000.0 + 41.7);
     float h4 = hash13(position * 1000.0 + 83.3);
     float h5 = hash13(position * 1000.0 + 127.1);
-    float angle = TAU * h3 + uIntroSpin * uForm;
+    float angle = TAU * h3 + uIntroSpin * uForm + uDissolveSpin * uDissolve;
     // Two hashes averaged: most start spots sit around the middle of the disk, where the vortex is
     // densest, and few at its core or rim, so the take-off reads as the vortex, not a flat plate.
     float radius = mix(uDiskInner, uDiskOuter, 0.5 * (h4 + h5));
@@ -158,7 +175,7 @@ void main() {
   float depth = max(-mvPosition.z, 0.001);
   float originDepth = -(modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).z;
   float behind = clamp((restDepth - originDepth) / (scale * uDepthRange), 0.0, 1.0);
-  // A flying point is nowhere near its place on the head, so its depth fade waits for the landing.
+  // A flying point is nowhere near its place on the head, so its depth fade follows how close it is.
   float depthT = smoothstep(0.0, 1.0, behind) * landed;
 
   float luma = clamp((luminance - uLumaLow) / max(uLumaHigh - uLumaLow, 0.001), 0.0, 1.0);
@@ -175,6 +192,6 @@ void main() {
   gl_PointSize = max(size, MIN_POINT_PX);
   vAlpha = mix(uLumaAlphaMin, 1.0, luma) * mix(1.0, uDepthAlphaMin, depthT) *
     (1.0 + uShimmerAlpha * wave) * energy * fade * (1.0 - uDim) *
-    mix(uIntroFlightAlpha, 1.0, landed) * smoothstep(0.0, uIntroFadeIn, uForm);
+    mix(uIntroFlightAlpha, 1.0, landed) * smoothstep(0.0, uIntroFadeIn, uForm) * fadeOut;
   vLuma = luma;
 }
