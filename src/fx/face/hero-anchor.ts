@@ -2,8 +2,10 @@
 // is the box the head of points is drawn in (src/fx/face/hero.ts). Kept in its own tiny module so
 // the hero markup can import it without touching the lazy FX chunk.
 export const FACE_ANCHOR_ATTRIBUTE = 'data-fx-face';
-/** Value the FX sets on the anchor once the head is drawn in it (`data-fx-face="drawn"`). */
+/** Value the FX sets on the anchor once the head is formed in it (`data-fx-face="drawn"`). */
 export const FACE_DRAWN = 'drawn';
+/** Value while the head's points fly in from the vortex (the intro, P1.FACE.06). */
+export const FACE_FORMING = 'forming';
 
 /**
  * Per-breakpoint look of the head, set in the hero CSS on the anchor (P1.FACE.10). `--fx-face-dim`

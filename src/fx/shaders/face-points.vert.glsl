@@ -7,6 +7,10 @@
 // Hover scatter (P1.FACE.08): points within a screen-space radius of the scatter field are pushed
 // away from its centre and lifted a little towards the camera; the field's spring (scatter.ts)
 // brings them back. The push falls off to zero at the radius and never reorders points.
+// Intro (P1.FACE.06): while uForm < 1 each point flies from a random spot in the vortex disk to its
+// place on the face, in its own window (face-intro.glsl, prepended to this file): eased, along a
+// small arc towards the camera, starting small and faint like a vortex grain. The start spots turn
+// with the vortex during the intro.
 //
 // Attributes: position (model units: head height 1.0, origin at the nose tip, face towards +z),
 //             luminance (0..1, normalized from u8).
@@ -24,7 +28,12 @@
 //           uViewport (CSS px), uScatterCenter (CSS px, y down), uScatterAmount (0 = off;
 //           negative = the spring's overshoot, a gentle pull inwards), uScatterRadius (CSS px),
 //           uScatterPush (largest push at amount 1, CSS px), uScatterLift (model units towards
-//           the camera at the centre, amount 1), uScatterSpread (± share of the push per point).
+//           the camera at the centre, amount 1), uScatterSpread (± share of the push per point),
+//           the intro uniforms of face-intro.glsl, uVortexMatrix (vortex disk local → world),
+//           uDiskInner, uDiskOuter, uDiskThickness (start spots in the disk, world units),
+//           uIntroSpin (radians the start spots turn over the intro), uIntroArc (model units
+//           towards the camera mid-flight), uIntroFlightAlpha, uIntroFlightSize (look at take-off),
+//           uIntroFadeIn (share of the intro over which the flying points fade in).
 // Varyings: vAlpha (luminance × depth × shimmer), vLuma (levelled luminance, for colour).
 
 uniform float uTime;
@@ -53,6 +62,15 @@ uniform float uScatterRadius;
 uniform float uScatterPush;
 uniform float uScatterLift;
 uniform float uScatterSpread;
+uniform mat4 uVortexMatrix;
+uniform float uDiskInner;
+uniform float uDiskOuter;
+uniform float uDiskThickness;
+uniform float uIntroSpin;
+uniform float uIntroArc;
+uniform float uIntroFlightAlpha;
+uniform float uIntroFlightSize;
+uniform float uIntroFadeIn;
 
 attribute float luminance;
 
@@ -67,12 +85,7 @@ const float MIN_POINT_PX = 1.0;
 const float SHIMMER_FREQUENCY = 9.0;
 // Share of the phase that comes from the spatial pattern; the rest is per point.
 const float SHIMMER_SHARED = 0.35;
-
-float hash13(vec3 p) {
-  p = fract(p * 0.1031);
-  p += dot(p, p.zyx + 31.32);
-  return fract((p.x + p.y) * p.z);
-}
+const float PI = 3.14159265359;
 
 void main() {
   // Per-point randomness from the model position, so it is the same on every frame and device.
@@ -91,6 +104,24 @@ void main() {
   vec3 jitter = vec3(wave, wave2, wave * wave2) * uShimmerJitter;
   vec4 mvPosition = modelViewMatrix * vec4(position + jitter, 1.0);
   float scale = length(modelViewMatrix[0].xyz);
+
+  // Intro (P1.FACE.06): 1 = landed, which is every point once uForm reaches 1.
+  float landed = 1.0;
+  if (uForm < 1.0) {
+    landed = easeInOutCubic(introPointForm(position, h));
+    float h3 = hash13(position * 1000.0 + 41.7);
+    float h4 = hash13(position * 1000.0 + 83.3);
+    float h5 = hash13(position * 1000.0 + 127.1);
+    float angle = TAU * h3 + uIntroSpin * uForm;
+    // Two hashes averaged: most start spots sit around the middle of the disk, where the vortex is
+    // densest, and few at its core or rim, so the take-off reads as the vortex, not a flat plate.
+    float radius = mix(uDiskInner, uDiskOuter, 0.5 * (h4 + h5));
+    vec3 disk = vec3(cos(angle) * radius, (h2 - 0.5) * uDiskThickness, sin(angle) * radius);
+    vec3 start = (uVortexMatrix * vec4(disk, 1.0)).xyz;
+    vec3 target = (modelMatrix * vec4(position + jitter, 1.0)).xyz;
+    mvPosition = viewMatrix * vec4(mix(start, target, landed), 1.0);
+    mvPosition.z += uIntroArc * scale * sin(PI * landed);
+  }
   // Depth behind the nose (below) is measured before the scatter lift, so a lifted point keeps its
   // own brightness and only moves.
   float restDepth = max(-mvPosition.z, 0.001);
@@ -127,12 +158,13 @@ void main() {
   float depth = max(-mvPosition.z, 0.001);
   float originDepth = -(modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0)).z;
   float behind = clamp((restDepth - originDepth) / (scale * uDepthRange), 0.0, 1.0);
-  float depthT = smoothstep(0.0, 1.0, behind);
+  // A flying point is nowhere near its place on the head, so its depth fade waits for the landing.
+  float depthT = smoothstep(0.0, 1.0, behind) * landed;
 
   float luma = clamp((luminance - uLumaLow) / max(uLumaHigh - uLumaLow, 0.001), 0.0, 1.0);
 
   float sizeFactor = mix(uLumaSizeMin, 1.0, luma) * mix(1.0, uDepthSizeMin, depthT) *
-    (1.0 + uShimmerSize * wave);
+    (1.0 + uShimmerSize * wave) * mix(uIntroFlightSize, 1.0, landed);
   float size = min(uPointSize * uDensityScale * sizeFactor / depth, uMaxPointSize) * uPixelRatio;
   // Sub-pixel points are drawn at one pixel with alpha scaled by the area they should cover.
   float energy = clamp(size * size, 0.0, 1.0);
@@ -142,6 +174,7 @@ void main() {
 
   gl_PointSize = max(size, MIN_POINT_PX);
   vAlpha = mix(uLumaAlphaMin, 1.0, luma) * mix(1.0, uDepthAlphaMin, depthT) *
-    (1.0 + uShimmerAlpha * wave) * energy * fade * (1.0 - uDim);
+    (1.0 + uShimmerAlpha * wave) * energy * fade * (1.0 - uDim) *
+    mix(uIntroFlightAlpha, 1.0, landed) * smoothstep(0.0, uIntroFadeIn, uForm);
   vLuma = luma;
 }

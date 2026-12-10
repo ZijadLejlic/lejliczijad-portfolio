@@ -5,13 +5,15 @@
 // a few uniforms. An invisible depth pre-pass of the same points (the occluder, P1.FACE.07) hides
 // the far side of the head, so a turned head shows only the side that faces the viewer. The hover
 // scatter (P1.FACE.08) pushes points away from the mouse in the vertex shader; its spring lives in
-// scatter.ts. Intro (uForm) and the scroll dissolve (P1.FACE.06, 09) add uniforms to this
-// material, the look stays here.
+// scatter.ts. The intro (P1.FACE.06) flies every point in from the vortex disk while uForm < 1;
+// its timing lives in intro.ts and face-intro.glsl, which both vertex stages share. The scroll
+// dissolve (P1.FACE.09) adds uniforms to this material; the look stays here.
 
 import {
   AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
+  Matrix4,
   NoBlending,
   Points,
   ShaderMaterial,
@@ -21,10 +23,18 @@ import {
 
 import occluderFragmentShader from '../shaders/face-occluder.frag.glsl?raw';
 import occluderVertexShader from '../shaders/face-occluder.vert.glsl?raw';
+import introGlsl from '../shaders/face-intro.glsl?raw';
 import fragmentShader from '../shaders/face-points.frag.glsl?raw';
-import vertexShader from '../shaders/face-points.vert.glsl?raw';
+import pointsVertexShader from '../shaders/face-points.vert.glsl?raw';
 import { PARTICLE_COLORS, hexToRgb } from '../vortex/particles';
+import { VORTEX } from '../vortex/simulation';
+import { FACE_INTRO } from './intro';
 import type { LoadedFace } from './loader';
+
+// The intro chunk goes first in both vertex stages, so a point's flight window is the same in the
+// visible pass and in the depth shell.
+const vertexShader = `${introGlsl}\n${pointsVertexShader}`;
+const occluderVertex = `${introGlsl}\n${occluderVertexShader}`;
 
 /**
  * Look of the face points. Sizes are px before DPR at view depth 1; at the dev camera (depth ~6.5)
@@ -149,6 +159,10 @@ export interface FacePoints {
   setScatter: (scatter: FaceScatterUniforms) => void;
   /** Dim and bottom fade for the current placement (P1.FACE.10). */
   setPlacementLook: (look: FacePlacementLook) => void;
+  /** Intro progress and the head's height range in model y (P1.FACE.06); form 1 = formed. */
+  setIntro: (intro: FaceIntroUniforms) => void;
+  /** Where the vortex disk is (its world matrix), the start of every flight in the intro. */
+  setVortexFrame: (matrix: Matrix4) => void;
   dispose: () => void;
 }
 
@@ -167,6 +181,13 @@ export interface FaceScatterUniforms {
   radius: number;
   push: number;
   lift: number;
+}
+
+/** Intro progress (0..1) and the model y range the stagger runs over, top first. */
+export interface FaceIntroUniforms {
+  form: number;
+  top: number;
+  bottom: number;
 }
 
 /**
@@ -195,6 +216,14 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
   geometry.computeBoundingSphere();
 
   const levels = luminanceLevels(face.luminance.subarray(0, face.count));
+  // Shared by both materials (the same objects), so one write moves the points and the shell.
+  const introUniforms = {
+    uForm: { value: 1 },
+    uIntroStagger: { value: FACE_INTRO.STAGGER },
+    uIntroJitter: { value: FACE_INTRO.JITTER },
+    uIntroTop: { value: 1 },
+    uIntroBottom: { value: 0 },
+  };
   const uniforms = {
     uTime: { value: 0 },
     uPointSize: { value: FACE_LOOK.POINT_SIZE },
@@ -225,6 +254,17 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
     uScatterPush: { value: 0 },
     uScatterLift: { value: 0 },
     uScatterSpread: { value: FACE_LOOK.SCATTER_SPREAD },
+    // Intro (P1.FACE.06): formed until the owner starts one.
+    ...introUniforms,
+    uVortexMatrix: { value: new Matrix4() },
+    uDiskInner: { value: VORTEX.INNER_RADIUS },
+    uDiskOuter: { value: VORTEX.OUTER_RADIUS },
+    uDiskThickness: { value: VORTEX.THICKNESS },
+    uIntroSpin: { value: FACE_INTRO.SPIN },
+    uIntroArc: { value: FACE_INTRO.ARC },
+    uIntroFlightAlpha: { value: FACE_INTRO.FLIGHT_ALPHA },
+    uIntroFlightSize: { value: FACE_INTRO.FLIGHT_SIZE },
+    uIntroFadeIn: { value: FACE_INTRO.FADE_IN },
     // Vector3, not three's Color: Color converts hex to linear, but this material writes sRGB.
     uColorWhite: { value: new Vector3(...hexToRgb(FACE_COLORS.white)) },
     uColorGrey: { value: new Vector3(...hexToRgb(FACE_COLORS.grey)) },
@@ -244,6 +284,7 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
   // The occluder: opaque, so three draws it before every transparent object (the vortex and these
   // points), and a child of the points, so it shares their place, scale, turn and visibility.
   const occluderUniforms = {
+    ...introUniforms,
     uSplatSize: { value: FACE_LOOK.OCCLUDER_SPLAT * occluderDensityScale(face.count) },
     uDepthBias: { value: FACE_LOOK.OCCLUDER_BIAS },
     uSlope: { value: FACE_LOOK.OCCLUDER_SLOPE },
@@ -251,7 +292,7 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
   };
   const occluderMaterial = new ShaderMaterial({
     uniforms: occluderUniforms,
-    vertexShader: occluderVertexShader,
+    vertexShader: occluderVertex,
     fragmentShader: occluderFragmentShader,
     colorWrite: false,
     depthWrite: true,
@@ -280,6 +321,14 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
       uniforms.uDim.value = Math.min(Math.max(dim, 0), 1);
       uniforms.uFadeLow.value = fadeLow;
       uniforms.uFadeHigh.value = fadeHigh;
+    },
+    setIntro({ form, top, bottom }) {
+      introUniforms.uForm.value = Math.min(Math.max(form, 0), 1);
+      introUniforms.uIntroTop.value = top;
+      introUniforms.uIntroBottom.value = bottom;
+    },
+    setVortexFrame(matrix) {
+      uniforms.uVortexMatrix.value.copy(matrix);
     },
     dispose() {
       geometry.dispose();

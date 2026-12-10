@@ -39,6 +39,7 @@ import {
 import { isDebugRequested, mountDebugPanel } from './debug/mount';
 import type { DebugPanel, DebugSources } from './debug/panel';
 import { attachHeroFace } from './face/hero';
+import { browserIntroStorage, parseIntroOverride } from './face/intro';
 import { attachMouseField } from './vortex/mouse';
 import { createVortexParticles } from './vortex/particles';
 import { attachScrollReaction } from './vortex/scroll';
@@ -181,6 +182,9 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     url: faceUrl,
     viewport: () => renderer.size,
     pointer,
+    vortex: particles.points,
+    introStorage: browserIntroStorage(),
+    introOverride: parseIntroOverride(location.search),
     onError: report,
   });
 

@@ -1,4 +1,11 @@
-import { AdditiveBlending, NoBlending, Points, type ShaderMaterial, type Vector3 } from 'three';
+import {
+  AdditiveBlending,
+  Matrix4,
+  NoBlending,
+  Points,
+  type ShaderMaterial,
+  type Vector3,
+} from 'three';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -11,11 +18,13 @@ import {
   occluderDensityScale,
   type FacePoints,
 } from '@/fx/face/points';
+import introGlsl from '@/fx/shaders/face-intro.glsl?raw';
 import occluderFragmentShader from '@/fx/shaders/face-occluder.frag.glsl?raw';
 import occluderVertexShader from '@/fx/shaders/face-occluder.vert.glsl?raw';
 import fragmentShader from '@/fx/shaders/face-points.frag.glsl?raw';
 import vertexShader from '@/fx/shaders/face-points.vert.glsl?raw';
 import { PARTICLE_COLORS, hexToRgb } from '@/fx/vortex/particles';
+import { VORTEX } from '@/fx/vortex/simulation';
 
 // The face drawer needs no WebGL to build: geometry and material are plain three.js objects.
 // Drawing is covered by tests/e2e/fx-face.spec.ts.
@@ -222,7 +231,9 @@ describe('face look (P1.FACE.05)', () => {
   it('declares every material uniform in a shader, and every shader uniform in the material', () => {
     const { points } = createFacePoints({ face: fakeFace(10) });
     const declared = new Set(
-      [...`${vertexShader}\n${fragmentShader}`.matchAll(/^uniform \w+ (\w+);/gm)].map((m) => m[1]),
+      [...`${introGlsl}\n${vertexShader}\n${fragmentShader}`.matchAll(/^uniform \w+ (\w+);/gm)].map(
+        (m) => m[1],
+      ),
     );
     expect(new Set(Object.keys(points.material.uniforms))).toEqual(declared);
   });
@@ -231,9 +242,53 @@ describe('face look (P1.FACE.05)', () => {
     const occluder = occluderOf(createFacePoints({ face: fakeFace(10) }));
     const declared = new Set(
       [
-        ...`${occluderVertexShader}\n${occluderFragmentShader}`.matchAll(/^uniform \w+ (\w+);/gm),
+        ...`${introGlsl}\n${occluderVertexShader}\n${occluderFragmentShader}`.matchAll(
+          /^uniform \w+ (\w+);/gm,
+        ),
       ].map((m) => m[1]),
     );
     expect(new Set(Object.keys(occluder.material.uniforms))).toEqual(declared);
+  });
+});
+
+describe('intro uniforms (P1.FACE.06)', () => {
+  it('starts formed, so a head without an intro is drawn in place', () => {
+    const face = createFacePoints({ face: fakeFace(10) });
+    expect(face.points.material.uniforms.uForm?.value).toBe(1);
+  });
+
+  it('prepends the shared intro chunk to both vertex stages', () => {
+    const face = createFacePoints({ face: fakeFace(10) });
+    expect(face.points.material.vertexShader.startsWith(introGlsl)).toBe(true);
+    expect(occluderOf(face).material.vertexShader.startsWith(introGlsl)).toBe(true);
+  });
+
+  it('moves the points and their depth shell with one write', () => {
+    const face = createFacePoints({ face: fakeFace(10) });
+    face.setIntro({ form: 0.25, top: 0.6, bottom: -0.2 });
+    const occluder = occluderOf(face).material.uniforms;
+    for (const uniforms of [face.points.material.uniforms, occluder]) {
+      expect(uniforms.uForm?.value).toBe(0.25);
+      expect(uniforms.uIntroTop?.value).toBe(0.6);
+      expect(uniforms.uIntroBottom?.value).toBe(-0.2);
+    }
+    face.setIntro({ form: 4, top: 0.6, bottom: -0.2 });
+    expect(face.points.material.uniforms.uForm?.value).toBe(1);
+  });
+
+  it('starts the flights in the vortex disk it is given', () => {
+    const face = createFacePoints({ face: fakeFace(10) });
+    const matrix = new Matrix4().makeTranslation(1, 2, 3);
+    face.setVortexFrame(matrix);
+    const value = face.points.material.uniforms.uVortexMatrix?.value as Matrix4;
+    expect(value.equals(matrix)).toBe(true);
+    expect(value).not.toBe(matrix);
+    expect(face.points.material.uniforms.uDiskOuter?.value).toBe(VORTEX.OUTER_RADIUS);
+  });
+
+  it('hides the shell of a point until it has landed', () => {
+    expect(occluderVertexShader).toContain('introPointForm(position, hash13(position * 1000.0))');
+    expect(vertexShader).toContain('introPointForm(position, h)');
+    expect(vertexShader).toContain('float h = hash13(position * 1000.0);');
   });
 });
