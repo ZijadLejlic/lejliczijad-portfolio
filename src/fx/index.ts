@@ -185,6 +185,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     viewport: () => renderer.size,
     pointer,
     vortex: particles.points,
+    vortexEye: (radius, soft) => particles.setEye(radius, soft),
     introStorage: browserIntroStorage(),
     introOverride: parseIntroOverride(location.search),
     onError: report,

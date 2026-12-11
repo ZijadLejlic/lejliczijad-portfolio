@@ -25,6 +25,7 @@ import {
   FACE_DRAWN,
   FACE_FADE_PROPERTY,
   FACE_FORMING,
+  FACE_VORTEX_PROPERTY,
 } from './hero-anchor';
 import { createFaceDissolve, heroScrollProgress } from './dissolve';
 import { createFaceIntro, type IntroOverride, type IntroPhase, type IntroStorage } from './intro';
@@ -36,7 +37,22 @@ import {
   type FacePointsFrame,
 } from './points';
 import { createFaceScatter, FACE_SCATTER } from './scatter';
-import { autoTarget, createFaceTurn, facingCamera, pointerTarget, type TurnAngles } from './turn';
+import {
+  autoTarget,
+  createFaceTurn,
+  facingCamera,
+  pointerTarget,
+  stepSpring,
+  type SpringAxis,
+  type TurnAngles,
+} from './turn';
+import {
+  blendVortexPose,
+  heroVortexPose,
+  poseVortex,
+  VORTEX_EYE,
+  type HeadFrame,
+} from '../vortex/view';
 
 const FACE_ANCHOR_SELECTOR = `[${FACE_ANCHOR_ATTRIBUTE}]`;
 
@@ -46,6 +62,45 @@ export const FACE_RENDER_ORDER = 5;
 export const FACE_ANCHOR_FILL = 0.92;
 /** Loop order: after the simulation (−100), before drawing (0). */
 const HERO_FACE_ORDER = -50;
+
+/**
+ * How the vortex disk moves onto the head and back (P1.FACE.12). `presence` springs towards 1 while
+ * the head is drawn on a breakpoint that wants it (`--fx-face-vortex`) and towards 0 when the head
+ * leaves the page; critically damped, so it starts and lands softly. The scroll dissolve is applied
+ * on top without a spring, so the disk follows the scroll as closely as the head's points do.
+ */
+export const VORTEX_GLIDE = {
+  /** Spring stiffness for unit mass; ~1.4 s from one pose to the other. */
+  STIFFNESS: 9,
+  /** Below this weight the disk is in its default pose. */
+  REST: 0.0005,
+} as const;
+
+/** Critical damping for VORTEX_GLIDE.STIFFNESS. */
+const GLIDE_DAMPING = 2 * Math.sqrt(VORTEX_GLIDE.STIFFNESS);
+
+const smoothstep01 = (value: number): number => {
+  const t = Math.min(Math.max(value, 0), 1);
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * How much of the head pose the disk takes (0..1): the glide's presence, less the scroll dissolve
+ * (eased, so the disk lets go of the head gently and is fully home when the head is gone).
+ */
+export function vortexEyeWeight(presence: number, dissolve: number): number {
+  const p = Math.min(Math.max(presence, 0), 1);
+  return p * (1 - smoothstep01(dissolve));
+}
+
+/** The head's bounds on screen in world units at z = 0 (centre and height). */
+export function headFrame(placement: FacePlacement, bounds: FaceBounds): HeadFrame {
+  return {
+    x: placement.x + bounds.centerX * placement.scale,
+    y: placement.y + bounds.centerY * placement.scale,
+    height: bounds.height * placement.scale,
+  };
+}
 
 export interface FaceBounds {
   centerX: number;
@@ -173,8 +228,13 @@ export interface HeroFaceOptions {
   viewport: () => { width: number; height: number };
   /** Mouse or pen position (touch is never present); without one the head sways on its own. */
   pointer?: Pick<PointerSnapshot, 'present' | 'ndcX' | 'ndcY'>;
-  /** The posed vortex particles: the intro's points start in this disk (P1.FACE.06). */
+  /**
+   * The vortex particles: the intro's points start in this disk (P1.FACE.06), and on breakpoints
+   * with `--fx-face-vortex` the disk moves onto the head (P1.FACE.12). Without it nothing moves.
+   */
   vortex?: Object3D;
+  /** Sets the vortex's clear eye (VortexParticles.setEye); called with the disk's pose. */
+  vortexEye?: (radius: number, soft: number) => void;
   /** Where the intro remembers it has played (sessionStorage); null plays it every page load. */
   introStorage?: IntroStorage | null;
   /** `?intro=on|off` (dev and tests). */
@@ -240,11 +300,25 @@ export interface HeroFace {
   readonly intro: FaceIntroSnapshot;
   /** The scroll dissolve (P1.FACE.09): 0 = whole head, 1 = back in the vortex. */
   readonly dissolve: number;
+  /** How much of the head pose the vortex disk has (P1.FACE.12): 0 = its own pose, 1 = around. */
+  readonly vortexWeight: number;
   dispose: () => void;
 }
 
 export function attachHeroFace(options: HeroFaceOptions): HeroFace {
-  const { loop, scene, camera, quality, mobile, url, viewport, pointer, vortex, onError } = options;
+  const {
+    loop,
+    scene,
+    camera,
+    quality,
+    mobile,
+    url,
+    viewport,
+    pointer,
+    vortex,
+    vortexEye,
+    onError,
+  } = options;
   const root = options.root ?? document;
   const intro = createFaceIntro({
     storage: options.introStorage ?? null,
@@ -268,6 +342,44 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
   // How visible the page around the head is: 1, except during a page transition (P1.FX.14), when
   // <main> fades into the vortex and the head must fade with it instead of popping off at the swap.
   let contentOpacity = 1;
+  // The vortex glide (P1.FACE.12): the breakpoint's wish (from the anchor's style), the spring,
+  // the last head on screen (the disk glides home from there) and the applied weight.
+  let vortexWish = 0;
+  let presence: SpringAxis = { value: 0, velocity: 0 };
+  let lastHead: HeadFrame | null = null;
+  let vortexWeight = 0;
+  let posed = false;
+
+  /** Moves the disk for this frame; `head` is null when no head is on screen. */
+  const glideVortex = (delta: number, head: HeadFrame | null, gone: number): void => {
+    if (!vortex) return;
+    if (head) lastHead = head;
+    presence = stepSpring(
+      presence,
+      head ? vortexWish : 0,
+      delta,
+      VORTEX_GLIDE.STIFFNESS,
+      GLIDE_DAMPING,
+    );
+    vortexWeight = vortexEyeWeight(presence.value, gone);
+    if (vortexWeight < VORTEX_GLIDE.REST || !lastHead) {
+      vortexWeight = 0;
+      // Settle exactly on the default pose once, then leave the disk alone.
+      if (posed) {
+        posed = false;
+        poseVortex(vortex);
+        vortexEye?.(0, VORTEX_EYE.EYE_SOFT);
+        face?.setVortexFrame(vortex.matrixWorld);
+      }
+      return;
+    }
+    posed = true;
+    const pose = blendVortexPose(heroVortexPose(lastHead), vortexWeight);
+    poseVortex(vortex, pose);
+    vortexEye?.(pose.eye, VORTEX_EYE.EYE_SOFT);
+    // The intro and the dissolve fly the points to and from the disk where it is now.
+    face?.setVortexFrame(vortex.matrixWorld);
+  };
 
   const applyLook = (): void => {
     if (!face || !look) return;
@@ -302,10 +414,14 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
       if (!anchor) {
         if (face) face.points.visible = false;
         turnMode = 'none';
+        glideVortex(delta, null, 0);
         return;
       }
       if (!loading) load();
-      if (!face || !bounds) return;
+      if (!face || !bounds) {
+        glideVortex(delta, null, 0);
+        return;
+      }
       // The intro runs on its own clock once started, also while the hero is scrolled away.
       intro.step(delta);
       const size = viewport();
@@ -325,6 +441,8 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
       face.points.visible = placement !== null && gone < 1;
       if (!placement || gone >= 1) {
         turnMode = 'none';
+        // Scrolled away: the dissolve is complete, so the disk is home (weight 0).
+        glideVortex(delta, placement && headFrame(placement, bounds), gone);
         return;
       }
       face.setDissolve(gone);
@@ -382,8 +500,10 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
           dim: parseUnitShare(style.getPropertyValue(FACE_DIM_PROPERTY)),
           fade: parseUnitShare(style.getPropertyValue(FACE_FADE_PROPERTY)),
         });
+        vortexWish = parseUnitShare(style.getPropertyValue(FACE_VORTEX_PROPERTY));
         applyLook();
       }
+      glideVortex(delta, headFrame(placement, bounds), gone);
       face.setIntro({ form: intro.progress, ...introRange(bounds, look) });
       // Marks the anchor for tests and debugging (the anchor itself stays empty): `forming` while
       // the points fly in, `drawn` once the head is formed.
@@ -423,9 +543,16 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
     get dissolve() {
       return dissolve.progress;
     },
+    get vortexWeight() {
+      return vortexWeight;
+    },
     dispose() {
       disposed = true;
       stop();
+      if (vortex && posed) {
+        poseVortex(vortex);
+        vortexEye?.(0, VORTEX_EYE.EYE_SOFT);
+      }
       face?.dispose();
       face = null;
     },

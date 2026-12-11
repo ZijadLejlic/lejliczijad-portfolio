@@ -4,10 +4,12 @@ import {
   FACE_ANCHOR_FILL,
   boxOnScreen,
   faceBounds,
+  headFrame,
   introRange,
   parseUnitShare,
   placeFace,
   placementLook,
+  vortexEyeWeight,
 } from '@/fx/face/hero';
 
 // Hero head placement (P1.HOME.02): the head fills the face anchor's box on the z = 0 plane.
@@ -145,5 +147,47 @@ describe('introRange (P1.FACE.06)', () => {
   it('never puts the bottom above the top', () => {
     const range = introRange(bounds, { dim: 0, fadeLow: 0.8, fadeHigh: 1.2 });
     expect(range.bottom).toBeLessThanOrEqual(range.top);
+  });
+});
+
+describe('headFrame (P1.FACE.12)', () => {
+  it('is the centre of the bounds on screen and their height, in world units', () => {
+    const bounds = { centerX: 0.1, centerY: -0.2, width: 0.8, height: 1.3 };
+    const frame = headFrame({ x: 2, y: 0.5, scale: 3 }, bounds);
+    expect(frame.x).toBeCloseTo(2.3);
+    expect(frame.y).toBeCloseTo(-0.1);
+    expect(frame.height).toBeCloseTo(3.9);
+  });
+});
+
+describe('vortexEyeWeight (P1.FACE.12)', () => {
+  it('is the glide while the head is whole', () => {
+    expect(vortexEyeWeight(0, 0)).toBe(0);
+    expect(vortexEyeWeight(0.4, 0)).toBeCloseTo(0.4);
+    expect(vortexEyeWeight(1, 0)).toBe(1);
+  });
+
+  it('lets go of the head as it dissolves, and is home once it is gone', () => {
+    expect(vortexEyeWeight(1, 0.5)).toBeCloseTo(0.5);
+    expect(vortexEyeWeight(1, 1)).toBe(0);
+  });
+
+  it('starts and ends the scroll part softly (no jump at either end)', () => {
+    expect(1 - vortexEyeWeight(1, 0.02)).toBeLessThan(0.002);
+    expect(vortexEyeWeight(1, 0.98)).toBeLessThan(0.002);
+  });
+
+  it('goes the same way up as down: a pure function of the dissolve', () => {
+    let previous = 1;
+    for (let d = 0; d <= 1.0001; d += 0.01) {
+      const weight = vortexEyeWeight(1, d);
+      expect(weight).toBeLessThanOrEqual(previous + 1e-12);
+      previous = weight;
+    }
+  });
+
+  it('clamps out-of-range inputs', () => {
+    expect(vortexEyeWeight(1.5, -0.5)).toBe(1);
+    expect(vortexEyeWeight(-0.2, 0)).toBe(0);
   });
 });
