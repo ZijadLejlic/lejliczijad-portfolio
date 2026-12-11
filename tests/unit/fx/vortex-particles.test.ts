@@ -51,6 +51,22 @@ describe('createVortexParticles', () => {
     expect(points.material.index0AttributeName).toBe('reference');
   });
 
+  it('opens a clear eye and depth tests only while it is open (P1.FACE.12)', () => {
+    const particles = createVortexParticles({ simulation: fakeSimulation(SIMULATION_SIZE.low) });
+    const { material } = particles.points;
+    expect(material.uniforms.uEyeRadius?.value).toBe(0);
+    expect(material.depthTest).toBe(false);
+
+    particles.setEye(0.72, 0.6);
+    expect(material.uniforms.uEyeRadius?.value).toBe(0.72);
+    expect(material.uniforms.uEyeSoft?.value).toBe(0.6);
+    expect(material.depthTest).toBe(true);
+
+    particles.setEye(0, 0.6);
+    expect(material.uniforms.uEyeRadius?.value).toBe(0);
+    expect(material.depthTest).toBe(false);
+  });
+
   it('hides itself while the simulation has no positions', () => {
     const simulation = fakeSimulation(SIMULATION_SIZE.low);
     const particles = createVortexParticles({ simulation });

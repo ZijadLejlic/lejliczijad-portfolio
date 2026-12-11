@@ -96,7 +96,8 @@ const faceAnchor = { [FACE_ANCHOR_ATTRIBUTE]: '' };
      Placement per breakpoint (P1.FACE.10): the FX scales the head to the box's height and centres
      it, then reads two custom properties: --fx-face-dim (0..1) darkens the whole head and
      --fx-face-fade (0..1) fades it out over that share of the box, from the bottom, so the neck
-     never runs into the copy. Text keeps AA either way: the text shields (P1.FX.12) cap the head
+     never runs into the copy. A third, --fx-face-vortex (0..1), moves the vortex disk onto the head
+     so the head sits in its eye (P1.FACE.12; tablet and desktop only). Text keeps AA either way: the text shields (P1.FX.12) cap the head
      behind every text block.
 
      Phone: the head is large and centred behind the copy, dimmed so the copy leads (Zijad's
@@ -105,6 +106,7 @@ const faceAnchor = { [FACE_ANCHOR_ATTRIBUTE]: '' };
     --hero-viewport-edge: calc((100% - 100vw) / 2);
     --fx-face-dim: 0.55;
     --fx-face-fade: 0.2;
+    --fx-face-vortex: 0;
 
     position: absolute;
     inset-block-start: 4svh;
@@ -187,6 +189,7 @@ const faceAnchor = { [FACE_ANCHOR_ATTRIBUTE]: '' };
     .hero__face {
       --fx-face-dim: 0.45;
       --fx-face-fade: 0.25;
+      --fx-face-vortex: 1;
 
       inset-inline-end: calc(var(--hero-viewport-edge) - 8vw);
       inline-size: 70vw;

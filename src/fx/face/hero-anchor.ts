@@ -14,3 +14,9 @@ export const FACE_FORMING = 'forming';
  */
 export const FACE_DIM_PROPERTY = '--fx-face-dim';
 export const FACE_FADE_PROPERTY = '--fx-face-fade';
+/**
+ * `--fx-face-vortex` (0..1, P1.FACE.12): how far the vortex disk moves onto the head, so the head
+ * sits in the eye of the vortex. 1 on tablet and desktop, 0 on the phone (the head is behind the
+ * copy there).
+ */
+export const FACE_VORTEX_PROPERTY = '--fx-face-vortex';

@@ -55,6 +55,8 @@ export interface DebugSources {
     readonly scatter?: FaceScatterSnapshot;
     readonly intro?: FaceIntroSnapshot;
     readonly dissolve?: number;
+    /** How much of the head pose the vortex disk has (P1.FACE.12). */
+    readonly vortexWeight?: number;
   };
 }
 
@@ -199,6 +201,9 @@ function faceSection(sources: DebugSources): DebugSection | null {
   }
   if (face.dissolve !== undefined) {
     rows.push(row('face-dissolve', 'Dissolve', face.dissolve.toFixed(2)));
+  }
+  if (face.vortexWeight !== undefined) {
+    rows.push(row('face-vortex', 'Vortex eye', face.vortexWeight.toFixed(2)));
   }
   return { id: 'face', title: 'Head', rows };
 }

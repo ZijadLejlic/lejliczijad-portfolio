@@ -99,6 +99,14 @@ export interface VortexParticles {
   readonly points: Points<BufferGeometry, ShaderMaterial>;
   /** Call once per frame before rendering: picks up the latest positions and geometry size. */
   update: (pixelRatio: number) => void;
+  /**
+   * Clears the disk around its axis out to `radius` (disk units), with a soft edge over `soft` of
+   * it (P1.FACE.12, the eye the hero head sits in). While the eye is open the particles are also
+   * depth tested, so the hero head's occluder (the only thing that writes depth, P1.FACE.07) hides
+   * the half of the ring that passes behind the head. Radius 0 turns both off; the phone's head,
+   * which has no eye, keeps the vortex showing through it as before.
+   */
+  setEye: (radius: number, soft: number) => void;
   dispose: () => void;
 }
 
@@ -123,6 +131,9 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
     uColorWhite: { value: new Vector3(...hexToRgb(PARTICLE_COLORS.white)) },
     uColorGrey: { value: new Vector3(...hexToRgb(PARTICLE_COLORS.grey)) },
     uColorAccent: { value: new Vector3(...hexToRgb(PARTICLE_COLORS.accent)) },
+    // The clear eye around the hero head (P1.FACE.12); radius 0 = no eye.
+    uEyeRadius: { value: 0 },
+    uEyeSoft: { value: 0.5 },
   };
   const material = new ShaderMaterial({
     uniforms,
@@ -130,6 +141,8 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
     fragmentShader,
     transparent: true,
     depthWrite: false,
+    // Off until the hero head's eye is set (setEye): then the head's occluder hides the particles
+    // that pass behind it.
     depthTest: false,
     blending: AdditiveBlending,
   });
@@ -159,6 +172,11 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
       points.visible = simulation.positionTexture !== null;
       uniforms.texturePosition.value = simulation.positionTexture;
       uniforms.uPixelRatio.value = pixelRatio;
+    },
+    setEye(radius, soft) {
+      uniforms.uEyeRadius.value = Math.max(radius, 0);
+      material.depthTest = radius > 0;
+      uniforms.uEyeSoft.value = Math.min(Math.max(soft, 0.01), 1);
     },
     dispose() {
       points.geometry.dispose();

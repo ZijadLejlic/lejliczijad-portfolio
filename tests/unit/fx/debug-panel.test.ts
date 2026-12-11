@@ -49,6 +49,7 @@ const full: DebugSources = {
     scatter: { amount: 0.4567, radiusPx: 101.6 },
     intro: { phase: 'playing', progress: 0.4321 },
     dissolve: 0.256,
+    vortexWeight: 0.734,
   },
 };
 
@@ -149,6 +150,10 @@ describe('formatSnapshot', () => {
 
   it('shows the scroll dissolve (P1.FACE.09)', () => {
     expect(values(full)['face-dissolve']).toBe('0.26');
+  });
+
+  it('shows how far the vortex disk is around the head (P1.FACE.12)', () => {
+    expect(values(full)['face-vortex']).toBe('0.73');
   });
 
   it('keeps row ids unique across sections', () => {
