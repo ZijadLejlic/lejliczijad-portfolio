@@ -19,6 +19,7 @@ import {
   SAMPLE_WEIGHTS,
   sampleLuminance,
   seededRandom,
+  smoothNormals,
   spatialOrderWithinTiers,
   viewDirections,
   weld,
@@ -26,7 +27,15 @@ import {
   weldedNormals,
   type LuminanceMap,
 } from '../../scripts/face/sample';
-import { decodeFaceBin, encodeFaceBin, faceBinSize } from '../../src/fx/face/format';
+import {
+  FACE_BIN_POSITION_STEP,
+  FACE_NORMAL_CODES,
+  FACE_NORMALS,
+  decodeFaceBin,
+  encodeFaceBin,
+  encodeNormal,
+  faceBinSize,
+} from '../../src/fx/face/format';
 
 /** Non-indexed copy of a three geometry, the way the scan's glTF export splits every vertex. */
 function meshFrom(geometry: BufferGeometry): GlbMesh {
@@ -59,22 +68,39 @@ describe('face.bin format', () => {
   const points = {
     positions: Float32Array.from([0, 0, 0, 1, -0.5, 0.25, -1, 0.5, -0.25, 0.3, 0.2, 0.1]),
     luminance: Uint8Array.from([0, 64, 128, 255]),
+    normals: Float32Array.from([0, 0, 1, 1, 0, 0, 0, -1, 0, 0.6, 0.48, 0.64]),
     tiers: { high: 4, medium: 3, low: 1 },
   };
 
-  it('round-trips positions within quantization error, and luminance and tiers exactly', () => {
+  it('round-trips positions within the rounding step, and luminance and tiers exactly', () => {
     const decoded = decodeFaceBin(encodeFaceBin(points));
     expect(decoded.tiers).toEqual(points.tiers);
     expect([...decoded.luminance]).toEqual([...points.luminance]);
-    const step = decoded.extent / 32767;
+    // Rounded to every FACE_BIN_POSITION_STEP-th i16 value: half a step off at most, plus f32 slack.
+    const tolerance = ((FACE_BIN_POSITION_STEP / 2 + 0.01) * decoded.extent) / 32767;
     points.positions.forEach((v, i) =>
-      expect(Math.abs((decoded.positions[i] ?? 0) - v)).toBeLessThanOrEqual(step),
+      expect(Math.abs((decoded.positions[i] ?? 0) - v)).toBeLessThanOrEqual(tolerance),
     );
   });
 
-  it('is 7 bytes per point plus a fixed header', () => {
+  it('round-trips normals to the nearest codebook direction (P1.FACE.14)', () => {
+    const decoded = decodeFaceBin(encodeFaceBin(points));
+    for (let i = 0; i < 4; i += 1) {
+      const dot =
+        (decoded.normals[i * 3] ?? 0) * (points.normals[i * 3] ?? 0) +
+        (decoded.normals[i * 3 + 1] ?? 0) * (points.normals[i * 3 + 1] ?? 0) +
+        (decoded.normals[i * 3 + 2] ?? 0) * (points.normals[i * 3 + 2] ?? 0);
+      expect(dot).toBeGreaterThan(Math.cos((11 * Math.PI) / 180));
+    }
+  });
+
+  it('is 8 bytes per point plus a fixed header', () => {
     expect(encodeFaceBin(points).byteLength).toBe(faceBinSize(4));
-    expect(faceBinSize(1000) - faceBinSize(0)).toBe(7000);
+    expect(faceBinSize(1000) - faceBinSize(0)).toBe(8000);
+  });
+
+  it('refuses normals that do not match the points', () => {
+    expect(() => encodeFaceBin({ ...points, normals: new Float32Array(3) })).toThrow(/normals/);
   });
 
   it('fits the 35k desktop tier into the 300 KB budget', () => {
@@ -103,6 +129,46 @@ describe('face.bin format', () => {
     const wrongVersion = bytes.slice();
     wrongVersion[4] = 9;
     expect(() => decodeFaceBin(wrongVersion)).toThrow(/version/);
+    // Version 1 files (no normals) are refused, not misread.
+    const v1 = bytes.slice();
+    v1[4] = 1;
+    expect(() => decodeFaceBin(v1)).toThrow(/version 1/);
+  });
+});
+
+describe('normal codebook (P1.FACE.14)', () => {
+  it('has 256 unit directions, one byte per point', () => {
+    expect(FACE_NORMAL_CODES).toBe(256);
+    expect(FACE_NORMALS.length).toBe(256 * 3);
+    for (let c = 0; c < FACE_NORMAL_CODES; c += 1) {
+      const length = Math.hypot(
+        FACE_NORMALS[c * 3] ?? 0,
+        FACE_NORMALS[c * 3 + 1] ?? 0,
+        FACE_NORMALS[c * 3 + 2] ?? 0,
+      );
+      expect(length).toBeCloseTo(1, 5);
+    }
+  });
+
+  it('picks a code within ~10° of any direction', () => {
+    const random = seededRandom(11);
+    let worst = 1;
+    for (let i = 0; i < 5000; i += 1) {
+      const v = new Vector3(random() * 2 - 1, random() * 2 - 1, random() * 2 - 1).normalize();
+      const code = encodeNormal(v.x, v.y, v.z);
+      expect(code).toBeGreaterThanOrEqual(0);
+      expect(code).toBeLessThan(256);
+      const decoded = new Vector3().fromArray(FACE_NORMALS, code * 3);
+      worst = Math.min(worst, decoded.dot(v));
+    }
+    expect(worst).toBeGreaterThan(Math.cos((10.5 * Math.PI) / 180));
+  });
+
+  it('encodes a codebook direction as itself', () => {
+    for (const code of [0, 17, 128, 255]) {
+      const v = new Vector3().fromArray(FACE_NORMALS, code * 3);
+      expect(encodeNormal(v.x, v.y, v.z)).toBe(code);
+    }
   });
 });
 
@@ -201,6 +267,33 @@ describe('geometry helpers', () => {
     expect([...map]).toEqual([0, 1, 0, 1, 2]);
   });
 
+  it('smooths normal noise but keeps unit length (P1.FACE.14)', () => {
+    const sphereMesh = meshFrom(new SphereGeometry(1, 32, 16));
+    const { map, count } = weld(sphereMesh.positions);
+    const clean = weldedNormals(sphereMesh, map, count);
+    const random = seededRandom(3);
+    const noisy = clean.map((v) => v + (random() - 0.5) * 0.4);
+    for (let w = 0; w < count; w += 1) {
+      const n = new Vector3().fromArray(noisy, w * 3).normalize();
+      n.toArray(noisy, w * 3);
+    }
+    const error = (normals: Float32Array) => {
+      let sum = 0;
+      for (let w = 0; w < count; w += 1) {
+        sum +=
+          1 - new Vector3().fromArray(normals, w * 3).dot(new Vector3().fromArray(clean, w * 3));
+      }
+      return sum / count;
+    };
+    const smoothed = smoothNormals(sphereMesh, map, noisy, count, 4);
+    expect(error(smoothed)).toBeLessThan(error(noisy) * 0.5);
+    for (let w = 0; w < count; w += 1) {
+      expect(new Vector3().fromArray(smoothed, w * 3).length()).toBeCloseTo(1, 5);
+    }
+    // The input is not modified, and zero passes return the same values.
+    expect(smoothNormals(sphereMesh, map, noisy, count, 0)).toEqual(noisy);
+  });
+
   it('gives higher curvature on a crease than on flat surface', () => {
     // Two 1×1 grids meeting at a right angle along x = 0.
     const flat = meshFrom(new PlaneGeometry(1, 1, 8, 8).translate(-0.5, 0, 0));
@@ -270,6 +363,26 @@ describe('sampleFace', () => {
     expect(behind).toBeGreaterThan(0);
   });
 
+  it('stores a unit outward normal per point (P1.FACE.14)', () => {
+    const { points } = sampleFace(sphere, flatMap(128), { tiers: SMALL });
+    expect(points.normals.length).toBe(SMALL.high * 3);
+    for (let i = 0; i < SMALL.high; i += 1) {
+      const n = new Vector3().fromArray(points.normals, i * 3);
+      const radial = new Vector3().fromArray(points.positions, i * 3).normalize();
+      expect(n.length()).toBeCloseTo(1, 4);
+      // On a sphere the smoothed, interpolated normal is the radial direction, give or take (the
+      // UV sphere's poles, where many thin triangles meet, are the worst).
+      expect(n.dot(radial)).toBeGreaterThan(0.97);
+    }
+  });
+
+  it('places the same points whatever the normal smoothing', () => {
+    const raw = sampleFace(sphere, flatMap(128), { tiers: SMALL, smoothing: 0 }).points;
+    const smooth = sampleFace(sphere, flatMap(128), { tiers: SMALL, smoothing: 6 }).points;
+    expect(smooth.positions).toEqual(raw.positions);
+    expect(smooth.luminance).toEqual(raw.luminance);
+  });
+
   it('puts more points on dark texture, and stores the luminance it sampled', () => {
     const plane = meshFrom(new PlaneGeometry(2, 2, 16, 16));
     const { points } = sampleFace(plane, splitMap(), { tiers: SMALL });
@@ -316,7 +429,16 @@ describe('spatialOrderWithinTiers', () => {
     const count = SMALL.high;
     const positions = Float32Array.from({ length: count * 3 }, () => random() * 2 - 1);
     const luminance = Uint8Array.from({ length: count }, (_, i) => i % 256);
-    const sorted = spatialOrderWithinTiers({ positions, luminance, tiers: SMALL });
+    const normals = Float32Array.from({ length: count * 3 }, (_, i) => (i % 7) / 7);
+    const sorted = spatialOrderWithinTiers({ positions, luminance, normals, tiers: SMALL });
+    // Every normal travels with its point.
+    for (let to = 0; to < count; to += 50) {
+      const x = sorted.positions[to * 3];
+      const from = positions.findIndex((v, i) => i % 3 === 0 && v === x) / 3;
+      expect([...sorted.normals.subarray(to * 3, to * 3 + 3)]).toEqual([
+        ...normals.subarray(from * 3, from * 3 + 3),
+      ]);
+    }
 
     const key = (p: Float32Array, l: Uint8Array, i: number) =>
       `${p[i * 3]},${p[i * 3 + 1]},${p[i * 3 + 2]},${l[i]}`;

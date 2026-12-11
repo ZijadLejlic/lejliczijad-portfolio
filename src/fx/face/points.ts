@@ -8,7 +8,8 @@
 // scatter.ts. The intro (P1.FACE.06) flies every point in from the vortex disk while uForm < 1;
 // its timing lives in intro.ts and face-intro.glsl, which both vertex stages share. The scroll
 // dissolve (P1.FACE.09) runs the same flight backwards while uDissolve > 0; its progress lives in
-// dissolve.ts.
+// dissolve.ts. A key light and a rim light, fixed in view space, light the head through the
+// normals in face.bin (P1.FACE.14).
 
 import {
   AdditiveBlending,
@@ -90,6 +91,31 @@ export const FACE_LOOK = {
   SCATTER_SPREAD: 0.25,
 } as const;
 
+/**
+ * Light on the head (P1.FACE.14), in view space (+x right, +y up, +z towards the viewer), so it
+ * stays put while the head turns. The key comes from the upper left, the side of the copy; the far
+ * side keeps SHADOW of its brightness. The rim lights the silhouette on the right, the shadow side.
+ */
+export const FACE_LIGHT = {
+  /** Towards the key light; normalized before use. */
+  DIRECTION: [-0.75, 0.4, 0.5] as const,
+  /** 0 = hard terminator, 1 = light wraps round the whole head. */
+  WRAP: 0.25,
+  /** Brightness factor of the side turned away from the key, and of the side facing it. */
+  SHADOW: 0.25,
+  GAIN: 1.35,
+  /** Rim light's side; normalized before use. */
+  RIM_DIRECTION: [0.9, 0.15, -0.2] as const,
+  /** Alpha the rim adds at the silhouette, and how thin it is (higher = thinner). */
+  RIM_STRENGTH: 0.8,
+  RIM_POWER: 3,
+} as const;
+
+/** Unit vector of a light direction. */
+export function lightDirection(direction: readonly [number, number, number]): Vector3 {
+  return new Vector3(...direction).normalize();
+}
+
 /** Points the look is tuned for: the high tier (tech.md §7.2). Fewer points get larger dots. */
 export const FACE_REFERENCE_POINTS = 35_000;
 
@@ -146,7 +172,7 @@ export function occluderDensityScale(count: number): number {
 }
 
 export interface FacePointsOptions {
-  face: Pick<LoadedFace, 'positions' | 'luminance' | 'count'>;
+  face: Pick<LoadedFace, 'positions' | 'luminance' | 'normals' | 'count'>;
 }
 
 export interface FacePoints {
@@ -217,6 +243,7 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
     'luminance',
     new BufferAttribute(face.luminance.subarray(0, face.count), 1, true),
   );
+  geometry.setAttribute('normal', new BufferAttribute(face.normals.subarray(0, face.count * 3), 3));
   geometry.computeBoundingSphere();
 
   const levels = luminanceLevels(face.luminance.subarray(0, face.count));
@@ -275,6 +302,14 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
     uIntroFadeIn: { value: FACE_INTRO.FADE_IN },
     uDissolveSpin: { value: FACE_DISSOLVE.SPIN },
     uDissolveFadeOut: { value: FACE_DISSOLVE.FADE_OUT },
+    // Light (P1.FACE.14).
+    uLightDir: { value: lightDirection(FACE_LIGHT.DIRECTION) },
+    uLightWrap: { value: FACE_LIGHT.WRAP },
+    uShadow: { value: FACE_LIGHT.SHADOW },
+    uLightGain: { value: FACE_LIGHT.GAIN },
+    uRimDir: { value: lightDirection(FACE_LIGHT.RIM_DIRECTION) },
+    uRimStrength: { value: FACE_LIGHT.RIM_STRENGTH },
+    uRimPower: { value: FACE_LIGHT.RIM_POWER },
     // Vector3, not three's Color: Color converts hex to linear, but this material writes sRGB.
     uColorWhite: { value: new Vector3(...hexToRgb(FACE_COLORS.white)) },
     uColorGrey: { value: new Vector3(...hexToRgb(FACE_COLORS.grey)) },

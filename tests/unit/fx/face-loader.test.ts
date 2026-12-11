@@ -19,7 +19,9 @@ const COUNT = 20_000;
 function sampleBin(): Uint8Array {
   const positions = new Float32Array(COUNT * 3);
   const luminance = new Uint8Array(COUNT);
+  const normals = new Float32Array(COUNT * 3);
   for (let i = 0; i < COUNT; i += 1) {
+    normals[i * 3 + (i % 3)] = 1;
     positions[i * 3] = Math.sin(i) * 0.4;
     positions[i * 3 + 1] = Math.cos(i * 0.3) * 0.5;
     positions[i * 3 + 2] = (i % 97) / 200;
@@ -28,6 +30,7 @@ function sampleBin(): Uint8Array {
   return encodeFaceBin({
     positions,
     luminance,
+    normals,
     tiers: { high: COUNT, medium: 12_000, low: 6_000 },
   });
 }
@@ -72,6 +75,11 @@ describe('loadFace', () => {
     expect(face.count).toBe(COUNT);
     expect(face.positions).toEqual(full.positions);
     expect(face.luminance).toEqual(full.luminance);
+    expect(face.normals).toEqual(full.normals);
+    // Axis-aligned normals are in the codebook's reach: each decodes within ~10° of its axis.
+    for (let i = 0; i < COUNT; i += 997) {
+      expect(face.normals[i * 3 + (i % 3)] ?? 0).toBeGreaterThan(Math.cos((10.5 * Math.PI) / 180));
+    }
   });
 
   it('decodes only the prefix a tier needs', async () => {
@@ -79,6 +87,7 @@ describe('loadFace', () => {
     expect(face.count).toBe(6_000);
     expect(face.tier).toBe('low');
     expect(face.positions).toEqual(full.positions.slice(0, 6_000 * 3));
+    expect(face.normals).toEqual(full.normals.slice(0, 6_000 * 3));
   });
 
   it('caps mobile at 12k', async () => {

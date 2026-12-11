@@ -75,6 +75,13 @@ export const SAMPLE_WEIGHTS = {
   curvaturePercentile: 0.95,
 } as const;
 
+/**
+ * Normal smoothing (P1.FACE.14): passes of neighbour averaging over the welded mesh before the
+ * normals are sampled. The scan's raw normals carry pore-scale noise; lit dots would sparkle with
+ * it. A few passes keep the nose, brows and lips but drop the noise.
+ */
+export const NORMAL_SMOOTHING_PASSES = 4;
+
 /** Head rotation limits (P1.FACE.07) plus margin, for dropping surface that is never seen. */
 export const VIEW_LIMITS = { yawDeg: 25, pitchDeg: 12, margin: 0.2 } as const;
 
@@ -242,6 +249,50 @@ export function weldedCurvature(
   return raw.map((c) => (scale > 0 ? Math.min(1, c / scale) : 0));
 }
 
+/**
+ * Smooths unit normals per welded vertex: each pass sets a normal to the normalized sum of itself
+ * and its edge neighbours. Returns a new array; the input is not modified.
+ */
+export function smoothNormals(
+  mesh: GlbMesh,
+  weldMap: Uint32Array,
+  normals: Float32Array,
+  count: number,
+  passes: number = NORMAL_SMOOTHING_PASSES,
+): Float32Array {
+  let current = Float32Array.from(normals);
+  for (let pass = 0; pass < passes; pass += 1) {
+    const next = Float32Array.from(current);
+    for (let f = 0; f < mesh.indices.length; f += 3) {
+      for (let e = 0; e < 3; e += 1) {
+        const i = weldMap[mesh.indices[f + e] ?? 0] ?? 0;
+        const j = weldMap[mesh.indices[f + ((e + 1) % 3)] ?? 0] ?? 0;
+        if (i === j) continue;
+        // Every edge is seen by two triangles on a closed surface; both add, which only weights it.
+        for (let a = 0; a < 3; a += 1) {
+          next[i * 3 + a] = (next[i * 3 + a] ?? 0) + (current[j * 3 + a] ?? 0);
+          next[j * 3 + a] = (next[j * 3 + a] ?? 0) + (current[i * 3 + a] ?? 0);
+        }
+      }
+    }
+    for (let w = 0; w < count; w += 1) {
+      const x = next[w * 3] ?? 0;
+      const y = next[w * 3 + 1] ?? 0;
+      const z = next[w * 3 + 2] ?? 0;
+      const length = Math.hypot(x, y, z);
+      if (length > 0) {
+        next[w * 3] = x / length;
+        next[w * 3 + 1] = y / length;
+        next[w * 3 + 2] = z / length;
+      } else {
+        next.set(current.subarray(w * 3, w * 3 + 3), w * 3);
+      }
+    }
+    current = next;
+  }
+  return current;
+}
+
 /** Unit vectors from the head towards every extreme camera direction (P1.FACE.07 limits). */
 export function viewDirections(limits = VIEW_LIMITS): Vector3[] {
   const toRad = Math.PI / 180;
@@ -285,7 +336,7 @@ function morton(x: number, y: number, z: number, center: number[], extent: numbe
  * each tier keeps exactly the same points while neighbours in the file are neighbours in space.
  */
 export function spatialOrderWithinTiers(points: FacePoints): FacePoints {
-  const { positions, luminance, tiers } = points;
+  const { positions, luminance, normals, tiers } = points;
   const count = luminance.length;
   const min = [Infinity, Infinity, Infinity];
   const max = [-Infinity, -Infinity, -Infinity];
@@ -318,16 +369,20 @@ export function spatialOrderWithinTiers(points: FacePoints): FacePoints {
   }
   const outPositions = new Float32Array(count * 3);
   const outLuminance = new Uint8Array(count);
+  const outNormals = new Float32Array(count * 3);
   order.forEach((from, to) => {
     outPositions.set(positions.subarray(from * 3, from * 3 + 3), to * 3);
     outLuminance[to] = luminance[from] ?? 0;
+    outNormals.set(normals.subarray(from * 3, from * 3 + 3), to * 3);
   });
-  return { positions: outPositions, luminance: outLuminance, tiers };
+  return { positions: outPositions, luminance: outLuminance, normals: outNormals, tiers };
 }
 
 export interface SampleOptions {
   seed?: number;
   tiers?: Record<FaceTier, number>;
+  /** Normal smoothing passes (default NORMAL_SMOOTHING_PASSES). */
+  smoothing?: number;
 }
 
 export interface SampleStats {
@@ -350,6 +405,14 @@ export function sampleFace(
   const { map: weldMap, count: welded } = weld(mesh.positions);
   const normals = weldedNormals(mesh, weldMap, welded);
   const curvature = weldedCurvature(mesh, weldMap, normals, welded);
+  // Lighting normals (P1.FACE.14): smoothed, then copied to every split vertex, so the sampler
+  // interpolates one continuous field across UV seams. Density above still uses the raw normals.
+  const smooth = smoothNormals(mesh, weldMap, normals, welded, options.smoothing);
+  const vertexNormals = new Float32Array(vertexCount * 3);
+  for (let v = 0; v < vertexCount; v += 1) {
+    const w = weldMap[v] ?? 0;
+    vertexNormals.set(smooth.subarray(w * 3, w * 3 + 3), v * 3);
+  }
 
   // Darkness per vertex, from the texture at that vertex.
   const vertexLuma = new Float32Array(vertexCount);
@@ -396,6 +459,7 @@ export function sampleFace(
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(mesh.positions, 3));
   geometry.setAttribute('uv', new BufferAttribute(mesh.uvs, 2));
+  geometry.setAttribute('normal', new BufferAttribute(vertexNormals, 3));
   geometry.setAttribute('weight', new BufferAttribute(weights, 1));
   geometry.setIndex(visible);
   const sampler = new MeshSurfaceSampler(new Mesh(geometry))
@@ -405,12 +469,17 @@ export function sampleFace(
 
   const positions = new Float32Array(count * 3);
   const luma = new Uint8Array(count);
+  const pointNormals = new Float32Array(count * 3);
   const position = new Vector3();
+  const normal = new Vector3();
   const uv = new Vector2();
   let lumaSum = 0;
   for (let i = 0; i < count; i += 1) {
-    sampler.sample(position, undefined, undefined, uv);
+    // The normal is interpolated from the vertices and draws no random numbers, so the points
+    // stay exactly where P1.FACE.11 put them.
+    sampler.sample(position, normal, undefined, uv);
     position.toArray(positions, i * 3);
+    normal.toArray(pointNormals, i * 3);
     const l = Math.round(sampleLuminance(luminance, uv.x, uv.y));
     luma[i] = l;
     lumaSum += l;
@@ -418,7 +487,7 @@ export function sampleFace(
   geometry.dispose();
 
   return {
-    points: spatialOrderWithinTiers({ positions, luminance: luma, tiers }),
+    points: spatialOrderWithinTiers({ positions, luminance: luma, normals: pointNormals, tiers }),
     stats: {
       inputTriangles: mesh.indices.length / 3,
       visibleTriangles: visible.length / 3,
@@ -429,7 +498,7 @@ export function sampleFace(
   };
 }
 
-function decodeTexture(input: string, blender: string): LuminanceMap {
+export function decodeTexture(input: string, blender: string): LuminanceMap {
   // Next to the input (content/intake/), never in tmp: the map is the face texture in grey.
   const pgm = join(dirname(input), `.${basename(input)}.luma-${process.pid}.pgm`);
   try {

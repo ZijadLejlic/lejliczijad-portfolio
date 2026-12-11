@@ -130,10 +130,43 @@ function randomDirection(random: () => number): Vec3 {
 interface Sample {
   position: Vec3;
   luma: number;
+  /** Unit surface normal, outwards (P1.FACE.14). */
+  normal: Vec3;
+}
+
+function sub(a: Vec3, b: Vec3): Vec3 {
+  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+}
+
+function cross(a: Vec3, b: Vec3): Vec3 {
+  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+}
+
+/** Step between neighbouring directions for the finite-difference normal of the head surface. */
+const NORMAL_STEP = 1e-3;
+
+/**
+ * Normal of the head surface at `dir`, from two neighbouring surface points, so the bumps of the
+ * features tilt it. Falls back to `fallback` where a neighbour is unseen (at the back cut-off).
+ */
+function headNormal(dir: Vec3, at: Vec3, fallback: Vec3): Vec3 {
+  // Two tangents of the direction sphere; any vector not parallel to dir works as a seed.
+  const seed: Vec3 = Math.abs(dir[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  const t1 = norm(cross(dir, seed));
+  const t2 = cross(dir, t1);
+  const step = (t: Vec3): Vec3 =>
+    norm([dir[0] + t[0] * NORMAL_STEP, dir[1] + t[1] * NORMAL_STEP, dir[2] + t[2] * NORMAL_STEP]);
+  const a = headPoint(step(t1), false);
+  const b = headPoint(step(t2), false);
+  if (!a || !b) return fallback;
+  const n = norm(cross(sub(a.position, at), sub(b.position, at)));
+  // Outwards: away from the skull centre.
+  const out = sub(at, SKULL_CENTER);
+  return n[0] * out[0] + n[1] * out[1] + n[2] * out[2] < 0 ? [-n[0], -n[1], -n[2]] : n;
 }
 
 /** A point on the head surface for a direction from the skull centre, or null if it is unseen. */
-export function headPoint(dir: Vec3): (Sample & { weight: number }) | null {
+export function headPoint(dir: Vec3, withNormal = true): (Sample & { weight: number }) | null {
   const [dx, dy, dz] = dir;
   const [rx, ry, rz] = SKULL_RADII;
   // A superellipsoid: round on top, squarer towards the jaw so the chin is not a point.
@@ -169,7 +202,13 @@ export function headPoint(dir: Vec3): (Sample & { weight: number }) | null {
   const light = Math.max(0, normal[0] * -0.35 + normal[1] * 0.5 + normal[2] * 0.8);
   luma *= 0.62 + 0.38 * light;
 
-  return { position: [x, worldY, z], luma, weight };
+  const position: Vec3 = [x, worldY, z];
+  return {
+    position,
+    luma,
+    weight,
+    normal: withNormal ? headNormal(dir, position, normal) : normal,
+  };
 }
 
 function earPoint(random: () => number): Sample {
@@ -181,6 +220,7 @@ function earPoint(random: () => number): Sample {
   return {
     position: [side * 0.292 + d[0] * radii[0], 0.14 + d[1] * radii[1], -0.03 + d[2] * radii[2]],
     luma: LUMA.skin * 0.7,
+    normal: norm([d[0] / radii[0], d[1] / radii[1], d[2] / radii[2]]),
   };
 }
 
@@ -209,7 +249,12 @@ function bodyPoint(random: () => number, shoulders: boolean): Sample {
   // The back half of the neck is never visible, and the front half is lit, the sides are not.
   if (z < -0.05 - rz * 0.35) return bodyPoint(random, shoulders);
   const front = Math.max(0, Math.sin(angle));
-  return { position: [x, y, z], luma: luma * (0.6 + 0.4 * front) };
+  return {
+    position: [x, y, z],
+    luma: luma * (0.6 + 0.4 * front),
+    // The lathe's own normal; the shoulders' flare tilts it a little, which is not worth modelling.
+    normal: norm([Math.cos(angle) / rx, 0, Math.sin(angle) / rz]),
+  };
 }
 
 export interface PlaceholderOptions {
@@ -250,11 +295,13 @@ export function buildPlaceholderHead(options: PlaceholderOptions = {}): FacePoin
 
   const positions = new Float32Array(count * 3);
   const luminance = new Uint8Array(count);
+  const normals = new Float32Array(count * 3);
   samples.forEach((s, i) => {
     positions.set(s.position, i * 3);
     luminance[i] = Math.round(Math.min(1, Math.max(0, s.luma)) * 255);
+    normals.set(s.normal, i * 3);
   });
-  return spatialOrderWithinTiers({ positions, luminance, tiers });
+  return spatialOrderWithinTiers({ positions, luminance, normals, tiers });
 }
 
 function main(argv: readonly string[]): number {

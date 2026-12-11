@@ -14,9 +14,14 @@
 // Scroll dissolve (P1.FACE.09): while uDissolve > 0 the same path runs backwards, the neck first:
 // each point flies from the face to its spot in the disk, shrinking to a vortex grain, and fades
 // out at the end of its flight. The disk keeps turning by uDissolveSpin over the dissolve.
+// Light (P1.FACE.14): a soft key light, fixed in view space, brightens the side of the head that
+// faces it and leaves the other side darker (wrapped diffuse between uShadow and uLightGain); a
+// thin rim lights the silhouette on the rim light's side. Normals turn with the head, so the light
+// moves across the face as the head follows the cursor. A flying point is not lit: the light blends
+// in as it lands.
 //
 // Attributes: position (model units: head height 1.0, origin at the nose tip, face towards +z),
-//             luminance (0..1, normalized from u8).
+//             luminance (0..1, normalized from u8), normal (unit, model space; from face.bin v2).
 // Uniforms: uTime (s), uPointSize (px at view depth 1, before DPR), uMaxPointSize (px cap, before
 //           DPR), uPixelRatio, uDensityScale (size factor for tiers with fewer points),
 //           uLumaLow, uLumaHigh (luminance levels: below low = darkest, above high = brightest),
@@ -39,8 +44,13 @@
 //           uIntroFadeIn (share of the intro over which the flying points fade in),
 //           the dissolve uniforms of face-intro.glsl, uDissolveSpin (radians the landing spots
 //           turn over the dissolve), uDissolveFadeOut (share of a point's flight, from its end,
-//           over which it fades out).
-// Varyings: vAlpha (luminance × depth × shimmer), vLuma (levelled luminance, for colour).
+//           over which it fades out),
+//           uLightDir (unit, view space, towards the key light), uLightWrap (0 = hard terminator,
+//           1 = light wraps all the way round), uShadow, uLightGain (brightness factor of the side
+//           turned away and of the side facing the light), uRimDir (unit, view space, the rim
+//           light's side), uRimStrength (alpha added at the silhouette), uRimPower (higher = thinner).
+// Varyings: vAlpha (luminance × depth × light × shimmer), vLuma (levelled luminance, for colour),
+//           vRim (0..1, how much of the dot is rim light; whitens its colour).
 
 uniform float uTime;
 uniform float uPointSize;
@@ -79,11 +89,19 @@ uniform float uIntroFlightSize;
 uniform float uIntroFadeIn;
 uniform float uDissolveSpin;
 uniform float uDissolveFadeOut;
+uniform vec3 uLightDir;
+uniform float uLightWrap;
+uniform float uShadow;
+uniform float uLightGain;
+uniform vec3 uRimDir;
+uniform float uRimStrength;
+uniform float uRimPower;
 
 attribute float luminance;
 
 varying float vAlpha;
 varying float vLuma;
+varying float vRim;
 
 const float TAU = 6.28318530718;
 // Points are never drawn smaller than this; smaller ones dim instead (as in the vortex).
@@ -180,6 +198,16 @@ void main() {
 
   float luma = clamp((luminance - uLumaLow) / max(uLumaHigh - uLumaLow, 0.001), 0.0, 1.0);
 
+  // Light (P1.FACE.14), in view space. The view direction is from the point at rest, so the
+  // silhouette stays where it is while points scatter or fly.
+  vec3 n = normalize(normalMatrix * normal);
+  vec3 toEye = normalize(-(modelViewMatrix * vec4(position, 1.0)).xyz);
+  float wrapped = clamp((dot(n, uLightDir) + uLightWrap) / (1.0 + uLightWrap), 0.0, 1.0);
+  float light = mix(1.0, mix(uShadow, uLightGain, smoothstep(0.0, 1.0, wrapped)), landed);
+  float edge = pow(1.0 - clamp(dot(n, toEye), 0.0, 1.0), uRimPower);
+  float rimSide = smoothstep(-0.2, 0.6, dot(n, uRimDir));
+  float rim = uRimStrength * edge * rimSide * landed;
+
   float sizeFactor = mix(uLumaSizeMin, 1.0, luma) * mix(1.0, uDepthSizeMin, depthT) *
     (1.0 + uShimmerSize * wave) * mix(uIntroFlightSize, 1.0, landed);
   float size = min(uPointSize * uDensityScale * sizeFactor / depth, uMaxPointSize) * uPixelRatio;
@@ -190,8 +218,10 @@ void main() {
   float fade = uFadeHigh > uFadeLow ? smoothstep(uFadeLow, uFadeHigh, position.y) : 1.0;
 
   gl_PointSize = max(size, MIN_POINT_PX);
-  vAlpha = mix(uLumaAlphaMin, 1.0, luma) * mix(1.0, uDepthAlphaMin, depthT) *
-    (1.0 + uShimmerAlpha * wave) * energy * fade * (1.0 - uDim) *
+  // The rim is added after the depth fade: the silhouette is exactly where that fade is darkest.
+  float body = mix(uLumaAlphaMin, 1.0, luma) * mix(1.0, uDepthAlphaMin, depthT) * light + rim;
+  vAlpha = body * (1.0 + uShimmerAlpha * wave) * energy * fade * (1.0 - uDim) *
     mix(uIntroFlightAlpha, 1.0, landed) * smoothstep(0.0, uIntroFadeIn, uForm) * fadeOut;
   vLuma = luma;
+  vRim = clamp(rim / max(body, 0.001), 0.0, 1.0);
 }
