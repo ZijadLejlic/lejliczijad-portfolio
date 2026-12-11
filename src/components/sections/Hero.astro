@@ -97,23 +97,27 @@ const faceAnchor = { [FACE_ANCHOR_ATTRIBUTE]: '' };
      it, then reads two custom properties: --fx-face-dim (0..1) darkens the whole head and
      --fx-face-fade (0..1) fades it out over that share of the box, from the bottom, so the neck
      never runs into the copy. A third, --fx-face-vortex (0..1), moves the vortex disk onto the head
-     so the head sits in its eye (P1.FACE.12; tablet and desktop only). Text keeps AA either way: the text shields (P1.FX.12) cap the head
-     behind every text block.
+     so the head sits in its eye (P1.FACE.12; tablet and desktop only). Text keeps AA either way:
+     the text shields (P1.FX.12) cap the head behind every text block.
 
-     Phone: the head is large and centred behind the copy, dimmed so the copy leads (Zijad's
-     choice, variant B). */
+     Phone (P1.FACE.13, Zijad's choice, variant C; replaces variant B of P1.FACE.10): the head
+     leads. It sits in the hero's free middle row, between the corner labels and the H1, so it can
+     never overlap the H1, and it is not dimmed. Like on tablet and desktop it sits in the eye of
+     the vortex, and --fx-face-vortex-quiet (0..1) makes the whole vortex recede while the head is
+     there, so the head reads as the subject. The quiet glides in with the head and lets go as the
+     head dissolves on scroll (src/fx/face/hero.ts). The row keeps a minimum height, so on a short
+     phone the hero grows past the first screen instead of shrinking the head. */
   .hero__face {
     --hero-viewport-edge: calc((100% - 100vw) / 2);
-    --fx-face-dim: 0.55;
-    --fx-face-fade: 0.2;
-    --fx-face-vortex: 0;
+    --fx-face-dim: 0;
+    --fx-face-fade: 0.18;
+    --fx-face-vortex: 1;
+    --fx-face-vortex-quiet: 0.45;
 
-    position: absolute;
-    inset-block-start: 4svh;
-    inset-inline-end: calc(var(--hero-viewport-edge) - 20vw);
+    position: relative;
     z-index: var(--z-fx);
-    inline-size: 120vw;
-    block-size: 78svh;
+    grid-row: 2;
+    min-block-size: 30svh;
     pointer-events: none;
   }
 
@@ -189,11 +193,15 @@ const faceAnchor = { [FACE_ANCHOR_ATTRIBUTE]: '' };
     .hero__face {
       --fx-face-dim: 0.45;
       --fx-face-fade: 0.25;
-      --fx-face-vortex: 1;
+      --fx-face-vortex-quiet: 0;
 
+      position: absolute;
+      inset-block-start: 4svh;
       inset-inline-end: calc(var(--hero-viewport-edge) - 8vw);
+      grid-row: auto;
       inline-size: 70vw;
       block-size: 84svh;
+      min-block-size: 0;
     }
   }
 

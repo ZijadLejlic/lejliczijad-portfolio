@@ -4,8 +4,10 @@ import { expect, test, type Page } from '@playwright/test';
 
 // P1.FACE.12: on tablet and desktop the vortex disk moves onto the hero head, so the head sits in
 // the eye of the vortex; as the head dissolves on scroll the disk glides back to its own pose, and
-// it returns on the way up. The phone keeps the default pose. Read from the debug panel
-// (`?fx=debug`, P1.FX.19, row "Vortex eye"). Needs hardware WebGL, so it is skipped in CI; the
+// it returns on the way up. Since P1.FACE.13 the phone does the same, and the whole vortex also
+// recedes while the head leads, then comes back as the head dissolves; tablet and desktop keep the
+// vortex at full strength. Read from the debug panel (`?fx=debug`, P1.FX.19, rows "Vortex eye" and
+// "Vortex quiet"). Needs hardware WebGL, so it is skipped in CI; the
 // look is judged by eye in a headed browser (PR).
 
 // The config emulates reduced motion, which keeps FX static; the glide needs the live vortex.
@@ -45,7 +47,13 @@ async function wheel(page: Page, pixels: number): Promise<void> {
   }
 }
 
+/** `--fx-face-vortex-quiet` in the hero CSS (P1.FACE.13): 0.45 on the phone, 0 from 768 px up. */
+const PHONE_QUIET = 0.45;
+
 for (const [width, height] of [
+  [360, 800],
+  [375, 812],
+  [414, 896],
   [768, 1024],
   [1280, 800],
   [1920, 1080],
@@ -56,25 +64,24 @@ for (const [width, height] of [
     const heroHeight = await open(page, width, height);
     // Away from the debug panel (bottom left), which scrolls under the wheel itself.
     await page.mouse.move(width * 0.75, height * 0.2);
-    // The disk glides onto the head after it is drawn.
+    const quiet = width < 768 ? PHONE_QUIET : 0;
+    // The disk glides onto the head after it is drawn; on the phone the vortex also recedes.
     await expect.poll(() => read(page, 'face-vortex'), { timeout: 4000 }).toBe(1);
+    await expect.poll(() => read(page, 'face-vortex-quiet'), { timeout: 4000 }).toBe(quiet);
     // Half way through the dissolve the disk is half way home.
     await wheel(page, heroHeight * 0.3);
     await expect.poll(() => read(page, 'face-vortex'), { timeout: 3000 }).toBeLessThan(0.9);
     // Past the dissolve range it is in its own pose.
     await wheel(page, heroHeight * 0.5);
     await expect.poll(() => read(page, 'face-vortex'), { timeout: 3000 }).toBe(0);
+    // …and the vortex is back at full strength.
+    expect(await read(page, 'face-vortex-quiet')).toBe(0);
     // Back to the top: around the head again.
     await wheel(page, -heroHeight * 1.2);
     await expect.poll(() => read(page, 'face-vortex'), { timeout: 3000 }).toBe(1);
+    await expect.poll(() => read(page, 'face-vortex-quiet'), { timeout: 3000 }).toBe(quiet);
   });
 }
-
-test('the phone keeps the default pose (the head is behind the copy)', async ({ page }) => {
-  await open(page, 375, 812);
-  await page.waitForTimeout(2000);
-  expect(await read(page, 'face-vortex')).toBe(0);
-});
 
 test('keeps ≥ 55 FPS on the high tier while the disk glides with the scroll', async ({ page }) => {
   const heroHeight = await open(page, 1280, 800);

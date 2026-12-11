@@ -67,6 +67,18 @@ describe('createVortexParticles', () => {
     expect(material.depthTest).toBe(false);
   });
 
+  it('quiets the whole vortex, clamped to 0..1 (P1.FACE.13)', () => {
+    const particles = createVortexParticles({ simulation: fakeSimulation(SIMULATION_SIZE.low) });
+    const { uniforms } = particles.points.material;
+    expect(uniforms.uQuiet?.value).toBe(0);
+    particles.setQuiet(0.45);
+    expect(uniforms.uQuiet?.value).toBe(0.45);
+    particles.setQuiet(2);
+    expect(uniforms.uQuiet?.value).toBe(1);
+    particles.setQuiet(-1);
+    expect(uniforms.uQuiet?.value).toBe(0);
+  });
+
   it('hides itself while the simulation has no positions', () => {
     const simulation = fakeSimulation(SIMULATION_SIZE.low);
     const particles = createVortexParticles({ simulation });

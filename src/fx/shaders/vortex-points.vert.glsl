@@ -10,7 +10,8 @@
 //           accent particles), uAccentScale (their size factor), uMoteRatio (share of dust motes),
 //           uMoteScale (their size factor), uMoteAlpha (their alpha factor), uEyeRadius (radius
 //           of the clear eye around the disk's axis, disk units; 0 = none, P1.FACE.12), uEyeSoft
-//           (share of the eye radius over which particles fade back in).
+//           (share of the eye radius over which particles fade back in), uQuiet (0..1, how much
+//           the whole vortex recedes while the phone's hero head leads; 0 = none, P1.FACE.13).
 // Varyings: vAlpha (life × depth × dim × sub-pixel energy), vColorMix (0 = grey, 1 = white),
 //           vAccent (1 for accent particles).
 
@@ -28,6 +29,7 @@ uniform float uMoteScale;
 uniform float uMoteAlpha;
 uniform float uEyeRadius;
 uniform float uEyeSoft;
+uniform float uQuiet;
 
 attribute vec2 reference;
 
@@ -90,7 +92,8 @@ void main() {
   float energy = clamp(size * size, 0.0, 1.0);
 
   gl_PointSize = max(size, MIN_POINT_PX);
-  vAlpha = lifeFade * depthFade * eye * energy * (1.0 - uDim) * mix(1.0, uMoteAlpha, mote);
+  vAlpha = lifeFade * depthFade * eye * energy * (1.0 - uDim) * (1.0 - uQuiet) *
+    mix(1.0, uMoteAlpha, mote);
   vColorMix = mix(hTint, tintPattern(particle.xyz), TINT_PATTERN_WEIGHT);
   vAccent = accent;
 }

@@ -57,6 +57,8 @@ export interface DebugSources {
     readonly dissolve?: number;
     /** How much of the head pose the vortex disk has (P1.FACE.12). */
     readonly vortexWeight?: number;
+    /** How much the vortex is quieted while the phone's head leads (P1.FACE.13). */
+    readonly vortexQuiet?: number;
   };
 }
 
@@ -204,6 +206,9 @@ function faceSection(sources: DebugSources): DebugSection | null {
   }
   if (face.vortexWeight !== undefined) {
     rows.push(row('face-vortex', 'Vortex eye', face.vortexWeight.toFixed(2)));
+  }
+  if (face.vortexQuiet !== undefined) {
+    rows.push(row('face-vortex-quiet', 'Vortex quiet', face.vortexQuiet.toFixed(2)));
   }
   return { id: 'face', title: 'Head', rows };
 }

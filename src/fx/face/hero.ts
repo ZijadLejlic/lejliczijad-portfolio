@@ -11,7 +11,9 @@
 // scatter.ts). The first time in a session the head is on screen, its points fly in from the vortex
 // (P1.FACE.06, intro.ts); the anchor is `forming` during the intro and `drawn` once the head is
 // formed. While the hero scrolls away the points fly back into the vortex, and return on the way
-// up (P1.FACE.09, dissolve.ts); a fully dissolved head is not drawn.
+// up (P1.FACE.09, dissolve.ts); a fully dissolved head is not drawn. The vortex disk moves onto
+// the head (P1.FACE.12), and on the phone the whole vortex also recedes so the head leads
+// (P1.FACE.13). Both glide in with the head and let go as it dissolves.
 
 import { Matrix4, type Object3D, type PerspectiveCamera, type Scene } from 'three';
 
@@ -26,6 +28,7 @@ import {
   FACE_FADE_PROPERTY,
   FACE_FORMING,
   FACE_VORTEX_PROPERTY,
+  FACE_VORTEX_QUIET_PROPERTY,
 } from './hero-anchor';
 import { createFaceDissolve, heroScrollProgress } from './dissolve';
 import { createFaceIntro, type IntroOverride, type IntroPhase, type IntroStorage } from './intro';
@@ -235,6 +238,8 @@ export interface HeroFaceOptions {
   vortex?: Object3D;
   /** Sets the vortex's clear eye (VortexParticles.setEye); called with the disk's pose. */
   vortexEye?: (radius: number, soft: number) => void;
+  /** Quiets the whole vortex (VortexParticles.setQuiet) while the phone's head leads (P1.FACE.13). */
+  vortexQuiet?: (amount: number) => void;
   /** Where the intro remembers it has played (sessionStorage); null plays it every page load. */
   introStorage?: IntroStorage | null;
   /** `?intro=on|off` (dev and tests). */
@@ -302,6 +307,8 @@ export interface HeroFace {
   readonly dissolve: number;
   /** How much of the head pose the vortex disk has (P1.FACE.12): 0 = its own pose, 1 = around. */
   readonly vortexWeight: number;
+  /** How much the vortex is quieted (P1.FACE.13): 0 = full strength. */
+  readonly vortexQuiet: number;
   dispose: () => void;
 }
 
@@ -317,6 +324,7 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
     pointer,
     vortex,
     vortexEye,
+    vortexQuiet,
     onError,
   } = options;
   const root = options.root ?? document;
@@ -349,10 +357,28 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
   let lastHead: HeadFrame | null = null;
   let vortexWeight = 0;
   let posed = false;
+  // The phone's quiet vortex (P1.FACE.13): its own wish and spring, on the same glide, so a
+  // breakpoint change (a phone turned sideways) glides between the two looks instead of jumping.
+  let quietWish = 0;
+  let quietPresence: SpringAxis = { value: 0, velocity: 0 };
+  let quiet = 0;
 
   /** Moves the disk for this frame; `head` is null when no head is on screen. */
   const glideVortex = (delta: number, head: HeadFrame | null, gone: number): void => {
     if (!vortex) return;
+    quietPresence = stepSpring(
+      quietPresence,
+      head ? quietWish : 0,
+      delta,
+      VORTEX_GLIDE.STIFFNESS,
+      GLIDE_DAMPING,
+    );
+    const nextQuiet = vortexEyeWeight(quietPresence.value, gone);
+    const settledQuiet = nextQuiet < VORTEX_GLIDE.REST ? 0 : nextQuiet;
+    if (settledQuiet !== quiet) {
+      quiet = settledQuiet;
+      vortexQuiet?.(quiet);
+    }
     if (head) lastHead = head;
     presence = stepSpring(
       presence,
@@ -374,7 +400,7 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
       return;
     }
     posed = true;
-    const pose = blendVortexPose(heroVortexPose(lastHead), vortexWeight);
+    const pose = blendVortexPose(heroVortexPose(lastHead, camera.position.z), vortexWeight);
     poseVortex(vortex, pose);
     vortexEye?.(pose.eye, VORTEX_EYE.EYE_SOFT);
     // The intro and the dissolve fly the points to and from the disk where it is now.
@@ -501,6 +527,7 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
           fade: parseUnitShare(style.getPropertyValue(FACE_FADE_PROPERTY)),
         });
         vortexWish = parseUnitShare(style.getPropertyValue(FACE_VORTEX_PROPERTY));
+        quietWish = parseUnitShare(style.getPropertyValue(FACE_VORTEX_QUIET_PROPERTY));
         applyLook();
       }
       glideVortex(delta, headFrame(placement, bounds), gone);
@@ -546,6 +573,9 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
     get vortexWeight() {
       return vortexWeight;
     },
+    get vortexQuiet() {
+      return quiet;
+    },
     dispose() {
       disposed = true;
       stop();
@@ -553,6 +583,7 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
         poseVortex(vortex);
         vortexEye?.(0, VORTEX_EYE.EYE_SOFT);
       }
+      if (quiet > 0) vortexQuiet?.(0);
       face?.dispose();
       face = null;
     },
