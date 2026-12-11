@@ -16,7 +16,7 @@ import {
 
 /** Points decoded per slice (~0.1–0.3 ms each on a mid phone), then the loader yields. */
 export const FACE_DECODE_SLICE = 8192;
-/** The file is ~190 KB under Brotli; anything past this is the wrong file, not a face. */
+/** The file is ~185 KB under Brotli; anything past this is the wrong file, not a face. */
 export const FACE_BIN_MAX_BYTES = 512 * 1024;
 
 export interface LoadedFace {
@@ -24,6 +24,8 @@ export interface LoadedFace {
   positions: Float32Array;
   /** 0–255 per point. */
   luminance: Uint8Array;
+  /** Unit surface normal per point (x, y, z), in model space (P1.FACE.14). */
+  normals: Float32Array;
   count: number;
   tier: FaceTier;
 }
@@ -83,6 +85,7 @@ export async function loadFace(options: LoadFaceOptions): Promise<LoadedFace> {
   const count = faceBudget(header, quality, mobile);
   const positions = new Float32Array(count * 3);
   const luminance = new Uint8Array(count);
+  const normals = new Float32Array(count * 3);
   for (let start = 0; start < count; start += FACE_DECODE_SLICE) {
     decodeFaceBinRange(
       bytes,
@@ -91,11 +94,12 @@ export async function loadFace(options: LoadFaceOptions): Promise<LoadedFace> {
       Math.min(start + FACE_DECODE_SLICE, count),
       positions,
       luminance,
+      normals,
     );
     if (start + FACE_DECODE_SLICE < count) {
       await yieldNow();
       throwIfAborted(signal);
     }
   }
-  return { positions, luminance, count, tier: quality };
+  return { positions, luminance, normals, count, tier: quality };
 }
