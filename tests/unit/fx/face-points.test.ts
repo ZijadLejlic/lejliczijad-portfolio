@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { FACE_DISSOLVE } from '@/fx/face/dissolve';
 import {
   FACE_COLORS,
+  FACE_LIGHT,
   FACE_LOOK,
   FACE_REFERENCE_POINTS,
   createFacePoints,
@@ -33,13 +34,16 @@ import { VORTEX } from '@/fx/vortex/simulation';
 function fakeFace(count: number, total = count) {
   const positions = new Float32Array(total * 3);
   const luminance = new Uint8Array(total);
+  const normals = new Float32Array(total * 3);
   for (let i = 0; i < total; i += 1) {
+    normals[i * 3] = Math.cos(i);
+    normals[i * 3 + 2] = Math.sin(i);
     positions[i * 3] = Math.cos(i) * 0.3;
     positions[i * 3 + 1] = (i / total) * 1.4 - 0.7;
     positions[i * 3 + 2] = Math.sin(i) * 0.3 - 0.2;
     luminance[i] = i % 256;
   }
-  return { positions, luminance, count };
+  return { positions, luminance, normals, count };
 }
 
 /** The depth pre-pass that hides the far side of the head (P1.FACE.07). */
@@ -140,6 +144,43 @@ describe('createFacePoints', () => {
     const { points } = createFacePoints({ face: fakeFace(300, 1000) });
     expect(points.geometry.getAttribute('position').count).toBe(300);
     expect(points.geometry.getAttribute('luminance').count).toBe(300);
+    expect(points.geometry.getAttribute('normal').count).toBe(300);
+  });
+
+  it('uploads the normals from face.bin for the light (P1.FACE.14)', () => {
+    const face = fakeFace(50);
+    const { points } = createFacePoints({ face });
+    const normal = points.geometry.getAttribute('normal');
+    expect(normal.itemSize).toBe(3);
+    expect(normal.getX(7)).toBeCloseTo(face.normals[21] ?? 0);
+    expect(normal.getZ(7)).toBeCloseTo(face.normals[23] ?? 0);
+    expect(vertexShader).toMatch(/normalMatrix \* normal/);
+  });
+
+  it('lights the head with a unit key and rim direction from the light settings', () => {
+    const uniforms = createFacePoints({ face: fakeFace(10) }).points.material.uniforms;
+    const key = uniforms.uLightDir?.value as Vector3;
+    const rim = uniforms.uRimDir?.value as Vector3;
+    expect(key.length()).toBeCloseTo(1);
+    expect(rim.length()).toBeCloseTo(1);
+    // Key from the upper left and in front; rim on the right, the side the key leaves dark.
+    expect(key.x).toBeLessThan(0);
+    expect(key.y).toBeGreaterThan(0);
+    expect(key.z).toBeGreaterThan(0);
+    expect(rim.x).toBeGreaterThan(0);
+    expect(uniforms.uShadow?.value).toBe(FACE_LIGHT.SHADOW);
+    expect(uniforms.uLightGain?.value).toBe(FACE_LIGHT.GAIN);
+    expect(uniforms.uRimStrength?.value).toBe(FACE_LIGHT.RIM_STRENGTH);
+  });
+
+  it('keeps the dark side visible and the lit side near the old brightness', () => {
+    expect(FACE_LIGHT.SHADOW).toBeGreaterThanOrEqual(0.1);
+    expect(FACE_LIGHT.SHADOW).toBeLessThan(1);
+    expect(FACE_LIGHT.GAIN).toBeGreaterThanOrEqual(1);
+    expect(FACE_LIGHT.GAIN).toBeLessThanOrEqual(1.6);
+    expect(FACE_LIGHT.WRAP).toBeGreaterThan(0);
+    // A thin rim: at 60° from the viewer it is already under a sixth of its peak.
+    expect(Math.pow(1 - Math.cos(Math.PI / 3), FACE_LIGHT.RIM_POWER)).toBeLessThan(1 / 6);
   });
 
   it('sets the density scale and luminance levels from the data', () => {

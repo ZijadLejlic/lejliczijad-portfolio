@@ -5,7 +5,8 @@
 //
 // Uniforms: uOpacity (peak alpha of one dot; later tasks fade the whole head with it),
 //           uColorWhite, uColorGrey (sRGB, 0..1).
-// Varyings: vAlpha, vLuma (see the vertex stage).
+// Varyings: vAlpha, vLuma, vRim (see the vertex stage). Rim light is white, whatever the scan's
+//           luminance under it (P1.FACE.14).
 
 uniform float uOpacity;
 uniform vec3 uColorWhite;
@@ -13,6 +14,7 @@ uniform vec3 uColorGrey;
 
 varying float vAlpha;
 varying float vLuma;
+varying float vRim;
 
 // exp(-d * FALLOFF) is ~0.02 at the edge, so the dot fades out before the discard.
 const float FALLOFF = 4.0;
@@ -27,6 +29,6 @@ void main() {
   float core = 1.0 - smoothstep(0.0, CORE, d);
   float shape = mix(soft, 1.0, core * 0.5);
 
-  vec3 color = mix(uColorGrey, uColorWhite, vLuma);
+  vec3 color = mix(mix(uColorGrey, uColorWhite, vLuma), uColorWhite, vRim);
   gl_FragColor = vec4(color, shape * vAlpha * uOpacity);
 }
