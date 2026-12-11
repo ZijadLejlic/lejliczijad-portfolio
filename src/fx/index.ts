@@ -7,8 +7,9 @@
 //
 // initFx decides the tier (capabilities), and for a live tier builds the vortex on the site canvas:
 // renderer, render loop, FX state, simulation, particles, text shields, mouse field, scroll reaction,
-// adaptive quality, the hero head (drawn only on a page with a face anchor, P1.HOME.02) and the
-// particle page transition (P1.FX.14). The poster stays until the first frame with particles is drawn; it comes
+// adaptive quality, the hero head (drawn only on a page with a face anchor, P1.HOME.02), the
+// particle glyphs (only on a page with a glyph anchor, the 404 page, P1.FX.20) and the particle page
+// transition (P1.FX.14). The poster stays until the first frame with particles is drawn; it comes
 // back when the context is lost, when adaptive quality falls to `static`, and when FX fails or is
 // disposed.
 
@@ -40,6 +41,7 @@ import { isDebugRequested, mountDebugPanel } from './debug/mount';
 import type { DebugPanel, DebugSources } from './debug/panel';
 import { attachHeroFace } from './face/hero';
 import { browserIntroStorage, parseIntroOverride } from './face/intro';
+import { attachGlyphs } from './glyphs/glyphs';
 import { attachMouseField } from './vortex/mouse';
 import { createVortexParticles } from './vortex/particles';
 import { attachScrollReaction } from './vortex/scroll';
@@ -187,6 +189,18 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     introOverride: parseIntroOverride(location.search),
     onError: report,
   });
+  // The particle "404" (P1.FX.20): built once a page with a glyph anchor is shown.
+  const glyphs = attachGlyphs({
+    loop,
+    scene,
+    camera,
+    quality,
+    mobile: isMobile,
+    viewport: () => renderer.size,
+    vortex: particles.points,
+    introOverride: parseIntroOverride(location.search),
+    onError: report,
+  });
 
   const mouse = attachMouseField({
     pointer,
@@ -225,6 +239,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
       viewportWidth: renderer.size.width,
       viewportHeight: renderer.size.height,
     });
+    glyphs.update({ pixelRatio: renderer.size.pixelRatio, time: loop.time });
     shields.update(shieldTracker.collect(renderer.size), renderer.size);
     renderer.three.render(scene, camera);
     if (!posterHidden && particles.points.visible) {
@@ -286,6 +301,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     scroll.dispose();
     mouse.dispose();
     heroFace.dispose();
+    glyphs.dispose();
     pointer.dispose();
     shieldTracker.dispose();
     shields.dispose();
