@@ -50,6 +50,7 @@ const full: DebugSources = {
     intro: { phase: 'playing', progress: 0.4321 },
     dissolve: 0.256,
     vortexWeight: 0.734,
+    vortexQuiet: 0.451,
   },
 };
 
@@ -154,6 +155,7 @@ describe('formatSnapshot', () => {
 
   it('shows how far the vortex disk is around the head (P1.FACE.12)', () => {
     expect(values(full)['face-vortex']).toBe('0.73');
+    expect(values(full)['face-vortex-quiet']).toBe('0.45');
   });
 
   it('keeps row ids unique across sections', () => {

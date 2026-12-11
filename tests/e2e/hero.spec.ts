@@ -51,6 +51,66 @@ test.describe('Home hero', () => {
     }
   });
 
+  // P1.FACE.13: on a phone the head's box is the free row between the corner labels and the H1, so
+  // the head can never overlap the H1; it is not dimmed, sits in the eye of the vortex and quiets
+  // the vortex. Layout only (the FX is off), so it runs everywhere.
+  test('puts the phone head above the H1, undimmed', async ({ page }) => {
+    for (const [width, height] of [
+      [360, 800],
+      [375, 812],
+      [414, 896],
+      [360, 640],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      const layout = await page.evaluate(() => {
+        const anchor = document.querySelector('[data-fx-face]');
+        const top = document.querySelector('.hero__top');
+        const title = document.querySelector('#hero-title');
+        if (!anchor || !top || !title) return null;
+        const style = getComputedStyle(anchor);
+        const box = anchor.getBoundingClientRect();
+        return {
+          anchorTop: box.top,
+          anchorBottom: box.bottom,
+          anchorHeight: box.height,
+          labelsBottom: top.getBoundingClientRect().bottom,
+          titleTop: title.getBoundingClientRect().top,
+          titleBottom: title.getBoundingClientRect().bottom,
+          // Numbers: the CSS may be minified (`.45`).
+          dim: Number(style.getPropertyValue('--fx-face-dim')),
+          vortex: Number(style.getPropertyValue('--fx-face-vortex')),
+          quiet: Number(style.getPropertyValue('--fx-face-vortex-quiet')),
+        };
+      });
+      expect(layout, `${width}px`).not.toBeNull();
+      if (!layout) continue;
+      expect(layout.anchorTop, `below the labels at ${width}px`).toBeGreaterThanOrEqual(
+        layout.labelsBottom,
+      );
+      expect(layout.anchorBottom, `above the H1 at ${width}px`).toBeLessThanOrEqual(
+        layout.titleTop,
+      );
+      // Big enough to read as a face, and the H1 still on the first screen.
+      expect(layout.anchorHeight, `head box at ${width}px`).toBeGreaterThanOrEqual(height * 0.29);
+      expect(layout.titleBottom, `H1 on the first screen at ${width}px`).toBeLessThanOrEqual(
+        height,
+      );
+      expect(layout).toMatchObject({ dim: 0, vortex: 1, quiet: 0.45 });
+    }
+  });
+
+  test('keeps the vortex at full strength from the tablet up', async ({ page }) => {
+    for (const width of [768, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+      const quiet = await page
+        .locator('[data-fx-face]')
+        .evaluate((anchor) => getComputedStyle(anchor).getPropertyValue('--fx-face-vortex-quiet'));
+      expect(Number(quiet), `${width}px`).toBe(0);
+    }
+  });
+
   test('shows all hero content without JavaScript', async ({ browser }) => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();

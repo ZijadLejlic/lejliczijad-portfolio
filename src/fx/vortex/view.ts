@@ -3,9 +3,9 @@
 // the values the vortex was approved with on /_dev/fx (P1.FX.08–P1.FX.11) and the poster was shot
 // from (P1.FX.03).
 //
-// In the Home hero on tablet and desktop the disk moves onto the head (P1.FACE.12): its centre goes
-// to the head, it grows so the head sits in its eye, and it opens up so the particles circle around
-// the head instead of cutting through the chin and neck. hero.ts decides how much of that pose
+// In the Home hero the disk moves onto the head (P1.FACE.12; on the phone too since P1.FACE.13):
+// its centre goes to the head, it grows so the head sits in its eye, and it opens up so the
+// particles circle around the head instead of cutting through the chin and neck. hero.ts decides how much of that pose
 // applies (0 = the default pose above, 1 = fully around the head) and blendVortexPose() mixes the
 // two, so the disk glides between them as the head forms and as it dissolves on scroll.
 
@@ -72,13 +72,24 @@ export interface HeadFrame {
   height: number;
 }
 
-/** The pose that puts the head in the eye of the vortex. */
-export function heroVortexPose(head: HeadFrame): VortexPose {
+/**
+ * The pose that puts the head in the eye of the vortex. The camera sees a disk above the middle of
+ * the screen from below, which lifts its near half onto the face; on the phone, where the head sits
+ * high (P1.FACE.13), it crossed the mouth. So the tilt grows by the angle the camera (at `cameraZ`)
+ * looks up at the eye, and the ring reads the same wherever the head is. On tablet and desktop the
+ * head is near the middle and that angle is ~0.03 rad.
+ */
+export function heroVortexPose(
+  head: HeadFrame,
+  cameraZ: number = VORTEX_VIEW.CAMERA_Z,
+): VortexPose {
+  const y = head.y + VORTEX_EYE.RAISE * head.height;
+  const z = VORTEX_EYE.DEPTH * head.height;
   return {
     x: head.x,
-    y: head.y + VORTEX_EYE.RAISE * head.height,
-    z: VORTEX_EYE.DEPTH * head.height,
-    tiltX: VORTEX_EYE.TILT_X,
+    y,
+    z,
+    tiltX: VORTEX_EYE.TILT_X + Math.atan2(y, cameraZ - z),
     turnZ: VORTEX_EYE.TURN_Z,
     scale: VORTEX_EYE.SCALE * head.height,
     eye: VORTEX_EYE.EYE_RADIUS,

@@ -7,14 +7,16 @@ import { SHIELD_TEXT, parseShieldTone } from '@/lib/fx-shield';
 
 import { brightestPixels, contentBox, hideGlyphs, type Clip } from '../fixtures/contrast';
 
-// P1.FACE.10: wherever the head is placed (behind the copy on a phone and a tablet, right of it on
-// a desktop), every shielded text block in the hero keeps its WCAG contrast. The glyphs are made
+// P1.FACE.10, P1.FACE.13: wherever the head is placed (above the copy on a phone, behind it on a
+// tablet, right of it on a desktop), every shielded text block in the hero keeps its WCAG contrast. The glyphs are made
 // transparent and the brightest pixel behind each block's text is checked over several frames,
 // as in fx-shield.spec.ts. Needs hardware WebGL, so it is skipped in CI. Results:
 // docs/design/p1-face-10.
 
 const SIZES = [
+  { width: 360, height: 800 },
   { width: 375, height: 812 },
+  { width: 414, height: 896 },
   { width: 768, height: 1024 },
   { width: 1280, height: 800 },
   { width: 1920, height: 1080 },

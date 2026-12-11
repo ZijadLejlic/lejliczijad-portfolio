@@ -38,6 +38,20 @@ describe('heroVortexPose (P1.FACE.12)', () => {
   it('tilts the disk more open than the default pose', () => {
     expect(heroVortexPose(head).tiltX).toBeGreaterThan(VORTEX_VIEW.TILT_X);
   });
+
+  it('tilts by the angle the camera looks up or down at the eye (P1.FACE.13)', () => {
+    const centred = { x: 0, y: -VORTEX_EYE.RAISE * head.height, height: head.height };
+    // An eye on the camera's axis keeps the plain tilt.
+    expect(heroVortexPose(centred).tiltX).toBeCloseTo(VORTEX_EYE.TILT_X);
+    // A head high on a phone screen: the camera looks up, so the disk tilts further, and its near
+    // half stays below the chin.
+    const high = heroVortexPose({ ...centred, y: centred.y + 1 });
+    expect(high.tiltX).toBeCloseTo(VORTEX_EYE.TILT_X + Math.atan2(1, VORTEX_VIEW.CAMERA_Z));
+    const low = heroVortexPose({ ...centred, y: centred.y - 1 });
+    expect(low.tiltX).toBeLessThan(VORTEX_EYE.TILT_X);
+    // A camera further away sees a smaller angle.
+    expect(heroVortexPose({ ...centred, y: centred.y + 1 }, 20).tiltX).toBeLessThan(high.tiltX);
+  });
 });
 
 describe('blendVortexPose', () => {

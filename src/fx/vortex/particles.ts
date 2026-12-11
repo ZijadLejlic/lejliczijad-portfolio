@@ -103,10 +103,14 @@ export interface VortexParticles {
    * Clears the disk around its axis out to `radius` (disk units), with a soft edge over `soft` of
    * it (P1.FACE.12, the eye the hero head sits in). While the eye is open the particles are also
    * depth tested, so the hero head's occluder (the only thing that writes depth, P1.FACE.07) hides
-   * the half of the ring that passes behind the head. Radius 0 turns both off; the phone's head,
-   * which has no eye, keeps the vortex showing through it as before.
+   * the half of the ring that passes behind the head. Radius 0 turns both off.
    */
   setEye: (radius: number, soft: number) => void;
+  /**
+   * Quiets the whole vortex (0 = full strength, 1 = gone) while the phone's hero head leads
+   * (P1.FACE.13). Independent of the FX state's `uDim`; the two multiply.
+   */
+  setQuiet: (amount: number) => void;
   dispose: () => void;
 }
 
@@ -134,6 +138,8 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
     // The clear eye around the hero head (P1.FACE.12); radius 0 = no eye.
     uEyeRadius: { value: 0 },
     uEyeSoft: { value: 0.5 },
+    // The phone's hero head leads (P1.FACE.13); 0 = full strength.
+    uQuiet: { value: 0 },
   };
   const material = new ShaderMaterial({
     uniforms,
@@ -177,6 +183,9 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
       uniforms.uEyeRadius.value = Math.max(radius, 0);
       material.depthTest = radius > 0;
       uniforms.uEyeSoft.value = Math.min(Math.max(soft, 0.01), 1);
+    },
+    setQuiet(amount) {
+      uniforms.uQuiet.value = Math.min(Math.max(amount, 0), 1);
     },
     dispose() {
       points.geometry.dispose();
