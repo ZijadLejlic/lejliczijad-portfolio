@@ -17,7 +17,7 @@ Snimci: dev server, headed Chromium na Apple M4, high tier, `?intro=off`, kursor
 
 Krupni planovi lica (`/_dev/fx?scene=face`, ispred i okrenuto 25°) su lokalno u `content/intake/_raw/renders/p1-face-14/` (biometrija, nisu u repou).
 
-U kodu je trenutno **B**. Čeka se Zijadov izbor.
+Zijad je izabrao **B · bočno** (2026-12-11). Vrijednosti u `FACE_LIGHT` (`src/fx/face/points.ts`) su one iz tabele.
 
 ## Izmjereno
 
