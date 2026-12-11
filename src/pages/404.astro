@@ -1,5 +1,8 @@
 ---
-// 404 (P1.LAY.11, prd.md §7.15). Static version; the particle "404" arrives with P1.FX.20.
+// 404 (P1.LAY.11, prd.md §7.15). The big "404" is a glyph anchor (P1.FX.20): with live FX the
+// vortex particles fly in and spell it (src/fx/glyphs), and CSS hides the anchor's own text once the
+// FX marks it; without JS, with reduced motion and on the `static` tier the text itself stays. It is
+// decorative (the eyebrow and the H1 say the same), so it is hidden from assistive tech.
 // Cloudflare's `not_found_handling: "404-page"` (wrangler.jsonc) serves this file's built HTML
 // with a real 404 status for every unknown path, so crawlers never see a soft 404.
 // `noindex` is forced here as well as by the status code, so a stray link to /404 stays out of search.
@@ -11,6 +14,7 @@ import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
 import { HEADER_CTA } from '@/data/nav';
+import { GLYPH_ANCHOR_ATTRIBUTE } from '@/fx/glyphs/anchor';
 import { site } from '@/data/site';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 ---
@@ -19,6 +23,9 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   <div class="not-found">
     <Section>
       <Stack gap={6} align="start">
+        <div class="not-found__digits" {...{ [GLYPH_ANCHOR_ATTRIBUTE]: '' }} aria-hidden="true">
+          <span class="not-found__digits-text">404</span>
+        </div>
         <Eyebrow tone="accent">Error 404</Eyebrow>
         <Heading level={1} size="display">
           This page doesn't exist
@@ -48,5 +55,29 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
     display: grid;
     align-content: center;
     min-block-size: 70svh;
+  }
+
+  /* The glyph anchor: the FX fits "404" into this box (contain, left-aligned). */
+  .not-found__digits {
+    display: flex;
+    align-items: center;
+    inline-size: 100%;
+    block-size: clamp(6rem, 2.5rem + 18vw, 18rem);
+  }
+
+  /* Fallback in the same face; it fades out once the particles take over. */
+  .not-found__digits-text {
+    font-family: var(--font-display);
+    font-size: calc(clamp(6rem, 2.5rem + 18vw, 18rem) * 1.28);
+    font-weight: var(--weight-semibold);
+    line-height: 1;
+    color: var(--color-surface-2);
+    letter-spacing: var(--tracking-display);
+    transition: opacity var(--dur-slow) var(--ease-out);
+  }
+
+  .not-found__digits[data-fx-glyphs='forming'] .not-found__digits-text,
+  .not-found__digits[data-fx-glyphs='drawn'] .not-found__digits-text {
+    opacity: 0;
   }
 </style>

@@ -23,6 +23,18 @@ test.describe('404 page', () => {
     );
   });
 
+  // P1.FX.20: without live FX (here `?fx=off`) the glyph anchor keeps its own "404" text; it is
+  // decorative, so assistive tech skips it.
+  test('shows a plain 404 behind the particles, hidden from assistive tech', async ({ page }) => {
+    await page.goto('/this-page-does-not-exist');
+    const digits = page.locator('[data-fx-glyphs]');
+
+    await expect(digits).toHaveAttribute('aria-hidden', 'true');
+    await expect(digits).toHaveText('404');
+    await expect(digits).toHaveAttribute('data-fx-glyphs', '');
+    await expect(digits.locator('> *')).toHaveCSS('opacity', '1');
+  });
+
   test('does not scroll sideways on narrow and wide screens', async ({ page }) => {
     for (const width of [320, 375, 768, 1280, 1920]) {
       await page.setViewportSize({ width, height: 900 });
