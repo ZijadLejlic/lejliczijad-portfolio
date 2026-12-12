@@ -1,0 +1,102 @@
+---
+// Smooth scroll harness (P1.LAY.10). Served at /_dev/smooth-scroll/one and /two in dev and preview
+// builds only (src/lib/dev-pages.ts). A tall page with in-page anchors, a scrollable box, a dialog
+// that locks the page and a link to the other page: everything Lenis must leave working
+// (tests/e2e/smooth-scroll.spec.ts).
+import type { GetStaticPaths } from 'astro';
+
+import Button from '@/components/ui/Button.astro';
+import Cluster from '@/components/ui/Cluster.astro';
+import Container from '@/components/ui/Container.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Link from '@/components/ui/Link.astro';
+import Modal from '@/components/ui/Modal.astro';
+import { MODAL_CLOSE_ATTR, modalTriggerAttributes } from '@/components/ui/modal';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+export const getStaticPaths = (() => [
+  { params: { page: 'one' }, props: { title: 'One', other: 'two' } },
+  { params: { page: 'two' }, props: { title: 'Two', other: 'one' } },
+]) satisfies GetStaticPaths;
+
+const { title, other } = Astro.props;
+const sections = ['first', 'second', 'third', 'fourth'] as const;
+const boxLines = Array.from({ length: 30 }, (_, index) => index + 1);
+---
+
+<BaseLayout title={`Smooth scroll ${title} — dev`} noindex>
+  <Container>
+    <Stack gap={5}>
+      <Heading level={1} size="h2">
+        Smooth scroll: {title}
+      </Heading>
+      <Text tone="muted">
+        Scroll with the wheel or trackpad: the page glides. The keyboard, the links below and find
+        in page jump natively.
+      </Text>
+      <nav aria-label="Sections">
+        <Cluster as="ul" gap={4}>
+          {sections.map((id) => (
+            <li>
+              <Link href={`#${id}`} data-ss-anchor={id}>
+                Go to {id}
+              </Link>
+            </li>
+          ))}
+        </Cluster>
+      </nav>
+      <Cluster gap={4}>
+        <Button variant="secondary" {...modalTriggerAttributes('ss-modal')} data-ss-open-modal>
+          Open dialog
+        </Button>
+        <Link href={`/_dev/smooth-scroll/${other}`} data-ss-other>
+          Go to page {other}
+        </Link>
+      </Cluster>
+      <div class="box" data-ss-box>
+        {boxLines.map((line) => (
+          <p>Line {line} of a box that scrolls on its own.</p>
+        ))}
+      </div>
+      {sections.map((id) => (
+        <section class="block" id={id} aria-labelledby={`${id}-title`}>
+          <Heading level={2} size="h3" id={`${id}-title`}>
+            Section {id}
+          </Heading>
+        </section>
+      ))}
+    </Stack>
+  </Container>
+  <Modal id="ss-modal" title="Scroll lock" description="The page behind must not move." size="sm">
+    <div class="box" data-ss-modal-box>
+      {boxLines.map((line) => (
+        <p>Line {line} inside the dialog.</p>
+      ))}
+    </div>
+    <Cluster slot="footer" gap={3}>
+      <Button variant="ghost" {...{ [MODAL_CLOSE_ATTR]: '' }} data-ss-close-modal>
+        Close
+      </Button>
+    </Cluster>
+  </Modal>
+</BaseLayout>
+
+<style>
+  .box {
+    max-block-size: 12rem;
+    padding: var(--space-4);
+    overflow-y: auto;
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+  }
+
+  .block {
+    display: grid;
+    align-items: start;
+    min-block-size: 100vh;
+    padding-block: var(--space-7);
+    border-block-start: var(--border-width) solid var(--color-border);
+  }
+</style>

@@ -31,6 +31,7 @@ import {
   startsBelowFold,
   type RevealKind,
 } from './motion';
+import { onSmoothScroll } from './smooth-scroll-controller';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 // The mobile address bar showing and hiding changes the viewport height on every scroll; a
@@ -139,7 +140,12 @@ export function startScrollMotion(): () => void {
   });
   transitions.observe(root, { attributes: true, attributeFilter: [TRANSITION_ATTRIBUTE] });
 
+  // With Lenis (P1.LAY.10) the page moves inside its animation frame; updating ScrollTrigger there
+  // keeps scrubbed parallax in the same frame instead of one native scroll event later.
+  const offSmoothScroll = onSmoothScroll(() => ScrollTrigger.update());
+
   return () => {
+    offSmoothScroll();
     transitions.disconnect();
     window.removeEventListener('beforeprint', finishAll);
     mm.revert();

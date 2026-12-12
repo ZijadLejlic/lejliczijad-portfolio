@@ -1,0 +1,21 @@
+---
+// Starts Lenis smooth scroll on desktop (P1.LAY.10). Renders nothing; the script runs once per
+// visit and keeps one instance for the whole visit. Lenis is loaded only with a mouse or trackpad
+// and without reduced motion. See src/lib/smooth-scroll.ts for the rules.
+---
+
+<script>
+  import { installSmoothScroll } from '@/lib/smooth-scroll-controller';
+
+  installSmoothScroll();
+</script>
+
+<style is:global>
+  /*
+   * While Lenis glides, a wheel over an iframe (YouTube, Turnstile) would go to the iframe and stop
+   * the page halfway. The class exists only during a glide, so clicks are never blocked.
+   */
+  html.lenis-smooth iframe {
+    pointer-events: none;
+  }
+</style>
