@@ -1,0 +1,74 @@
+---
+// Shared frame of the legal pages (prd.md §7.14): breadcrumbs, eyebrow, H1, lead, the date of the
+// last change and the text in Prose. Privacy Policy uses it now (P1.LEGAL.01); Impressum and Terms
+// (P1.LEGAL.02–03) reuse it. Legal text has no reveal animations: it is read, not presented.
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import type { BreadcrumbItem } from '@/components/layout/breadcrumbs';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Prose from '@/components/ui/Prose.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { formatLegalDate } from '@/layouts/legal';
+import type { PageMeta } from '@/layouts/lab';
+import { fxShieldAttributes } from '@/lib/fx-shield';
+import type { JsonLdGraph } from '@/lib/seo/schema';
+
+interface Props {
+  meta: PageMeta;
+  path: string;
+  breadcrumbs: readonly BreadcrumbItem[];
+  eyebrow: string;
+  title: string;
+  lead: string;
+  /** Last change, `YYYY-MM-DD`. */
+  updated: string;
+  jsonLd: JsonLdGraph;
+}
+
+const { meta, path, breadcrumbs, eyebrow, title, lead, updated, jsonLd } = Astro.props;
+---
+
+<BaseLayout title={meta.title} description={meta.description} path={path} jsonLd={jsonLd}>
+  <Section spacing="compact">
+    <Stack gap={7}>
+      <Breadcrumbs items={breadcrumbs} />
+      <Stack gap={5} align="start">
+        <Eyebrow tone="accent">{eyebrow}</Eyebrow>
+        <Heading level={1}>{title}</Heading>
+        <Text size="lead" tone="muted" shield="muted" measure>
+          {lead}
+        </Text>
+        <p class="legal__updated" {...fxShieldAttributes('muted')} data-legal-updated>
+          Last updated <time datetime={updated}>{formatLegalDate(updated)}</time>
+        </p>
+      </Stack>
+    </Stack>
+  </Section>
+
+  <Section>
+    <Prose as="article" class="legal__body">
+      <slot />
+    </Prose>
+  </Section>
+</BaseLayout>
+
+<style>
+  .legal__updated {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-mono);
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-mono);
+  }
+
+  /* Long URLs and addresses wrap on a 320 px screen instead of crossing the margin. */
+  :global(.legal__body a) {
+    overflow-wrap: anywhere;
+  }
+</style>
