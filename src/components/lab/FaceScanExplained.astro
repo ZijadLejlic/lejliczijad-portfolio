@@ -1,0 +1,600 @@
+---
+// "Face scan explained" Lab experiment (P2.PAGES.09, prd.md §7.7): the five steps from the scan to
+// the hero head, with a 2D point cloud viewer that shows what each step does to the data.
+//
+// Without JavaScript every step is a plain section (heading, text, facts), so the page reads in
+// full. The controller (face-scan-controller.ts) then shows the step picker and the viewer, keeps
+// one step visible at a time, and loads face.bin only when the section nears the viewport. The
+// viewer draws the same public point cloud as the hero: no mesh, texture or photo (tech.md §7.4).
+import faceUrl from '@/assets/fx/face.bin?url';
+import Button from '@/components/ui/Button.astro';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import { fxShieldAttributes } from '@/lib/fx-shield';
+
+import {
+  DRAW_TOGGLES,
+  FACE_BIN_RAW_BYTES,
+  FACE_SCAN_COPY,
+  FACE_SCAN_POINTS,
+  FACE_SCAN_STEPS,
+  TIER_OPTIONS,
+  fileLayout,
+  pointsLabel,
+  stepIds,
+} from './face-scan';
+
+const layout = fileLayout(FACE_SCAN_POINTS.high);
+const total = layout.reduce((sum, segment) => sum + segment.bytes, 0);
+if (total !== FACE_BIN_RAW_BYTES) {
+  throw new Error(
+    `face-scan: file layout adds up to ${total} bytes, copy says ${FACE_BIN_RAW_BYTES}.`,
+  );
+}
+// Bar geometry in SVG user units (attributes, not inline styles, so the CSP stays strict).
+const BAR_WIDTH = 1000;
+let offset = 0;
+const bars = layout.map((segment) => {
+  const width = (segment.bytes / total) * BAR_WIDTH;
+  const bar = { ...segment, x: offset, width };
+  offset += width;
+  return bar;
+});
+---
+
+<section
+  class="face-scan"
+  aria-labelledby="face-scan-title"
+  data-face-scan
+  data-face-scan-state="idle"
+  data-face-url={faceUrl}
+>
+  <Stack gap={4} align="start">
+    <Heading level={2} size="h2" id="face-scan-title">
+      {FACE_SCAN_COPY.title}
+    </Heading>
+    <Text tone="muted" shield="muted" measure class="face-scan__lead" hidden data-face-scan-js>
+      {FACE_SCAN_COPY.lead}
+    </Text>
+  </Stack>
+
+  <div class="face-scan__layout">
+    <fieldset class="face-scan__steps" hidden data-face-scan-js>
+      <legend class="face-scan__legend" {...fxShieldAttributes('muted')}>
+        {FACE_SCAN_COPY.stepsLegend}
+      </legend>
+      <div class="face-scan__step-list">
+        {FACE_SCAN_STEPS.map((step, index) => (
+          <label class="face-scan__step">
+            <input
+              type="radio"
+              name="face-scan-step"
+              value={step.id}
+              id={stepIds(step.id).radio}
+              aria-controls={stepIds(step.id).panel}
+              checked={index === 0}
+            />
+            <span class="face-scan__step-number" aria-hidden="true">
+              {String(index + 1).padStart(2, '0')}
+            </span>
+            <span class="face-scan__step-label">{step.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+
+    <figure class="face-scan__viewer" hidden data-face-scan-js>
+      <div
+        class="face-scan__stage"
+        role="img"
+        aria-label={FACE_SCAN_COPY.canvasLoading}
+        data-face-scan-image
+      >
+        <canvas class="face-scan__canvas" aria-hidden="true" data-face-scan-canvas></canvas>
+        <p class="face-scan__status" role="status" data-face-scan-status>
+          {FACE_SCAN_COPY.loading}
+        </p>
+      </div>
+      <figcaption class="face-scan__turn">
+        <label for="face-scan-yaw">{FACE_SCAN_COPY.turnLabel}</label>
+        <input
+          type="range"
+          id="face-scan-yaw"
+          min="-180"
+          max="180"
+          step="1"
+          value="0"
+          aria-valuetext="0 degrees"
+          data-face-scan-yaw
+        />
+      </figcaption>
+    </figure>
+
+    <div class="face-scan__panels">
+      {FACE_SCAN_STEPS.map((step, index) => {
+        const ids = stepIds(step.id);
+        return (
+          <section
+            class="face-scan__panel"
+            id={ids.panel}
+            aria-labelledby={ids.title}
+            data-face-scan-panel={step.id}
+          >
+            <Stack gap={4} align="start">
+              <Eyebrow tone="accent">Step {String(index + 1).padStart(2, '0')}</Eyebrow>
+              <Heading level={3} size="h3" id={ids.title}>
+                {step.title}
+              </Heading>
+              {step.paragraphs.map((paragraph) => (
+                <Text measure shield="text">
+                  {paragraph}
+                </Text>
+              ))}
+              <dl class="face-scan__facts">
+                {step.facts.map((fact) => (
+                  <div class="face-scan__fact">
+                    <dt {...fxShieldAttributes('muted')}>{fact.term}</dt>
+                    <dd {...fxShieldAttributes('text')}>{fact.value}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              {step.id === 'sample' && (
+                <fieldset class="face-scan__options" hidden data-face-scan-js>
+                  <legend class="face-scan__legend" {...fxShieldAttributes('muted')}>
+                    {FACE_SCAN_COPY.tierLegend}
+                  </legend>
+                  <div class="face-scan__option-list">
+                    {TIER_OPTIONS.map((tier) => (
+                      <label class="face-scan__option">
+                        <input
+                          type="radio"
+                          name="face-scan-tier"
+                          value={String(tier.points)}
+                          checked={tier.id === 'high'}
+                        />
+                        <span>
+                          {tier.label}
+                          <span class="face-scan__option-meta">
+                            {tier.points.toLocaleString('en-US')}
+                          </span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  <p
+                    class="face-scan__readout"
+                    aria-live="polite"
+                    data-face-scan-points
+                    {...fxShieldAttributes('text')}
+                  >
+                    {pointsLabel(FACE_SCAN_POINTS.high)}
+                  </p>
+                </fieldset>
+              )}
+
+              {step.id === 'pack' && (
+                <figure class="face-scan__file">
+                  <svg
+                    class="face-scan__file-bar"
+                    viewBox={`0 0 ${BAR_WIDTH} 24`}
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    {bars.map((bar) => (
+                      <rect
+                        class={`face-scan__file-segment face-scan__file-segment--${bar.id}`}
+                        x={bar.x}
+                        y="0"
+                        width={bar.width}
+                        height="24"
+                      />
+                    ))}
+                  </svg>
+                  <figcaption>
+                    <Stack as="ul" gap={2} class="face-scan__file-legend">
+                      {layout.map((segment) => (
+                        <li class="face-scan__file-item" {...fxShieldAttributes('text')}>
+                          <span
+                            class={`face-scan__swatch face-scan__file-segment--${segment.id}`}
+                            aria-hidden="true"
+                          />
+                          {segment.label}: {segment.bytes.toLocaleString('en-US')} bytes
+                        </li>
+                      ))}
+                    </Stack>
+                  </figcaption>
+                </figure>
+              )}
+
+              {step.id === 'pack' && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  hidden
+                  data-face-scan-js
+                  data-face-scan-replay
+                >
+                  {FACE_SCAN_COPY.replay}
+                </Button>
+              )}
+
+              {step.id === 'draw' && (
+                <fieldset class="face-scan__options" hidden data-face-scan-js>
+                  <legend class="face-scan__legend" {...fxShieldAttributes('muted')}>
+                    {FACE_SCAN_COPY.drawLegend}
+                  </legend>
+                  <div class="face-scan__option-list face-scan__option-list--column">
+                    {DRAW_TOGGLES.map((toggle) => (
+                      <label class="face-scan__option face-scan__option--check">
+                        <input type="checkbox" name="face-scan-draw" value={toggle.id} checked />
+                        <span>{toggle.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+            </Stack>
+          </section>
+        );
+      })}
+    </div>
+  </div>
+</section>
+
+<script>
+  import { installFaceScan } from './face-scan-controller';
+
+  installFaceScan(document);
+</script>
+
+<style>
+  .face-scan {
+    display: grid;
+    gap: var(--space-7);
+  }
+
+  .face-scan [hidden] {
+    display: none;
+  }
+
+  .face-scan__layout {
+    display: grid;
+    grid-template-areas:
+      'steps'
+      'viewer'
+      'panels';
+    gap: var(--space-6);
+    min-inline-size: 0;
+  }
+
+  .face-scan__steps {
+    grid-area: steps;
+  }
+
+  .face-scan__panels {
+    display: grid;
+    grid-area: panels;
+    gap: var(--space-9);
+    min-inline-size: 0;
+  }
+
+  /* With JavaScript one step shows at a time; without it, every step reads as a section. */
+  .face-scan:global([data-face-scan-enhanced]) .face-scan__panel:not(:global([data-active])) {
+    display: none;
+  }
+
+  fieldset {
+    min-inline-size: 0;
+    padding: 0;
+    margin: 0;
+    border: 0;
+  }
+
+  .face-scan__legend {
+    padding: 0;
+    margin-block-end: var(--space-3);
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-mono);
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-mono);
+  }
+
+  /* Five in a row from about 360 px; narrower screens wrap to a second row, never mid-word. */
+  .face-scan__step-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(3.875rem, 1fr));
+    gap: var(--space-1);
+  }
+
+  /* Number above the label, so five steps fit one row from 320 px up. */
+  .face-scan__step {
+    flex-direction: column;
+    gap: var(--space-1);
+    justify-content: center;
+    padding-block: var(--space-2);
+    padding-inline: var(--space-1);
+    text-align: center;
+  }
+
+  .face-scan__step,
+  .face-scan__option {
+    position: relative;
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    min-block-size: var(--control-height-md);
+    padding-inline: var(--space-4);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    color: var(--color-text-muted);
+    cursor: pointer;
+    background: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    transition:
+      color var(--dur-fast) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
+  }
+
+  /* The real input covers the whole control, so the target is the full card; it stays invisible. */
+  .face-scan__step input,
+  .face-scan__option input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    cursor: pointer;
+    opacity: 0;
+  }
+
+  .face-scan__step:hover,
+  .face-scan__option:hover {
+    color: var(--color-text);
+    border-color: var(--color-text-subtle);
+  }
+
+  .face-scan__step:has(input:checked),
+  .face-scan__option:has(input:checked) {
+    color: var(--color-text);
+    background: var(--color-surface-2);
+    border-color: var(--color-accent);
+  }
+
+  .face-scan__step:has(input:focus-visible),
+  .face-scan__option:has(input:focus-visible) {
+    outline: var(--focus-ring-width) solid var(--color-focus);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .face-scan__step-number {
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    color: var(--color-accent);
+  }
+
+  .face-scan__option-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .face-scan__option-list--column {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .face-scan__option-meta {
+    margin-inline-start: var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    color: var(--color-text-muted);
+  }
+
+  /* Checkbox state: a check mark drawn with borders, so "on" never depends on color alone. */
+  .face-scan__option--check > span {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+  }
+
+  .face-scan__option--check > span::before {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+    content: '';
+    border: var(--border-width-strong) solid var(--color-text-subtle);
+    border-radius: var(--radius-sm);
+  }
+
+  .face-scan__option--check:has(input:checked) > span::before {
+    background:
+      linear-gradient(var(--color-on-accent), var(--color-on-accent)) center / 0.5rem 0.125rem
+        no-repeat,
+      var(--color-accent);
+    border-color: var(--color-accent);
+  }
+
+  .face-scan__readout {
+    margin: var(--space-3) 0 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    color: var(--color-text);
+  }
+
+  .face-scan__viewer {
+    display: grid;
+    grid-area: viewer;
+    gap: var(--space-4);
+    min-inline-size: 0;
+    margin: 0;
+  }
+
+  .face-scan__stage {
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    background: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .face-scan__canvas {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .face-scan__status {
+    position: absolute;
+    inset-block-end: var(--space-4);
+    inset-inline: var(--space-4);
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+
+  .face-scan__turn {
+    display: grid;
+    gap: var(--space-2);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    color: var(--color-text-muted);
+  }
+
+  .face-scan__turn input {
+    inline-size: 100%;
+    min-block-size: var(--control-height-sm);
+    accent-color: var(--color-accent);
+  }
+
+  .face-scan__facts {
+    display: grid;
+    gap: var(--space-3);
+    inline-size: 100%;
+    margin: 0;
+  }
+
+  .face-scan__fact {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    padding-block-start: var(--space-3);
+    border-block-start: var(--border-width) solid var(--color-border);
+  }
+
+  .face-scan__fact dt {
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-mono);
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-mono);
+  }
+
+  .face-scan__fact dd {
+    margin: 0;
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+  }
+
+  .face-scan__file {
+    display: grid;
+    gap: var(--space-3);
+    inline-size: 100%;
+    margin: 0;
+  }
+
+  .face-scan__file-bar {
+    display: block;
+    inline-size: 100%;
+    block-size: var(--space-5);
+    border-radius: var(--radius-sm);
+  }
+
+  .face-scan__file-legend {
+    font-size: var(--text-small);
+    color: var(--color-text);
+  }
+
+  .face-scan__file-item {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+  }
+
+  .face-scan__swatch {
+    flex: none;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    border-radius: var(--radius-sm);
+  }
+
+  .face-scan__file-segment--header {
+    background: var(--color-text);
+    fill: var(--color-text);
+  }
+
+  .face-scan__file-segment--high {
+    background: var(--color-accent);
+    fill: var(--color-accent);
+  }
+
+  .face-scan__file-segment--low {
+    background: var(--color-accent-hover);
+    fill: var(--color-accent-hover);
+  }
+
+  .face-scan__file-segment--luminance {
+    background: var(--color-text-muted);
+    fill: var(--color-text-muted);
+  }
+
+  .face-scan__file-segment--normal {
+    background: var(--color-text-subtle);
+    fill: var(--color-text-subtle);
+  }
+
+  @media (width >= 48em) {
+    .face-scan__facts {
+      grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    }
+  }
+
+  /* Desktop: picker and text on the left, the viewer sticks on the right while the text scrolls. */
+  @media (width >= 64em) {
+    .face-scan__layout {
+      grid-template:
+        'steps viewer' auto
+        'panels viewer' 1fr / minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-6) var(--space-8);
+    }
+
+    .face-scan__viewer {
+      position: sticky;
+      inset-block-start: calc(var(--control-height-sm) + var(--space-8) * 2);
+      align-self: start;
+    }
+  }
+
+  @media print {
+    .face-scan [data-face-scan-js] {
+      display: none;
+    }
+
+    .face-scan:global([data-face-scan-enhanced]) .face-scan__panel:not(:global([data-active])) {
+      display: block;
+    }
+  }
+</style>

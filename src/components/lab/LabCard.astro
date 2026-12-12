@@ -1,0 +1,99 @@
+---
+// Card of one Lab experiment on /lab (prd.md §7.7): cover, title, description and tech. One link per
+// card (the title, stretched over the card), so the card is one tab stop and the cover's alt text
+// does not end up in the link name. P2.PAGES.06 extends the listing; the card stays the same.
+import type { ImageMetadata } from 'astro';
+
+import Picture from '@/components/media/Picture.astro';
+import Cluster from '@/components/ui/Cluster.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Tag from '@/components/ui/Tag.astro';
+import Text from '@/components/ui/Text.astro';
+
+interface Props {
+  href: string;
+  title: string;
+  description: string;
+  tech: readonly string[];
+  cover: ImageMetadata;
+  coverAlt: string;
+  headingLevel: 2 | 3;
+}
+
+const { href, title, description, tech, cover, coverAlt, headingLevel } = Astro.props;
+---
+
+<article class="lab-card" data-cursor="view">
+  <Picture
+    class="lab-card__cover"
+    src={cover}
+    alt={coverAlt}
+    sizes="(min-width: 64em) 40vw, (min-width: 48em) 50vw, 100vw"
+  />
+  <div class="lab-card__body">
+    <Heading level={headingLevel} size="h3" shield={false}>
+      <a class="lab-card__link" href={href} data-astro-prefetch="hover">
+        {title}
+      </a>
+    </Heading>
+    <Text tone="muted" shield={false}>
+      {description}
+    </Text>
+    <Cluster as="ul" gap={2} aria-label="Built with">
+      {tech.map((item) => (
+        <Tag as="li">{item}</Tag>
+      ))}
+    </Cluster>
+  </div>
+</article>
+
+<style>
+  .lab-card {
+    position: relative;
+    display: grid;
+    overflow: hidden;
+    background: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    transition: border-color var(--dur-fast) var(--ease-out);
+  }
+
+  .lab-card:has(.lab-card__link:focus-visible) {
+    outline: var(--focus-ring-width) solid var(--color-focus);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .lab-card :global(.lab-card__cover) {
+    inline-size: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+  }
+
+  .lab-card__body {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-6);
+  }
+
+  .lab-card__link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .lab-card__link:focus-visible {
+    outline: none;
+  }
+
+  /* The title link covers the whole card, so the cover and text are part of one target. */
+  .lab-card__link::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+
+  @media (hover: hover) {
+    .lab-card:hover {
+      border-color: var(--color-border-strong);
+    }
+  }
+</style>

@@ -1,0 +1,65 @@
+---
+// Lab listing (prd.md §7.7). Minimal version from P2.PAGES.09, so the first experiment is reachable;
+// P2.PAGES.06 extends it (lazy previews, more experiments). Newest first.
+import { getCollection } from 'astro:content';
+
+import LabCard from '@/components/lab/LabCard.astro';
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Grid from '@/components/ui/Grid.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import {
+  LAB_INDEX_BREADCRUMBS,
+  LAB_INDEX_COPY,
+  LAB_INDEX_META,
+  LAB_PATH,
+  labIndexGraph,
+  labPath,
+  sortExperiments,
+} from '@/layouts/lab';
+import { revealAttributes } from '@/lib/motion';
+
+const experiments = sortExperiments((await getCollection('lab')).map((entry) => entry.data));
+---
+
+<BaseLayout
+  title={LAB_INDEX_META.title}
+  description={LAB_INDEX_META.description}
+  path={LAB_PATH}
+  jsonLd={labIndexGraph()}
+>
+  <Section spacing="compact">
+    <Stack gap={7}>
+      <Breadcrumbs items={LAB_INDEX_BREADCRUMBS} />
+      <Stack gap={5} align="start">
+        <Eyebrow tone="accent">{LAB_INDEX_COPY.eyebrow}</Eyebrow>
+        <Heading level={1}>{LAB_INDEX_COPY.title}</Heading>
+        <Text size="lead" tone="muted" shield="muted" measure>
+          {LAB_INDEX_COPY.lead}
+        </Text>
+      </Stack>
+    </Stack>
+  </Section>
+
+  <Section aria-label={LAB_INDEX_COPY.listLabel}>
+    <Grid as="ul" min="lg" gap={6} {...revealAttributes('stagger')}>
+      {experiments.map((experiment) => (
+        <li>
+          <LabCard
+            href={labPath(experiment.slug)}
+            title={experiment.title}
+            description={experiment.description}
+            tech={experiment.tech}
+            cover={experiment.cover}
+            coverAlt={experiment.coverAlt}
+            headingLevel={2}
+          />
+        </li>
+      ))}
+    </Grid>
+  </Section>
+</BaseLayout>

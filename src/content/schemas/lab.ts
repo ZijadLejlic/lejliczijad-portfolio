@@ -7,7 +7,8 @@ import { date, kebabCase, strictObject, text, uniqueList } from './shared';
 
 const FILE = 'lab.ts';
 
-// Name of the Svelte island that runs the experiment, e.g. "VortexPlayground".
+// Name of the component that runs the experiment, e.g. "FaceScanExplained"; the route maps it
+// (src/pages/lab/[slug].astro, EXPERIMENTS) and fails the build on an unknown name.
 const COMPONENT_NAME = /^[A-Z][A-Za-z0-9]*$/;
 
 export interface LabSchemaDeps<Image extends z.ZodType> {

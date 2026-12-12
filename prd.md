@@ -734,10 +734,10 @@ Svaka stranica usluge:
 - [ ] **P2.PAGES.03** `/resume`: podaci `src/data/resume.ts` (iz P0.CNT.16) · Ko: A
 - [ ] **P2.PAGES.04** `/resume`: HTML stranica + print CSS · Ko: A
 - [ ] **P2.PAGES.05** `/resume`: PDF generisan pri buildu (Playwright print) + dugme za download (događaj `resume_download`) · Ko: A
-- [ ] **P2.PAGES.06** `/lab` listing · Ko: A
+- [ ] **P2.PAGES.06** `/lab` listing · Ko: A · **Bilješka (2026-12-12):** minimalni listing (H1, uvod, kartice iz kolekcije) postoji od P2.PAGES.09; ovaj task ga proširuje.
 - [ ] **P2.PAGES.07** Lab 1: Vortex playground (slideri, bez slanja podataka) · Ko: A
 - [ ] **P2.PAGES.08** Lab 2: Particle text · Ko: A
-- [~] **P2.PAGES.09** Lab 3: Face scan explained (pipeline, interaktivni prikaz koraka) · Ko: A (agent: claude, 2026-12-12)
+- [x] **P2.PAGES.09** Lab 3: Face scan explained (pipeline, interaktivni prikaz koraka) · Ko: A · **Bilješka (2026-12-12):** `/lab/face-scan-explained` (tech.md §5.6): pet koraka (Scan, Prepare, Sample, Pack, Draw) s 2D viewerom pravog `face.bin` u canvasu (vanilla TS, bez three.js; početni JS 22,4 KB gzip): prstenovi kamera, linije reza i ishodište, izbor broja tačaka, dekodiranje po slice-ovima, prekidači za svjetlinu, svjetlo, rub i skrivanje zadnje strane, slider okretanja ±180°. Bez JS-a svaki korak je obična sekcija. Sken, tekstura i fotografije se ne prikazuju; brojke u tekstu test provjerava nad pravim fajlom. Uz task (Zijadove odluke): šablon `/lab/[slug]` i minimalni listing `/lab` (P2.PAGES.06 ga proširuje), Polycam kao aplikacija. Provjereno: `pnpm check`, `pnpm build`, `check:headings`, `check:bundle`, E2E `lab.spec.ts` (28 prolaza u chromium, webkit, Pixel 7, iPhone 15 nad buildom), pogledano na 375 i 1024 px, konzola čista. **Nije provjereno:** VoiceOver (P1.QA.05), pravi telefon (P1.QA.08); copy stranice čeka Zijadovo odobrenje u PR-u.
 
 #### P2.SOC: Društveni dokaz
 - [ ] **P2.SOC.01** Video testimonijali (montaža, titlovi, YouTube, embed na Home i u case studyju) · Ko: A · Zavisi: P0.CNT.12
@@ -894,3 +894,4 @@ Riješiti prije taska koji je naveden.
 | 2026-12-09 | Lice iz skena: varijanta B (uzorkovanje više po zakrivljenosti, `darkness` 0,35 i `curvature` 0,9; okrenutost prema svim smjerovima kamere, tamne tačke skoro pune veličine) umjesto težina iz P1.FACE.03 (P1.FACE.11) | Na skenu su crte lica s ranijim težinama bile slabo čitljive (Zijadov izbor B), a brada je na ±30° izgledala kao rupa (Zijad uočio na pregledu uglova) |
 | 2026-12-11 | Mobilni hero (ispod 768 px): glava iznad H1, nezatamnjena, u oku vortexa koji je utišan na ~55 % dok je glava na ekranu (P1.FACE.13, varijanta C); zamjenjuje varijantu B iz P1.FACE.10 (velika glava iza teksta, zatamnjena 55 %) | Na telefonu lice iza teksta i zatamnjeno nije bilo glavni utisak; Zijadov izbor između tri varijante, `docs/design/p1-face-13/` |
 | 2026-12-11 | Lice dobija bočno svjetlo i rub siluete iz normala u `face.bin` v2, varijanta B · bočno (P1.FACE.14) | Lice je bez svjetla izgledalo ravno; Zijadov izbor između tri varijante, `docs/design/p1-face-14/` |
+| 2026-12-12 | Lab eksperiment Face scan explained je Astro + vanilla TS s 2D canvasom nad pravim `face.bin` (bez three.js i bez Svelte integracije); šablon `/lab/[slug]` i minimalni listing `/lab` nastaju u P2.PAGES.09, a P2.PAGES.06 proširuje listing (P2.PAGES.09) | Lakša stranica i isti pristup kao kontakt forma; nova stranica mora imati dolazni link (`check:headings`); Zijadov izbor |
