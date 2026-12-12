@@ -92,8 +92,10 @@
   --weight-medium: 500;
   --weight-semibold: 600;
 
-  /* Line length for prose: 60-75 characters. */
-  --measure-prose: 68ch;
+  /* Line length for prose: 60-75 characters. 46.444em = 68ch of Satoshi 400 ("0" = 0.683em), the
+     body font of every element that uses it. In em, not ch: the metric-matched fallback has a
+     narrower "0", so a ch measure wraps differently until the web font arrives (P3.PERF.02). */
+  --measure-prose: 46.444em;
 
   /* --- Space (P1.DS.05, tech.md §6.3) ----------------------------------------------------- */
 

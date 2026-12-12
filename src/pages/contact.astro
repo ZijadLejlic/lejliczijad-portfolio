@@ -117,8 +117,10 @@ import { CONTACT_PATH, contactGraph } from '@/lib/seo/contact-graph';
 </script>
 
 <style>
+  /* 11.504em = 16ch of Clash Display 600 ("0" = 0.719em); em, not ch, so the fallback font wraps
+     the title the same way before the web font arrives (P3.PERF.02). */
   :global(.contact__title) {
-    max-inline-size: 16ch;
+    max-inline-size: 11.504em;
   }
 
   /* Two call types: one column on phones, side by side from tablet up. A fixed two-column grid

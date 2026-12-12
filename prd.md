@@ -779,7 +779,7 @@ Svaka stranica usluge:
 
 #### P3.PERF: Performanse
 - [ ] **P3.PERF.01** Bundle analiza (svaka ruta) + uklanjanje nepotrebnog koda · Ko: A
-- [ ] **P3.PERF.02** Test slabog uređaja (CPU 6×, mreža Slow 4G): LCP, INP i FPS FX-a · Ko: A
+- [x] **P3.PERF.02** Test slabog uređaja (CPU 6×, mreža Slow 4G): LCP, INP i FPS FX-a · Ko: A · **Bilješka (2026-12-12):** `tests/e2e/perf-slow-device.spec.ts` (lokalno, headed Chromium, jedan worker): telefon (Pixel 7 emulacija) i laptop (1280 px), CPU 6× i Slow 4G, hladan load Home, Contact i 404. Rezultat: LCP 1,47–1,51 s (tekst), INP 72–144 ms, CLS ≤ 0,0087, FX 60 FPS bez ijednog framea preko 50 ms i bez pada tiera (telefon `medium`, laptop `high`); svih 6 prolazi. **Nađeno i popravljeno:** CLS 0,07 na Home pri 1280 px, jer su H1 i podnaslov heroa imali mjeru u `ch`, a fallback font ima užu "0", pa se tekst prelamao drugačije dok font ne stigne; mjere su sada u `em` (isti izgled s pravim fontom, provjereno na 412–1920 px). Izvještaj u `docs/perf/p3-perf-02-slow-device.md`. **Nije provjereno:** GPU telefona (DevTools usporava samo CPU, pa je FPS samo granica CPU-a; P1.QA.08), Safari i Firefox, pravi korisnici (RUM, P3.PERF.06). Isti `ch` obrazac je ispravljen i u `--measure-prose` (46,444 em), Contact H1 i case study H1 (Contact CLS na laptopu 0,0087 → 0,0004); `Text` veličine `small` je zbog toga ~1,5 % uži (~67 umjesto 68 znakova).
 - [ ] **P3.PERF.03** Pregled slika (dimenzije, `sizes`, AVIF kvalitet, `fetchpriority` za hero) · Ko: A
 - [ ] **P3.PERF.04** Cache headeri (hashirani asseti `immutable` 1 godinu, HTML `must-revalidate`, `face.bin` immutable) · Ko: A
 - [ ] **P3.PERF.05** Early Hints / preconnect pregled · Ko: A

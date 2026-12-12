@@ -155,8 +155,10 @@ const jsonLd = createGraph([webSite(), person(), breadcrumbList(crumbs)]);
 </BaseLayout>
 
 <style>
+  /* 12.942em = 18ch of Clash Display 600 ("0" = 0.719em); em, not ch, so the fallback font wraps
+     the title the same way before the web font arrives (P3.PERF.02). */
   :global(.case-study__title) {
-    max-inline-size: 18ch;
+    max-inline-size: 12.942em;
   }
 
   /* <Picture> renders the img, so the class is reached globally. The cover is cropped to 16:9 so a

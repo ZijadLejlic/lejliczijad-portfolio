@@ -156,8 +156,13 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
     min-inline-size: 0;
   }
 
+  /* Measures in em, not ch: `ch` is the width of "0" in the font in use, and the metric-matched
+     fallbacks have a narrower "0" than Clash Display and Satoshi, so a ch measure wrapped the
+     lines differently until the web fonts arrived and shifted the bottom-anchored copy (CLS 0.07
+     at 1280 px on Slow 4G, P3.PERF.02). 8.628em = 12ch and 27.32em = 40ch of the loaded fonts
+     (Clash Display 600 "0" = 0.719em, Satoshi 400 "0" = 0.683em), so the layout is unchanged. */
   .hero__copy :global(.hero__title) {
-    max-inline-size: 12ch;
+    max-inline-size: 8.628em;
   }
 
   .hero__row {
@@ -169,7 +174,7 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
   }
 
   .hero__row :global(.hero__lead) {
-    max-inline-size: 40ch;
+    max-inline-size: 27.32em;
   }
 
   .hero__actions,
