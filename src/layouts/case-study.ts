@@ -67,6 +67,33 @@ export function assertCaseStudySections(headings: readonly BodyHeading[], where:
   if (new Set(found).size !== found.length) fail('a section heading appears twice.');
 }
 
+/**
+ * A short case study (P1.WORK.04, prd.md §7.3) is one or two paragraphs plus a gallery or video, so
+ * its MDX body has no `##` sections: the full-case-study structure is not forced on it, and a
+ * `##` heading is almost certainly a full case study filed under the wrong `format`.
+ */
+export function assertShortCaseStudyBody(headings: readonly BodyHeading[], where: string): void {
+  const section = headings.find((h) => h.depth === 2);
+  if (section) {
+    throw new Error(
+      `${where}: a short case study has no "##" sections, found "## ${section.text.trim()}". ` +
+        'Write one or two paragraphs plus a Gallery, or set `format: full` and use the full sections.',
+    );
+  }
+}
+
+/**
+ * The video a project leads with: the player replaces the cover in the hero, so a video case study
+ * shows the video first (flow F1, prd.md §7.3). Only `type: video` does this; an app or website may
+ * still carry a `youtubeId` for a walkthrough inside the body.
+ */
+export function heroVideoId(project: {
+  type: string;
+  youtubeId?: string | undefined;
+}): string | undefined {
+  return project.type === 'video' ? project.youtubeId : undefined;
+}
+
 const SERVICE_LABELS: Record<ServiceSlug, string> = {
   'web-app-development': 'Web app development',
   'website-development': 'Website development',

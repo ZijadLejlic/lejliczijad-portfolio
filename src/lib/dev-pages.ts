@@ -3,7 +3,7 @@
 // harness at /_dev/transitions/one|two (P1.LAY.07) and the lifecycle harness at
 // /_dev/lifecycle/one|two (P1.LAY.08), the placeholder head at /_dev/face (P1.FACE.02) and the
 // text shield harness at /_dev/shield (P1.FX.12), the full case study harness at /_dev/case-study
-// (P1.WORK.03), the Work listing harness at /_dev/work (P1.WORK.01) and the smooth scroll harness
+// (P1.WORK.03), the short case study harness at /_dev/case-study-short/site|video (P1.WORK.04), the Work listing harness at /_dev/work (P1.WORK.01) and the smooth scroll harness
 // at /_dev/smooth-scroll/one|two (P1.LAY.10).
 //
 // Astro never routes files whose name starts with `_`, so `src/pages/_dev/*.astro` produce no page
@@ -24,6 +24,10 @@ export const DEV_PAGES: readonly DevPage[] = [
   { pattern: '/_dev/transitions/[page]', entrypoint: './src/pages/_dev/transitions.astro' },
   { pattern: '/_dev/lifecycle/[page]', entrypoint: './src/pages/_dev/lifecycle.astro' },
   { pattern: '/_dev/case-study', entrypoint: './src/pages/_dev/case-study.astro' },
+  {
+    pattern: '/_dev/case-study-short/[variant]',
+    entrypoint: './src/pages/_dev/case-study-short.astro',
+  },
   { pattern: '/_dev/work', entrypoint: './src/pages/_dev/work.astro' },
   { pattern: '/_dev/smooth-scroll/[page]', entrypoint: './src/pages/_dev/smooth-scroll.astro' },
 ];
