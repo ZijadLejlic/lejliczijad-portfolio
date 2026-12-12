@@ -779,7 +779,7 @@ Svaka stranica usluge:
 
 #### P3.PERF: Performanse
 - [ ] **P3.PERF.01** Bundle analiza (svaka ruta) + uklanjanje nepotrebnog koda · Ko: A
-- [ ] **P3.PERF.02** Test slabog uređaja (CPU 6×, mreža Slow 4G): LCP, INP i FPS FX-a · Ko: A
+- [~] **P3.PERF.02** Test slabog uređaja (CPU 6×, mreža Slow 4G): LCP, INP i FPS FX-a · Ko: A (agent: claude, 2026-12-12)
 - [ ] **P3.PERF.03** Pregled slika (dimenzije, `sizes`, AVIF kvalitet, `fetchpriority` za hero) · Ko: A
 - [ ] **P3.PERF.04** Cache headeri (hashirani asseti `immutable` 1 godinu, HTML `must-revalidate`, `face.bin` immutable) · Ko: A
 - [ ] **P3.PERF.05** Early Hints / preconnect pregled · Ko: A
