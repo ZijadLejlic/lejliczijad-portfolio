@@ -15,6 +15,7 @@ import Icon from '@/components/ui/Icon.astro';
 import Link from '@/components/ui/Link.astro';
 import { MODAL_CLOSE_ATTR, modalTriggerAttributes } from '@/components/ui/modal';
 import { HEADER_CTA, PRIMARY_NAV, PRIMARY_NAV_LABEL } from '@/data/nav';
+import { trackAttributes } from '@/lib/analytics';
 import { site } from '@/data/site';
 
 import { navCurrent } from './header';
@@ -81,7 +82,13 @@ const { path } = Astro.props;
       </nav>
 
       <div class="mobile-menu__item mobile-menu__cta">
-        <Button href={HEADER_CTA.href} size="lg" block data-astro-prefetch="hover">
+        <Button
+          href={HEADER_CTA.href}
+          size="lg"
+          block
+          data-astro-prefetch="hover"
+          {...trackAttributes('cta_book_call_click', { location: 'menu' })}
+        >
           {HEADER_CTA.label}
         </Button>
         <AvailabilityBadge />

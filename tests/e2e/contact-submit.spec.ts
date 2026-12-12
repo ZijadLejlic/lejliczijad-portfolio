@@ -193,6 +193,27 @@ test.describe('contact form: sending', () => {
     await freshToken(page, token);
   });
 
+  test('the accepted message is reported to analytics once, with no details', async ({ page }) => {
+    await page.addInitScript(() => {
+      const events: unknown[][] = [];
+      (window as unknown as { __events: unknown[][] }).__events = events;
+      (window as unknown as { umami: unknown }).umami = {
+        track: (...args: unknown[]) => events.push(args),
+      };
+    });
+    await page.goto('/contact');
+    const api = await fakeContactApi(page);
+    await fillValid(page);
+    await freshToken(page);
+    await sendButton(page).click();
+    await expect(status(page)).toContainText('on its way');
+    expect(api.sent).toHaveLength(1);
+    const events = await page.evaluate(
+      () => (window as unknown as { __events: unknown[][] }).__events,
+    );
+    expect(events).toEqual([['contact_submit_success', undefined]]);
+  });
+
   test('a second message after the first goes through with a new token', async ({ page }) => {
     await page.goto('/contact');
     const api = await fakeContactApi(page);

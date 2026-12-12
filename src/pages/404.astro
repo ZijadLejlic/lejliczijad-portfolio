@@ -14,6 +14,7 @@ import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
 import { HEADER_CTA } from '@/data/nav';
+import { trackAttributes } from '@/lib/analytics';
 import { GLYPH_ANCHOR_ATTRIBUTE } from '@/fx/glyphs/anchor';
 import { site } from '@/data/site';
 import BaseLayout from '@/layouts/BaseLayout.astro';
@@ -40,7 +41,12 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
           <Button href="/work" variant="secondary" data-astro-prefetch="hover">
             View work
           </Button>
-          <Button href={HEADER_CTA.href} variant="ghost" data-astro-prefetch="hover">
+          <Button
+            href={HEADER_CTA.href}
+            variant="ghost"
+            data-astro-prefetch="hover"
+            {...trackAttributes('cta_book_call_click', { location: '404' })}
+          >
             {HEADER_CTA.label}
           </Button>
         </Cluster>

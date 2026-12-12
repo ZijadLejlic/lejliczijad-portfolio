@@ -3,6 +3,8 @@
 // youtube-nocookie iframe. One delegated listener per document, so it also covers pages that
 // arrive through view transitions.
 
+import { track } from '@/lib/analytics';
+
 import {
   LITE_YOUTUBE_ALLOW,
   LITE_YOUTUBE_ID_ATTR,
@@ -46,6 +48,7 @@ export function playVideo(root: HTMLElement): void {
   root.append(frame);
   frame.focus();
   root.dispatchEvent(new CustomEvent(LITE_YOUTUBE_PLAY_EVENT, { bubbles: true, detail: { id } }));
+  track('video_play', { id });
 }
 
 /** Removes the iframe (which stops the video) and shows the poster and play link again. */

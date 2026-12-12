@@ -2,6 +2,8 @@
 // Summary card at the top of a full case study (prd.md §7.3, section 2): client, industry,
 // services, timeline, stack, role, live link and the key result. A description list, so screen
 // readers pair each label with its value.
+import { trackAttributes } from '@/lib/analytics';
+
 import { linkHost } from './case-study';
 
 interface Props {
@@ -15,9 +17,11 @@ interface Props {
   /** One sentence; the number in it needs a source like any metric (AGENTS.md §7). */
   result: string;
   liveUrl?: string;
+  /** Project slug; the live link reports it as `outbound_live_project`. Required with `liveUrl`. */
+  slug?: string;
 }
 
-const { client, industry, services, timeline, stack, role, result, liveUrl } = Astro.props;
+const { client, industry, services, timeline, stack, role, result, liveUrl, slug } = Astro.props;
 const host = liveUrl ? linkHost(liveUrl) : undefined;
 // Explicit, because Safari drops list semantics with list-style: none (src/styles/reset.css).
 const LIST_ROLE = 'list';
@@ -65,7 +69,12 @@ const LIST_ROLE = 'list';
       <div class="summary__item">
         <dt>Live</dt>
         <dd>
-          <a href={liveUrl} rel="noopener noreferrer" data-cursor="open">
+          <a
+            href={liveUrl}
+            rel="noopener noreferrer"
+            data-cursor="open"
+            {...(slug ? trackAttributes('outbound_live_project', { slug }) : {})}
+          >
             {host}
           </a>
         </dd>

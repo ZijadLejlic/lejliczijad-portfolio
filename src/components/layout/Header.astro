@@ -20,6 +20,7 @@ import Container from '@/components/ui/Container.astro';
 import Link from '@/components/ui/Link.astro';
 import { HEADER_CTA, PRIMARY_NAV, PRIMARY_NAV_LABEL } from '@/data/nav';
 import { site } from '@/data/site';
+import { trackAttributes } from '@/lib/analytics';
 import { fxShieldAttributes } from '@/lib/fx-shield';
 
 import { HEADER_ATTR, HEADER_STATE_ATTR, navCurrent } from './header';
@@ -66,7 +67,13 @@ const scrollAttributes = { [HEADER_ATTR]: '', [HEADER_STATE_ATTR]: 'top' };
         <AvailabilityBadge class="site-header__badge" />
       </div>
       <div class="site-header__echo site-header__echo--cta">
-        <Button href={HEADER_CTA.href} size="sm" magnetic data-astro-prefetch="hover">
+        <Button
+          href={HEADER_CTA.href}
+          size="sm"
+          magnetic
+          data-astro-prefetch="hover"
+          {...trackAttributes('cta_book_call_click', { location: 'header' })}
+        >
           {HEADER_CTA.label}
         </Button>
       </div>
