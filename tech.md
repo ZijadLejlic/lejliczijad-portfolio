@@ -164,7 +164,7 @@ lejliczijad-portfolio/
 │  ├─ layouts/ BaseLayout.astro  CaseStudyLayout.astro  PostLayout.astro  LegalLayout.astro
 │  ├─ lib/
 │  │  ├─ seo/ meta.ts  schema.ts  og.ts
-│  │  ├─ analytics.ts  motion.ts  motion-controller.ts  motion-gsap.ts  lifecycle.ts  format.ts  dom.ts
+│  │  ├─ analytics.ts  motion.ts  motion-controller.ts  motion-gsap.ts  smooth-scroll.ts  smooth-scroll-controller.ts  lifecycle.ts  format.ts  dom.ts
 │  ├─ pages/
 │  │  ├─ index.astro  about.astro  process.astro  contact.astro  estimate.astro
 │  │  ├─ resume.astro  faq.astro  privacy.astro  impressum.astro  terms.astro  404.astro
@@ -812,7 +812,14 @@ Na skenu 2: vrat na 0,281 m, visina glave 0,232 m, 29.415 vertexa / 58.291 troku
   - Prelaz stranica (P1.FX.14) skalira `<main>`; kad `data-fx-transition` nestane s `<html>`, poziva se `ScrollTrigger.refresh()`. `ignoreMobileResize` sprječava skok pri skrivanju trake adrese.
   - **Gdje je uključeno:** hero copy (`data-scroll-out`), footer CTA (naslov `words`, akcije `fade`), Contact (h2 `words`, kartice poziva i info `stagger`). Sekcije P1.HOME.04–10 samo dodaju atribut.
 - **Reveal:** početno stanje se postavlja **u JS-u** (`gsap.set`), nikad u CSS-u. Bez JS-a je sve vidljivo. `SplitText` se poziva tek nakon `document.fonts.ready`, a linije se ponovo dijele na resize (debounce 200 ms).
-- **Lenis:** `lerp 0.1`, `smoothWheel: true`, bez smooth touch. Integracija s ScrollTriggerom preko `lenis.on('scroll', ScrollTrigger.update)` i GSAP tickera. Na navigaciji ide `lenis.scrollTo(0, { immediate: true })`, osim kod back/forward (restauracija pozicije).
+- **Lenis (P1.LAY.10):** `src/lib/smooth-scroll.ts` (čista pravila, `LENIS_OPTIONS`) + `smooth-scroll-controller.ts` (početni bundle, ~1 KB) + `src/components/layout/SmoothScroll.astro` (u BaseLayoutu, ne renderuje ništa); `lenis` 1.3.30 (MIT, ~6,2 KB gzip) je lijeni chunk. Testovi: `tests/unit/lib/smooth-scroll.test.ts` i `tests/e2e/smooth-scroll.spec.ts` (dev stranica `/_dev/smooth-scroll/one|two`).
+  - **Kad:** samo dok važi `(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)` (miš ili trackpad, bez reduced motion); promjena usred posjete uništava ili ponovo pravi instancu. Na touch uređajima i uz reduced motion chunk se ne preuzima. Ne zavisi od FX-a ni `?fx=`.
+  - **Opcije:** `lerp 0.1`, `smoothWheel: true`, bez smooth touch (`syncTouch: false`), `autoRaf: true` (Lenis traži rAF samo dok klizi), `allowNestedScroll: true` (kutija koja se sama skroluje, npr. tijelo dijaloga, skroluje sebe), `anchors: false`.
+  - **Jedna instanca po posjeti:** `window` i `<html>` preživljavaju navigaciju, pa se ništa ne gradi po stranici. Router sam postavlja poziciju (vrh, ili restauracija na Back) neposredno prije `astro:after-swap`; Lenis na `astro:before-preparation` prestaje klizati (`reset()`), a na `astro:after-swap` se resetuje i sinhronizuje (`reset()` + `resize()`), pa ne vuče stranicu prema starom cilju. To zamjenjuje raniji plan `scrollTo(0, { immediate: true })`, koji bi pregazio restauraciju na Back.
+  - **Nativni skrol ostaje nativan:** Lenis zanemaruje nativni skrol dok klizi i sljedećim frameom bi vratio stranicu, zato se klizanje prekida (`reset()`) prije svega nativnog: tastera koji skroluju ili pomjeraju fokus (Space, Page Up/Down, Home/End, strelice gore/dolje, Tab, Enter) i Cmd/Ctrl+F/G (`keyInterruptsSmoothScroll()`), klika na `#anchor` iste stranice (`isInPageHashLink()`), `pointerdown` (i scrollbar) i `popstate`. Anchor linkovi skaču nativno (`anchors: false`), pa browser pomjera fokus (skip link, TOC).
+  - **Zaključan skrol:** dok `<html>` ima `data-scroll-lock` (otvoren modal ili mobilni meni), Lenis je zaustavljen (`stop()`, MutationObserver), jer `overflow: hidden` ne sprečava skriptu da skroluje prozor; sadržaj dijaloga i dalje skroluje nativno.
+  - **ScrollTrigger:** `onSmoothScroll()` iz kontrolera zove `ScrollTrigger.update` u istom frameu u kojem Lenis pomjeri stranicu (`motion-gsap.ts`); bez Lenisa ScrollTrigger sluša nativni `scroll`. GSAP ticker se ne koristi, da GSAP ne bi morao biti na svakoj stranici.
+  - Dok Lenis klizi (`html.lenis-smooth`), iframeovi (YouTube, Turnstile) nemaju `pointer-events`, da točkić iznad njih ne prekine skrol.
 - **Marquee:** čisti CSS (`@keyframes translateX`), duplirani set ima `aria-hidden="true"`, a `animation-play-state: paused` je na `:hover` i `:focus-within`.
 - **Filter na Work:** GSAP Flip, najviše 500 ms, `aria-live="polite"` najavljuje "Showing 4 projects".
 - **Hover video:** `<video muted playsinline preload="none">`. `play()` se poziva samo na `pointerenter` (hover: hover), a `pause()` i reset na `pointerleave`.
