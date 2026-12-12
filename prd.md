@@ -638,7 +638,7 @@ Svaka stranica usluge:
 #### P1.ANL: Analitika
 - [ ] **P1.ANL.01** Cloudflare Web Analytics (uključiti u dashboardu; bez dodatne skripte ako je automatski) · Ko: Z+A · Gotovo kad: podaci se vide.
 - [~] **P1.ANL.02** Umami Cloud skripta (`defer`, samo u produkciji, u CSP-u) · Ko: A · Zavisi: P0.ACC.07 · Gotovo kad: pageview je vidljiv u Umamiju. (agent: Claude, 2026-12-12) · **Bilješka (2026-12-12):** `Analytics.astro` + `src/lib/umami.ts` (tech.md §15) u `<head>` BaseLayouta: `<script defer src="https://cloud.umami.is/script.js">` samo u produkcijskom buildu, s `data-website-id`, `data-domains="lejliczijad.com"`, `data-exclude-hash` i `data-do-not-track`; produkcijski build bez važećeg ID-a pada. Tracker šalje na `gateway.umami.is` (provjereno na živom `script.js`), pa je `connect-src` u tech.md §13.3 ispravljen (pravi CSP header je P3.SEC.02). ID je u `deploy.yml` i `ci.yml`. Provjereno: `pnpm check`, produkcijski build (skripta na svih 7 stranica, preview build je nema, build bez ID-a pada), u browseru nad produkcijskim buildom: skripta se učita jednom i ostaje jedna kroz navigaciju, 0 slanja s localhosta, konzola čista. **Ostaje otvoreno:** pageview u Umamiju se vidi tek nakon prvog produkcijskog deploya (sad namjerno pada na content guardu), pa task ostaje `[~]`.
-- [ ] **P1.ANL.03** Util `track(event, props)` + događaji iz §6.10 · Ko: A · Gotovo kad: svaki događaj je ručno potvrđen u Umamiju.
+- [~] **P1.ANL.03** Util `track(event, props)` + događaji iz §6.10 · Ko: A · Gotovo kad: svaki događaj je ručno potvrđen u Umamiju. (agent: Claude, 2026-12-12)
 - [ ] **P1.ANL.04** Ciljevi (goals) u Umamiju za Book a call i contact submit · Ko: Z (A daje upute) · Gotovo kad: ciljevi postoje.
 
 #### P1.QA: QA prije lansiranja v1 (blokira lansiranje)
