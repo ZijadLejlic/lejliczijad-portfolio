@@ -1,0 +1,135 @@
+---
+// Filter tabs above the Work grid (P1.WORK.02, prd.md §7.2): All · Web apps · Websites · Videos as
+// toggle buttons with aria-pressed. The bar is `hidden` until the controller runs, because without
+// JavaScript nothing can filter and every project is already listed. The status paragraph sits
+// outside the bar and is always in the DOM, so screen readers pick up its first announcement.
+import { fxShieldAttributes } from '@/lib/fx-shield';
+
+import {
+  WORK_FILTER_ATTR,
+  WORK_FILTER_GROUP_LABEL,
+  WORK_FILTER_LABELS,
+  WORK_FILTER_STATUS_ATTR,
+  WORK_FILTER_VALUE_ATTR,
+  availableFilters,
+} from './work-filter';
+
+interface Props {
+  /** Types of the listed projects; tabs exist only for types that have one. */
+  types: readonly string[];
+  /** id of the list the buttons control. */
+  listId: string;
+}
+
+const { types, listId } = Astro.props;
+const filters = availableFilters(types);
+---
+
+{filters.length > 0 && (
+  <>
+    <div class="work-filter" hidden {...{ [WORK_FILTER_ATTR]: '' }}>
+      <div
+        class="work-filter__group"
+        role="group"
+        aria-label={WORK_FILTER_GROUP_LABEL}
+        {...fxShieldAttributes('text')}
+      >
+        {filters.map((filter) => (
+          <button
+            type="button"
+            class="work-filter__button"
+            aria-pressed={filter === 'all' ? 'true' : 'false'}
+            aria-controls={listId}
+            {...{ [WORK_FILTER_VALUE_ATTR]: filter }}
+          >
+            {WORK_FILTER_LABELS[filter]}
+          </button>
+        ))}
+      </div>
+    </div>
+    <p
+      class="work-filter__status"
+      role="status"
+      aria-live="polite"
+      {...{ [WORK_FILTER_STATUS_ATTR]: '' }}
+    />
+  </>
+)}
+
+<script>
+  import { installWorkFilter } from './work-filter-controller';
+
+  installWorkFilter();
+</script>
+
+<style>
+  /* A card the active filter leaves out (work-filter-controller.ts). Not `hidden`, whose
+     display: none !important would stop the FLIP animation from fading it out. */
+  :global([data-work-hidden]) {
+    display: none;
+  }
+
+  .work-filter__group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .work-filter__button {
+    min-block-size: var(--control-height-md);
+    padding-inline: var(--space-5);
+    font: inherit;
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    color: var(--color-text);
+    cursor: pointer;
+    background: transparent;
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    transition:
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .work-filter__button:hover {
+      background: var(--color-surface-2);
+      border-color: var(--color-text-subtle);
+    }
+  }
+
+  /* Pressed is a filled pill, not only a colour change: the shape tells it apart (WCAG 1.4.1). */
+  .work-filter__button[aria-pressed='true'] {
+    color: var(--color-on-accent);
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+  }
+
+  .work-filter__status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+
+  @media (forced-colors: active) {
+    .work-filter__button {
+      border-color: buttonborder;
+    }
+
+    .work-filter__button[aria-pressed='true'] {
+      color: highlighttext;
+      background: highlight;
+      border-color: highlight;
+    }
+  }
+
+  @media print {
+    .work-filter {
+      display: none;
+    }
+  }
+</style>
