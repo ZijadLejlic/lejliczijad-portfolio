@@ -19,6 +19,7 @@
     "face:prepare": "node scripts/face/prepare.ts",
     "face:sample": "node scripts/face/sample.ts",
     "face:placeholder": "node scripts/face/placeholder.ts",
+    "favicons": "node scripts/favicon/generate.ts",
     "fonts": "node scripts/fonts/fetch.ts",
     "preview": "astro preview",
     "typecheck": "astro check",

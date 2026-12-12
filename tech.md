@@ -1007,6 +1007,7 @@ Ako tabela sati i satnica uđu u klijentski JS bundle, satnicu može pročitati 
 > Napomena: Google ne prikazuje zvjezdice za "self-serving" recenzije (recenzije o sebi na vlastitom sajtu). `Review` markup ostaje semantički ispravan, ali se ne obećavaju zvjezdice u rezultatima pretrage.
 
 ### 12.3 Ostalo
+- **Ikone (P1.SEO.04):** `src/lib/seo/icons.ts` (`ICON_LINKS`, `THEME_COLOR`, `buildManifest()`) drži sve vrijednosti; `Icons.astro` ih renderuje u `<head>` svake stranice (BaseLayout, i `noindex`), a `src/pages/site.webmanifest.ts` pravi manifest pri buildu. Slike u `public/` piše `pnpm favicons` (`scripts/favicon/mark.ts` crta znak, `generate.ts` rasterizuje resvg-om; izlaz je commitovan, pa običan build ne treba pokretati skriptu): `favicon.svg`, `favicon-32.png`, `favicon.ico` (PNG u ICO kontejneru), `apple-touch-icon.png` (180, ivica do ivice, jer iOS sam zaobljava), `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (znak u sigurnoj zoni od 80 %). `theme-color` i `background_color` su `--color-bg`. Boje znaka i tema drži unit test jednakim `tokens.css`.
 - Sitemap s `lastmod` iz `git log -1 --format=%cI <fajl>`; `changefreq` i `priority` se ne koriste.
 
 **Implementacija (P1.SEO.01, P1.SEO.02):** `@astrojs/sitemap` 3.7.6 (devDependency, MIT, build-time, bez klijentskog JS-a) piše `sitemap-index.xml` i `sitemap-0.xml` u `dist/client`; pravila su u `src/lib/seo/sitemap.ts`, a robots u `src/lib/seo/robots.ts` + `src/pages/robots.txt.ts` (prerenderovano).

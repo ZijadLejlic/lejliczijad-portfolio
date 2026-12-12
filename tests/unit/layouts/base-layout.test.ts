@@ -153,3 +153,20 @@ describe('BaseLayout SEO block (P1.LAY.02)', () => {
     expect(html).not.toContain('</script><b>');
   });
 });
+
+describe('BaseLayout icons (P1.SEO.04)', () => {
+  it('adds favicon, manifest and theme-color to indexable and noindex pages', async () => {
+    for (const noindex of [false, true]) {
+      const html = await render({ title: 'T', noindex });
+      expect(html).toContain(
+        '<link rel="icon" href="/favicon.svg" type="image/svg+xml" sizes="any">',
+      );
+      expect(html).toContain('<link rel="icon" href="/favicon.ico" sizes="32x32">');
+      expect(html).toContain(
+        '<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">',
+      );
+      expect(html).toContain('<link rel="manifest" href="/site.webmanifest">');
+      expect(html).toContain('<meta name="theme-color" content="#050507">');
+    }
+  });
+});
