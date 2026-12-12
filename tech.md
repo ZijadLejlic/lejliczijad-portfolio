@@ -161,7 +161,7 @@ lejliczijad-portfolio/
 │  │  ├─ cursor/ cursor.ts  magnetic.ts
 │  │  ├─ shaders/ *.glsl      # importovani kao string (vite ?raw)
 │  │  └─ debug/ mount.ts  panel.ts
-│  ├─ layouts/ BaseLayout.astro  CaseStudyLayout.astro  PostLayout.astro  LegalLayout.astro
+│  ├─ layouts/ BaseLayout.astro  CaseStudyLayout.astro  WorkIndexLayout.astro  PostLayout.astro  LegalLayout.astro  (+ case-study.ts, work.ts, lab.ts)
 │  ├─ lib/
 │  │  ├─ seo/ meta.ts  schema.ts  og.ts
 │  │  ├─ analytics.ts  motion.ts  motion-controller.ts  motion-gsap.ts  smooth-scroll.ts  smooth-scroll-controller.ts  lifecycle.ts  format.ts  dom.ts
@@ -316,6 +316,15 @@ Sve slike idu kroz zajednički `Picture` wrapper (`src/components/media/Picture.
 - E2E napomena: uz reduced motion (stable fixture) reset daje svakom elementu tranziciju od 0,01 ms, pa WebKit vraća stari pravougaonik pregrade do sljedećeg framea; test mjeri poziciju nakon dva frame-a.
 
 ---
+
+### 5.7 Work listing (P1.WORK.01)
+`src/pages/work/index.astro` + `src/layouts/WorkIndexLayout.astro` + `src/layouts/work.ts` (copy, meta, sortiranje, JSON-LD); testovi u `tests/unit/layouts/work.test.ts` i `tests/e2e/work.spec.ts`.
+- **Sadržaj:** breadcrumbs, eyebrow, H1 "Work", lead, pa jedna mreža (`Grid as="ul" min="lg"`, reveal `stagger`) s `ProjectCard` za svaki objavljen projekat, i pune i kratke (`draft` isto pravilo kao ruta case studyja, `isPublished()`). Svaka kartica je `small` (naslov `h2`, klijent · tip · godina, do 3 taga stacka, thumbnail); pun case study je istaknut akcentnom oznakom "Full case study" iz `ProjectCard`a. Kartica vodi na `/work/<slug>`; kratki case study dobija rutu u P1.WORK.04.
+- **Redoslijed** (`sortProjects()`): istaknuti (`featured`) prvi, zatim novija godina; izjednačeno ide po `order` (manji prvi), pa po naslovu, da redoslijed ne zavisi od čitanja fajlova.
+- **Bez JS-a** su sve kartice u HTML-u i vidljive (reveal skriva samo ono ispod prvog ekrana i samo s JS-om, §8). Filter tabovi (P1.WORK.02) samo dodaju ponašanje; `li` nosi `data-work-item` (slug) i `data-project-type` za njih.
+- **Prazna kolekcija:** umjesto mreže `h2` "Case studies are on their way", kratak tekst i dugme "Book a call" (`data-work-empty`), da stranica ne bude prazna dok nema projekata.
+- **SEO:** title i description iz `WORK_META` (provjera dužine pri buildu), JSON-LD `WebSite` + `Person` + `BreadcrumbList` + `CollectionPage`.
+- **Dev harness:** `/_dev/work` renderuje isti layout iz demo fixturea (`tests/fixtures/work/projects.ts`, namjerno izmiješan redoslijed), `noindex`, samo dev i preview.
 
 ### 5.6 Lab stranice (P2.PAGES.09)
 `src/pages/lab/index.astro` (listing) + `src/pages/lab/[slug].astro` (jedan eksperiment) + `src/layouts/lab.ts` (čista pravila: putanje, breadcrumbs, meta, JSON-LD); testovi u `tests/unit/layouts/lab.test.ts` i `tests/e2e/lab.spec.ts`.
