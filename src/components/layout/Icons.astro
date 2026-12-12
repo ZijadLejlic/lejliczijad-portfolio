@@ -1,0 +1,12 @@
+---
+// Icons (P1.SEO.04): favicon links, apple-touch-icon, manifest link and theme-color. BaseLayout
+// renders it on every page, noindex ones too, so a 404 still has the site icon. The values live in
+// src/lib/seo/icons.ts.
+import { ICON_LINKS, MANIFEST_PATH, THEME_COLOR } from '@/lib/seo/icons';
+---
+
+{ICON_LINKS.map((link) => (
+  <link rel={link.rel} href={link.href} type={link.type} sizes={link.sizes} />
+))}
+<link rel="manifest" href={MANIFEST_PATH} />
+<meta name="theme-color" content={THEME_COLOR} />
