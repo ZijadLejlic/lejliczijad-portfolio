@@ -1,0 +1,10 @@
+---
+// Dev harness for the Work listing (P1.WORK.01): WorkIndexLayout rendered from demo fixtures
+// (tests/fixtures/work), so the grid and its order can be reviewed and tested before the first real
+// project lands. Never built for production (src/lib/dev-pages.ts).
+import WorkIndexLayout from '@/layouts/WorkIndexLayout.astro';
+
+import { DEMO_WORK } from '../../../tests/fixtures/work/projects';
+---
+
+<WorkIndexLayout projects={DEMO_WORK} noindex />
