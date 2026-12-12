@@ -68,7 +68,7 @@
 | Runtime | Node.js LTS (`.nvmrc`), pnpm (`packageManager` polje) | Corepack |
 | Framework | **Astro** (najnovija stabilna) | `output: 'static'` + endpointi s `prerender = false` |
 | Adapter | `@astrojs/cloudflare` | Workers + Static Assets |
-| Islands | **Svelte 5** (`@astrojs/svelte`) | Samo za: filter, kalkulator, forme, modal i interaktivni Lab. Ostalo je Astro + vanilla TS (kontakt forma je Astro + vanilla TS, §6.3, P1.CONT.03) |
+| Islands | **Svelte 5** (`@astrojs/svelte`) | Samo za: filter, kalkulator, forme, modal i interaktivni Lab. Ostalo je Astro + vanilla TS (kontakt forma i Lab eksperiment Face scan explained su Astro + vanilla TS, §6.3 i §5.6) |
 | Sadržaj | `@astrojs/mdx`, Content Layer (`src/content.config.ts`) s zod shemama | |
 | 3D/FX | **three.js** (moduli: WebGLRenderer, BufferGeometry, ShaderMaterial, `GPUComputationRenderer` iz `three/addons`, `MeshSurfaceSampler`) | Lijeno učitavanje |
 | GPU tier | `@pmndrs/detect-gpu` (novo ime paketa `detect-gpu`) | Lijeno; benchmark tabele se bundluju iz `node_modules`, ne s unpkg-a (P1.FX.01) |
@@ -119,6 +119,7 @@ lejliczijad-portfolio/
 ├─ scripts/
 │  ├─ face/ prepare.py  sample.ts  placeholder.ts
 │  ├─ og/ generate.ts
+│  ├─ lab/ face-scan-cover.ts
 │  ├─ pdf/ resume.ts  guide.ts
 │  └─ checks/ content-guard.ts  content-references.ts  initial-js.ts  headings.ts  dist-leaks.ts  overflow-report.ts
 ├─ public/
@@ -136,6 +137,7 @@ lejliczijad-portfolio/
 │  │  ├─ layout/              # Header, MobileMenu, Footer, SEO, SkipLink, Breadcrumbs
 │  │  ├─ sections/            # Hero, ContactForm (+ contact-form.ts, controller), LogoMarquee, SelectedWork …
 │  │  ├─ case-study/          # Summary, Feature, ArchitectureDiagram, Metric …
+│  │  ├─ lab/                 # LabCard, FaceScanExplained (+ face-scan.ts, face-scan-render.ts, controller)
 │  │  ├─ forms/               # polja (Astro: Input, Textarea, Select, Checkbox, RadioCard, FieldGroup, FieldError, FormStatus + form.ts), Estimator/*.svelte, LeadForm.svelte
 │  │  └─ media/               # Picture, LiteYouTube, BeforeAfter, HoverVideo
 │  ├─ content/
@@ -258,7 +260,7 @@ lejliczijad-portfolio/
 - `services`: `slug` je jedan od 6 slugova usluga; `process` su koraci `{ title, description }`; `faq` ima 4–6 pitanja i `relatedProjects` 2–3 različita projekta (prd.md §7.4); `fromPrice` je cijeli broj eura > 0; `seo` ima ista ograničenja kao `projects`.
 - `posts`: slug bez datuma (`YYYY-MM`, prd.md §5; sama godina je dozvoljena); `description` ≤ 160 (kartica), meta je `seo.description`; tagovi kebab-case bez duplikata; `updatedAt` ne prije `publishedAt`.
 - `faq`: `items[].id` je kebab-case anchor, jedinstven u grupi.
-- `lab`: `component` je PascalCase ime Svelte komponente; `coverAlt` je dodan jer svaka slika mora imati `alt` (AGENTS.md §6.2).
+- `lab`: `component` je PascalCase ime komponente koja pokreće eksperiment (Astro komponenta s vanilla TS ili, kasnije, Svelte island); ruta je mapira preko `EXPERIMENTS` (§5.6). `coverAlt` je dodan jer svaka slika mora imati `alt` (AGENTS.md §6.2).
 - **Nevažeće reference (P1.CNT.05):** Astro (7.4.13) referencu na nepostojeći unos (npr. `relatedProjects: [ghost]`) samo loguje kao `[ERROR] [content] Invalid content reference: …` i ne nudi opciju da to bude greška. Zato integracija `contentReferences()` (`scripts/checks/content-references.ts`, uključena u `astro.config.ts`) tokom sinhronizacije sadržaja bilježi te poruke sa dijeljenog loggera i u `astro:build:start` ruši build (`pnpm build`, `build:prod`, CI) sa spiskom svih nevažećih referenci, prije renderovanja stranica. `astro dev` i `astro sync` samo loguju, da nedovršen unos ne ruši dev server. Test `tests/unit/content-references.test.ts` radi pravi `astro build` nad `tests/fixtures/content-references/`, pa nadogradnja Astra koja promijeni oblik poruke ruši `pnpm check`.
 
 ### 5.3 `src/data/site.ts`
@@ -314,6 +316,15 @@ Sve slike idu kroz zajednički `Picture` wrapper (`src/components/media/Picture.
 - E2E napomena: uz reduced motion (stable fixture) reset daje svakom elementu tranziciju od 0,01 ms, pa WebKit vraća stari pravougaonik pregrade do sljedećeg framea; test mjeri poziciju nakon dva frame-a.
 
 ---
+
+### 5.6 Lab stranice (P2.PAGES.09)
+`src/pages/lab/index.astro` (listing) + `src/pages/lab/[slug].astro` (jedan eksperiment) + `src/layouts/lab.ts` (čista pravila: putanje, breadcrumbs, meta, JSON-LD); testovi u `tests/unit/layouts/lab.test.ts` i `tests/e2e/lab.spec.ts`.
+- **Listing** je minimalan dok ga P2.PAGES.06 ne proširi: H1, uvod, `Grid` kartica (`LabCard`: cover, naslov kao jedini link rastegnut preko kartice, opis, tech tagovi), najnoviji prvi. JSON-LD `CollectionPage`.
+- **Stranica eksperimenta:** breadcrumbs Lab › naslov, eyebrow, H1 (`title`), lead (`description`), tech tagovi; zatim komponenta iz `component` i MDX tijelo (isti element map kao case study). `component` mora biti ključ u `EXPERIMENTS` u ruti, inače build pada. `<title>` je `{title} — Zijad Lejlić`, a `description` je meta description; `labEntryMeta()` ruši build ako nije 140–160 znakova. JSON-LD: `WebSite`, `Person`, `BreadcrumbList`, `CreativeWork` (`creator → #person`, `image` = generisana OG kartica, jer URL covera u devu ima query) i `WebPage` (`mainEntity` → CreativeWork).
+- **Face scan explained** (`src/components/lab/FaceScanExplained.astro` + `face-scan.ts` copy i pravila + `face-scan-render.ts` 2D renderer + `face-scan-controller.ts`): pet koraka (Scan, Prepare, Sample, Pack, Draw). Bez JS-a svaki korak je obična sekcija (h3, tekst, `<dl>` činjenica, raspored bajtova `face.bin` kao SVG traka s atributima, bez inline stilova); izbornik koraka, viewer i kontrole imaju `hidden` dok ih kontroler ne otkrije. S JS-om: nativni radio izbornik koraka (strelice), jedan korak vidljiv, `face.bin` se učitava pravim loaderom (`quality: 'high'`, bez mobilnog limita) tek kad je sekcija 400 px od viewporta, slider okreće glavu ±180°. Viewer je `role="img"` s opisom koji prati korak; canvas je `aria-hidden`.
+- **Renderer** ne učitava three.js (početni JS stranice 22,4 KB gzip): ortografska projekcija (yaw, a u koraku Scan i blagi pitch), mekane tačke veličine ~1,4 razmaka između tačaka, aditivno u float bafer pa jedan `putImageData`. Pravila prate shader heroa u pojednostavljenom obliku: svjetlina iz skena (percentili 5/90), fade po dubini, fiksno bočno svjetlo i rub (`LIGHT` = `FACE_LIGHT`, test čuva jednakost), grubi depth bafer umjesto okludera. Boje se čitaju iz tokena u runtimeu. Overlayi: prstenovi kamera iz vodiča za skeniranje (Scan), linije tjeme/vrat/rez, oznaka 1.0 i ishodište na vrhu nosa (Prepare), izbor broja tačaka 10k/12k/20k/35k (Sample), dekodiranje po slice-ovima od 8.192 tačke u dvije boje uz dugme za ponavljanje, uz reduced motion odmah cijelo (Pack), prekidači za svjetlinu, svjetlo, rub i skrivanje zadnje strane (Draw).
+- **Privatnost:** prikazuje se samo javni `face.bin` (isti kao u heru); sken, tekstura i fotografije se nigdje ne prikazuju (docs/face-scan-guide.md §10). Brojke u copyju (veličina fajla sirovo i pod Brotlijem, tierovi, mobilni limit, slice) unit test provjerava nad pravim fajlom.
+- **Cover** (`src/content/lab/images/face-scan-explained.png`, 1600 × 1000) pravi `node scripts/lab/face-scan-cover.ts` istim rendererom; deterministički, pa se ponovo pokreće kad se `face.bin` promijeni.
 
 ## 6. Dizajn tokeni
 

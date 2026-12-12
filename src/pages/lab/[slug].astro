@@ -1,0 +1,93 @@
+---
+// One page per Lab experiment (prd.md §7.7; template from P2.PAGES.09). The entry's `component`
+// names the interactive part; it must be in EXPERIMENTS or the build fails. Then the MDX body adds
+// notes around it, with the same element map as case studies (headings, text, links).
+import { getCollection, render } from 'astro:content';
+import type { GetStaticPaths } from 'astro';
+
+import { CASE_STUDY_MDX_COMPONENTS } from '@/components/case-study/mdx-components';
+import FaceScanExplained from '@/components/lab/FaceScanExplained.astro';
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import Cluster from '@/components/ui/Cluster.astro';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Tag from '@/components/ui/Tag.astro';
+import Text from '@/components/ui/Text.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { labBreadcrumbs, labEntryGraph, labEntryMeta, labPath } from '@/layouts/lab';
+
+const EXPERIMENTS = { FaceScanExplained } as const;
+
+export const getStaticPaths = (async () => {
+  const entries = await getCollection('lab');
+  return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}) satisfies GetStaticPaths;
+
+const { entry } = Astro.props;
+const data = entry.data;
+const Experiment = Object.hasOwn(EXPERIMENTS, data.component)
+  ? EXPERIMENTS[data.component as keyof typeof EXPERIMENTS]
+  : undefined;
+if (!Experiment) {
+  throw new Error(
+    `lab/${data.slug}.mdx: component "${data.component}" is not one of ${Object.keys(EXPERIMENTS).join(', ')}.`,
+  );
+}
+const { Content } = await render(entry);
+const meta = labEntryMeta(data);
+const crumbs = labBreadcrumbs(data.title, data.slug);
+---
+
+<BaseLayout
+  title={meta.title}
+  description={meta.description}
+  path={labPath(data.slug)}
+  type="article"
+  published={data.publishedAt}
+  jsonLd={labEntryGraph(data)}
+>
+  <Section spacing="compact">
+    <Stack gap={7}>
+      <Breadcrumbs items={crumbs} />
+      <Stack gap={5} align="start">
+        <Eyebrow tone="accent">Lab · Experiment</Eyebrow>
+        <Heading level={1} class="lab-entry__title">
+          {data.title}
+        </Heading>
+        <Text size="lead" tone="muted" shield="muted" measure>
+          {data.description}
+        </Text>
+        <Cluster as="ul" gap={2} aria-label="Built with">
+          {data.tech.map((item) => (
+            <Tag as="li">{item}</Tag>
+          ))}
+        </Cluster>
+      </Stack>
+    </Stack>
+  </Section>
+
+  <Section spacing="compact">
+    <Experiment />
+  </Section>
+
+  <Section>
+    <div class="lab-entry__body">
+      <Content components={CASE_STUDY_MDX_COMPONENTS} />
+    </div>
+  </Section>
+</BaseLayout>
+
+<style>
+  /* em, not ch, so the fallback font wraps the title the same way (P3.PERF.02). */
+  :global(.lab-entry__title) {
+    max-inline-size: 11.504em;
+  }
+
+  .lab-entry__body {
+    display: grid;
+    gap: var(--space-5);
+    justify-items: start;
+  }
+</style>

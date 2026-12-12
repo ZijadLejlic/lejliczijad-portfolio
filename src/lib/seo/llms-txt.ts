@@ -55,6 +55,11 @@ const PAGES: readonly PageEntry[] = [
     label: 'Resume',
     description: 'CV with skills, experience and selected projects.',
   },
+  {
+    path: '/lab',
+    label: 'Lab',
+    description: 'Interactive experiments that show how parts of this site work.',
+  },
   { path: '/contact', label: 'Contact', description: 'Book a call or send a message.' },
 ];
 
