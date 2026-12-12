@@ -1,0 +1,36 @@
+---
+// Dev harness for the short case study (P1.WORK.04): CaseStudyLayout with `format: short`, rendered
+// from demo fixtures (tests/fixtures/case-study/short). `site` is a website with a gallery and a
+// live link; `video` is a video project whose hero is the player. Never built for production
+// (src/lib/dev-pages.ts).
+import type { GetStaticPaths } from 'astro';
+
+import { CASE_STUDY_MDX_COMPONENTS } from '@/components/case-study/mdx-components';
+import CaseStudyLayout from '@/layouts/CaseStudyLayout.astro';
+
+import SiteBody, {
+  getHeadings as siteHeadings,
+} from '../../../tests/fixtures/case-study/short/body-site.mdx';
+import VideoBody, {
+  getHeadings as videoHeadings,
+} from '../../../tests/fixtures/case-study/short/body-video.mdx';
+import {
+  DEMO_SHORT_NEXT,
+  DEMO_SHORT_SITE,
+  DEMO_SHORT_VIDEO,
+} from '../../../tests/fixtures/case-study/short/project';
+
+export const getStaticPaths = (() => [
+  { params: { variant: 'site' } },
+  { params: { variant: 'video' } },
+]) satisfies GetStaticPaths;
+
+const video = Astro.params.variant === 'video';
+const project = video ? DEMO_SHORT_VIDEO : DEMO_SHORT_SITE;
+const headings = video ? videoHeadings() : siteHeadings();
+const Body = video ? VideoBody : SiteBody;
+---
+
+<CaseStudyLayout project={project} headings={headings} next={DEMO_SHORT_NEXT} noindex>
+  <Body components={CASE_STUDY_MDX_COMPONENTS} />
+</CaseStudyLayout>

@@ -1,0 +1,17 @@
+import Gallery from '@/components/case-study/Gallery.astro';
+
+import dashboard from '../images/screen-dashboard.png';
+import mobile from '../images/screen-mobile.png';
+// Demo body of a short case study (P1.WORK.04): one or two paragraphs and a gallery, no ## sections.
+
+Demo paragraph about what the client needed and what I built. A [demo internal link](/contact) and a [demo external link](https://www.example.com).
+
+Demo second paragraph with the one detail worth knowing: how it was built or what changed for the client.
+
+<Gallery
+  label="Demo shop screens"
+  images={[
+    { src: mobile, alt: 'Demo shop home page on a phone', caption: 'Demo caption' },
+    { src: dashboard, alt: 'Demo dashboard with placeholder charts' },
+  ]}
+/>

@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   CASE_STUDY_SECTIONS,
   assertCaseStudySections,
+  assertShortCaseStudyBody,
   caseStudyBreadcrumbs,
   caseStudyPath,
+  heroVideoId,
   isPublished,
   serviceLabels,
   summaryTimeline,
@@ -72,5 +74,24 @@ describe('helpers', () => {
     expect(isPublished({ draft: true }, true)).toBe(false);
     expect(isPublished({ draft: false }, true)).toBe(true);
     expect(isPublished({ draft: true }, false)).toBe(true);
+  });
+});
+
+describe('short case study rules (P1.WORK.04)', () => {
+  it('accepts a body without ## sections, with or without deeper headings', () => {
+    expect(() => assertShortCaseStudyBody([], FILE)).not.toThrow();
+    expect(() => assertShortCaseStudyBody([{ depth: 3, text: 'Detail' }], FILE)).not.toThrow();
+  });
+
+  it('fails on a ## section and names the file and the heading', () => {
+    expect(() => assertShortCaseStudyBody([h2('The challenge')], FILE)).toThrow(
+      /projects\/demo\/index\.mdx: a short case study has no "##" sections, found "## The challenge"/,
+    );
+  });
+
+  it('leads with the video only for video projects', () => {
+    expect(heroVideoId({ type: 'video', youtubeId: 'aqz-KE-bpKQ' })).toBe('aqz-KE-bpKQ');
+    expect(heroVideoId({ type: 'website', youtubeId: 'aqz-KE-bpKQ' })).toBeUndefined();
+    expect(heroVideoId({ type: 'app' })).toBeUndefined();
   });
 });

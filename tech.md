@@ -299,7 +299,7 @@ Sve slike idu kroz zajednički `Picture` wrapper (`src/components/media/Picture.
 
 ### 5.5 Šablon punog case studyja (P1.WORK.03)
 `src/pages/work/[slug].astro` + `src/layouts/CaseStudyLayout.astro` + `src/layouts/case-study.ts` (čista pravila) + `src/components/case-study/mdx-components.ts`; testovi u `tests/unit/layouts/case-study.test.ts` i `tests/e2e/case-study.spec.ts`.
-- **Ruta** pravi stranicu za svaki projekat s `format: 'full'`; `draft: true` se builda za dev i preview, nikad za produkciju (`isPublished()`). Ruta rješava referencu na testimonijal i layoutu daje obične podatke. Kratki case study (P1.WORK.04) i kružni "next project" (P1.WORK.05) dolaze posebno; do tada ruta ne šalje `next`.
+- **Ruta** pravi stranicu za svaki objavljen projekat, pun i kratki (layout čita `format`); `draft: true` se builda za dev i preview, nikad za produkciju (`isPublished()`). Ruta rješava referencu na testimonijal i layoutu daje obične podatke. Kružni "next project" (P1.WORK.05) dolazi posebno; do tada ruta ne šalje `next`.
 - **Ko pravi koju sekciju (prd.md §7.3):** layout pravi 1 (hero: breadcrumbs Work › projekat, eyebrow klijent · tip · godina, H1 `title`, lead `summary`, cover 16:9 s `priority`), 2 (`Summary` iz frontmattera; servisi kao labele, timeline = `duration` ili godina, rezultat = `outcome`), 11 (`Quote` iz kolekcije `testimonials`, doslovno) i 12 ("Next project" s `ProjectCard` kad postoji `next`, inače "More work", plus "All projects"). Završni CTA je CTA footera odmah ispod, pa se ne ponavlja. Sekcije 3–10 su MDX tijelo.
 - **MDX tijelo:** `##` naslovi su fiksni i idu ovim redom: `The challenge`, `Who uses it and how`, `The solution`, `Architecture`, `Process`, `Before and after` (opciono), `Results`, `Video walkthrough` (opciono). `assertCaseStudySections()` nad `render(entry).headings` ruši build na nepoznat, ponovljen, izostavljen obavezni ili ispremetan naslov; `###` i dublje su slobodni.
 - **Elementi tijela** idu kroz `CASE_STUDY_MDX_COMPONENTS`: `h2`/`h3` → `Heading` (štit `large`), `p` → `Text` (68ch, štit `accent`), `ul`/`ol` sa štitom `accent`, `a` → `Link` (prepoznaje spoljne linkove). Tijelo nije u `Prose`, jer bi `Prose` (68ch) suzio `Feature`, `Gallery` i dijagram; tekst drži mjeru, komponente idu punom širinom.
@@ -316,6 +316,11 @@ Sve slike idu kroz zajednički `Picture` wrapper (`src/components/media/Picture.
 - E2E napomena: uz reduced motion (stable fixture) reset daje svakom elementu tranziciju od 0,01 ms, pa WebKit vraća stari pravougaonik pregrade do sljedećeg framea; test mjeri poziciju nakon dva frame-a.
 
 ---
+
+**Kratki case study (P1.WORK.04, prd.md §7.3):** isti `CaseStudyLayout` i ista ruta, za projekte s `format: 'short'`; testovi u `tests/unit/layouts/case-study.test.ts` i `tests/e2e/case-study.spec.ts`.
+- **Struktura:** hero (breadcrumbs, eyebrow, H1, lead), summary kartica (sadrži live link, samo `https://`, prikazuje se host), slobodno MDX tijelo od jednog ili dva pasusa plus `Gallery`, pa "Next project". Testimonijal se prikazuje samo ako ga projekat ima. Nema fiksnih `##` sekcija: `assertShortCaseStudyBody()` ruši build ako tijelo ima `##` naslov (znak da je pun case study upisan kao kratki), a `###` i dublje su slobodni.
+- **Video projekti** (`type: video`): umjesto covera u heroju stoji `LiteYouTube` s `youtubeId` i coverom kao posterom (`heroVideoId()`), pa se video vidi odmah, a prije klika nema nijednog zahtjeva prema YouTubeu. Player je landscape (16:9); vertikalni reelovi (`portrait`) traže zasebno polje u shemi, pa nisu dio ovog taska. App i website projekti mogu imati `youtubeId` za walkthrough u tijelu, ali hero im ostaje cover.
+- **Dev harness:** `/_dev/case-study-short/site` (website s galerijom i live linkom) i `/_dev/case-study-short/video` iz demo fixturea (`tests/fixtures/case-study/short/`), `noindex`, samo dev i preview.
 
 ### 5.7 Work listing (P1.WORK.01)
 `src/pages/work/index.astro` + `src/layouts/WorkIndexLayout.astro` + `src/layouts/work.ts` (copy, meta, sortiranje, JSON-LD); testovi u `tests/unit/layouts/work.test.ts` i `tests/e2e/work.spec.ts`.

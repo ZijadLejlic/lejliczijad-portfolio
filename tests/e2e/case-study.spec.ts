@@ -54,3 +54,69 @@ for (const width of [320, 375, 1280, 1920]) {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 }
+
+// Short case study template (P1.WORK.04), rendered from demo fixtures at /_dev/case-study-short/*.
+test.describe('short case study', () => {
+  test('website: hero, summary with live link, paragraphs, gallery, next project, no sections', async ({
+    page,
+  }) => {
+    await page.goto('/_dev/case-study-short/site');
+
+    await expect(page.locator('main h1')).toHaveCount(1);
+    await expect(page.locator('main h1')).toHaveText('Demo Shop: a small website');
+    const summary = page.getByRole('region', { name: 'Project summary' });
+    await expect(summary).toContainText('Website development');
+    await expect(summary.locator('a[href="https://www.example.com"]')).toHaveAttribute(
+      'rel',
+      /noopener/,
+    );
+    await expect(page.getByRole('list', { name: 'Demo shop screens' }).locator('img')).toHaveCount(
+      2,
+    );
+
+    const sections = await page.locator('main h2').allTextContents();
+    expect(sections.map((s) => s.trim())).toEqual(['Next project']);
+    await expect(
+      page.getByRole('link', { name: 'Demo Booking: the next demo project' }),
+    ).toHaveAttribute('href', '/work/demo-booking');
+  });
+
+  test('video: the hero is the player and nothing loads from YouTube before the click', async ({
+    page,
+  }) => {
+    const youtube: string[] = [];
+    page.on('request', (request) => {
+      const { hostname } = new URL(request.url());
+      if (
+        ['youtube.com', 'youtube-nocookie.com', 'ytimg.com', 'google.com'].some(
+          (h) => hostname === h || hostname.endsWith(`.${h}`),
+        )
+      ) {
+        youtube.push(request.url());
+      }
+    });
+    await page.goto('/_dev/case-study-short/video');
+
+    await expect(page.locator('main h1')).toHaveText('Demo Reel: a promo video');
+    await expect(page.locator('main .case-study__video')).toHaveCount(1);
+    await expect(page.locator('main .case-study__cover')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: /Play video: Demo Reel/ })).toHaveAttribute(
+      'href',
+      'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+    );
+    expect(youtube).toEqual([]);
+  });
+
+  for (const variant of ['site', 'video']) {
+    for (const width of [320, 375, 1280, 1920]) {
+      test(`${variant} has no horizontal overflow at ${width} px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`/_dev/case-study-short/${variant}`);
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow).toBeLessThanOrEqual(0);
+      });
+    }
+  }
+});
