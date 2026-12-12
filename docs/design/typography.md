@@ -18,7 +18,7 @@
 
 - Svaka fluidna veličina ima `rem` dio, pa raste sa zoomom browsera (WCAG 1.4.4); `vw` dio daje fluidnost.
 - Mono (12–14 px) je samo za kratke labele velikim slovima. Tekst koji se čita je uvijek ≥ 16 px.
-- Proza: `max-width: var(--measure-prose)` (68ch, oko 60–75 znakova).
+- Proza: `max-width: var(--measure-prose)` (46,444 em = 68ch Satoshija 400, oko 60–75 znakova; u `em` da rezervni font prelama isto, P3.PERF.02).
 
 ## Promjena u odnosu na tech.md (2026-11-26, Zijadova odluka)
 - Display je bio `clamp(3rem, 1.2rem + 7.5vw, 10rem)`: 48 px na 320 px.

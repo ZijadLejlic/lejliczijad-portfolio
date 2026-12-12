@@ -21,7 +21,7 @@
 | Telefon | Contact | 1512 ms | `p` | 0,0011 | 104 ms | 60 / 60 | 18,6 ms | medium, bez promjena |
 | Telefon | 404 | 1500 ms | `span` (cifre) | 0 | 104 ms | 60 / 60 | 18,6 ms | medium, bez promjena |
 | Laptop | Home | 1468 ms | `h1#hero-title` | 0 | 88 ms | 60 / 60 | 18,5 ms | high, bez promjena |
-| Laptop | Contact | 1496 ms | `h1` | 0,0087 | 80 ms | 60 / 60 | 18,5 ms | high, bez promjena |
+| Laptop | Contact | 1496 ms | `h1` | 0,0087 → 0,0004 | 80 ms | 60 / 60 | 18,5 ms | high, bez promjena |
 | Laptop | 404 | 1484 ms | `span` | 0 | 72 ms | 60 / 60 | 18,6 ms | high, bez promjena |
 
 Ciljevi (prd.md §2.2, NFR-03): LCP < 2,0 s, CLS < 0,05, INP < 200 ms, FX ≥ 30 FPS na telefonu (ili pad na `static`). Svih 6 prolazi. Nijedan frame duži od 50 ms. FX chunk se importuje na ~3,7–4,6 s (poslije `load` i idle), dakle dugo poslije LCP-a.
@@ -32,7 +32,7 @@ Prvo mjerenje je dalo **CLS 0,0696** na Home pri 1280 px (2 pomaka `div.hero__co
 
 Popravka (`src/components/sections/Hero.astro`): mjere su u `em`, izračunate iz `ch` učitanih fontova (8,628 em = 12 ch, 27,32 em = 40 ch), pa je izgled s pravim fontom isti do piksela. Provjereno na 412, 768, 1024, 1280 i 1920 px: visine H1, podnaslova i bloka su iste s fallbackom i s pravim fontom, a na hladnom loadu nema nijednog layout shifta.
 
-Isti obrazac postoji još u `--measure-prose: 68ch` (tokens.css), H1 na Contactu (`16ch`) i H1 case studyja (`18ch`). Contact ima CLS 0,0087 (ispod cilja); nije dirano u ovom tasku.
+Isti obrazac postoji još u `--measure-prose: 68ch` (tokens.css), H1 na Contactu (`16ch`) i H1 case studyja (`18ch`). I oni su prebačeni u `em` (46,444 em, 11,504 em, 12,942 em), u istom PR-u: CLS na Contactu (laptop) je pao s 0,0087 na 0,0004, a broj elemenata čija se visina mijenja pri zamjeni fonta na `/_dev/ui` pri 1280 px s 24 na 3. Izgled s pravim fontom je isti na Contactu, case studyju i `/_dev/ui` (412–1920 px), osim `Text` veličine `small` (Satoshi 500, šira "0"): mjera je 650 umjesto 660 px pri 14 px (~67 umjesto 68 znakova), bez promjene prelamanja u galeriji.
 
 ## Ograničenja (šta ovo mjerenje ne kaže)
 
