@@ -9,6 +9,7 @@
 // The H1 is plain server-rendered text and the LCP element; nothing here waits on JS or fonts
 // beyond the preloaded Clash Display 600. "Meet me" (intro video modal, P1.HOME.03) sits next to the
 // CTAs and only renders once site.introVideoYoutubeId is set.
+import { HEADER_HERO_ATTRIBUTES } from '@/components/layout/header';
 import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
 import Button from '@/components/ui/Button.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
@@ -24,9 +25,11 @@ import { HERO_COPY } from './hero';
 import MeetMe from './MeetMe.astro';
 
 const faceAnchor = { [FACE_ANCHOR_ATTRIBUTE]: '' };
+// The hero shows the CTA and badge, so the header hides its copies while it is on screen (P1.LAY.12).
+const headerHero = HEADER_HERO_ATTRIBUTES;
 ---
 
-<section class="hero" aria-labelledby="hero-title">
+<section class="hero" aria-labelledby="hero-title" {...headerHero}>
   <div class="hero__face" aria-hidden="true" {...faceAnchor}></div>
 
   <div class="hero__top">

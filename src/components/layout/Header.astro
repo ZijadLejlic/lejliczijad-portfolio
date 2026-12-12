@@ -9,6 +9,11 @@
 // Scroll behavior (P1.LAY.04, header-scroll.ts): the header is sticky, transparent at the top of the
 // page, slides away on scroll down and returns on scroll up. `data-header-state` (top | shown |
 // hidden) drives the CSS. Without JavaScript it is an ordinary header that scrolls with the page.
+//
+// No duplicates next to the hero (P1.LAY.12): on a page whose hero carries `data-header-hero` (Home)
+// the badge and CTA wrappers ("echoes" of the hero's own) stay hidden until the hero has scrolled
+// away (`data-hero-passed`, set by header-scroll.ts). Hidden means `visibility: hidden`, so they keep
+// their space (nothing shifts), are out of the tab order and out of the accessibility tree.
 import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
 import Button from '@/components/ui/Button.astro';
 import Container from '@/components/ui/Container.astro';
@@ -57,10 +62,14 @@ const scrollAttributes = { [HEADER_ATTR]: '', [HEADER_STATE_ATTR]: 'top' };
     </nav>
 
     <div class="site-header__actions">
-      <AvailabilityBadge class="site-header__badge" />
-      <Button href={HEADER_CTA.href} size="sm" magnetic data-astro-prefetch="hover">
-        {HEADER_CTA.label}
-      </Button>
+      <div class="site-header__echo site-header__echo--badge">
+        <AvailabilityBadge class="site-header__badge" />
+      </div>
+      <div class="site-header__echo site-header__echo--cta">
+        <Button href={HEADER_CTA.href} size="sm" magnetic data-astro-prefetch="hover">
+          {HEADER_CTA.label}
+        </Button>
+      </div>
       <MobileMenu path={path} />
     </div>
   </Container>
@@ -145,8 +154,27 @@ const scrollAttributes = { [HEADER_ATTR]: '', [HEADER_STATE_ATTR]: 'top' };
     justify-self: end;
   }
 
-  .site-header__actions :global(.site-header__badge) {
+  .site-header__echo--badge {
     display: none;
+  }
+
+  .site-header__echo {
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      visibility 0s;
+  }
+
+  /* Hidden while the hero shows its own badge and CTA: fade out first, then leave the tab order.
+     Coming back, visibility flips at once and the fade runs. A focused CTA never vanishes under the
+     keyboard. */
+  :global(html:has([data-header-hero]))
+    .site-header:not([data-hero-passed])
+    .site-header__echo:not(:focus-within) {
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity var(--dur-fast) var(--ease-out),
+      visibility 0s linear var(--dur-fast);
   }
 
   .site-header__list {
@@ -182,7 +210,7 @@ const scrollAttributes = { [HEADER_ATTR]: '', [HEADER_STATE_ATTR]: 'top' };
   /* The wordmark, the CTA and the menu toggle need about 21 rem; narrower than that the CTA is in
      the menu only. */
   @media (width < 23em) {
-    .site-header__actions :global(.button) {
+    .site-header__echo--cta {
       display: none;
     }
   }
@@ -209,8 +237,8 @@ const scrollAttributes = { [HEADER_ATTR]: '', [HEADER_STATE_ATTR]: 'top' };
   }
 
   @media (width >= 80em) {
-    .site-header__actions :global(.site-header__badge) {
-      display: inline-flex;
+    .site-header__echo--badge {
+      display: flex;
     }
   }
 

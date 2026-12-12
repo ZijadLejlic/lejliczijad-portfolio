@@ -59,6 +59,9 @@ test('the canvas shows through the page background', async ({ page }) => {
   const bodyBackground = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bodyBackground).toBe('rgba(0, 0, 0, 0)');
 
+  // The boot marks the canvas static a moment after load (Safari: 200 ms later); wait for it, or
+  // it can hide the canvas again after the override below.
+  await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'static');
   const before = await page.screenshot();
   await page.locator('#fx').evaluate((el) => {
     const canvas = el as HTMLCanvasElement;
@@ -71,8 +74,9 @@ test('the canvas shows through the page background', async ({ page }) => {
     ctx.fillStyle = '#ff0000';
     ctx.fillRect(0, 0, 4, 4);
   });
-  const after = await page.screenshot();
-  expect(after.equals(before)).toBe(false);
+  // WebKit can composite the canvas a few frames late, so wait for the change instead of taking
+  // one screenshot right away.
+  await expect.poll(async () => (await page.screenshot()).equals(before)).toBe(false);
 });
 
 test('the canvas covers the viewport without horizontal overflow', async ({ page }) => {

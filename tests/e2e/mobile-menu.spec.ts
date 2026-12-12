@@ -70,6 +70,14 @@ test.describe('Mobile menu', () => {
     await expect(page.locator('html')).not.toHaveAttribute('data-scroll-lock', /.*/);
   });
 
+  // Below 23em the header drops its own CTA; that rule used to reach the menu's CTA too, because
+  // the dialog sits inside the header's action row (fixed in P1.LAY.12).
+  test('keeps the CTA in the menu at 320 px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 600 });
+    await toggle(page).click();
+    await expect(menu(page).getByRole('link', { name: 'Book a call' })).toBeVisible();
+  });
+
   test('has no horizontal overflow open, at 320 and 375 px', async ({ page }) => {
     for (const width of [320, 375]) {
       await page.setViewportSize({ width, height: 600 });
