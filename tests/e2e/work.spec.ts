@@ -75,6 +75,12 @@ test.describe('work listing', () => {
   test.describe('without JavaScript', () => {
     test.use({ javaScriptEnabled: false });
 
+    test('the filter bar stays hidden', async ({ page }) => {
+      await page.goto(`${HARNESS}?type=app`);
+      await expect(page.locator('[data-work-filter]')).toBeHidden();
+      await expect(page.locator('[data-work-item]:visible')).toHaveCount(ORDER.length);
+    });
+
     test('every project is visible', async ({ page }) => {
       await page.goto(HARNESS);
       const items = page.locator('[data-work-item]');
@@ -83,6 +89,127 @@ test.describe('work listing', () => {
         await page.locator(`[data-work-item="${slug}"]`).scrollIntoViewIfNeeded();
         await expect(page.locator(`[data-work-item="${slug}"] h2`)).toBeVisible();
       }
+    });
+  });
+});
+
+// Filter tabs (P1.WORK.02). Fixture types: clinic and booking are web apps, shop and studio
+// websites, reel a video.
+async function shownSlugs(page: Page): Promise<string[]> {
+  return page
+    .locator('[data-work-item]:visible')
+    .evaluateAll((items) => items.map((item) => item.getAttribute('data-work-item') ?? ''));
+}
+
+async function typeParam(page: Page): Promise<string | null> {
+  return new URL(page.url()).searchParams.get('type');
+}
+
+function tab(page: Page, name: string) {
+  return page.getByRole('group', { name: 'Filter projects by type' }).getByRole('button', { name });
+}
+
+test.describe('work filter', () => {
+  test('a tab shows only its type, presses itself and announces the count', async ({ page }) => {
+    await page.goto(HARNESS);
+    await expect(tab(page, 'All')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-work-filter] button')).toHaveText([
+      'All',
+      'Web apps',
+      'Websites',
+      'Videos',
+    ]);
+    await expect(tab(page, 'Web apps')).toHaveAttribute('aria-controls', 'work-list');
+
+    await tab(page, 'Web apps').click();
+    await expect(tab(page, 'Web apps')).toHaveAttribute('aria-pressed', 'true');
+    await expect(tab(page, 'All')).toHaveAttribute('aria-pressed', 'false');
+    await expect.poll(() => shownSlugs(page)).toEqual(['demo-clinic', 'demo-booking']);
+    await expect.poll(() => typeParam(page)).toBe('app');
+    await expect(page.getByRole('status').filter({ hasText: 'Showing' })).toHaveText(
+      'Showing 2 web apps.',
+    );
+
+    await tab(page, 'All').click();
+    await expect.poll(() => shownSlugs(page)).toEqual(ORDER);
+    await expect.poll(() => typeParam(page)).toBeNull();
+    await expect(page.getByRole('status').filter({ hasText: 'Showing' })).toHaveText(
+      'Showing all 5 projects.',
+    );
+  });
+
+  test('a shared link opens with its filter applied', async ({ page }) => {
+    await page.goto(`${HARNESS}?type=video`);
+    await expect(tab(page, 'Videos')).toHaveAttribute('aria-pressed', 'true');
+    expect(await shownSlugs(page)).toEqual(['demo-reel']);
+  });
+
+  test('an unknown type shows everything', async ({ page }) => {
+    await page.goto(`${HARNESS}?type=nope`);
+    await expect(tab(page, 'All')).toHaveAttribute('aria-pressed', 'true');
+    expect(await shownSlugs(page)).toEqual(ORDER);
+  });
+
+  test('Back from another page returns to the same filter', async ({ page }) => {
+    await page.goto(HARNESS);
+    await expect(tab(page, 'All')).toBeVisible();
+    const historyLength = await page.evaluate(() => history.length);
+
+    await tab(page, 'Websites').click();
+    await tab(page, 'Videos').click();
+    await tab(page, 'Websites').click();
+    await expect.poll(() => typeParam(page)).toBe('website');
+    // The filter replaces the entry instead of adding one per press.
+    expect(await page.evaluate(() => history.length)).toBe(historyLength);
+
+    await page
+      .getByRole('navigation', { name: 'Breadcrumb' })
+      .getByRole('link', { name: 'Home' })
+      .click();
+    await expect(page).toHaveURL(/\/(\?|$)/);
+
+    await page.goBack();
+    await expect.poll(() => typeParam(page)).toBe('website');
+    await expect(tab(page, 'Websites')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => shownSlugs(page)).toEqual(['demo-shop', 'demo-studio']);
+  });
+
+  test('works from the keyboard', async ({ page }) => {
+    await page.goto(HARNESS);
+    await tab(page, 'Videos').focus();
+    await page.keyboard.press('Enter');
+    await expect(tab(page, 'Videos')).toHaveAttribute('aria-pressed', 'true');
+    await expect(tab(page, 'Videos')).toBeFocused();
+    await expect.poll(() => shownSlugs(page)).toEqual(['demo-reel']);
+  });
+
+  test.describe('with motion', () => {
+    test.use({ viewport: { width: 1280, height: 900 }, reducedMotion: 'no-preference' });
+
+    test('the cards rearrange and leave no inline styles behind', async ({ page }) => {
+      await page.goto(HARNESS);
+      await expect(tab(page, 'All')).toBeVisible();
+      await tab(page, 'Websites').click();
+      await expect.poll(() => shownSlugs(page)).toEqual(['demo-shop', 'demo-studio']);
+      // The FLIP run ends within 500 ms; afterwards every card is at rest.
+      await expect
+        .poll(() =>
+          page
+            .locator('[data-work-item]')
+            .evaluateAll((items) =>
+              items.map((item) => (item as HTMLElement).style.cssText).filter(Boolean),
+            ),
+        )
+        .toEqual([]);
+      await tab(page, 'All').click();
+      await expect.poll(() => shownSlugs(page)).toEqual(ORDER);
+      await expect
+        .poll(() =>
+          page
+            .locator('[data-work-item]')
+            .evaluateAll((items) => items.map((item) => getComputedStyle(item).opacity)),
+        )
+        .toEqual(ORDER.map(() => '1'));
     });
   });
 });

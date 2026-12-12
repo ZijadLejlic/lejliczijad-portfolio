@@ -1,7 +1,7 @@
 ---
 // Work listing (P1.WORK.01, prd.md §7.2): heading, intro and one grid of ProjectCards, featured
 // projects first and then newest year first (sortProjects). Every card is plain HTML, so the whole
-// list is there without JavaScript; the filter tabs (P1.WORK.02) only enhance it. Used by
+// list is there without JavaScript; the filter tabs (WorkFilter, P1.WORK.02) only enhance it. Used by
 // src/pages/work/index.astro (the content collection) and /_dev/work (demo fixtures).
 import type { CollectionEntry } from 'astro:content';
 
@@ -10,6 +10,7 @@ import Button from '@/components/ui/Button.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Grid from '@/components/ui/Grid.astro';
 import Heading from '@/components/ui/Heading.astro';
+import WorkFilter from '@/components/sections/WorkFilter.astro';
 import ProjectCard from '@/components/ui/ProjectCard.astro';
 import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
@@ -35,6 +36,7 @@ interface Props {
 
 const { projects, noindex = false } = Astro.props;
 const sorted = sortProjects(projects);
+const LIST_ID = 'work-list';
 ---
 
 <BaseLayout
@@ -59,26 +61,29 @@ const sorted = sortProjects(projects);
 
   <Section aria-label={WORK_COPY.listLabel}>
     {sorted.length > 0 ? (
-      <Grid as="ul" min="lg" gap={6} data-work-list {...revealAttributes('stagger')}>
-        {sorted.map((project) => (
-          <li data-work-item={project.slug} data-project-type={project.type}>
-            <ProjectCard
-              href={caseStudyPath(project.slug)}
-              title={project.title}
-              client={project.client.name}
-              type={project.type}
-              year={project.year}
-              stack={project.stack}
-              image={project.thumb}
-              imageAlt={project.thumbAlt}
-              headingLevel={2}
-              size="small"
-              format={project.format}
-              hoverVideo={project.hoverVideo}
-            />
-          </li>
-        ))}
-      </Grid>
+      <Stack gap={7}>
+        <WorkFilter types={sorted.map((project) => project.type)} listId={LIST_ID} />
+        <Grid as="ul" id={LIST_ID} min="lg" gap={6} data-work-list {...revealAttributes('stagger')}>
+          {sorted.map((project) => (
+            <li data-work-item={project.slug} data-project-type={project.type}>
+              <ProjectCard
+                href={caseStudyPath(project.slug)}
+                title={project.title}
+                client={project.client.name}
+                type={project.type}
+                year={project.year}
+                stack={project.stack}
+                image={project.thumb}
+                imageAlt={project.thumbAlt}
+                headingLevel={2}
+                size="small"
+                format={project.format}
+                hoverVideo={project.hoverVideo}
+              />
+            </li>
+          ))}
+        </Grid>
+      </Stack>
     ) : (
       <Stack gap={5} align="start" data-work-empty>
         <Heading level={2} size="h3">

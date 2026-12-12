@@ -135,7 +135,7 @@ lejliczijad-portfolio/
 │  ├─ components/
 │  │  ├─ ui/                  # Button, Link, Tag, Badge, Icon, Modal, Accordion …
 │  │  ├─ layout/              # Header, MobileMenu, Footer, SEO, SkipLink, Breadcrumbs, Analytics
-│  │  ├─ sections/            # Hero, ContactForm (+ contact-form.ts, controller, turnstile*.ts), LogoMarquee, SelectedWork …
+│  │  ├─ sections/            # Hero, ContactForm (+ contact-form.ts, controller, turnstile*.ts), WorkFilter (+ work-filter*.ts), LogoMarquee, SelectedWork …
 │  │  ├─ case-study/          # Summary, Feature, ArchitectureDiagram, Metric …
 │  │  ├─ lab/                 # LabCard, FaceScanExplained (+ face-scan.ts, face-scan-render.ts, controller)
 │  │  ├─ forms/               # polja (Astro: Input, Textarea, Select, Checkbox, RadioCard, FieldGroup, FieldError, FormStatus + form.ts), Estimator/*.svelte, LeadForm.svelte
@@ -326,7 +326,8 @@ Sve slike idu kroz zajednički `Picture` wrapper (`src/components/media/Picture.
 `src/pages/work/index.astro` + `src/layouts/WorkIndexLayout.astro` + `src/layouts/work.ts` (copy, meta, sortiranje, JSON-LD); testovi u `tests/unit/layouts/work.test.ts` i `tests/e2e/work.spec.ts`.
 - **Sadržaj:** breadcrumbs, eyebrow, H1 "Work", lead, pa jedna mreža (`Grid as="ul" min="lg"`, reveal `stagger`) s `ProjectCard` za svaki objavljen projekat, i pune i kratke (`draft` isto pravilo kao ruta case studyja, `isPublished()`). Svaka kartica je `small` (naslov `h2`, klijent · tip · godina, do 3 taga stacka, thumbnail); pun case study je istaknut akcentnom oznakom "Full case study" iz `ProjectCard`a. Kartica vodi na `/work/<slug>`; kratki case study dobija rutu u P1.WORK.04.
 - **Redoslijed** (`sortProjects()`): istaknuti (`featured`) prvi, zatim novija godina; izjednačeno ide po `order` (manji prvi), pa po naslovu, da redoslijed ne zavisi od čitanja fajlova.
-- **Bez JS-a** su sve kartice u HTML-u i vidljive (reveal skriva samo ono ispod prvog ekrana i samo s JS-om, §8). Filter tabovi (P1.WORK.02) samo dodaju ponašanje; `li` nosi `data-work-item` (slug) i `data-project-type` za njih.
+- **Bez JS-a** su sve kartice u HTML-u i vidljive (reveal skriva samo ono ispod prvog ekrana i samo s JS-om, §8). `li` nosi `data-work-item` (slug) i `data-project-type`.
+- **Filter (P1.WORK.02)**, `src/components/sections/WorkFilter.astro` + `work-filter.ts` (čista pravila) + `work-filter-controller.ts` + `work-filter-flip.ts` (lijeni chunk); testovi u `tests/unit/components/work-filter.test.ts` i `tests/e2e/work.spec.ts`. Tabovi All · Web apps · Websites · Videos su `<button aria-pressed>` u `role="group"` (`aria-controls` = id liste); tab postoji samo za tip koji ima projekat, a s manje od dva tipa nema trake. Traka je `hidden` dok kontroler ne krene, jer bez JS-a nema filtriranja (sve kartice su vidljive). Filter je u URL-u kao `?type=app|website|video` (All bez parametra; nepoznata vrijednost znači All), pa se link može dijeliti; canonical ostaje `/work`. URL se mijenja s `history.replaceState` (uz postojeći state routera), a ne `pushState`: ClientRouter bi Nazad između dva unosa iste stranice s drugim upitom obradio kao novu stranicu (fetch, swap i prelaz stranice), a njegov popstate listener u Chromiumu ide prije svakog našeg (redoslijed registracije, i za capture listenere na `window`). Zato Nazad vodi na prethodnu stranicu, a Nazad s case studyja ili bilo koje druge stranice vraća `/work` s istim filterom (E2E). Sakrivena kartica dobija `data-work-hidden` (`display: none`, ne `hidden`, čiji `!important` ne bi pustio FLIP da je izblijedi). Promjena se najavljuje u stalno prisutnom `role="status"` ("Showing 2 web apps."), osim pri prvom učitavanju. Preraspoređivanje je GSAP Flip (0,45 s, `absolute`, kartice koje odlaze i dolaze blijede i skaliraju se), samo na klik i bez reduced motion; prije toga se završi reveal koji još čeka, a na kraju se pozove `ScrollTrigger.refresh()`.
 - **Prazna kolekcija:** umjesto mreže `h2` "Case studies are on their way", kratak tekst i dugme "Book a call" (`data-work-empty`), da stranica ne bude prazna dok nema projekata.
 - **SEO:** title i description iz `WORK_META` (provjera dužine pri buildu), JSON-LD `WebSite` + `Person` + `BreadcrumbList` + `CollectionPage`.
 - **Dev harness:** `/_dev/work` renderuje isti layout iz demo fixturea (`tests/fixtures/work/projects.ts`, namjerno izmiješan redoslijed), `noindex`, samo dev i preview.
@@ -835,7 +836,7 @@ Na skenu 2: vrat na 0,281 m, visina glave 0,232 m, 29.415 vertexa / 58.291 troku
   - **ScrollTrigger:** `onSmoothScroll()` iz kontrolera zove `ScrollTrigger.update` u istom frameu u kojem Lenis pomjeri stranicu (`motion-gsap.ts`); bez Lenisa ScrollTrigger sluša nativni `scroll`. GSAP ticker se ne koristi, da GSAP ne bi morao biti na svakoj stranici.
   - Dok Lenis klizi (`html.lenis-smooth`), iframeovi (YouTube, Turnstile) nemaju `pointer-events`, da točkić iznad njih ne prekine skrol.
 - **Marquee:** čisti CSS (`@keyframes translateX`), duplirani set ima `aria-hidden="true"`, a `animation-play-state: paused` je na `:hover` i `:focus-within`.
-- **Filter na Work:** GSAP Flip, najviše 500 ms, `aria-live="polite"` najavljuje "Showing 4 projects".
+- **Filter na Work (P1.WORK.02, §5.7):** GSAP Flip, najviše 500 ms, `aria-live="polite"` najavljuje broj rezultata ("Showing 2 web apps.").
 - **Hover video:** `<video muted playsinline preload="none">`. `play()` se poziva samo na `pointerenter` (hover: hover), a `pause()` i reset na `pointerleave`.
 
 ---
