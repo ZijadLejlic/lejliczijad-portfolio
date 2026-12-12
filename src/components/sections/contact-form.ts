@@ -19,12 +19,6 @@ import type { SelectOption } from '../forms/form';
 export const CONTACT_ENDPOINT = '/api/contact';
 
 /**
- * Name of the hidden input the Turnstile widget adds to its form (implicit rendering). The widget
- * itself is P1.CONT.04; until then the field is missing and validation asks for the check.
- */
-export const TURNSTILE_RESPONSE_FIELD = 'cf-turnstile-response';
-
-/**
  * Worst case on the server: Turnstile (2 × 5 s) and Resend (2 × 8 s + 0.5 s). Past this the form
  * gives up and offers email instead of spinning forever.
  */
@@ -80,6 +74,7 @@ export const CONTACT_FORM_COPY = {
   success: 'Thanks, your message is on its way. I reply within 24h on business days.',
   checkFields: 'Please check the highlighted fields.',
   unexpectedError: `Something went wrong. Please email me directly at ${site.email}.`,
+  securityCheckUnavailable: `The security check could not load. Reload the page, or email me at ${site.email}.`,
   networkError: `Your message could not be sent. Check your connection, or email me at ${site.email}.`,
   noscriptBefore: 'This form needs JavaScript for its spam check. You can email me at',
 } as const;

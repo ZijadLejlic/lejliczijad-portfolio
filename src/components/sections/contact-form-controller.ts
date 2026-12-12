@@ -3,6 +3,8 @@
 // shows errors per field (text + icon, aria-invalid, aria-describedby) and moves focus to the
 // first invalid field, sends JSON to /api/contact and reports sending / success / error in the
 // polite status region. After the first submit, a field's error updates as it is corrected.
+// The Turnstile widget (P1.CONT.04, turnstile-widget.ts) loads lazily into the form's slot and is
+// reset after every request that used its single-use token.
 // Rules live in contact-form.ts; the field markup comes from the shared form components.
 import { syncCounter } from '@/components/forms/textarea-counter';
 import { onPage } from '@/lib/lifecycle';
@@ -12,7 +14,6 @@ import {
   CONTACT_FIELD_IDS,
   CONTACT_FORM_COPY,
   SEND_TIMEOUT_MS,
-  TURNSTILE_RESPONSE_FIELD,
   VISIBLE_FIELDS,
   buildPayload,
   firstInvalidField,
@@ -23,6 +24,8 @@ import {
   type SendOutcome,
   type VisibleField,
 } from './contact-form';
+import { TURNSTILE_RESPONSE_FIELD } from './turnstile';
+import { attachTurnstile } from './turnstile-widget';
 
 export const CONTACT_FORM_SELECTOR = 'form[data-contact-form]';
 /** Fired on the form after a successful send; the analytics event (P1.ANL.03) listens to it. */
@@ -195,6 +198,15 @@ function setupForm(form: HTMLFormElement): () => void {
   form.hidden = false;
   status?.setAttribute('tabindex', '-1');
 
+  const slot = form.querySelector<HTMLElement>('[data-turnstile-slot]');
+  const turnstile = slot
+    ? attachTurnstile(form, slot, {
+        onUnavailable: () => {
+          if (!sending) setStatus(status, 'error', CONTACT_FORM_COPY.securityCheckUnavailable);
+        },
+      })
+    : null;
+
   const showProblems = (problems: FormProblems): void => {
     for (const field of VISIBLE_FIELDS) {
       setFieldError(form, template, field, problems.fields[field]);
@@ -218,6 +230,14 @@ function setupForm(form: HTMLFormElement): () => void {
     const payload = buildPayload(readValues(form), performance.now() - startedAt);
     const problems = validateContact(payload);
     if (problems) {
+      // Without a token because the check cannot run, asking to "complete" it would be a dead end.
+      if (
+        problems.form !== undefined &&
+        payload['turnstileToken'] === '' &&
+        turnstile?.unavailable()
+      ) {
+        problems.form = CONTACT_FORM_COPY.securityCheckUnavailable;
+      }
       showProblems(problems);
       return;
     }
@@ -233,6 +253,9 @@ function setupForm(form: HTMLFormElement): () => void {
     sending = false;
     if (disposed) return;
     setBusy(form, button, false);
+    // Siteverify spends the token (tech.md §9.1, step 9). A 422 is answered before that step, so
+    // only then is the current token still good.
+    if (outcome.kind !== 'invalid') turnstile?.reset();
 
     if (outcome.kind === 'success') {
       form.reset();
@@ -271,6 +294,7 @@ function setupForm(form: HTMLFormElement): () => void {
     disposed = true;
     clearTimeout(timeout);
     inFlight?.abort();
+    turnstile?.dispose();
     form.removeEventListener('submit', submitListener);
     form.removeEventListener('input', onEdit);
     form.removeEventListener('change', onEdit);

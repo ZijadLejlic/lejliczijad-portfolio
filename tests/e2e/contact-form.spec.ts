@@ -3,12 +3,13 @@ import type { Page, Route } from '@playwright/test';
 import { site } from '@/data/site';
 
 import { expect, test } from '../fixtures/stable';
+import { TURNSTILE_HOST, fulfillTurnstile, stubTurnstile } from '../fixtures/turnstile';
 
-// P1.CONT.03: the contact form on /contact. The API is mocked with page.route, so no email is sent
-// and no Turnstile widget is needed; tests that need a token add the hidden input the widget
-// would add (P1.CONT.04).
+// P1.CONT.03 and P1.CONT.04: the contact form on /contact. The API is mocked with page.route, so no
+// email is sent, and Turnstile is the local stub from the shared fixture (tokens test-token-1, -2…).
 
 const ENDPOINT = '**/api/contact';
+const TOKEN_INPUT = 'form[data-contact-form] input[name="cf-turnstile-response"]';
 
 async function fillValid(page: Page): Promise<void> {
   await page.locator('#contact-name').fill('Ada Lovelace');
@@ -23,14 +24,12 @@ async function fillValid(page: Page): Promise<void> {
   await expect(page.locator('#contact-consent')).toBeChecked();
 }
 
-async function addTurnstileToken(page: Page): Promise<void> {
-  await page.locator('form[data-contact-form]').evaluate((form) => {
-    const input = document.createElement('input');
-    input.type = 'hidden';
-    input.name = 'cf-turnstile-response';
-    input.value = 'test-token';
-    form.append(input);
-  });
+/** Waits until the widget (stub) has put a token in the form, as a visitor waits for the check. */
+async function waitForToken(
+  page: Page,
+  token: string | RegExp = /^test-token-\d+$/,
+): Promise<void> {
+  await expect(page.locator(TOKEN_INPUT)).toHaveValue(token);
 }
 
 function json(route: Route, status: number, body: unknown): Promise<void> {
@@ -112,6 +111,9 @@ test.describe('contact form', () => {
   });
 
   test('without the security check the form asks for it instead of sending', async ({ page }) => {
+    // A widget that renders but never solves, like an unanswered interactive check.
+    await stubTurnstile(page, { issueTokens: false });
+    await page.goto('/contact');
     let requests = 0;
     await page.route(ENDPOINT, (route) => {
       requests += 1;
@@ -139,7 +141,7 @@ test.describe('contact form', () => {
     });
 
     await fillValid(page);
-    await addTurnstileToken(page);
+    await waitForToken(page);
     const button = page.getByRole('button', { name: /Send message/ });
     await button.click();
 
@@ -162,7 +164,7 @@ test.describe('contact form', () => {
       budget: '10-25k',
       consent: true,
       website: '',
-      turnstileToken: 'test-token',
+      turnstileToken: 'test-token-1',
     });
     expect(body).not.toHaveProperty('timeline');
     expect(typeof body['elapsedMs']).toBe('number');
@@ -180,7 +182,7 @@ test.describe('contact form', () => {
       }),
     );
     await fillValid(page);
-    await addTurnstileToken(page);
+    await waitForToken(page);
     await page.getByRole('button', { name: 'Send message' }).click();
     const email = page.locator('#contact-email');
     await expect(email).toBeFocused();
@@ -198,7 +200,7 @@ test.describe('contact form', () => {
       }),
     );
     await fillValid(page);
-    await addTurnstileToken(page);
+    await waitForToken(page);
     const status = page.locator('[data-contact-status]');
     await page.getByRole('button', { name: 'Send message' }).click();
     await expect(status).toContainText('Please email me directly.');
@@ -224,6 +226,149 @@ test.describe('contact form', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBe(0);
+  });
+});
+
+test.describe('contact form: Turnstile', () => {
+  test('loads the check only when the form comes near, then renders it dark and flexible', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    const scripts: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().startsWith('https://challenges.cloudflare.com/')) {
+        scripts.push(request.url());
+      }
+    });
+    await page.goto('/contact');
+    const form = page.locator('form[data-contact-form]');
+    await expect(form).toBeVisible();
+    const slot = form.locator('[data-turnstile-slot]');
+
+    // On a phone the form starts well below the first screen and the preload margin.
+    const distance = await form.evaluate((element) => {
+      return element.getBoundingClientRect().top - window.innerHeight;
+    });
+    expect(distance).toBeGreaterThan(700);
+    await page.waitForLoadState('load');
+    await expect(slot).toHaveAttribute('data-turnstile-state', 'idle');
+    expect(scripts).toHaveLength(0);
+
+    // Focus anywhere in the form starts it.
+    await page.locator('#contact-name').focus();
+    await expect(slot).toHaveAttribute('data-turnstile-state', 'ready');
+    await waitForToken(page, 'test-token-1');
+    expect(scripts).toHaveLength(1);
+    expect(scripts[0]).toBe(
+      'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad',
+    );
+
+    const renders = await page.evaluate(
+      () =>
+        (window as unknown as { __turnstileStub: { renders: unknown[] } }).__turnstileStub.renders,
+    );
+    expect(renders).toEqual([
+      {
+        sitekey: expect.stringMatching(/^[0-3]x/) as unknown,
+        action: 'contact',
+        theme: 'dark',
+        size: 'flexible',
+        'response-field-name': 'cf-turnstile-response',
+        'refresh-expired': 'auto',
+      },
+    ]);
+    // The widget sits inside the form, so its token travels with the other fields.
+    await expect(slot.locator('input[name="cf-turnstile-response"]')).toHaveCount(1);
+  });
+
+  test('scrolling near the form starts the check without any focus', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto('/contact');
+    const slot = page.locator('[data-turnstile-slot]');
+    await expect(slot).toHaveAttribute('data-turnstile-state', 'idle');
+    await page.locator('form[data-contact-form] button[type="submit"]').scrollIntoViewIfNeeded();
+    await expect(slot).toHaveAttribute('data-turnstile-state', 'ready');
+  });
+
+  test('every send that spent the token gets a fresh one; a 422 keeps it', async ({ page }) => {
+    const tokens: unknown[] = [];
+    let answer = 422;
+    await page.route(ENDPOINT, (route) => {
+      tokens.push((route.request().postDataJSON() as Record<string, unknown>)['turnstileToken']);
+      return answer === 422
+        ? json(route, 422, {
+            ok: false,
+            error: {
+              code: 'validation_failed',
+              message: 'Please check the highlighted fields.',
+              fields: { email: 'Enter a valid email address.' },
+            },
+          })
+        : json(route, 200, { ok: true });
+    });
+    await page.goto('/contact');
+    const resets = (): Promise<number> =>
+      page.evaluate(
+        () => (window as unknown as { __turnstileStub: { resets: number } }).__turnstileStub.resets,
+      );
+
+    await fillValid(page);
+    await waitForToken(page, 'test-token-1');
+    const button = page.getByRole('button', { name: 'Send message' });
+    await button.click();
+    await expect(page.locator('#contact-email')).toBeFocused();
+    expect(await resets()).toBe(0);
+
+    answer = 200;
+    await button.click();
+    await expect(page.locator('[data-contact-status]')).toContainText('on its way');
+    expect(await resets()).toBe(1);
+    await waitForToken(page, 'test-token-2');
+
+    await fillValid(page);
+    await button.click();
+    await expect.poll(() => tokens.length).toBe(3);
+    expect(tokens).toEqual(['test-token-1', 'test-token-1', 'test-token-2']);
+  });
+
+  test('a blocked check says so and offers email instead of a dead end', async ({ page }) => {
+    await page.route(TURNSTILE_HOST, (route) => route.abort('blockedbyclient'));
+    let requests = 0;
+    await page.route(ENDPOINT, (route) => {
+      requests += 1;
+      return json(route, 200, { ok: true });
+    });
+    await page.goto('/contact');
+    const slot = page.locator('[data-turnstile-slot]');
+    await page.locator('#contact-name').focus();
+    await expect(slot).toHaveAttribute('data-turnstile-state', 'failed');
+    await expect(slot).toBeHidden();
+    const status = page.locator('[data-contact-status]');
+    await expect(status).toContainText('The security check could not load.');
+    await expect(status).toContainText(site.email);
+
+    await fillValid(page);
+    await page.getByRole('button', { name: 'Send message' }).click();
+    await expect(status).toContainText('The security check could not load.');
+    expect(requests).toBe(0);
+  });
+
+  test('a late script still renders the widget once', async ({ page }) => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(TURNSTILE_HOST, async (route) => {
+      await held;
+      await fulfillTurnstile(route);
+    });
+    await page.goto('/contact');
+    const slot = page.locator('[data-turnstile-slot]');
+    await page.locator('#contact-name').focus();
+    await expect(slot).toHaveAttribute('data-turnstile-state', 'loading');
+    // Leaving and re-entering the form while it loads must not start a second load.
+    await page.locator('#contact-email').focus();
+    release();
+    await expect(slot).toHaveAttribute('data-turnstile-state', 'ready');
+    await expect(slot.locator('[data-turnstile-stub]')).toHaveCount(1);
   });
 });
 

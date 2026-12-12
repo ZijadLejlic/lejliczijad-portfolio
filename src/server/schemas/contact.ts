@@ -11,6 +11,12 @@ import {
   normalizeMultiline,
 } from './normalize';
 
+/**
+ * Turnstile `action` of the contact widget (tech.md §9.2). The form renders the widget with it and
+ * the server accepts only tokens that carry it, so both read this one constant.
+ */
+export const CONTACT_TURNSTILE_ACTION = 'contact';
+
 export const CONTACT_LIMITS = {
   nameMin: 2,
   nameMax: 100,

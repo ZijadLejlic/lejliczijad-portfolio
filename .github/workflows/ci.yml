@@ -30,6 +30,8 @@ env:
   # and analytics off, so a CI build can never pass for a production one.
   PUBLIC_SITE_URL: https://lejliczijad.com
   PUBLIC_DEPLOY_ENV: preview
+  # Cloudflare's public testing site key (always passes); E2E stubs the widget anyway.
+  PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
 
 jobs:
   checks:
@@ -87,6 +89,9 @@ jobs:
       - name: Production build has no /_dev pages
         env:
           PUBLIC_DEPLOY_ENV: production
+          # A production build refuses testing site keys (P1.CONT.04); this build is only inspected,
+          # never deployed, so a well-formed placeholder key is enough.
+          PUBLIC_TURNSTILE_SITE_KEY: 0x4AAAAAAA-ci-build-check-only
         run: |
           pnpm exec astro build --outDir dist-prod-check
           pnpm check:dev-pages

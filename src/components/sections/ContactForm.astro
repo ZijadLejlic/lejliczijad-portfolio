@@ -1,12 +1,14 @@
 ---
 // Contact form (P1.CONT.03, prd.md §7.10): name, email, company, project type, budget, timeline,
-// message, Privacy consent, a honeypot and the slot for the Turnstile widget (P1.CONT.04). Built
+// message, Privacy consent, a honeypot and the Turnstile widget (P1.CONT.04). Built
 // from the shared field components (P1.DS.21); contact-form-controller.ts adds validation with
 // the server's zod schema, the send and the status.
 //
 // The form is `hidden` until the controller runs: Turnstile needs JavaScript, so without it the
 // form could never be sent, and a visitor sees the <noscript> email link instead. method="post"
 // keeps field values out of the URL even if the form were somehow submitted natively.
+import { PUBLIC_TURNSTILE_SITE_KEY } from 'astro:env/client';
+
 import Checkbox from '@/components/forms/Checkbox.astro';
 import Input from '@/components/forms/Input.astro';
 import Select from '@/components/forms/Select.astro';
@@ -16,6 +18,7 @@ import Icon from '@/components/ui/Icon.astro';
 import Link from '@/components/ui/Link.astro';
 import Text from '@/components/ui/Text.astro';
 import { site } from '@/data/site';
+import { isProduction } from '@/lib/deploy-env';
 import { fxShieldAttributes } from '@/lib/fx-shield';
 
 import {
@@ -27,6 +30,7 @@ import {
   PROJECT_TYPE_OPTIONS,
   TIMELINE_OPTIONS,
 } from './contact-form';
+import { checkSiteKey } from './turnstile';
 
 interface Props {
   /** Id of the heading that names the form. */
@@ -34,6 +38,9 @@ interface Props {
 }
 
 const { labelledBy } = Astro.props;
+
+// Fails the build on a missing key, or on a testing key in production (turnstile.ts).
+const turnstileSiteKey = checkSiteKey(PUBLIC_TURNSTILE_SITE_KEY, isProduction);
 ---
 
 <form
@@ -124,8 +131,9 @@ const { labelledBy } = Astro.props;
     <input id="contact-website" name="website" type="text" tabindex="-1" autocomplete="off" />
   </div>
 
-  {/* P1.CONT.04 renders the Turnstile widget here; it adds the cf-turnstile-response input. */}
-  <div class="contact-form__turnstile" data-turnstile-slot></div>
+  {/* Turnstile (P1.CONT.04): turnstile-widget.ts renders the widget here once the form is near the
+      viewport or focused; the widget adds the hidden cf-turnstile-response input. */}
+  <div class="contact-form__turnstile" data-turnstile-slot data-sitekey={turnstileSiteKey}></div>
 
   {/* Same classes as FormStatus, but the message, text and icons always exist, so the controller
       only toggles them and writes text; the polite region announces each change. */}
@@ -224,7 +232,15 @@ const { labelledBy } = Astro.props;
     overflow: hidden;
   }
 
-  .contact-form__turnstile:empty {
+  /* Reserves the widget's height (Turnstile's flexible size is 65 px tall), so the submit button
+     does not jump when the iframe arrives. A check that could not load takes no space. */
+  .contact-form__turnstile {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: 4.0625rem;
+  }
+
+  .contact-form__turnstile:global([data-turnstile-state='failed']) {
     display: none;
   }
 
