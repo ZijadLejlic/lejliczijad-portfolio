@@ -1178,6 +1178,8 @@ report-to csp-endpoint;
 
 Privacy Policy mora navesti svaki red iz ove tabele. Dodavanje reda zahtijeva ADR.
 
+**Implementacija (P1.LEGAL.01):** `/privacy` (`src/pages/privacy.astro`) koristi `LegalLayout.astro` (breadcrumbs, H1, datum zadnje izmjene, tekst u `Prose`) i `src/layouts/legal.ts` (meta, `PRIVACY_UPDATED`, JSON-LD `WebPage` s `dateModified`). Obrađivači su `PRIVACY_PROCESSORS` (uz redove tabele i Google kalendar, u koji Cal.com upisuje pozive); `tests/unit/layouts/legal.test.ts` pada ako servis iz ove tabele nije na listi. Sekcije kalkulatora i vodiča se renderuju tek kad postoje `/estimate` i `/guide/web-app-cost`. Svaka promjena funkcionalnosti, obrađivača ili roka čuvanja mijenja i stranicu i `PRIVACY_UPDATED` u istom PR-u.
+
 ---
 
 ## 16. Testiranje
