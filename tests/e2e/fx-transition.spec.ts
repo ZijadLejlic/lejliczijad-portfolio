@@ -45,7 +45,8 @@ async function recordNavigation(page: Page, href: string): Promise<Timeline> {
     };
     tick();
   }, TRANSITION_ATTRIBUTE);
-  await page.locator(`header a[href="${href}"]`).first().click();
+  // Visible links only: on Home the header CTA hides next to the hero's own (P1.LAY.12).
+  await page.locator(`a[href="${href}"]:visible`).first().click();
   await page.waitForURL(`**${href}`);
   await page.waitForTimeout(1500);
   return page.evaluate(() => (window as unknown as { __timeline: Timeline }).__timeline);
