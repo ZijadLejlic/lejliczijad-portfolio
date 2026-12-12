@@ -58,7 +58,8 @@ test.describe('scroll motion with motion allowed', () => {
 
     await page.locator('.site-header a[href="/"]').first().click();
     await expect(page).toHaveURL(/\/$|\/\?/);
-    await page.locator('.site-header a[href="/contact"]').first().click();
+    // On Home the header CTA hides next to the hero (P1.LAY.12), so take the visible one.
+    await page.locator('a[href="/contact"]:visible').first().click();
     await expect(page).toHaveURL(/\/contact/);
 
     const info = page.locator('#contact-info-title');
