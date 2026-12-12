@@ -11,13 +11,15 @@
 // (low and static tiers, reduced motion) the swap is a short cross-fade from page-transition.css
 // (P1.FX.15).
 //
-// Icons (P1.SEO.04) adds the favicon, manifest and theme-color tags to every page.
+// Icons (P1.SEO.04) adds the favicon, manifest and theme-color tags to every page. Analytics
+// (P1.ANL.02) adds the Umami tracker in production builds only.
 //
 // Page-specific head tags (title, description, robots, canonical, hreflang, OG, Twitter, JSON-LD)
 // come from SEO.astro (P1.LAY.02); pages just pass the props below. The Header (P1.LAY.03) fills
 // the `header` slot by default and the Footer (P1.LAY.06) the `footer` slot; a page may pass its own
 // content to replace either.
 import { ClientRouter } from 'astro:transitions';
+import Analytics from '@/components/layout/Analytics.astro';
 import FontPreload from '@/components/layout/FontPreload.astro';
 import Footer from '@/components/layout/Footer.astro';
 import FxCanvas from '@/components/layout/FxCanvas.astro';
@@ -64,6 +66,7 @@ const { fx = 'auto', ...seo } = Astro.props;
     <Icons />
     <FontPreload />
     <ClientRouter />
+    <Analytics />
     <slot name="head" />
   </head>
   <body>

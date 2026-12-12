@@ -94,7 +94,8 @@ export default defineConfig({
       // Required since the contact form renders Turnstile (P1.CONT.04). ContactForm also rejects a
       // testing key in production builds.
       PUBLIC_TURNSTILE_SITE_KEY: envField.string({ context: 'client', access: 'public' }),
-      // Optional until analytics lands (P1.ANL.02).
+      // Only production builds load the tracker; they fail without a valid ID (src/lib/umami.ts,
+      // P1.ANL.02). Optional here so dev and preview builds need nothing.
       PUBLIC_UMAMI_WEBSITE_ID: envField.string({
         context: 'client',
         access: 'public',

@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { FX_CANVAS_ID } from '@/components/layout/fx-canvas';
 import { MAIN_CONTENT_ID } from '@/components/layout/skip-link';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { DEPLOY_ENV } from '@/lib/deploy-env';
 import { FX_CANVAS_PERSIST, FX_POSTER_PERSIST } from '@/lib/view-transitions';
 import { createGraph } from '@/lib/seo/schema';
 
@@ -168,5 +169,10 @@ describe('BaseLayout icons (P1.SEO.04)', () => {
       expect(html).toContain('<link rel="manifest" href="/site.webmanifest">');
       expect(html).toContain('<meta name="theme-color" content="#050507">');
     }
+  });
+
+  it('has no analytics script outside production (P1.ANL.02)', async () => {
+    const html = await render({ title: 'T' });
+    if (DEPLOY_ENV !== 'production') expect(html).not.toContain('umami');
   });
 });
