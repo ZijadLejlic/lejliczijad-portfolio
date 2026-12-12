@@ -253,6 +253,11 @@ const pct = (value: number): string => `${(value * 100).toFixed(1)} %`;
 
 test.describe.configure({ mode: 'serial' });
 
+// File-level skips run before a browser is launched: the Chromium flags below make WebKit's launch
+// fail, so a skip inside the test would come too late.
+test.skip(Boolean(process.env.CI), 'Needs a hardware GPU; checked locally');
+test.skip(({ browserName }) => browserName !== 'chromium', 'Heap numbers come from Chromium (CDP)');
+
 test.use({
   reducedMotion: 'no-preference',
   viewport: { width: 1280, height: 800 },
@@ -264,8 +269,6 @@ test.use({
 });
 
 test('50 navigations and idle keep JS and GPU memory flat', async ({ page }, info) => {
-  test.skip(Boolean(process.env.CI), 'Needs a hardware GPU; checked locally');
-  test.skip(info.project.name !== 'chromium', 'Heap numbers come from Chromium (CDP)');
   test.setTimeout(IDLE_MS + 5 * 60_000);
 
   await page.addInitScript(instrumentWebGl);
