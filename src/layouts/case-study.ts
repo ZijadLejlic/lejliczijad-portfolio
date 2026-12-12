@@ -7,7 +7,21 @@
 // a required section is missing or the order is wrong, so every case study reads the same way.
 
 import type { SERVICE_SLUGS } from '@/content/schemas/projects';
-import type { BreadcrumbItem } from '@/lib/seo/schema';
+import {
+  breadcrumbList,
+  createGraph,
+  creativeWork,
+  entityId,
+  person,
+  review,
+  videoObject,
+  webPage,
+  webSite,
+  type BreadcrumbItem,
+  type IsoDateInput,
+  type JsonLdGraph,
+  type JsonLdNode,
+} from '@/lib/seo/schema';
 
 export type ServiceSlug = (typeof SERVICE_SLUGS)[number];
 
@@ -132,4 +146,97 @@ export function summaryTimeline(duration: string | undefined, year: number): str
  */
 export function isPublished(project: { draft: boolean }, production: boolean): boolean {
   return !production || !project.draft;
+}
+
+export interface CaseStudyGraphProject {
+  slug: string;
+  title: string;
+  summary: string;
+  type: 'app' | 'website' | 'video';
+  /** Cover URL as Astro serves it; a dev-only query string is stripped (JSON-LD URLs have none). */
+  coverSrc: string;
+  liveUrl?: string | undefined;
+  youtubeId?: string | undefined;
+  keywords: readonly string[];
+  publishedAt: IsoDateInput;
+  updatedAt?: IsoDateInput | undefined;
+}
+
+export interface CaseStudyGraphTestimonial {
+  quote: string;
+  author: string;
+  role: string;
+  rating?: number | undefined;
+  date?: IsoDateInput | undefined;
+}
+
+/**
+ * The page's JSON-LD (P1.WORK.06, tech.md §12.2): WebSite, Person, BreadcrumbList, a WebPage whose
+ * main entity is the project, the project itself (SoftwareApplication for apps, CreativeWork for
+ * sites and videos), a VideoObject when the project has a YouTube id, and a Review when it has a
+ * testimonial. Nothing is invented: duration is left out (unknown), the video's upload date is the
+ * case study's publish date, and the review text is the testimonial verbatim.
+ */
+export function caseStudyGraph(
+  project: CaseStudyGraphProject,
+  testimonial?: CaseStudyGraphTestimonial,
+): JsonLdGraph {
+  const path = caseStudyPath(project.slug);
+  const image = project.coverSrc.split(/[?#]/)[0] ?? project.coverSrc;
+  const projectId = entityId(path, 'project');
+
+  const nodes: JsonLdNode[] = [
+    webSite(),
+    person(),
+    breadcrumbList(caseStudyBreadcrumbs(project.title, project.slug)),
+    webPage({
+      path,
+      name: project.title,
+      description: project.summary,
+      breadcrumb: true,
+      mainEntity: projectId,
+      datePublished: project.publishedAt,
+      ...(project.updatedAt === undefined ? {} : { dateModified: project.updatedAt }),
+    }),
+    creativeWork({
+      path,
+      type: project.type === 'app' ? 'SoftwareApplication' : 'CreativeWork',
+      name: project.title,
+      description: project.summary,
+      image,
+      datePublished: project.publishedAt,
+      ...(project.updatedAt === undefined ? {} : { dateModified: project.updatedAt }),
+      ...(project.liveUrl === undefined ? {} : { liveUrl: project.liveUrl }),
+      keywords: [...project.keywords],
+    }),
+  ];
+
+  if (project.youtubeId !== undefined) {
+    nodes.push(
+      videoObject({
+        path,
+        youtubeId: project.youtubeId,
+        name: project.type === 'video' ? project.title : `${project.title}: video walkthrough`,
+        description: project.summary,
+        thumbnailUrl: image,
+        uploadDate: project.publishedAt,
+      }),
+    );
+  }
+
+  if (testimonial !== undefined) {
+    nodes.push(
+      review({
+        path,
+        itemReviewed: projectId,
+        authorName: testimonial.author,
+        authorRole: testimonial.role,
+        quote: testimonial.quote,
+        ...(testimonial.rating === undefined ? {} : { rating: testimonial.rating }),
+        ...(testimonial.date === undefined ? {} : { datePublished: testimonial.date }),
+      }),
+    );
+  }
+
+  return createGraph(nodes);
 }
