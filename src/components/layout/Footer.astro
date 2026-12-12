@@ -22,6 +22,7 @@ import {
   SOCIAL_NAV_LABEL,
 } from '@/data/nav';
 import { site } from '@/data/site';
+import { trackAttributes } from '@/lib/analytics';
 import { fxShieldAttributes } from '@/lib/fx-shield';
 import { revealAttributes } from '@/lib/motion';
 
@@ -46,7 +47,13 @@ const year = new Date().getFullYear();
         Have a project in mind?
       </Heading>
       <Cluster gap={5} class="site-footer__cta-actions" {...revealAttributes()}>
-        <Button href={HEADER_CTA.href} size="lg" magnetic data-astro-prefetch="hover">
+        <Button
+          href={HEADER_CTA.href}
+          size="lg"
+          magnetic
+          data-astro-prefetch="hover"
+          {...trackAttributes('cta_book_call_click', { location: 'footer' })}
+        >
           {HEADER_CTA.label}
         </Button>
         <p class="site-footer__email" {...fxShieldAttributes('accent')}>

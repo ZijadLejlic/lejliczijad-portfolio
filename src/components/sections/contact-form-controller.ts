@@ -7,6 +7,7 @@
 // reset after every request that used its single-use token.
 // Rules live in contact-form.ts; the field markup comes from the shared form components.
 import { syncCounter } from '@/components/forms/textarea-counter';
+import { track } from '@/lib/analytics';
 import { onPage } from '@/lib/lifecycle';
 
 import {
@@ -268,6 +269,7 @@ function setupForm(form: HTMLFormElement): () => void {
       // The polite region announces it; focus follows so keyboard users land on the outcome.
       status?.focus();
       form.dispatchEvent(new CustomEvent(CONTACT_SUCCESS_EVENT, { bubbles: true }));
+      track('contact_submit_success');
     } else if (outcome.kind === 'invalid') {
       showProblems(outcome.problems);
     } else {

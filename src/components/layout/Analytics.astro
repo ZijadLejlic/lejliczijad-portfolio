@@ -11,3 +11,10 @@ const script = umamiScript(DEPLOY_ENV, PUBLIC_UMAMI_WEBSITE_ID);
 ---
 
 {script && <script is:inline defer {...script} />}
+
+<script>
+  // Click events declared with `data-track` (P1.ANL.03). A no-op wherever the tracker is not loaded.
+  import { installClickTracking } from '@/lib/analytics-controller';
+
+  installClickTracking();
+</script>

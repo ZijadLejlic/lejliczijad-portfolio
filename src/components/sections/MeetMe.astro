@@ -10,6 +10,7 @@ import Modal from '@/components/ui/Modal.astro';
 import { modalTriggerAttributes } from '@/components/ui/modal';
 import { HEADER_CTA } from '@/data/nav';
 import { site } from '@/data/site';
+import { trackAttributes } from '@/lib/analytics';
 
 import { MEET_ME, meetMeEnabled } from './meet-me';
 
@@ -24,7 +25,12 @@ const enabled = meetMeEnabled(youtubeId);
 
 {enabled && youtubeId && (
   <>
-    <Button variant="ghost" magnetic {...modalTriggerAttributes(MEET_ME.modalId)}>
+    <Button
+      variant="ghost"
+      magnetic
+      {...modalTriggerAttributes(MEET_ME.modalId)}
+      {...trackAttributes('meet_me_open')}
+    >
       {MEET_ME.label}
     </Button>
     <Modal
@@ -35,7 +41,11 @@ const enabled = meetMeEnabled(youtubeId);
       closeLabel="Close intro video"
     >
       <LiteYouTube youtubeId={youtubeId} title={MEET_ME.videoTitle} />
-      <Button slot="footer" href={HEADER_CTA.href}>
+      <Button
+        slot="footer"
+        href={HEADER_CTA.href}
+        {...trackAttributes('cta_book_call_click', { location: 'meet-me' })}
+      >
         {HEADER_CTA.label}
       </Button>
     </Modal>

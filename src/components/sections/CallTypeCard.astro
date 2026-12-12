@@ -12,6 +12,8 @@ import Heading from '@/components/ui/Heading.astro';
 import Icon from '@/components/ui/Icon.astro';
 import Text from '@/components/ui/Text.astro';
 
+import { trackAttributes } from '@/lib/analytics';
+
 import type { CallType } from './contact';
 
 interface Props {
@@ -34,7 +36,16 @@ const titleId = `${call.id}-title`;
   <Text tone="muted" shield={false} class="call-card__text">
     {call.description}
   </Text>
-  <Button href={call.href} target="_blank" data-cursor="open" class="call-card__cta" magnetic>
+  <Button
+    href={call.href}
+    target="_blank"
+    data-cursor="open"
+    class="call-card__cta"
+    magnetic
+    {...trackAttributes('cal_booking_opened', {
+      call: call.id === 'intro-call' ? 'intro' : 'consultation',
+    })}
+  >
     {call.cta}
     <span class="call-card__hint">{` ${newTabLabel}`}</span>
     <Icon slot="icon-end" name="arrow-up-right" />

@@ -18,6 +18,7 @@ import Text from '@/components/ui/Text.astro';
 import { HEADER_CTA } from '@/data/nav';
 import { site } from '@/data/site';
 import { FACE_ANCHOR_ATTRIBUTE } from '@/fx/face/hero-anchor';
+import { trackAttributes } from '@/lib/analytics';
 import { fxShieldAttributes } from '@/lib/fx-shield';
 import { scrollOutAttributes } from '@/lib/motion';
 
@@ -50,7 +51,11 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
         {HERO_COPY.lead}
       </Text>
       <div class="hero__actions">
-        <Button href={HEADER_CTA.href} magnetic>
+        <Button
+          href={HEADER_CTA.href}
+          magnetic
+          {...trackAttributes('cta_book_call_click', { location: 'hero' })}
+        >
           {HEADER_CTA.label}
         </Button>
         <Button href={HERO_COPY.secondary.href} variant="secondary" magnetic>
