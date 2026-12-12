@@ -1,0 +1,327 @@
+---
+// Privacy Policy (P1.LEGAL.01, prd.md §7.14, tech.md §15). A draft written by the agent; Zijad (and
+// ideally a lawyer) reviews it before launch (P1.LEGAL.04). Every statement here must stay true to
+// what the code does: when a feature, a processor or a retention period changes, change this page
+// and PRIVACY_UPDATED in the same PR.
+//
+// The estimate calculator and the free guide ship in phase 2 (P2.EST, P2.LEAD). Their sections
+// appear only once their pages exist, so the policy never describes a form that is not there.
+import Link from '@/components/ui/Link.astro';
+import { site } from '@/data/site';
+import LegalLayout from '@/layouts/LegalLayout.astro';
+import {
+  IMPRESSUM_PATH,
+  PRIVACY_BREADCRUMBS,
+  PRIVACY_COPY,
+  PRIVACY_META,
+  PRIVACY_PATH,
+  PRIVACY_PROCESSORS,
+  PRIVACY_UPDATED,
+  privacyGraph,
+} from '@/layouts/legal';
+import { pageExists } from '@/lib/seo/llms-txt';
+
+const routeFiles = Object.keys(import.meta.glob('/src/pages/**/*.astro'));
+const hasEstimate = pageExists('/estimate', routeFiles);
+const hasGuide = pageExists('/guide/web-app-cost', routeFiles);
+const mail = `mailto:${site.email}`;
+---
+
+<LegalLayout
+  meta={PRIVACY_META}
+  path={PRIVACY_PATH}
+  breadcrumbs={PRIVACY_BREADCRUMBS}
+  eyebrow={PRIVACY_COPY.eyebrow}
+  title={PRIVACY_COPY.title}
+  lead={PRIVACY_COPY.lead}
+  updated={PRIVACY_UPDATED}
+  jsonLd={privacyGraph()}
+>
+  <h2 id="who-is-responsible">Who is responsible</h2>
+  <p>
+    This site is run by me, {site.name}, a freelance full-stack developer working as a private
+    individual from Bosnia and Herzegovina. I am the controller of the personal data described here,
+    as the General Data Protection Regulation (GDPR) defines it.
+  </p>
+  <p>
+    You can reach me at{' '}
+    <Link href={mail} variant="inline">
+      {site.email}
+    </Link>
+    . My postal address is in the{' '}
+    <Link href={IMPRESSUM_PATH} variant="inline">
+      Impressum
+    </Link>
+    .
+  </p>
+
+  <h2 id="short-version">The short version</h2>
+  <ul>
+    <li>The site sets no cookies and shows no ads.</li>
+    <li>Visitor statistics are anonymous and cookie-free. They count visits, not people.</li>
+    <li>I do not sell your data or share it with anyone for marketing.</li>
+    <li>
+      Videos and the booking calendar come from other services. They load only when you click.
+    </li>
+    <li>
+      What you send me through the contact form arrives as an email. The site itself keeps no
+      database of messages.
+    </li>
+  </ul>
+
+  <h2 id="what-i-collect">What I collect and why</h2>
+
+  <h3 id="visiting">When you visit the site</h3>
+  <p>
+    Like every website, this one receives some technical data from your browser so it can show you
+    the page: your IP address, the page you asked for, the time, and your browser and device type.
+    Cloudflare, which hosts the site, processes this data to deliver the pages and to block attacks
+    and abuse.
+  </p>
+  <p>
+    <strong>Legal basis:</strong> my legitimate interest in running a site that works and stays
+    secure (Art. 6(1)(f) GDPR).
+  </p>
+
+  <h3 id="statistics">Visitor statistics</h3>
+  <p>
+    To learn which pages help people and which do not, I use Umami Cloud and Cloudflare Web
+    Analytics. Neither uses cookies or similar identifiers stored on your device, and neither builds
+    a profile of you. I see totals: pages viewed, the site that sent you, browser, operating system,
+    device type and country. I also count clicks on a few buttons, such as "Book a call" and sending
+    the contact form, without what you typed.
+  </p>
+  <p>
+    <strong>Legal basis:</strong> my legitimate interest in understanding how the site is used, in a
+    way that does not identify you (Art. 6(1)(f) GDPR).
+  </p>
+
+  <h3 id="contact-form">When you use the contact form</h3>
+  <p>
+    The form asks for your name, email address, project type, budget and message, and optionally
+    your company and timeline. When you send it, the site emails it to me through Resend, and it
+    lands in my mailbox at Hostinger. I use it only to answer you and to talk about your project.
+    The name, email, project type, budget and message are required, because I cannot answer a
+    message well without them.
+  </p>
+  <p>To keep spam out, the form also uses:</p>
+  <ul>
+    <li>
+      <strong>Cloudflare Turnstile</strong>, a check that tells people from bots. It reads signals
+      from your browser and sends your IP address to Cloudflare. It loads only when you scroll to
+      the form or click into it.
+    </li>
+    <li>
+      <strong>A limit on how often one connection can send the form.</strong> For this, the site
+      turns your IP address into a one-way code that changes every day, and keeps a counter under
+      that code for at most 24 hours. Your IP address itself is never stored, and the code cannot be
+      turned back into it.
+    </li>
+    <li>
+      <strong>A hidden field and a timer</strong> that catch automated sending. They collect nothing
+      about you.
+    </li>
+  </ul>
+  <p>
+    The checkbox under the form confirms that you have read this policy. It is not consent to
+    anything beyond answering your message.
+  </p>
+  <p>
+    <strong>Legal basis:</strong> steps you ask me to take before we might work together (Art.
+    6(1)(b) GDPR), and my legitimate interest in keeping the form free of spam and abuse (Art.
+    6(1)(f) GDPR).
+  </p>
+
+  <h3 id="email">When you email me</h3>
+  <p>
+    If you write to{' '}
+    <Link href={mail} variant="inline">
+      {site.email}
+    </Link>
+    , I receive your email address and whatever you write. The mailbox is hosted by Hostinger.
+  </p>
+  <p>
+    <strong>Legal basis:</strong> steps you ask me to take before a contract (Art. 6(1)(b) GDPR), or
+    my legitimate interest in answering messages (Art. 6(1)(f) GDPR).
+  </p>
+
+  <h3 id="booking">When you book a call</h3>
+  <p>
+    Calls are booked through Cal.com. Nothing from Cal.com loads until you click a booking button.
+    Then you enter your name, email address and a few answers about your project on Cal.com, and the
+    booking is added to my Google Calendar.
+  </p>
+  <p>
+    <strong>Legal basis:</strong> steps you ask me to take before a contract (Art. 6(1)(b) GDPR).
+  </p>
+
+  <h3 id="videos">When you watch a video</h3>
+  <p>
+    Videos are hosted on YouTube. Until you press play, the site shows only a still image stored on
+    this site, and nothing is sent to YouTube. When you press play, the video loads from
+    youtube-nocookie.com. From then on Google receives your IP address and browser details, and may
+    store cookies or similar data on your device under its own policy.
+  </p>
+  <p>
+    <strong>Legal basis:</strong> your consent, given by pressing play (Art. 6(1)(a) GDPR). If you
+    do not press play, nothing loads.
+  </p>
+
+  {hasEstimate && (
+    <>
+      <h3 id="estimate">When you email yourself a project estimate</h3>
+      <p>
+        The estimate calculator works in your browser and sends nothing while you use it. If you ask
+        me to email you the estimate, the site sends your name, email address and your answers to me
+        and, through Resend, the estimate to you.
+      </p>
+      <p>
+        <strong>Legal basis:</strong> steps you ask me to take before a contract (Art. 6(1)(b)
+        GDPR).
+      </p>
+    </>
+  )}
+
+  {hasGuide && (
+    <>
+      <h3 id="guide">When you request the free guide</h3>
+      <p>
+        To get the guide, you give your name and email address. The site emails you a download link
+        that works for 7 days, and tells me that you asked for it. The guide file is stored
+        privately at Cloudflare and is only available through that link.
+      </p>
+      <p>
+        <strong>Legal basis:</strong> your consent, given when you request the guide (Art. 6(1)(a)
+        GDPR).
+      </p>
+    </>
+  )}
+
+  <h3 id="logs">Error logs</h3>
+  <p>
+    The small server part of the site, which handles forms, writes short technical logs so I can
+    find and fix problems. My log entries never contain your name, email address, message or IP
+    address. Where an entry has to tell two connections apart, it uses the same daily one-way code
+    described above. Cloudflare also records basic request data as part of hosting, as described
+    under "When you visit the site".
+  </p>
+
+  <h2 id="processors">Who processes data for me</h2>
+  <p>
+    I use these services to run the site. Each one handles personal data only to provide its service
+    to me, under its own data protection terms.
+  </p>
+  {PRIVACY_PROCESSORS.map((processor) => (
+    <>
+      <h3 id={`processor-${processor.id}`}>{processor.name}</h3>
+      <ul data-processor={processor.id}>
+        <li>
+          <strong>What it does:</strong> {processor.purpose}
+        </li>
+        <li>
+          <strong>Data:</strong> {processor.data}
+        </li>
+        <li>
+          <strong>Based in:</strong> {processor.basedIn}
+        </li>
+        <li>
+          <Link href={processor.policyUrl} variant="inline">
+            {`${processor.name.replace(/ \(.*\)$/, '')} privacy policy`}
+          </Link>
+        </li>
+      </ul>
+    </>
+  ))}
+
+  <h2 id="transfers">Data outside the EU</h2>
+  <p>
+    I live and work in Bosnia and Herzegovina, which is outside the European Union and the European
+    Economic Area. When you send me a message or book a call, your data reaches me there, because I
+    need it to answer you (Art. 49(1)(b) GDPR).
+  </p>
+  <p>
+    Several of the services above are based in the United States and may process data there. Where
+    that happens, the transfer relies on the safeguards each provider offers, such as certification
+    under the EU-U.S. Data Privacy Framework or the European Commission's Standard Contractual
+    Clauses. The details are in each provider's privacy policy, linked above.
+  </p>
+
+  <h2 id="retention">How long I keep it</h2>
+  <ul>
+    <li>
+      <strong>Messages and booking details:</strong> as long as we are in touch about a possible
+      project, then up to 2 years after our last contact, so I can see earlier conversations if you
+      write again. Then I delete them. You can ask me to delete them sooner.
+    </li>
+    <li>
+      <strong>If we work together:</strong> project emails and invoices are kept as long as the law
+      requires me to keep business records.
+    </li>
+    <li>
+      <strong>Form rate-limit counters:</strong> at most 24 hours.
+    </li>
+    <li>
+      <strong>Technical logs and statistics:</strong> as long as the provider keeps them, which for
+      logs is a few days. Statistics hold no personal data.
+    </li>
+  </ul>
+
+  <h2 id="cookies">Cookies and storage on your device</h2>
+  <p>
+    This site sets no cookies. It stores one small note in your browser's session storage so the
+    animated portrait on the home page plays its intro only once per visit. The note holds no
+    personal data and is deleted when you close the tab.
+  </p>
+  <p>
+    Services that load after you click, such as YouTube and Cal.com, may set their own cookies under
+    their own policies.
+  </p>
+
+  <h2 id="your-rights">Your rights</h2>
+  <p>Under the GDPR you can ask me to:</p>
+  <ul>
+    <li>tell you what data I have about you and give you a copy (Art. 15);</li>
+    <li>correct it (Art. 16);</li>
+    <li>delete it (Art. 17);</li>
+    <li>restrict how I use it (Art. 18);</li>
+    <li>give it to you in a common, machine-readable format (Art. 20).</li>
+  </ul>
+  <p>
+    You can also <strong>object</strong> at any time to any use based on my legitimate interest
+    (Art. 21), and <strong>withdraw consent</strong> at any time, for the future (Art. 7(3)).
+  </p>
+  <p>
+    To do any of this, email me at{' '}
+    <Link href={mail} variant="inline">
+      {site.email}
+    </Link>
+    . I reply within one month, usually much sooner. I may ask you to confirm that the request comes
+    from you.
+  </p>
+  <p>
+    You also have the right to complain to a data protection authority, in particular the one in the
+    country where you live or work, or where you think the problem happened.
+  </p>
+
+  <h2 id="decisions">No automated decisions</h2>
+  <p>I do not make decisions about you by automated means alone, and I do not profile you.</p>
+
+  <h2 id="security">Security</h2>
+  <p>
+    The site runs only over encrypted connections (HTTPS), uses strict security headers, and has no
+    user accounts or database that could leak. Everything sent through a form is checked on the
+    server before it goes anywhere.
+  </p>
+
+  <h2 id="children">Children</h2>
+  <p>
+    This site is for businesses and professionals. It is not meant for children under 16, and I do
+    not knowingly collect their data.
+  </p>
+
+  <h2 id="changes">Changes to this policy</h2>
+  <p>
+    When the site or the services behind it change, I update this page and the date at the top. The
+    current version always applies.
+  </p>
+</LegalLayout>
