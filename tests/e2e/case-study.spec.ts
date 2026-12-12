@@ -66,7 +66,7 @@ test.describe('short case study', () => {
     await expect(page.locator('main h1')).toHaveText('Demo Shop: a small website');
     const summary = page.getByRole('region', { name: 'Project summary' });
     await expect(summary).toContainText('Website development');
-    await expect(summary.getByRole('link', { name: /example\.com/ })).toHaveAttribute(
+    await expect(summary.locator('a[href="https://www.example.com"]')).toHaveAttribute(
       'rel',
       /noopener/,
     );
@@ -86,7 +86,14 @@ test.describe('short case study', () => {
   }) => {
     const youtube: string[] = [];
     page.on('request', (request) => {
-      if (/youtube|ytimg|google/.test(new URL(request.url()).hostname)) youtube.push(request.url());
+      const { hostname } = new URL(request.url());
+      if (
+        ['youtube.com', 'youtube-nocookie.com', 'ytimg.com', 'google.com'].some(
+          (h) => hostname === h || hostname.endsWith(`.${h}`),
+        )
+      ) {
+        youtube.push(request.url());
+      }
     });
     await page.goto('/_dev/case-study-short/video');
 
@@ -95,7 +102,7 @@ test.describe('short case study', () => {
     await expect(page.locator('main .case-study__cover')).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Play video: Demo Reel/ })).toHaveAttribute(
       'href',
-      /youtube\.com\/watch\?v=aqz-KE-bpKQ/,
+      'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
     );
     expect(youtube).toEqual([]);
   });
