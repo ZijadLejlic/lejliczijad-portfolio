@@ -1,0 +1,121 @@
+import { expect, test } from '../fixtures/stable';
+
+// P1.QA.01: no page may scroll sideways or push content past the viewport on any common width
+// (prd.md §2.2, NFR-05). Two checks per page and width:
+//   1. the document is not wider than the viewport (`scrollWidth <= clientWidth`);
+//   2. no element that can widen the page sticks out of the viewport.
+//
+// Add every new indexable page here. Pages that only exist in dev (`/_dev/*`) are not covered.
+// Case studies (`/work/<slug>`) join the list with the first real project (P1.WORK.08).
+const PAGES = [
+  { name: 'home', path: '/' },
+  { name: 'contact', path: '/contact' },
+  { name: 'work', path: '/work' },
+  { name: 'lab', path: '/lab' },
+  { name: 'lab experiment', path: '/lab/face-scan-explained' },
+  { name: 'privacy', path: '/privacy' },
+  { name: '404', path: '/this-page-does-not-exist' },
+] as const;
+
+const WIDTHS = [320, 360, 375, 390, 414, 768, 1024, 1280, 1440, 1920, 2560] as const;
+const HEIGHT = 900;
+// Touch emulation (Pixel 7, iPhone 15) only makes sense at phone widths; wider sizes are covered by
+// the desktop projects, where resizing the window is what a real visitor does.
+const MAX_PHONE_WIDTH = 430;
+
+// Sub-pixel layout rounding is not an overflow a visitor can scroll to.
+const TOLERANCE_PX = 1;
+
+// Parked off-screen on purpose: the contact form honeypot is `aria-hidden`, out of the tab order and
+// invisible, and sits left of the page where scrolling cannot reach it.
+const INTENTIONALLY_OFFSCREEN = '.contact-form__trap';
+
+interface Offender {
+  element: string;
+  left: number;
+  right: number;
+}
+
+interface OverflowReport {
+  documentOverflow: number;
+  bodyOverflow: number;
+  offenders: Offender[];
+}
+
+function measureOverflow(args: { tolerance: number; ignore: string }): OverflowReport {
+  const { tolerance, ignore } = args;
+  const root = document.documentElement;
+  const viewport = root.clientWidth;
+
+  const describe = (el: Element): string => {
+    const id = el.id ? `#${el.id}` : '';
+    const classes = [...el.classList]
+      .slice(0, 2)
+      .map((name) => `.${name}`)
+      .join('');
+    return `${el.tagName.toLowerCase()}${id}${classes}`;
+  };
+
+  // An element inside a horizontally clipping or scrolling ancestor cannot widen the page, so it is
+  // not an offender (the logo marquee and the hero face anchor are wider than the viewport on
+  // purpose). `position: fixed` escapes the ancestors' clipping, so it is checked anyway.
+  const isClipped = (el: Element): boolean => {
+    if (getComputedStyle(el).position === 'fixed') return false;
+    for (let parent = el.parentElement; parent && parent !== root; parent = parent.parentElement) {
+      const { overflowX, position } = getComputedStyle(parent);
+      if (overflowX !== 'visible') return true;
+      if (position === 'fixed') return false;
+    }
+    return false;
+  };
+
+  const offenders: Offender[] = [];
+  for (const el of document.body.querySelectorAll('*')) {
+    const style = getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden' || style.display === 'contents') {
+      continue;
+    }
+    const rect = el.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) continue;
+    if (rect.right <= viewport + tolerance && rect.left >= -tolerance) continue;
+    if (el.closest(ignore) || isClipped(el)) continue;
+    offenders.push({
+      element: describe(el),
+      left: Math.round(rect.left),
+      right: Math.round(rect.right),
+    });
+  }
+
+  return {
+    documentOverflow: root.scrollWidth - viewport,
+    bodyOverflow: document.body.scrollWidth - viewport,
+    offenders: offenders.slice(0, 10),
+  };
+}
+
+for (const { name, path } of PAGES) {
+  test.describe(`${name} (${path})`, () => {
+    for (const width of WIDTHS) {
+      test(`no horizontal overflow at ${width}px`, async ({ page, isMobile }) => {
+        test.skip(isMobile && width > MAX_PHONE_WIDTH, 'Wide sizes run in the desktop projects.');
+
+        await page.setViewportSize({ width, height: HEIGHT });
+        await page.goto(path);
+        await page.waitForLoadState('load');
+        // Fonts change line breaks, so measure after they are in.
+        await page.evaluate(() => document.fonts.ready);
+
+        const report = await page.evaluate(measureOverflow, {
+          tolerance: TOLERANCE_PX,
+          ignore: INTENTIONALLY_OFFSCREEN,
+        });
+
+        expect(report.documentOverflow, 'document scrolls sideways').toBeLessThanOrEqual(
+          TOLERANCE_PX,
+        );
+        expect(report.bodyOverflow, 'body scrolls sideways').toBeLessThanOrEqual(TOLERANCE_PX);
+        expect(report.offenders, 'elements outside the viewport').toEqual([]);
+      });
+    }
+  });
+}
