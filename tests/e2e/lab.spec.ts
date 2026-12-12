@@ -64,11 +64,17 @@ test.describe('lab', () => {
     await expect(page.locator('[data-face-scan]')).toHaveAttribute('data-face-scan-state', 'ready');
     await page.getByRole('radio', { name: /Sample/ }).check({ force: true });
     await expect.poll(() => litPixels(page)).toBeGreaterThan(1000);
-    const high = await litPixels(page);
+    const canvas = page.locator('[data-face-scan-canvas]');
+    const high = Number(await canvas.getAttribute('data-face-scan-drawn'));
+    expect(high).toBeGreaterThan(10_000);
+    const before = await canvas.screenshot();
 
+    // Compare the drawn point count, not lit pixels: fewer points are drawn wider and can cover
+    // more of the canvas, depending on its size and pixel ratio.
     await page.getByRole('radio', { name: /Low/ }).check({ force: true });
     await expect(page.locator('[data-face-scan-points]')).toHaveText('10,000 points');
-    await expect.poll(() => litPixels(page)).toBeLessThan(high);
+    await expect(canvas).toHaveAttribute('data-face-scan-drawn', '10000');
+    await expect.poll(async () => (await canvas.screenshot()).equals(before)).toBe(false);
   });
 
   test('the turn slider changes the drawing', async ({ page }) => {
