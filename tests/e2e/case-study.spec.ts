@@ -120,3 +120,28 @@ test.describe('short case study', () => {
     }
   }
 });
+
+test('emits one JSON-LD graph with the project, breadcrumb and page nodes (P1.WORK.06)', async ({
+  page,
+}) => {
+  await page.goto(PAGE);
+  const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+  expect(blocks).toHaveLength(1);
+  const graph = JSON.parse(blocks[0] ?? '{}') as {
+    '@graph': { '@type': string; '@id'?: string }[];
+  };
+  const types = graph['@graph'].map((n) => n['@type']);
+  expect(types).toEqual(
+    expect.arrayContaining([
+      'WebSite',
+      'Person',
+      'BreadcrumbList',
+      'WebPage',
+      'SoftwareApplication',
+    ]),
+  );
+  expect(types).toContain('Review');
+  expect(graph['@graph'].find((n) => n['@type'] === 'SoftwareApplication')?.['@id']).toBe(
+    'https://lejliczijad.com/work/demo-clinic#project',
+  );
+});

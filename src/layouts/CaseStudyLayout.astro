@@ -35,18 +35,19 @@ import {
   assertCaseStudySections,
   assertShortCaseStudyBody,
   caseStudyBreadcrumbs,
+  caseStudyGraph,
   caseStudyPath,
   heroVideoId,
   serviceLabels,
   summaryTimeline,
 } from '@/layouts/case-study';
-import { breadcrumbList, createGraph, person, webSite } from '@/lib/seo/schema';
 
 type Project = CollectionEntry<'projects'>['data'];
 type Testimonial = Pick<
   CollectionEntry<'testimonials'>['data'],
   'quote' | 'author' | 'role' | 'company' | 'photo'
->;
+> &
+  Partial<Pick<CollectionEntry<'testimonials'>['data'], 'rating' | 'date'>>;
 
 interface Props {
   project: Project;
@@ -68,7 +69,21 @@ const videoId = heroVideoId(project);
 
 const path = caseStudyPath(project.slug);
 const crumbs = caseStudyBreadcrumbs(project.title, project.slug);
-const jsonLd = createGraph([webSite(), person(), breadcrumbList(crumbs)]);
+const jsonLd = caseStudyGraph(
+  {
+    slug: project.slug,
+    title: project.title,
+    summary: project.summary,
+    type: project.type,
+    coverSrc: project.cover.src,
+    liveUrl: project.liveUrl,
+    youtubeId: project.youtubeId,
+    keywords: project.seo.keywords,
+    publishedAt: project.publishedAt,
+    updatedAt: project.updatedAt,
+  },
+  testimonial,
+);
 ---
 
 <BaseLayout

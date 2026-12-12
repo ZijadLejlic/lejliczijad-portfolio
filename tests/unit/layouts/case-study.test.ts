@@ -5,6 +5,7 @@ import {
   assertCaseStudySections,
   assertShortCaseStudyBody,
   caseStudyBreadcrumbs,
+  caseStudyGraph,
   caseStudyPath,
   heroVideoId,
   isPublished,
@@ -93,5 +94,92 @@ describe('short case study rules (P1.WORK.04)', () => {
     expect(heroVideoId({ type: 'video', youtubeId: 'aqz-KE-bpKQ' })).toBe('aqz-KE-bpKQ');
     expect(heroVideoId({ type: 'website', youtubeId: 'aqz-KE-bpKQ' })).toBeUndefined();
     expect(heroVideoId({ type: 'app' })).toBeUndefined();
+  });
+});
+
+describe('caseStudyGraph (P1.WORK.06)', () => {
+  const base = {
+    slug: 'demo-clinic',
+    title: 'Demo Clinic',
+    summary: 'Demo summary.',
+    type: 'app' as const,
+    coverSrc: '/_astro/cover.abc123.png?origWidth=1600',
+    keywords: ['demo', 'clinic'],
+    publishedAt: new Date('2026-12-01'),
+  };
+  const nodes = (g: ReturnType<typeof caseStudyGraph>) => g['@graph'];
+  const byType = (g: ReturnType<typeof caseStudyGraph>, type: string) =>
+    nodes(g).find((n) => n['@type'] === type);
+
+  it('builds site-wide nodes, breadcrumb, page and project in one graph', () => {
+    const g = caseStudyGraph(base);
+    expect(nodes(g).map((n) => n['@type'])).toEqual([
+      'WebSite',
+      'Person',
+      'BreadcrumbList',
+      'WebPage',
+      'SoftwareApplication',
+    ]);
+    expect(byType(g, 'WebPage')).toMatchObject({
+      '@id': 'https://lejliczijad.com/work/demo-clinic#webpage',
+      mainEntity: { '@id': 'https://lejliczijad.com/work/demo-clinic#project' },
+      breadcrumb: { '@id': 'https://lejliczijad.com/work/demo-clinic#breadcrumb' },
+    });
+  });
+
+  it('uses SoftwareApplication for apps and CreativeWork for sites and videos', () => {
+    expect(byType(caseStudyGraph(base), 'SoftwareApplication')).toBeDefined();
+    expect(byType(caseStudyGraph({ ...base, type: 'website' }), 'CreativeWork')).toBeDefined();
+    expect(byType(caseStudyGraph({ ...base, type: 'video' }), 'CreativeWork')).toBeDefined();
+  });
+
+  it('strips the dev query from the cover and keeps the live URL', () => {
+    const g = caseStudyGraph({ ...base, liveUrl: 'https://www.example.com' });
+    expect(byType(g, 'SoftwareApplication')).toMatchObject({
+      image: 'https://lejliczijad.com/_astro/cover.abc123.png',
+      url: 'https://www.example.com/',
+      keywords: 'demo, clinic',
+    });
+  });
+
+  it('adds a VideoObject only when the project has a YouTube id', () => {
+    expect(byType(caseStudyGraph(base), 'VideoObject')).toBeUndefined();
+    const walkthrough = byType(
+      caseStudyGraph({ ...base, youtubeId: 'dQw4w9WgXcQ' }),
+      'VideoObject',
+    );
+    expect(walkthrough).toMatchObject({
+      name: 'Demo Clinic: video walkthrough',
+      embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+    });
+    expect(walkthrough).not.toHaveProperty('duration');
+    const video = byType(
+      caseStudyGraph({ ...base, type: 'video', youtubeId: 'dQw4w9WgXcQ' }),
+      'VideoObject',
+    );
+    expect(video).toMatchObject({ name: 'Demo Clinic' });
+  });
+
+  it('adds a Review of the project, verbatim, only with a testimonial', () => {
+    expect(byType(caseStudyGraph(base), 'Review')).toBeUndefined();
+    const g = caseStudyGraph(base, {
+      quote: 'Exactly as said.',
+      author: 'Demo Author',
+      role: 'Owner',
+      rating: 5,
+      date: new Date('2026-11-01'),
+    });
+    expect(byType(g, 'Review')).toMatchObject({
+      itemReviewed: { '@id': 'https://lejliczijad.com/work/demo-clinic#project' },
+      reviewBody: 'Exactly as said.',
+      reviewRating: { ratingValue: 5 },
+      datePublished: '2026-11-01T00:00:00.000Z',
+    });
+  });
+
+  it('serializes dates and rejects an invalid YouTube id', () => {
+    const g = caseStudyGraph({ ...base, updatedAt: new Date('2026-12-05') });
+    expect(byType(g, 'WebPage')).toMatchObject({ dateModified: '2026-12-05T00:00:00.000Z' });
+    expect(() => caseStudyGraph({ ...base, youtubeId: 'bad' })).toThrow(/not a valid YouTube id/);
   });
 });
