@@ -26,15 +26,18 @@ test.describe('Header', () => {
       'Process',
       'Blog',
     ]);
-    await expect(page.locator(header).getByRole('link', { name: 'Book a call' })).toHaveAttribute(
+    // On Home the CTA is hidden next to the hero (P1.LAY.12), so find it by markup, not by role.
+    await expect(page.locator(`${header} .site-header__echo--cta a`)).toHaveAttribute(
       'href',
       '/contact',
     );
   });
 
+  // Home hides the header's badge and CTA next to the hero (P1.LAY.12), so the layout rules are
+  // checked on a page without a hero.
   test('shows the availability badge from 1280 px and hides it below', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/');
+    await page.goto('/contact');
     await expect(page.locator(`${header} .site-header__badge`)).toBeVisible();
     await page.setViewportSize({ width: 1024, height: 800 });
     await expect(page.locator(`${header} .site-header__badge`)).toBeHidden();
@@ -44,7 +47,7 @@ test.describe('Header', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 800 });
-    await page.goto('/');
+    await page.goto('/contact');
     await expect(page.locator(`${header} .site-header__nav`)).toBeHidden();
     await expect(page.getByRole('button', { name: 'Open menu' })).toBeVisible();
     await expect(page.locator(header).getByRole('link', { name: 'Book a call' })).toBeVisible();
@@ -80,7 +83,7 @@ test.describe('Header', () => {
     test.skip(isMobile, 'Needs a hardware keyboard.');
     test.skip(!tabReachesLinks(browserName), NO_TAB_TO_LINKS);
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/');
+    await page.goto('/contact');
     const tab = tabKey(browserName);
 
     const order: string[] = [];
@@ -227,6 +230,162 @@ test.describe('Header', () => {
       await expect(page.locator(header)).toHaveAttribute('data-header-state', 'hidden');
       await scrollTo(page, 800);
       await expect(page.locator(header)).toHaveAttribute('data-header-state', 'shown');
+    });
+  });
+
+  // No duplicates next to the hero (P1.LAY.12): on Home the header's badge and CTA stay hidden while
+  // the hero (which has its own) is on screen, and fade in once it has scrolled away.
+  test.describe('next to the hero', () => {
+    const cta = (page: Page) => page.locator(header).getByRole('link', { name: 'Book a call' });
+    const badge = (page: Page) => page.locator(`${header} .site-header__badge`);
+
+    const frames = (page: Page) =>
+      page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+
+    const scrollTo = async (page: Page, y: number) => {
+      await page.evaluate((target) => window.scrollTo(0, target), y);
+      await frames(page);
+    };
+
+    // Copies seen in the first screen: rendered, not visibility: hidden and inside the viewport
+    // (the footer repeats both further down; the closed mobile menu is a dialog).
+    const visibleCopies = (page: Page) =>
+      page.evaluate(() => {
+        const seen = (el: Element) => {
+          const box = el.getBoundingClientRect();
+          return (
+            !el.closest('dialog') &&
+            box.width > 0 &&
+            box.bottom > 0 &&
+            box.top < window.innerHeight &&
+            getComputedStyle(el).visibility === 'visible'
+          );
+        };
+        const ctas = [...document.querySelectorAll('a')].filter(
+          (a) => a.textContent?.trim() === 'Book a call' && seen(a),
+        );
+        const badges = [...document.querySelectorAll('.badge')].filter(seen);
+        return { ctas: ctas.length, badges: badges.length };
+      });
+
+    const tallHome = async (page: Page, width = 1280) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/');
+      await page.evaluate(() => {
+        const spacer = document.createElement('div');
+        spacer.style.height = '4000px';
+        document.querySelector('main')?.append(spacer);
+      });
+    };
+
+    test('the first screen of Home shows the CTA and the badge once, in the hero', async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1920, height: 1080 });
+      await page.goto('/');
+      await expect(cta(page)).toBeHidden();
+      await expect(badge(page)).toBeHidden();
+      await expect(page.getByRole('main').getByRole('link', { name: 'Book a call' })).toBeVisible();
+      expect(await visibleCopies(page)).toEqual({ ctas: 1, badges: 1 });
+    });
+
+    test('they fade in once the hero is gone and hide again when it is back', async ({ page }) => {
+      await tallHome(page);
+      await scrollTo(page, 600);
+      await scrollTo(page, 1200);
+      // Scrolling up brings the header back; the hero is still off screen.
+      await scrollTo(page, 1100);
+      await expect(page.locator(header)).toHaveAttribute('data-header-state', 'shown');
+      await expect(page.locator(header)).toHaveAttribute('data-hero-passed', '');
+      await expect(cta(page)).toBeVisible();
+      await expect(badge(page)).toBeVisible();
+
+      await scrollTo(page, 0);
+      await expect(page.locator(header)).not.toHaveAttribute('data-hero-passed', /.*/);
+      await expect(cta(page)).toBeHidden();
+      await expect(badge(page)).toBeHidden();
+    });
+
+    test('hidden copies keep their space, so the menu toggle does not move', async ({ page }) => {
+      await tallHome(page, 375);
+      const toggle = page.getByRole('button', { name: 'Open menu' });
+      await expect(cta(page)).toBeHidden();
+      const before = await toggle.boundingBox();
+
+      await scrollTo(page, 600);
+      await scrollTo(page, 1200);
+      await scrollTo(page, 1100);
+      await expect(cta(page)).toBeVisible();
+      const after = await toggle.boundingBox();
+      expect(after?.x).toBe(before?.x);
+    });
+
+    test('the hidden CTA is out of the tab order', async ({ page, isMobile, browserName }) => {
+      test.skip(isMobile, 'Needs a hardware keyboard.');
+      test.skip(!tabReachesLinks(browserName), NO_TAB_TO_LINKS);
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto('/');
+      const tab = tabKey(browserName);
+
+      // Skip link, wordmark and five nav links; the next stop is already in the hero.
+      for (let i = 0; i < 8; i += 1) await page.keyboard.press(tab);
+      const next = await page.evaluate(() => ({
+        text: document.activeElement?.textContent?.trim(),
+        inHeader: Boolean(document.activeElement?.closest('header')),
+      }));
+      expect(next).toEqual({ text: 'Book a call', inHeader: false });
+    });
+
+    test('a CTA that has focus stays visible when the hero comes back', async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, 'Needs a hardware keyboard.');
+      await tallHome(page);
+      await scrollTo(page, 600);
+      await scrollTo(page, 1200);
+      await cta(page).focus();
+      await scrollTo(page, 0);
+      await expect(page.locator(header)).not.toHaveAttribute('data-hero-passed', /.*/);
+      await expect(cta(page)).toBeFocused();
+      await expect(cta(page)).toBeVisible();
+    });
+
+    test('pages without a hero are unchanged', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto('/contact');
+      await expect(cta(page)).toBeVisible();
+      await expect(badge(page)).toBeVisible();
+      await expect(page.locator(header)).not.toHaveAttribute('data-hero-passed', /.*/);
+    });
+
+    test('fades with motion and switches at once with reduced motion', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto('/');
+      const duration = () =>
+        page
+          .locator(`${header} .site-header__echo--cta`)
+          .evaluate((el) => getComputedStyle(el).transitionDuration);
+      // The stable fixture runs with reduced motion: every duration collapses (motion.css).
+      expect(await duration()).not.toMatch(/0\.2s/);
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await expect.poll(duration).toMatch(/^0\.2s/);
+    });
+
+    test.describe('without JavaScript', () => {
+      test.use({ javaScriptEnabled: false });
+
+      test('Home still shows each element once', async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.goto('/');
+        await expect(cta(page)).toBeHidden();
+        await expect(badge(page)).toBeHidden();
+        await expect(
+          page.getByRole('main').getByRole('link', { name: 'Book a call' }),
+        ).toBeVisible();
+      });
     });
   });
 });

@@ -97,3 +97,26 @@ export function revealHeader(state: HeaderScrollState, y: number, maxY: number):
   if (state.mode !== 'hidden') return state;
   return { mode: 'shown', anchor: clampScroll(y, maxY) };
 }
+
+// --- No duplicates next to the hero (P1.LAY.12) ---------------------------------------------
+// The Home hero already shows "Book a call" and the availability badge. While the hero is on screen
+// the header hides its own copies, so each element is seen once; once the hero has scrolled away
+// they fade in. The CSS hides them whenever the page has a hero and the header lacks the "passed"
+// attribute, so without JavaScript (where the header only exists at the top of the page) and before
+// the script runs there is no flash of duplicates.
+
+/** Put on a page hero that already shows the header's CTA and availability badge. */
+export const HEADER_HERO_ATTR = 'data-header-hero';
+/** Attributes for that hero element. */
+export const HEADER_HERO_ATTRIBUTES = { [HEADER_HERO_ATTR]: '' } as const;
+/** Set on the header while the hero is off screen; the CTA and badge show then. */
+export const HEADER_HERO_PASSED_ATTR = 'data-hero-passed';
+
+/**
+ * Root margin for the observer that watches the hero: the strip under the header does not count as
+ * on screen, so the copies appear once the hero has gone up behind the header.
+ */
+export function heroRootMargin(headerHeight: number): string {
+  const inset = Math.max(0, Math.round(headerHeight));
+  return `-${inset}px 0px 0px 0px`;
+}

@@ -2,7 +2,14 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import Header from '@/components/layout/Header.astro';
-import { navCurrent, normalizePath } from '@/components/layout/header';
+import {
+  HEADER_HERO_ATTR,
+  HEADER_HERO_ATTRIBUTES,
+  heroRootMargin,
+  navCurrent,
+  normalizePath,
+} from '@/components/layout/header';
+import Hero from '@/components/sections/Hero.astro';
 import { HEADER_CTA, PRIMARY_NAV, PRIMARY_NAV_LABEL } from '@/data/nav';
 import { availabilityLabel, site } from '@/data/site';
 
@@ -123,5 +130,32 @@ describe('Header', () => {
     const html = await render('/work/avicena');
     expect(anchor(html, '/work')).toContain('aria-current="true"');
     expect(html).not.toContain('aria-current="page"');
+  });
+});
+
+// No duplicates next to the hero (P1.LAY.12).
+describe('hero duplicates', () => {
+  it('marks the Home hero, so the header knows to hide its copies', async () => {
+    const html = await container.renderToString(Hero);
+    expect(html).toMatch(new RegExp(`<section class="hero[^>]*${HEADER_HERO_ATTR}`));
+    expect(HEADER_HERO_ATTRIBUTES).toEqual({ [HEADER_HERO_ATTR]: '' });
+  });
+
+  it('wraps the badge and the CTA, and nothing else, in hideable echoes', async () => {
+    const html = await render();
+    const echoes = html.match(/class="site-header__echo [^"]*"/g) ?? [];
+    expect(echoes).toEqual([
+      expect.stringContaining('site-header__echo--badge'),
+      expect.stringContaining('site-header__echo--cta'),
+    ]);
+    // The header never hides anything itself: the state comes from the page and the script.
+    expect(html).not.toContain('data-hero-passed');
+  });
+
+  it('leaves the strip under the header out of the observed area', () => {
+    expect(heroRootMargin(72)).toBe('-72px 0px 0px 0px');
+    expect(heroRootMargin(72.4)).toBe('-72px 0px 0px 0px');
+    expect(heroRootMargin(0)).toBe('-0px 0px 0px 0px');
+    expect(heroRootMargin(-5)).toBe('-0px 0px 0px 0px');
   });
 });
