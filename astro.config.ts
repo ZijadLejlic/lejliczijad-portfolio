@@ -91,12 +91,10 @@ export default defineConfig({
         access: 'public',
         values: ['production', 'preview', 'development'],
       }),
-      // Optional until the features that need them land (P1.CONT.04, P1.ANL.02).
-      PUBLIC_TURNSTILE_SITE_KEY: envField.string({
-        context: 'client',
-        access: 'public',
-        optional: true,
-      }),
+      // Required since the contact form renders Turnstile (P1.CONT.04). ContactForm also rejects a
+      // testing key in production builds.
+      PUBLIC_TURNSTILE_SITE_KEY: envField.string({ context: 'client', access: 'public' }),
+      // Optional until analytics lands (P1.ANL.02).
       PUBLIC_UMAMI_WEBSITE_ID: envField.string({
         context: 'client',
         access: 'public',

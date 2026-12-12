@@ -1,6 +1,6 @@
 import { sendEmail, type SendConfig } from '@/server/email/send';
 import { contactNotify } from '@/server/email/templates/contact-notify';
-import { contactSchema } from '@/server/schemas/contact';
+import { CONTACT_TURNSTILE_ACTION, contactSchema } from '@/server/schemas/contact';
 import {
   errorResponse,
   guardPost,
@@ -14,8 +14,8 @@ import { checkRateLimit, type RateLimitConfig } from '@/server/ratelimit';
 import { spamReason } from '@/server/spam';
 import { verifyTurnstile, type TurnstileConfig } from '@/server/turnstile';
 
-/** Turnstile `action` the contact widget is rendered with (tech.md §9.2). */
-export const CONTACT_ACTION = 'contact';
+/** Turnstile `action` of the contact widget; also the endpoint name in logs and rate-limit keys. */
+export const CONTACT_ACTION = CONTACT_TURNSTILE_ACTION;
 
 export interface ContactOptions extends GuardOptions {
   turnstile: TurnstileConfig;

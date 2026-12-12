@@ -51,6 +51,9 @@ jobs:
       cancel-in-progress: true
     env:
       PUBLIC_DEPLOY_ENV: preview
+      # Previews run on changing workers.dev hosts, so they use Cloudflare's public testing site key
+      # (always passes); the preview Worker needs the matching testing secret (tech.md §9.7).
+      PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
       PREVIEW_NAME: pr-${{ github.event.pull_request.number }}
       # GITHUB_SHA on a PR is GitHub's temporary merge commit; show the branch head instead.
       HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -203,6 +206,9 @@ jobs:
       cancel-in-progress: false
     env:
       PUBLIC_DEPLOY_ENV: production
+      # Public site key of the real widget (repository variable, not a secret). Missing or a testing
+      # key fails the build (P1.CONT.04).
+      PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
