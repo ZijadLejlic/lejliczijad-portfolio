@@ -243,8 +243,12 @@ function setup(root: HTMLElement): () => void {
       pixels = ctx.createImageData(width, height);
     }
     const view = fitView(width, height, bounds, ratio);
-    renderCloud(face, rulesFor(state, face), view, palette, pixels.data);
+    const rules = rulesFor(state, face);
+    renderCloud(face, rules, view, palette, pixels.data);
     ctx.putImageData(pixels, 0, 0);
+    // How many points the last frame drew. Lit pixels are no measure of it: fewer points are
+    // drawn wider, so they can cover more of the canvas (tests read this instead).
+    canvas.dataset.faceScanDrawn = String(rules.count);
     drawOverlay(ctx, state, view, bounds, palette, ratio, font);
   };
 
