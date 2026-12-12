@@ -737,7 +737,7 @@ Svaka stranica usluge:
 - [ ] **P2.PAGES.06** `/lab` listing · Ko: A
 - [ ] **P2.PAGES.07** Lab 1: Vortex playground (slideri, bez slanja podataka) · Ko: A
 - [ ] **P2.PAGES.08** Lab 2: Particle text · Ko: A
-- [ ] **P2.PAGES.09** Lab 3: Face scan explained (pipeline, interaktivni prikaz koraka) · Ko: A
+- [~] **P2.PAGES.09** Lab 3: Face scan explained (pipeline, interaktivni prikaz koraka) · Ko: A (agent: claude, 2026-12-12)
 
 #### P2.SOC: Društveni dokaz
 - [ ] **P2.SOC.01** Video testimonijali (montaža, titlovi, YouTube, embed na Home i u case studyju) · Ko: A · Zavisi: P0.CNT.12
