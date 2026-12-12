@@ -637,7 +637,7 @@ Svaka stranica usluge:
 
 #### P1.ANL: Analitika
 - [ ] **P1.ANL.01** Cloudflare Web Analytics (uključiti u dashboardu; bez dodatne skripte ako je automatski) · Ko: Z+A · Gotovo kad: podaci se vide.
-- [ ] **P1.ANL.02** Umami Cloud skripta (`defer`, samo u produkciji, u CSP-u) · Ko: A · Zavisi: P0.ACC.07 · Gotovo kad: pageview je vidljiv u Umamiju.
+- [~] **P1.ANL.02** Umami Cloud skripta (`defer`, samo u produkciji, u CSP-u) · Ko: A · Zavisi: P0.ACC.07 · Gotovo kad: pageview je vidljiv u Umamiju. (agent: Claude, 2026-12-12)
 - [ ] **P1.ANL.03** Util `track(event, props)` + događaji iz §6.10 · Ko: A · Gotovo kad: svaki događaj je ručno potvrđen u Umamiju.
 - [ ] **P1.ANL.04** Ciljevi (goals) u Umamiju za Book a call i contact submit · Ko: Z (A daje upute) · Gotovo kad: ciljevi postoje.
 
