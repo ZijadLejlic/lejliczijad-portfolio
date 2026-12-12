@@ -92,6 +92,8 @@ jobs:
           # A production build refuses testing site keys (P1.CONT.04); this build is only inspected,
           # never deployed, so a well-formed placeholder key is enough.
           PUBLIC_TURNSTILE_SITE_KEY: 0x4AAAAAAA-ci-build-check-only
+          # A production build needs the Umami website ID (P1.ANL.02); it is public (P0.ACC.07).
+          PUBLIC_UMAMI_WEBSITE_ID: 5ffb4174-1d86-495f-97a7-7fca89f695d9
         run: |
           pnpm exec astro build --outDir dist-prod-check
           pnpm check:dev-pages

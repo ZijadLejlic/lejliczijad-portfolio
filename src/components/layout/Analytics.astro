@@ -1,0 +1,13 @@
+---
+// Analytics (P1.ANL.02): the Umami Cloud tracker, production builds only (tech.md §4, §15).
+// Previews and dev render nothing. The script is `defer`, so it never blocks parsing or the LCP.
+// It is cookie-free and tracks client-side navigations itself (it patches history.pushState); its
+// own `window.umami` guard keeps it from starting twice when ClientRouter swaps the head.
+import { PUBLIC_UMAMI_WEBSITE_ID } from 'astro:env/client';
+import { DEPLOY_ENV } from '@/lib/deploy-env';
+import { umamiScript } from '@/lib/umami';
+
+const script = umamiScript(DEPLOY_ENV, PUBLIC_UMAMI_WEBSITE_ID);
+---
+
+{script && <script is:inline defer {...script} />}

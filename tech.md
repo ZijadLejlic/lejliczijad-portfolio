@@ -134,7 +134,7 @@ lejliczijad-portfolio/
 │  │  └─ fx/ face.bin  vortex-poster-landscape.avif  vortex-poster-portrait.avif
 │  ├─ components/
 │  │  ├─ ui/                  # Button, Link, Tag, Badge, Icon, Modal, Accordion …
-│  │  ├─ layout/              # Header, MobileMenu, Footer, SEO, SkipLink, Breadcrumbs
+│  │  ├─ layout/              # Header, MobileMenu, Footer, SEO, SkipLink, Breadcrumbs, Analytics
 │  │  ├─ sections/            # Hero, ContactForm (+ contact-form.ts, controller, turnstile*.ts), LogoMarquee, SelectedWork …
 │  │  ├─ case-study/          # Summary, Feature, ArchitectureDiagram, Metric …
 │  │  ├─ lab/                 # LabCard, FaceScanExplained (+ face-scan.ts, face-scan-render.ts, controller)
@@ -164,7 +164,7 @@ lejliczijad-portfolio/
 │  ├─ layouts/ BaseLayout.astro  CaseStudyLayout.astro  WorkIndexLayout.astro  PostLayout.astro  LegalLayout.astro  (+ case-study.ts, work.ts, lab.ts)
 │  ├─ lib/
 │  │  ├─ seo/ meta.ts  schema.ts  og.ts
-│  │  ├─ analytics.ts  motion.ts  motion-controller.ts  motion-gsap.ts  smooth-scroll.ts  smooth-scroll-controller.ts  lifecycle.ts  format.ts  dom.ts
+│  │  ├─ analytics.ts  umami.ts  motion.ts  motion-controller.ts  motion-gsap.ts  smooth-scroll.ts  smooth-scroll-controller.ts  lifecycle.ts  format.ts  dom.ts
 │  ├─ pages/
 │  │  ├─ index.astro  about.astro  process.astro  contact.astro  estimate.astro
 │  │  ├─ resume.astro  faq.astro  privacy.astro  impressum.astro  terms.astro  404.astro
@@ -940,7 +940,7 @@ Ulaz: `name`, `email`, `consent`, `website`, `elapsedMs`, `turnstileToken`. Izla
 
 Lokalno: `.env` (build, `PUBLIC_*`) i `.dev.vars` (Worker runtime), oba u gitignoreu; šabloni su `.env.example` i `.dev.vars.example`. Turnstile test ključevi (provjereno 2026-11-25 u [Cloudflare docs](https://developers.cloudflare.com/turnstile/troubleshooting/testing/)): sitekey `1x00000000000000000000AA` / secret `1x0000000000000000000000000000000AA` uvijek prolaze, `2x00000000000000000000AB` / `2x0000000000000000000000000000000AA` uvijek padaju.
 
-**Shema (P1.ENV.07):** `env.schema` u `astro.config.ts` (`astro:env`). `PUBLIC_SITE_URL` i `PUBLIC_DEPLOY_ENV` su obavezni; build pada s `EnvInvalidVariables` porukom ako fale ili nisu ispravni. Validacija se okida kad se `astro:env/client` prvi put importuje, zato ga `src/lib/deploy-env.ts` importuje i koristi u svakoj stranici. `PUBLIC_TURNSTILE_SITE_KEY` je obavezan od P1.CONT.04 (testni ključ u produkciji ruši build, §6.3); `PUBLIC_UMAMI_WEBSITE_ID` je opcioni dok ga P1.ANL.02 ne učini obaveznim. Worker varijable (`TURNSTILE_SECRET`, `RESEND_API_KEY`, `LEAD_TOKEN_SECRET`, `IP_HASH_SALT`, `CONTACT_TO`, `MAIL_FROM`) imaju `access: 'secret'`, jer se samo taj nivo čita iz runtime env-a umjesto da se ugradi u bundle; validiraju se pri prvom pristupu, ne pri buildu.
+**Shema (P1.ENV.07):** `env.schema` u `astro.config.ts` (`astro:env`). `PUBLIC_SITE_URL` i `PUBLIC_DEPLOY_ENV` su obavezni; build pada s `EnvInvalidVariables` porukom ako fale ili nisu ispravni. Validacija se okida kad se `astro:env/client` prvi put importuje, zato ga `src/lib/deploy-env.ts` importuje i koristi u svakoj stranici. `PUBLIC_TURNSTILE_SITE_KEY` je obavezan od P1.CONT.04 (testni ključ u produkciji ruši build, §6.3); `PUBLIC_UMAMI_WEBSITE_ID` je opcioni u shemi, ali produkcijski build bez važećeg ID-a (UUID) pada u `umamiScript()` (P1.ANL.02, §15). Worker varijable (`TURNSTILE_SECRET`, `RESEND_API_KEY`, `LEAD_TOKEN_SECRET`, `IP_HASH_SALT`, `CONTACT_TO`, `MAIL_FROM`) imaju `access: 'secret'`, jer se samo taj nivo čita iz runtime env-a umjesto da se ugradi u bundle; validiraju se pri prvom pristupu, ne pri buildu.
 
 ---
 
@@ -1104,7 +1104,7 @@ script-src 'self' 'sha256-<build hashevi>' https://challenges.cloudflare.com htt
 style-src 'self' 'sha256-<build hashevi>';
 img-src 'self' data: blob: https://i.ytimg.com;
 font-src 'self';
-connect-src 'self' https://cloud.umami.is https://api-gateway.umami.dev https://cloudflareinsights.com;
+connect-src 'self' https://gateway.umami.is https://cloudflareinsights.com;
 frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://app.cal.com https://cal.com;
 media-src 'self';
 worker-src 'self' blob:;
@@ -1177,6 +1177,8 @@ report-to csp-endpoint;
 | R2 | Čuvanje PDF vodiča | Server-side | – | – |
 
 Privacy Policy mora navesti svaki red iz ove tabele. Dodavanje reda zahtijeva ADR.
+
+**Umami (P1.ANL.02):** `src/components/layout/Analytics.astro` (u `<head>` BaseLayouta, poslije `ClientRouter`) renderuje `<script is:inline defer src="https://cloud.umami.is/script.js" …>` samo kad je `PUBLIC_DEPLOY_ENV=production`; preview i dev nemaju nijedan zahtjev prema Umamiju. Pravila su u `src/lib/umami.ts` (`umamiScript()`, testovi `tests/unit/lib/umami.test.ts`): produkcijski build bez važećeg `PUBLIC_UMAMI_WEBSITE_ID` (UUID) pada; atributi su `data-website-id`, `data-domains="lejliczijad.com"` (tracker šalje samo s tog hosta, pa produkcijski build na drugom hostu, npr. lokalni preview, ne šalje ništa), `data-exclude-hash` i `data-do-not-track`. Tracker (provjereno na živom `script.js` 2026-12-12) šalje događaje na `https://gateway.umami.is/api/send` (otud `connect-src` u §13.3), sam prati client-side navigaciju (patchuje `history.pushState`/`replaceState`), ne postavlja kolačiće, iz `localStorage` samo čita `umami.disabled`, a guard `window.umami` sprječava drugo pokretanje kad `ClientRouter` zamijeni head. Website ID je javan i stoji u `deploy.yml` i `ci.yml`. Događaji (`track()`) su P1.ANL.03.
 
 **Implementacija (P1.LEGAL.01):** `/privacy` (`src/pages/privacy.astro`) koristi `LegalLayout.astro` (breadcrumbs, H1, datum zadnje izmjene, tekst u `Prose`) i `src/layouts/legal.ts` (meta, `PRIVACY_UPDATED`, JSON-LD `WebPage` s `dateModified`). Obrađivači su `PRIVACY_PROCESSORS` (uz redove tabele i Google kalendar, u koji Cal.com upisuje pozive); `tests/unit/layouts/legal.test.ts` pada ako servis iz ove tabele nije na listi. Sekcije kalkulatora i vodiča se renderuju tek kad postoje `/estimate` i `/guide/web-app-cost`. Svaka promjena funkcionalnosti, obrađivača ili roka čuvanja mijenja i stranicu i `PRIVACY_UPDATED` u istom PR-u.
 

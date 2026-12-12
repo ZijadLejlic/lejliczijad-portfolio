@@ -209,6 +209,9 @@ jobs:
       # Public site key of the real widget (repository variable, not a secret). Missing or a testing
       # key fails the build (P1.CONT.04).
       PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+      # Public Umami Cloud website ID (P0.ACC.07, not a secret). Missing or malformed fails the
+      # production build, so the live site never ships without analytics (P1.ANL.02).
+      PUBLIC_UMAMI_WEBSITE_ID: 5ffb4174-1d86-495f-97a7-7fca89f695d9
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
