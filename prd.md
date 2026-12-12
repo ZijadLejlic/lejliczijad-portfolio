@@ -618,7 +618,7 @@ Svaka stranica usluge:
 - [ ] **P1.CONT.13** Ručni test na produkciji: stvarni email stiže na `support@lejliczijad.com` · Ko: A+Z · Gotovo kad: Zijad potvrdi prijem.
 
 #### P1.LEGAL: Pravne stranice
-- [ ] **P1.LEGAL.01** Privacy Policy (GDPR, svi obrađivači iz [tech.md §15](tech.md#15-treće-strane-i-privatnost)) · Ko: A · Gotovo kad: nacrt je u PR-u.
+- [~] **P1.LEGAL.01** Privacy Policy (GDPR, svi obrađivači iz [tech.md §15](tech.md#15-treće-strane-i-privatnost)) · Ko: A · Gotovo kad: nacrt je u PR-u. (agent: claude, 2026-12-12)
 - [ ] **P1.LEGAL.02** Impressum (fizičko lice; podaci iz P0.CNT.17) · Ko: A · Zavisi: P0.CNT.17
 - [ ] **P1.LEGAL.03** Terms of Service · Ko: A
 - [ ] **P1.LEGAL.04** Zijad (po mogućnosti i pravnik) pregleda sve tri stranice · Ko: Z · Gotovo kad: odobreno.
