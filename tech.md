@@ -179,7 +179,7 @@ lejliczijad-portfolio/
 │  ├─ server/
 │  │  ├─ schemas/ contact.ts  estimate.ts  lead.ts
 │  │  ├─ http.ts              # json(), error(), guards (method, content-type, origin, size)
-│  │  ├─ turnstile.ts  ratelimit.ts  spam.ts  tokens.ts  email/ send.ts  templates/*.ts  escape.ts
+│  │  ├─ turnstile.ts  ratelimit.ts  spam.ts  tokens.ts  email/ send.ts  templates/*.ts (contact-notify, contact-autoreply, brand)  escape.ts
 │  │  └─ log.ts
 │  ├─ styles/ tokens.css  reset.css  base.css  typography.css  utilities.css  prose.css  page-transition.css
 │  └─ env.d.ts
@@ -968,6 +968,12 @@ Lokalno: `.env` (build, `PUBLIC_*`) i `.dev.vars` (Worker runtime), oba u gitign
 - `safeReplyTo()`: jedna gola ASCII adresa (zod email, ≤ 254) bez razmaka, `,;<>"()` i `\`; inače `undefined` i email ide bez `Reply-To`. Ime posjetioca se nikad ne stavlja kao display name.
 - `contactNotify(data, { receivedAt })` vraća `{ subject, html, text, replyTo? }`. Subject je `New project inquiry from <ime>`; to je jedini korisnički unos u headerima (tech.md ima prednost nad prd.md P1.CONT.09, koji kaže "bez korisničkog unosa u ostalim headerima"). `From` i `To` dodaje slanje (P1.CONT.11) iz Worker varijabli. Nijedan link se ne gradi iz unosa (email je tekst, ne `mailto:`). Labele opcija (`PROJECT_TYPE_LABELS`, `BUDGET_LABELS`, `TIMELINE_LABELS`) su u `src/server/schemas/contact.ts`, da ih dijeli forma (P1.CONT.03). IP se u emailu ne prikazuje.
 - `/api/contact` ga šalje Zijadu kroz `sendEmail()` (P1.CONT.11, §9.1 korak 10).
+
+**Implementacija (P1.CONT.10):** `src/server/email/templates/contact-autoreply.ts` (`contactAutoreply()`, copy u `AUTOREPLY_COPY`, linkovi u `AUTOREPLY_LINKS`) + zajedničke boje i font u `templates/brand.ts`; testovi u `tests/unit/server/email/contact-autoreply.test.ts` i `tests/api/contact.test.ts`.
+- Šalje se tek kad je `contact-notify` prihvaćen, na adresu posjetioca samo ako prođe `safeReplyTo()`. From je `MAIL_FROM`, bez `Reply-To`, pa odgovor ide u `support@`.
+- **Ne sadrži ništa što je posjetilac upisao** (ni ime, ni firmu, ni poruku): forma šalje email na adresu koju upisuje bilo ko, pa bi eho unosa omogućio slanje proizvoljnog teksta s naše domene trećoj osobi. Žrtva tuđeg unosa dobija samo fiksni tekst, najviše onoliko puta koliko dozvoli rate limit (§9.1 korak 8), i rečenicu da odgovori ako nije ona poslala poruku.
+- Sadržaj: potvrda prijema i vrijeme odgovora (24 h radnim danima, isto kao na `/contact`), dugme za intro poziv (`site.cal.intro`), dugme za `/work`, potpis. Dugmad su tabele (Outlook ignoriše padding na `<a>`); boja linka je `#2350D9` (6,52:1 na bijeloj, jer `--color-accent` ima 3,72:1). Bez slika, skripti, trackinga i remote resursa; `text` dio nosi isti tekst.
+- Ruta ga predaje `locals.cfContext.waitUntil()` (adapter `@astrojs/cloudflare`), pa forma ne čeka drugi email; bez Workera (testovi) se čeka. Neuspjeh se samo loguje (`email_failed`, `template: contact-autoreply`, bez PII), a posjetilac i dalje dobija 200, jer je poruka već stigla i ponovni pokušaj bi je poslao dvaput.
 
 ---
 

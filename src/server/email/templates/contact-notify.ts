@@ -5,6 +5,7 @@
 
 import { site } from '@/data/site';
 import { escapeHtml, escapeMultiline, headerText, safeReplyTo } from '@/server/email/escape';
+import { EMAIL_COLOR, EMAIL_FONT } from '@/server/email/templates/brand';
 import {
   BUDGET_LABELS,
   PROJECT_TYPE_LABELS,
@@ -20,18 +21,8 @@ export interface EmailContent {
   replyTo?: string;
 }
 
-// Email clients ignore stylesheets and custom properties, so the brand colors are inlined here.
-// Values mirror tokens.css: dark header with the wordmark, light body for readability.
-const COLOR = {
-  headerBg: '#050507',
-  headerText: '#F4F4F6',
-  bodyBg: '#FFFFFF',
-  pageBg: '#F4F4F6',
-  text: '#13131A',
-  muted: '#52525B',
-  border: '#E4E4E7',
-} as const;
-const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+const COLOR = EMAIL_COLOR;
+const FONT = EMAIL_FONT;
 const NOT_GIVEN = 'Not given';
 
 export interface ContactNotifyOptions {

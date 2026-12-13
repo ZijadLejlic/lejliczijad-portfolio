@@ -7,3 +7,11 @@ declare const __APP_VERSION__: string;
 declare module 'cloudflare:workers' {
   export const env: Readonly<Record<string, unknown>>;
 }
+
+// Set by @astrojs/cloudflare on every Worker request (`createLocals`). Optional, because `astro dev`
+// and unit tests run without a Worker; code falls back to awaiting the work instead.
+declare namespace App {
+  interface Locals {
+    cfContext?: { waitUntil(promise: Promise<unknown>): void };
+  }
+}
