@@ -74,8 +74,9 @@ export function checkDiagramSvg(svg: string): string[] {
       problems.push(`The ${attribute} attribute is not allowed; use a class.`);
   }
   if (/\son[a-z]+=/i.test(svg)) problems.push('Event handler attributes are not allowed.');
-  if (/\b(?:https?:)?\/\/(?!www\.w3\.org\/2000\/svg)/.test(svg))
-    problems.push('External URLs are not allowed.');
+  // No href at all, and url() only for in-file references: nothing can load an external resource.
+  if (/\shref=|xlink:href=/.test(svg)) problems.push('External URLs are not allowed.');
+  if (/url\((?!#)/.test(svg)) problems.push('External URLs are not allowed.');
 
   const ids = [...svg.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1] ?? '');
   const duplicate = ids.find((id, index) => ids.indexOf(id) !== index);
