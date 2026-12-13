@@ -59,6 +59,21 @@ export function sortProjects<T extends WorkSortable>(projects: readonly T[]): T[
   );
 }
 
+/**
+ * The project after `slug` in listing order (`sortProjects`), wrapping around: the last one leads
+ * back to the first (P1.WORK.05). Undefined when there is no other project to show, so a lone
+ * case study never links to itself, and for an unknown slug.
+ */
+export function nextProject<T extends WorkSortable & { slug: string }>(
+  projects: readonly T[],
+  slug: string,
+): T | undefined {
+  const sorted = sortProjects(projects);
+  const index = sorted.findIndex((project) => project.slug === slug);
+  if (index === -1 || sorted.length < 2) return undefined;
+  return sorted[(index + 1) % sorted.length];
+}
+
 export function workGraph(): JsonLdGraph {
   return createGraph([
     webSite(),

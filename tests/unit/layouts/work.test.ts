@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { WORK_BREADCRUMBS, WORK_META, WORK_PATH, sortProjects, workGraph } from '@/layouts/work';
+import {
+  WORK_BREADCRUMBS,
+  WORK_META,
+  WORK_PATH,
+  nextProject,
+  sortProjects,
+  workGraph,
+} from '@/layouts/work';
 
 const project = (title: string, featured: boolean, year: number, order = 1) => ({
   title,
@@ -52,5 +59,37 @@ describe('work listing rules', () => {
       'BreadcrumbList',
       'CollectionPage',
     ]);
+  });
+
+  // P1.WORK.05: the circular "Next project" follows the listing order.
+  describe('nextProject', () => {
+    const entry = (slug: string, featured: boolean, year: number) => ({
+      slug,
+      ...project(slug, featured, year),
+    });
+    const all = [entry('c', false, 2024), entry('a', true, 2026), entry('b', false, 2025)];
+
+    it('follows the listing order and wraps from the last project to the first', () => {
+      // Listing order: a (featured), b (2025), c (2024).
+      expect(nextProject(all, 'a')?.slug).toBe('b');
+      expect(nextProject(all, 'b')?.slug).toBe('c');
+      expect(nextProject(all, 'c')?.slug).toBe('a');
+    });
+
+    it('does not depend on the order the entries were passed in', () => {
+      expect(nextProject([...all].reverse(), 'c')?.slug).toBe('a');
+    });
+
+    it('never points at itself: a lone project or an unknown slug has no next', () => {
+      expect(nextProject([entry('only', true, 2026)], 'only')).toBeUndefined();
+      expect(nextProject(all, 'ghost')).toBeUndefined();
+      expect(nextProject([], 'a')).toBeUndefined();
+    });
+
+    it('with two projects each one leads to the other', () => {
+      const two = [entry('x', true, 2026), entry('y', false, 2025)];
+      expect(nextProject(two, 'x')?.slug).toBe('y');
+      expect(nextProject(two, 'y')?.slug).toBe('x');
+    });
   });
 });

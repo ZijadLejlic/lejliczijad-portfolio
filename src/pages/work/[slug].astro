@@ -1,27 +1,32 @@
 ---
 // Case study route (P1.WORK.03, P1.WORK.04): one static page per published project, full or short;
-// the layout reads `format`. The circular "next project" comes with P1.WORK.05. Drafts are built
-// for dev and preview, never for production.
+// the layout reads `format`. "Next project" is circular in listing order (P1.WORK.05): the last
+// project leads back to the first. Drafts are built for dev and preview, never for production.
 import { getCollection, getEntry, render } from 'astro:content';
 import type { GetStaticPaths } from 'astro';
 
 import { CASE_STUDY_MDX_COMPONENTS } from '@/components/case-study/mdx-components';
 import CaseStudyLayout from '@/layouts/CaseStudyLayout.astro';
 import { isPublished } from '@/layouts/case-study';
+import { nextProject } from '@/layouts/work';
 import { isProduction } from '@/lib/deploy-env';
 
 export const getStaticPaths = (async () => {
   const projects = await getCollection('projects', ({ data }) => isPublished(data, isProduction));
-  return projects.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+  const listed = projects.map((entry) => ({ ...entry.data, entry }));
+  return projects.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry, next: nextProject(listed, entry.data.slug)?.entry.data },
+  }));
 }) satisfies GetStaticPaths;
 
-const { entry } = Astro.props;
+const { entry, next } = Astro.props;
 const { Content, headings } = await render(entry);
 const testimonial = entry.data.testimonial
   ? (await getEntry(entry.data.testimonial))?.data
   : undefined;
 ---
 
-<CaseStudyLayout project={entry.data} headings={headings} testimonial={testimonial}>
+<CaseStudyLayout project={entry.data} headings={headings} testimonial={testimonial} next={next}>
   <Content components={CASE_STUDY_MDX_COMPONENTS} />
 </CaseStudyLayout>
