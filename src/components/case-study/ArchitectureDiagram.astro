@@ -2,7 +2,8 @@
 // Architecture section figure (prd.md §7.3, section 6). The default slot takes the diagram as an
 // imported SVG component (`import Diagram from './architecture.svg'`), never as SVG typed into
 // MDX: MDX parses text inside inline SVG as Markdown and breaks it. The SVG carries role="img",
-// <title> and <desc> (template in P1.WORK.07); the caption is required.
+// <title> and <desc> and no colours: it uses the `arch-*` classes styled below (template:
+// architecture-template.svg, rules: diagram.ts). The caption is required.
 interface Props {
   caption: string;
 }
@@ -11,9 +12,17 @@ const { caption } = Astro.props;
 ---
 
 <figure class="diagram">
-  <div class="diagram__canvas">
+  {/* eslint-disable astro/jsx-a11y/no-noninteractive-tabindex -- scroller must be focusable, see below */}
+  {/* Narrow screens scroll the diagram instead of shrinking its text. */}
+  <div
+    class="diagram__canvas"
+    role="group"
+    aria-label="Diagram, scrolls sideways on small screens"
+    tabindex="0"
+  >
     <slot />
   </div>
+  {/* eslint-enable astro/jsx-a11y/no-noninteractive-tabindex */}
   <figcaption class="diagram__caption">{caption}</figcaption>
 </figure>
 
@@ -26,17 +35,81 @@ const { caption } = Astro.props;
 
   .diagram__canvas {
     padding: var(--space-5);
+    overflow-x: auto;
     background-color: var(--color-surface-1);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-lg);
   }
 
-  /* The diagram scales with its box instead of overflowing it on a phone. */
+  /* Wide enough that the 16-unit labels stay readable; a phone scrolls the canvas instead. */
   .diagram__canvas :global(svg) {
     display: block;
     width: 100%;
-    max-width: 100%;
+    min-width: 36rem;
     height: auto;
+  }
+
+  /* Diagram vocabulary (see diagram.ts). Sizes are viewBox units; colours are tokens only. */
+  .diagram :global(.arch-node) {
+    fill: var(--color-surface-2);
+    stroke: var(--color-text-subtle);
+    stroke-width: 1.5;
+  }
+
+  .diagram :global(.arch-node--accent) {
+    stroke: var(--color-accent);
+    stroke-width: 3;
+  }
+
+  .diagram :global(.arch-node--external) {
+    stroke-linecap: round;
+    stroke-dasharray: 2 5;
+  }
+
+  .diagram :global(.arch-group) {
+    fill: none;
+    stroke: var(--color-border-strong);
+    stroke-width: 1.5;
+  }
+
+  .diagram :global(.arch-edge) {
+    fill: none;
+    stroke: var(--color-text-subtle);
+    stroke-width: 2;
+  }
+
+  .diagram :global(.arch-edge--dashed) {
+    stroke-dasharray: 7 6;
+  }
+
+  .diagram :global(.arch-arrowhead) {
+    fill: var(--color-text-subtle);
+  }
+
+  .diagram :global(.arch-label),
+  .diagram :global(.arch-sublabel),
+  .diagram :global(.arch-group-label),
+  .diagram :global(.arch-edge-label) {
+    font-family: var(--font-body);
+  }
+
+  .diagram :global(.arch-label) {
+    font-size: 18px;
+    font-weight: var(--weight-semibold);
+    fill: var(--color-text);
+  }
+
+  .diagram :global(.arch-sublabel),
+  .diagram :global(.arch-group-label),
+  .diagram :global(.arch-edge-label) {
+    font-size: 15px;
+    fill: var(--color-text-muted);
+  }
+
+  .diagram :global(.arch-group-label) {
+    font-family: var(--font-mono);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-mono);
   }
 
   .diagram__caption {

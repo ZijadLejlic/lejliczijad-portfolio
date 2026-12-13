@@ -289,6 +289,13 @@ U `src/components/case-study/`; čisti helperi su u `case-study.ts`, testovi u `
 | `Summary` | `client`, `industry`, `services[]`, `timeline`, `stack[]`, `role`, `result`, `liveUrl?` | `<dl>`; live link samo `https://`, prikazuje se host |
 | `Feature` | `title`, `image?: { src, alt }`, `level?: 3 \| 4`, `reverse?`; slot = opis | dvije kolone od 48rem širine bloka (container query) |
 | `ArchitectureDiagram` | `caption`; slot = SVG | SVG se **importuje** kao Astro komponenta (`import D from './arch.svg'`); SVG upisan u MDX se lomi, jer MDX tekst u njemu parsira kao Markdown |
+
+**Šablon dijagrama arhitekture (P1.WORK.07)**, `src/components/case-study/architecture-template.svg` (primjer koji se kopira) + `diagram.ts` (`checkDiagramSvg()`, `ARCH_CLASSES`) + stilovi u `ArchitectureDiagram.astro`; testovi u `tests/unit/components/diagram.test.ts`; vodič u [docs/design/architecture-diagrams.md](docs/design/architecture-diagrams.md).
+- SVG nosi samo strukturu: boje, debljine linija i veličine slova dolaze iz klasa `arch-*` (`group`, `node`, `node--accent`, `node--external`, `label`, `sublabel`, `edge`, `edge--dashed`, `edge-label`, `arrowhead`), koje `ArchitectureDiagram` stilizuje tokenima. Dijagram zato prati tamnu paletu i ne može imati hardkodiranu boju (`fill`, `stroke`, `style`, `font-size` su zabranjeni).
+- Pristupačnost: korijen ima `role="img"`, `aria-labelledby` na `<title>` i `<desc>` (opis toka, najmanje 60 znakova), bez `width` i `height` (kutija ga skalira). Značenje nikad nije samo boja: akcentni čvor (dio koji je Zijad napravio) i isprekidani rub (vanjski servis) razlikuju se i debljinom i uzorkom, a asinhrona veza je isprekidana linija.
+- Telefon: canvas je `tabindex="0"` skrolabilna regija i dijagram ima `min-width: 36rem`, pa se na uskom ekranu skrola umjesto da se tekst smanji (labele su 18 i 15 jedinica na viewBox širini 640).
+- `checkDiagramSvg()` ruši test za svaki `.svg` pod `src/content/projects` i `src/content/lab` koji ne prati pravila (CSP: bez `<style>`, `<script>`, `<foreignObject>`, `<image>`, `<a>`, `<use>`, vanjskih URL-ova i event handlera; jedinstveni ID-jevi, postojeće reference, poznate klase).
+
 | `Gallery` | `label`, `images[]: { src, alt, caption? }` | `<ul>` figura; prazna lista ruši build |
 | `Metric` | `value`, `label`, `approximate`, `source` | `source` je obavezan i ne prikazuje se; `approximate` uvijek daje "~" (čitač ekrana čuje "about") |
 | `Quote` | `quote`, `author`, `role`, `company`, `photo?` | tekst dolazi doslovno iz kolekcije `testimonials`; layout (P1.WORK.03) prosljeđuje polja unosa |
