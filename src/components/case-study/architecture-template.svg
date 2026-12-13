@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-labelledby="arch-template-title arch-template-desc">
+  <title id="arch-template-title">Contact form architecture</title>
+  <desc id="arch-template-desc">A visitor's browser loads static pages from the edge and sends the contact form to a Worker. The Worker hands the message to an email API, which delivers it to an inbox.</desc>
+  <defs>
+    <marker id="arch-template-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path class="arch-arrowhead" d="M0 0L10 5L0 10z" />
+    </marker>
+  </defs>
+
+  <rect class="arch-group" x="210" y="30" width="230" height="340" rx="16" />
+  <text class="arch-group-label" x="228" y="60">Cloudflare edge</text>
+
+  <path class="arch-edge" d="M140 190H185V115H230" marker-end="url(#arch-template-arrow)" />
+  <path class="arch-edge" d="M140 210H185V285H230" marker-end="url(#arch-template-arrow)" />
+  <path class="arch-edge" d="M420 285H500" marker-end="url(#arch-template-arrow)" />
+  <path class="arch-edge arch-edge--dashed" d="M565 255V155" marker-end="url(#arch-template-arrow)" />
+  <text class="arch-edge-label" x="460" y="273" text-anchor="middle">HTTPS</text>
+  <text class="arch-edge-label" x="577" y="210">delivers</text>
+
+  <rect class="arch-node" x="10" y="160" width="130" height="80" rx="10" />
+  <text class="arch-label" x="75" y="196" text-anchor="middle">Browser</text>
+  <text class="arch-sublabel" x="75" y="218" text-anchor="middle">Visitor</text>
+
+  <rect class="arch-node" x="230" y="80" width="190" height="70" rx="10" />
+  <text class="arch-label" x="325" y="111" text-anchor="middle">Static pages</text>
+  <text class="arch-sublabel" x="325" y="133" text-anchor="middle">Astro build</text>
+
+  <rect class="arch-node arch-node--accent" x="230" y="240" width="190" height="90" rx="10" />
+  <text class="arch-label" x="325" y="281" text-anchor="middle">Worker</text>
+  <text class="arch-sublabel" x="325" y="303" text-anchor="middle">POST /api/contact</text>
+
+  <rect class="arch-node arch-node--external" x="500" y="255" width="130" height="60" rx="10" />
+  <text class="arch-label" x="565" y="281" text-anchor="middle">Email API</text>
+  <text class="arch-sublabel" x="565" y="301" text-anchor="middle">Resend</text>
+
+  <rect class="arch-node arch-node--external" x="500" y="95" width="130" height="60" rx="10" />
+  <text class="arch-label" x="565" y="121" text-anchor="middle">Inbox</text>
+  <text class="arch-sublabel" x="565" y="141" text-anchor="middle">Mail host</text>
+</svg>
