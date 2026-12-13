@@ -12,7 +12,7 @@ import { isRateLimiter } from '@/server/ratelimit';
 export const prerender = false;
 
 // `ALL` so every method reaches the shared guard, which answers 405 (or 204 for OPTIONS) itself.
-export const ALL: APIRoute = ({ request }) => {
+export const ALL: APIRoute = ({ request, locals }) => {
   const origins = allowedOrigins(site.url, request.url, isProduction);
   return handleContact(request, {
     allowedOrigins: origins,
@@ -38,5 +38,7 @@ export const ALL: APIRoute = ({ request }) => {
       from: getSecret('MAIL_FROM') ?? '',
       to: getSecret('CONTACT_TO') ?? '',
     },
+    // The visitor's confirmation is sent after the response (P1.CONT.10).
+    waitUntil: locals.cfContext ? (promise) => locals.cfContext?.waitUntil(promise) : undefined,
   });
 };

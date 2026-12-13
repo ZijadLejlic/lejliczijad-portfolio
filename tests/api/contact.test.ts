@@ -589,7 +589,7 @@ describe('POST /api/contact: delivery (502)', () => {
   it('sends the notification to CONTACT_TO from MAIL_FROM, with the visitor only as reply_to', async () => {
     const mail = resend(SENT);
     expect((await deliver(mail.stub)).status).toBe(200);
-    expect(mail.calls).toHaveLength(1);
+    expect(mail.calls).toHaveLength(2);
     const body = mail.calls[0]?.body;
     expect(body?.from).toBe('Zijad Lejlić <support@lejliczijad.com>');
     expect(body?.to).toEqual(['support@lejliczijad.com']);
@@ -610,6 +610,62 @@ describe('POST /api/contact: delivery (502)', () => {
     expect(events).toEqual([
       expect.objectContaining({ event: 'email_failed', reason: 'unavailable', status: 503 }),
     ]);
+  });
+
+  it('then sends the fixed confirmation to the visitor, with nothing they typed in it', async () => {
+    const mail = resend(SENT);
+    const input = { ...VALID, name: 'Visit spam.example now', company: 'Evil <b>Co</b>' };
+    const options = optionsWith(siteverify(PASS).stub, REAL_SECRET, NO_LIMIT, mail.stub);
+    expect((await handleContact(request({ body: JSON.stringify(input) }), options)).status).toBe(
+      200,
+    );
+    const confirmation = mail.calls[1]?.body;
+    expect(confirmation?.to).toEqual(['ada@example.com']);
+    expect(confirmation?.from).toBe('Zijad Lejlić <support@lejliczijad.com>');
+    expect(confirmation?.reply_to).toBeUndefined();
+    expect(confirmation?.subject).toBe('Thanks, I got your message | Zijad Lejlić');
+    const sent = JSON.stringify(confirmation);
+    for (const typed of ['spam.example', 'Evil', 'booking system']) {
+      expect(sent).not.toContain(typed);
+    }
+  });
+
+  it('hands the confirmation to waitUntil instead of holding the response', async () => {
+    const mail = resend(SENT);
+    const pending: Array<Promise<unknown>> = [];
+    const options = optionsWith(siteverify(PASS).stub, REAL_SECRET, NO_LIMIT, mail.stub);
+    options.waitUntil = (promise) => pending.push(promise);
+    expect((await handleContact(request({ body: JSON.stringify(VALID) }), options)).status).toBe(
+      200,
+    );
+    expect(pending).toHaveLength(1);
+    await Promise.all(pending);
+    expect(mail.calls).toHaveLength(2);
+  });
+
+  it('still answers 200 when only the confirmation fails, and logs it without personal data', async () => {
+    const mail = resend(SENT, RESEND_DOWN);
+    const events: LogEvent[] = [];
+    expect((await deliver(mail.stub, events)).status).toBe(200);
+    // One notification, then the confirmation and its single retry.
+    expect(mail.calls).toHaveLength(3);
+    expect(events).toEqual([
+      expect.objectContaining({
+        event: 'email_failed',
+        template: 'contact-autoreply',
+        reason: 'unavailable',
+        status: 503,
+      }),
+    ]);
+    expect(JSON.stringify(events)).not.toContain('ada@example.com');
+  });
+
+  it('sends no confirmation when the notification fails', async () => {
+    const mail = resend(RESEND_DOWN);
+    expect((await deliver(mail.stub)).status).toBe(502);
+    expect(mail.calls.every((call) => JSON.stringify(call.body.to) !== '["ada@example.com"]')).toBe(
+      true,
+    );
   });
 
   it('answers 502 when Resend cannot be reached at all', async () => {

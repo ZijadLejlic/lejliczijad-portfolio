@@ -1,4 +1,6 @@
+import { safeReplyTo } from '@/server/email/escape';
 import { sendEmail, type SendConfig } from '@/server/email/send';
+import { contactAutoreply } from '@/server/email/templates/contact-autoreply';
 import { contactNotify } from '@/server/email/templates/contact-notify';
 import { CONTACT_TURNSTILE_ACTION, contactSchema } from '@/server/schemas/contact';
 import {
@@ -24,13 +26,20 @@ export interface ContactOptions extends GuardOptions {
   email: SendConfig & { to: string };
   log?: Logger;
   now?: () => Date;
+  /**
+   * Keeps the Worker alive for work that runs after the response (the visitor's confirmation), so
+   * the form does not wait for a second email. Without it (dev, tests) that work is awaited.
+   */
+  waitUntil?: (promise: Promise<unknown>) => void;
 }
 
 /**
  * POST /api/contact (tech.md §9.2). Transport guards (P1.CONT.05), JSON parsing and strict schema
  * validation (P1.CONT.06), honeypot, minimum fill time and rate limits (P1.CONT.08) and Turnstile
  * siteverify (P1.CONT.07) run first; then the message goes to Zijad through Resend (P1.CONT.09,
- * P1.CONT.11). A failed send answers 502 "Please email me directly", never a fake success.
+ * P1.CONT.11). A failed send answers 502 "Please email me directly", never a fake success. Only
+ * after that does the visitor get a fixed confirmation (P1.CONT.10); its failure is logged, not
+ * shown, because the message itself already arrived and a retry would send it twice.
  */
 export async function handleContact(request: Request, options: ContactOptions): Promise<Response> {
   const body = await guardPost(request, options);
@@ -91,6 +100,24 @@ export async function handleContact(request: Request, options: ContactOptions): 
     return sent.reason === 'misconfigured'
       ? errorResponse('internal_error', 503)
       : errorResponse('delivery_failed', 502);
+  }
+
+  // The confirmation goes only to an address that passes the same check as Reply-To.
+  const visitor = safeReplyTo(input.data.email);
+  if (visitor) {
+    const confirm = sendEmail({ ...contactAutoreply(), to: visitor }, sendConfig).then((result) => {
+      if (result.ok) return;
+      log({
+        event: 'email_failed',
+        endpoint: CONTACT_ACTION,
+        template: 'contact-autoreply',
+        reason: result.reason,
+        status: result.status,
+        code: result.code,
+      });
+    });
+    if (options.waitUntil) options.waitUntil(confirm);
+    else await confirm;
   }
 
   return json({ ok: true });
