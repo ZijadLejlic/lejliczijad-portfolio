@@ -1,0 +1,78 @@
+---
+// Home Process teaser (P1.HOME.09, prd.md §7.1): five numbered steps under one h2. The link to
+// /process renders only once that page exists (process-teaser.ts), so in v1 the section stands
+// alone. Step cards are opaque (surface-1), so their text needs no FX shield (P1.FX.12); the section
+// heading and lead are shielded like any text over the canvas.
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Grid from '@/components/ui/Grid.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Link from '@/components/ui/Link.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import { revealAttributes } from '@/lib/motion';
+
+import {
+  PROCESS_PATH,
+  PROCESS_STEPS,
+  PROCESS_TEASER_COPY,
+  processPageExists,
+} from './process-teaser';
+
+const linked = processPageExists(Object.keys(import.meta.glob('/src/pages/**/*.astro')));
+---
+
+<Section aria-labelledby="process-title">
+  <Stack gap={7}>
+    <Stack gap={4} align="start">
+      <Eyebrow tone="accent">{PROCESS_TEASER_COPY.eyebrow}</Eyebrow>
+      <Heading level={2} size="h2" id="process-title" {...revealAttributes('words')}>
+        {PROCESS_TEASER_COPY.title}
+      </Heading>
+      <Text size="lead" tone="muted" shield="muted" measure>
+        {PROCESS_TEASER_COPY.lead}
+      </Text>
+    </Stack>
+
+    <Grid as="ol" min="sm" {...revealAttributes('stagger')} data-process-steps>
+      {PROCESS_STEPS.map((step, index) => (
+        <li class="process-step">
+          <span class="process-step__number" aria-hidden="true">
+            {String(index + 1).padStart(2, '0')}
+          </span>
+          <Heading level={3} size="h3" shield={false}>
+            {step.name}
+          </Heading>
+          <Text tone="muted" shield={false}>
+            {step.description}
+          </Text>
+        </li>
+      ))}
+    </Grid>
+
+    {linked && (
+      <Link href={PROCESS_PATH} variant="inline" data-process-link>
+        {PROCESS_TEASER_COPY.linkLabel}
+      </Link>
+    )}
+  </Stack>
+</Section>
+
+<style>
+  .process-step {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    padding: var(--space-6);
+    background-color: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .process-step__number {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    color: var(--color-accent);
+  }
+</style>

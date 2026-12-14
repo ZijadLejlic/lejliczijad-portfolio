@@ -589,6 +589,10 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 - Home sekcija: `h2`, lead i `ul` od 6 neprozirnih kartica (`h3` = naziv usluge, oznaka "Core service" za 4 glavne, "Also offered" za SEO i AI integration). Nazivi su isti kao `KNOWS_ABOUT` (test). Kartice su `surface-1`, pa tekst u njima nema FX štit; naslov i lead sekcije imaju.
 - **Linkovi:** karticu prati link "Learn more" na `/services#<slug>` samo kad postoji fajl stranice `/services` (`servicesPageExists()` nad `import.meta.glob`, isti pristup kao `llms.txt`). Do P2.SRV.01 kartice nemaju linkove, pa nema mrtvih; P2.SRV.10 prebacuje linkove na `/services/<slug>`.
 
+**Process teaser (P1.HOME.09)**, `src/components/sections/ProcessTeaser.astro` + `process-teaser.ts` (copy, `PROCESS_STEPS`, `processPageExists()`); testovi u `tests/unit/components/process-teaser.test.ts` i `tests/e2e/process-teaser.spec.ts`.
+- Home sekcija: `h2`, lead i `ol` od 5 neprozirnih kartica (`h3` = korak). Koraci prate faze iz prd.md §7.6, uz Launch i Support spojene u jedan korak. Bez trajanja i cijena.
+- **Link:** "See the full process" vodi na `/process` samo kad postoji fajl stranice (isti pristup kao Services). U v1 sekcija stoji samostalno; link se sam pojavi s P2.PAGES.01.
+
 **Footer (P1.LAY.06)**, `src/components/layout/Footer.astro` + `footer.ts` (čista pravila) + `local-clock.ts` (klijentska skripta, dijeli je i Hero); linkovi u `src/data/nav.ts` (`FOOTER_NAV`, `LEGAL_NAV`); testovi u `tests/unit/components/footer.test.ts` i `tests/e2e/footer.spec.ts`.
 - BaseLayout ga renderuje kao zadani sadržaj slota `footer` (`<Footer path={seo.path} />`); stranica može proslijediti vlastiti sadržaj da ga zamijeni.
 - Sadržaj (prd.md §6.8): završni CTA (`h2` "Have a project in mind?", dugme "Book a call" i `mailto:` link), navigacija (primarni + sekundarni linkovi, `aria-label="Footer"`), društveni profili iz `site.social` (samo oni koji postoje), `AvailabilityBadge`, lokalni sat, pravni linkovi (`aria-label="Legal"`) i © s imenom iz `site.ts`. `aria-current` prati ista pravila kao header (`navCurrent`).
