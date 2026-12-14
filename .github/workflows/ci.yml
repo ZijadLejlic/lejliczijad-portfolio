@@ -170,6 +170,52 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+  # Visual snapshots (P1.QA.02). Runs in the Playwright Docker image, because baselines are pixels
+  # and fonts rasterize differently on a bare runner; `pnpm test:visual:update` renders them in the
+  # same image locally. Keep the tag in step with @playwright/test.
+  visual:
+    name: Visual (Playwright)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --ipc=host
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      # The image has no unzip, which the fonts postinstall needs (ADR-017).
+      - name: Install unzip
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends unzip
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Visual snapshots
+        run: pnpm test:visual
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-visual
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
   # The required status check (.github/rulesets/main.json). Green only if every e2e job passed;
   # `always()` makes it report red instead of "skipped" (which would block the PR silently).
   e2e-result:
