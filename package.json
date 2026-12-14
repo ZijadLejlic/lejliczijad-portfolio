@@ -32,6 +32,7 @@
     "test:unit": "vitest run --project unit",
     "test:api": "vitest run --project api",
     "test:e2e": "playwright test tests/e2e",
+    "test:a11y": "playwright test tests/a11y",
     "test:overflow": "playwright test tests/overflow",
     "test:e2e:fast": "playwright test --project=chromium",
     "test:e2e:install": "playwright install --with-deps chromium webkit",
@@ -52,6 +53,7 @@
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "@astrojs/sitemap": "3.7.7",
+    "@axe-core/playwright": "4.14.1",
     "@cloudflare/vitest-plugin": "1.10.1",
     "@commitlint/cli": "21.3.0",
     "@commitlint/config-conventional": "21.3.0",

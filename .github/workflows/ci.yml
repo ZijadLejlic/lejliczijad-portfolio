@@ -150,8 +150,8 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps ${{ matrix.browser }}
 
-      - name: E2E and overflow tests
-        run: pnpm exec playwright test tests/e2e tests/overflow --project=${{ matrix.project }}
+      - name: E2E, overflow and a11y tests
+        run: pnpm exec playwright test tests/e2e tests/overflow tests/a11y --project=${{ matrix.project }}
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
