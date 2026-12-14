@@ -1,8 +1,8 @@
 ---
 // One call type on /contact (P1.CONT.01, prd.md §7.10): length and price, title, what the call is
-// for, and a button to the Cal.com event type. Until the click-to-load embed (P1.CONT.02) the
-// button is a plain link that opens Cal.com in a new tab, so nothing from Cal.com loads before the
-// visitor asks for it (NFR-08).
+// for, and a button to the Cal.com event type. The button is a plain link that opens Cal.com in a
+// new tab; with JS a click opens the booking calendar in a dialog instead (CalEmbed, P1.CONT.02).
+// Either way nothing from Cal.com loads before the visitor asks for it (NFR-08).
 //
 // The card is opaque (surface-1), so the FX canvas never shows behind its text: the text needs no
 // shield (P1.FX.12), and a shield's poster plate would draw a dark box on the card.
@@ -13,6 +13,8 @@ import Icon from '@/components/ui/Icon.astro';
 import Text from '@/components/ui/Text.astro';
 
 import { trackAttributes } from '@/lib/analytics';
+
+import { CAL_EMBED_ATTR, CAL_EMBED_TITLE_ATTR } from './cal-embed';
 
 import type { CallType } from './contact';
 
@@ -42,6 +44,7 @@ const titleId = `${call.id}-title`;
     data-cursor="open"
     class="call-card__cta"
     magnetic
+    {...{ [CAL_EMBED_ATTR]: '', [CAL_EMBED_TITLE_ATTR]: `${call.title} booking calendar` }}
     {...trackAttributes('cal_booking_opened', {
       call: call.id === 'intro-call' ? 'intro' : 'consultation',
     })}

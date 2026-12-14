@@ -1,0 +1,76 @@
+---
+// Cal.com facade (P1.CONT.02, prd.md §7.10): the dialog the call cards on /contact open. It holds
+// no iframe until a click (cal-embed-controller.ts creates it), so nothing is requested from Cal.com
+// before the visitor asks for it (NFR-08). The "open on Cal.com" link is the fallback for a booking
+// page that does not load in the frame, and for visitors who prefer the full page.
+import Button from '@/components/ui/Button.astro';
+import Icon from '@/components/ui/Icon.astro';
+import Modal from '@/components/ui/Modal.astro';
+import { site } from '@/data/site';
+
+import { CAL_EMBED, CAL_EMBED_FALLBACK_ATTR, CAL_EMBED_SLOT_ATTR } from './cal-embed';
+---
+
+<Modal
+  id={CAL_EMBED.modalId}
+  title={CAL_EMBED.title}
+  description={CAL_EMBED.description}
+  size="lg"
+  closeLabel={CAL_EMBED.closeLabel}
+>
+  <div class="cal-embed__stage" {...{ [CAL_EMBED_SLOT_ATTR]: '' }}>
+    <p class="cal-embed__loading" aria-hidden="true">
+      {CAL_EMBED.loading}
+    </p>
+  </div>
+  <Button
+    slot="footer"
+    variant="secondary"
+    href={site.cal.intro}
+    target="_blank"
+    data-cursor="open"
+    {...{ [CAL_EMBED_FALLBACK_ATTR]: '' }}
+  >
+    {CAL_EMBED.fallbackLabel}
+    <Icon slot="icon-end" name="arrow-up-right" />
+  </Button>
+</Modal>
+
+<script>
+  import { installCalEmbed } from './cal-embed-controller';
+
+  installCalEmbed(document);
+</script>
+
+<style is:global>
+  /* The iframe is created by script, so these rules are global (and prefixed). */
+  .cal-embed__stage {
+    position: relative;
+    min-inline-size: 0;
+    block-size: clamp(28rem, 72svh, 44rem);
+    overflow: hidden;
+    background-color: var(--color-surface-2);
+    border-radius: var(--radius-md);
+  }
+
+  .cal-embed__loading {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-mono);
+  }
+
+  .cal-embed__frame {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    border: 0;
+  }
+</style>
