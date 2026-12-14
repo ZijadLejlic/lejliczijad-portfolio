@@ -650,7 +650,7 @@ Svaka stranica usluge:
 - [ ] **P1.QA.06** Lighthouse CI (mobile + desktop) za svaki šablon; budžeti iz NFR-01 · Ko: A · Gotovo kad: svi rezultati ≥ 95.
 - [x] **P1.QA.07** Provjera linkova (interni + spoljni) i HTML validacija · Ko: A · Gotovo kad: 0 grešaka. · **Bilješka (2026-12-14):** `pnpm check:links` (interni, CI na svakom PR-u) i `pnpm check:html` (html-validate, CI) daju 0 grešaka; `pnpm check:links:external` radi sedmično (`external-links.yml`) i dao je 0 grešaka. Header i footer linkuju 9 stranica koje još ne postoje (`/about`, `/blog`, `/estimate`, `/faq`, `/guide/web-app-cost`, `/impressum`, `/process`, `/resume`, `/services`): vode se u `PENDING_ROUTES` u `scripts/checks/links.ts` i svaki task koji napravi stranicu briše svoj unos (provjera inače pada). **Prije lansiranja `pnpm check:links:strict` mora proći.** Popravljeno usput: mobilni meni i header su imali isti naziv landmarka ("Primary"), sad je mobilni "Mobile". **Nije provjereno:** HTML validacija `_dev/` stranica (namjerno izvan opsega) i stranice koje još ne postoje.
 - [ ] **P1.QA.08** Pravi uređaji: iPhone 17 Pro Max (Safari), stariji iPhone ako postoji, Android (Chrome, Samsung Internet), MacBook (Safari, Chrome, Firefox), Windows (Edge) · Ko: Z (A daje checklistu) · Gotovo kad: checklista je popunjena.
-- [ ] **P1.QA.09** Test bez JS-a i uz reduced motion (sav sadržaj dostupan) · Ko: A
+- [~] **P1.QA.09** Test bez JS-a i uz reduced motion (sav sadržaj dostupan) · Ko: A (agent: claude, 2026-12-14)
 - [ ] **P1.QA.10** Brzi sigurnosni pregled prije v1: headeri (A+), osnovni ZAP baseline, ručni test forme · Ko: A · Zavisi: P3.SEC.01–05 · Gotovo kad: nema High nalaza.
 - [ ] **P1.QA.11** Pregled konzole: 0 grešaka i 0 upozorenja na svim stranicama u 3 browsera · Ko: A
 
