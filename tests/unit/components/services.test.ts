@@ -1,0 +1,52 @@
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import Services from '@/components/sections/Services.astro';
+import { HOME_SERVICES, serviceHref, servicesPageExists } from '@/components/sections/services';
+import { KNOWS_ABOUT } from '@/lib/seo/home-graph';
+
+// Home Services section (P1.HOME.06): six services, no dead links.
+let container: AstroContainer;
+
+beforeAll(async () => {
+  container = await AstroContainer.create();
+});
+
+describe('HOME_SERVICES', () => {
+  it('lists the six services of prd.md §7.4: four core and two also offered', () => {
+    expect(HOME_SERVICES).toHaveLength(6);
+    expect(HOME_SERVICES.filter((s) => s.tier === 'main')).toHaveLength(4);
+    expect(new Set(HOME_SERVICES.map((s) => s.slug)).size).toBe(6);
+  });
+
+  it('uses the same names as the Home JSON-LD knowsAbout', () => {
+    expect(HOME_SERVICES.map((s) => s.name)).toEqual([...KNOWS_ABOUT]);
+  });
+
+  it('has a description for each service', () => {
+    for (const service of HOME_SERVICES) expect(service.description.length).toBeGreaterThan(20);
+  });
+});
+
+describe('links', () => {
+  it('only link once the /services page file exists', () => {
+    expect(servicesPageExists(['/src/pages/index.astro'])).toBe(false);
+    expect(servicesPageExists(['/src/pages/services/index.astro'])).toBe(true);
+    expect(servicesPageExists(['/src/pages/services.astro'])).toBe(true);
+  });
+
+  it('points at the anchor on /services, or nowhere', () => {
+    expect(serviceHref('seo', true)).toBe('/services#seo');
+    expect(serviceHref('seo', false)).toBeNull();
+  });
+});
+
+describe('Services', () => {
+  it('renders an h2, six cards with h3 names and no links while /services is missing', async () => {
+    const html = await container.renderToString(Services);
+    expect(html.match(/<h2/g)).toHaveLength(1);
+    expect(html.match(/<h3/g)).toHaveLength(6);
+    expect(html.match(/data-service=/g)).toHaveLength(6);
+    expect(html).not.toContain('<a ');
+  });
+});
