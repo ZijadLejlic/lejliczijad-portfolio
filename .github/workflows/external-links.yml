@@ -1,0 +1,48 @@
+# External link check (P1.QA.07, tech.md §16). Other people's servers are slow, rate-limit bots and
+# go down, so this runs weekly and by hand instead of gating every PR; the PR gate is the internal
+# check in ci.yml. A failed run means a link on the site points at a page that is gone.
+
+name: External links
+
+on:
+  schedule:
+    # Mondays 06:07 UTC (off the hour to avoid the scheduler rush).
+    - cron: '7 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  PUBLIC_SITE_URL: https://lejliczijad.com
+  PUBLIC_DEPLOY_ENV: preview
+  PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
+
+jobs:
+  external-links:
+    name: Check external links
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build
+        run: pnpm build
+
+      - name: External links
+        run: pnpm check:links:external

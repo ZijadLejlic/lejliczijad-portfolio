@@ -14,7 +14,7 @@ import Container from '@/components/ui/Container.astro';
 import Icon from '@/components/ui/Icon.astro';
 import Link from '@/components/ui/Link.astro';
 import { MODAL_CLOSE_ATTR, modalTriggerAttributes } from '@/components/ui/modal';
-import { HEADER_CTA, PRIMARY_NAV, PRIMARY_NAV_LABEL } from '@/data/nav';
+import { HEADER_CTA, MOBILE_NAV_LABEL, PRIMARY_NAV } from '@/data/nav';
 import { trackAttributes } from '@/lib/analytics';
 import { site } from '@/data/site';
 
@@ -68,7 +68,7 @@ const { path } = Astro.props;
     </Container>
 
     <Container class="mobile-menu__body">
-      <nav aria-label={PRIMARY_NAV_LABEL}>
+      <nav aria-label={MOBILE_NAV_LABEL}>
         {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list" (see Stack). */}
         <ul class="mobile-menu__list" role="list">
           {PRIMARY_NAV.map((item) => (
