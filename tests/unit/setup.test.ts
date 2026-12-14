@@ -10,6 +10,6 @@ describe('vitest setup (unit)', () => {
   it('resolves the @/* alias to src/', async () => {
     // `?raw` loads the file as text, so this proves path resolution without rendering Astro.
     const { default: source } = await import('@/layouts/BaseLayout.astro?raw');
-    expect(source).toContain('<html lang="en">');
+    expect(source).toContain('<html lang={lang}>');
   });
 });

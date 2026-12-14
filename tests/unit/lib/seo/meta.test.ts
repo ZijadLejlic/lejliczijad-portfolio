@@ -39,7 +39,6 @@ describe('buildSeoMeta: home (website)', () => {
     expect(find(seo.meta, 'robots')).toBe(INDEX);
     expect(seo.links).toEqual([
       { rel: 'canonical', href: 'https://lejliczijad.com/' },
-      { rel: 'alternate', hreflang: 'en', href: 'https://lejliczijad.com/' },
       { rel: 'alternate', hreflang: 'x-default', href: 'https://lejliczijad.com/' },
     ]);
   });
@@ -51,6 +50,38 @@ describe('buildSeoMeta: home (website)', () => {
     expect(find(seo.meta, 'og:locale')).toBe('en_US');
     expect(find(seo.meta, 'og:image')).toBeUndefined();
     expect(find(seo.meta, 'twitter:card')).toBe('summary');
+  });
+});
+
+describe('buildSeoMeta: locales (P1.SEO.07)', () => {
+  const hreflangs = (seo: ReturnType<typeof buildSeoMeta>) =>
+    seo.links.filter((link) => link.rel === 'alternate').map((l) => [l.hreflang, l.href]);
+
+  it('emits only x-default while a single locale exists', () => {
+    expect(hreflangs(buildSeoMeta({ ...base, path: '/work' }))).toEqual([
+      ['x-default', 'https://lejliczijad.com/work'],
+    ]);
+  });
+
+  it('lists every locale, self included, and points x-default at the default one', () => {
+    const seo = buildSeoMeta({ ...base, path: '/work', locales: ['en', 'de', 'bs'] });
+    expect(hreflangs(seo)).toEqual([
+      ['en', 'https://lejliczijad.com/work'],
+      ['de', 'https://lejliczijad.com/de/work'],
+      ['bs', 'https://lejliczijad.com/bs/work'],
+      ['x-default', 'https://lejliczijad.com/work'],
+    ]);
+  });
+
+  it('keeps the same alternates, a self canonical and the right og:locale on a translated page', () => {
+    const seo = buildSeoMeta({ ...base, path: '/de/work/', locales: ['en', 'de'] });
+    expect(seo.links[0]).toEqual({ rel: 'canonical', href: 'https://lejliczijad.com/de/work' });
+    expect(hreflangs(seo)).toEqual([
+      ['en', 'https://lejliczijad.com/work'],
+      ['de', 'https://lejliczijad.com/de/work'],
+      ['x-default', 'https://lejliczijad.com/work'],
+    ]);
+    expect(find(seo.meta, 'og:locale')).toBe('de_DE');
   });
 });
 

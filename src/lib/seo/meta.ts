@@ -2,6 +2,7 @@
 // `buildSeoMeta` returns, so every rule below is unit-testable without rendering a page.
 
 import { site } from '@/data/site';
+import { hreflangAlternates, LOCALE_META, splitLocale, type Locale } from '@/lib/i18n';
 import { absoluteUrl, isoDate, type IsoDateInput } from '@/lib/seo/schema';
 
 export type OgType = 'website' | 'article' | 'profile';
@@ -32,6 +33,8 @@ export interface SeoInput {
   published?: IsoDateInput;
   modified?: IsoDateInput;
   tags?: readonly string[];
+  /** Locales this page exists in; default is every enabled locale (src/lib/i18n.ts). */
+  locales?: readonly Locale[];
 }
 
 export interface MetaTag {
@@ -54,23 +57,21 @@ export interface SeoMeta {
 
 export const NOINDEX_ROBOTS = 'noindex,nofollow';
 
-/** Locales with a published version of the site. Add `de` / `bs` here when they exist (P1.SEO.07). */
-const LOCALES = ['en'] as const;
-
-const OG_LOCALE = 'en_US';
-const X_DEFAULT = 'x-default';
-
 /**
  * Canonical URL (tech.md §12.1): absolute, no trailing slash, no query, no fragment. A filter such
  * as `/work?type=app` therefore canonicalizes to `/work`. With `build.format: 'file'` Astro reports
  * the build-time pathname as `/index.html` or `/about.html`, so those file names are dropped too.
  */
 export function canonicalUrl(path: string): string {
+  return absoluteUrl(canonicalPath(path));
+}
+
+function canonicalPath(path: string): string {
   const bare = (path.split(/[?#]/)[0] ?? '')
     .replace(/(^|\/)index\.html$/, '$1')
     .replace(/\.html$/, '');
   const trimmed = bare.length > 1 ? bare.replace(/\/+$/, '') : bare;
-  return absoluteUrl(trimmed === '' ? '/' : trimmed);
+  return trimmed === '' ? '/' : trimmed;
 }
 
 function checkImage(image: SeoImage): void {
@@ -84,6 +85,7 @@ function openGraph(
   input: SeoInput,
   canonical: string,
   type: OgType,
+  ogLocale: string,
   published: string | undefined,
   modified: string | undefined,
 ): MetaTag[] {
@@ -94,7 +96,7 @@ function openGraph(
     ...(description ? [{ property: 'og:description', content: description }] : []),
     { property: 'og:url', content: canonical },
     { property: 'og:site_name', content: site.name },
-    { property: 'og:locale', content: OG_LOCALE },
+    { property: 'og:locale', content: ogLocale },
   ];
 
   if (image) {
@@ -153,20 +155,29 @@ export function buildSeoMeta(input: SeoInput): SeoMeta {
   // A page that is noindex on purpose has no use for a canonical URL, social cards or hreflang.
   if (noindex) return { title, meta, links: [] };
 
-  const canonical = canonicalUrl(input.path);
+  const pagePath = canonicalPath(input.path);
+  const canonical = absoluteUrl(pagePath);
+  const { locale, path: barePath } = splitLocale(pagePath);
   const published = input.published === undefined ? undefined : isoDate(input.published);
   const modified = input.modified === undefined ? undefined : isoDate(input.modified);
 
-  // tech.md §12.3: while only EN exists, every page points `en` and `x-default` at itself.
+  // hreflang is derived from src/lib/i18n.ts: only `x-default` while a single locale exists.
   const links: LinkTag[] = [
     { rel: 'canonical', href: canonical },
-    ...LOCALES.map((hreflang) => ({ rel: 'alternate' as const, hreflang, href: canonical })),
-    { rel: 'alternate', hreflang: X_DEFAULT, href: canonical },
+    ...hreflangAlternates(barePath, input.locales).map(({ hreflang, path }) => ({
+      rel: 'alternate' as const,
+      hreflang,
+      href: absoluteUrl(path),
+    })),
   ];
 
   return {
     title,
-    meta: [...meta, ...openGraph(input, canonical, type, published, modified), ...twitter(input)],
+    meta: [
+      ...meta,
+      ...openGraph(input, canonical, type, LOCALE_META[locale].ogLocale, published, modified),
+      ...twitter(input),
+    ],
     links,
   };
 }
