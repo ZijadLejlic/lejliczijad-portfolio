@@ -23,6 +23,9 @@ export const HEADER_CTA: NavLink = { label: 'Book a call', href: '/contact' };
 /** Accessible name of the main navigation landmark. */
 export const PRIMARY_NAV_LABEL = 'Primary';
 
+/** The same links inside the mobile menu: a landmark name must be unique on the page (WCAG 2.2, ARIA11). */
+export const MOBILE_NAV_LABEL = 'Mobile';
+
 // Footer (P1.LAY.06, prd.md §5). Secondary pages sit next to the primary links; legal pages get
 // their own row. Several of these pages ship in later tasks, so a link can lead to a 404 until then.
 

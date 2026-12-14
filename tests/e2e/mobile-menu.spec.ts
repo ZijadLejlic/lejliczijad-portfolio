@@ -31,7 +31,7 @@ test.describe('Mobile menu', () => {
     expect(box).toMatchObject({ x: 0, y: 0, width: 375, height: 700 });
     await expect(page.locator('html')).toHaveAttribute('data-scroll-lock', /.+/);
     await expect(
-      menu(page).getByRole('navigation', { name: 'Primary' }).getByRole('link'),
+      menu(page).getByRole('navigation', { name: 'Mobile' }).getByRole('link'),
     ).toHaveText(['Work', 'Services', 'About', 'Process', 'Blog']);
     await expect(menu(page).getByRole('link', { name: 'Book a call' })).toBeVisible();
   });

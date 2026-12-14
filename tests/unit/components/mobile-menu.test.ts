@@ -10,7 +10,7 @@ import {
   MOBILE_MENU_LABEL,
   MOBILE_MENU_OPEN_LABEL,
 } from '@/components/layout/mobile-menu';
-import { HEADER_CTA, PRIMARY_NAV, PRIMARY_NAV_LABEL } from '@/data/nav';
+import { HEADER_CTA, MOBILE_NAV_LABEL, PRIMARY_NAV } from '@/data/nav';
 import { site } from '@/data/site';
 
 // Mobile menu (P1.LAY.05): the pure click rule and the rendered markup.
@@ -68,7 +68,7 @@ describe('MobileMenu', () => {
     expect(html).toContain(`<dialog id="${MOBILE_MENU_ID}"`);
     expect(html).toContain(`aria-label="${MOBILE_MENU_LABEL}"`);
     expect(html).toContain(`aria-label="${MOBILE_MENU_CLOSE_LABEL}"`);
-    expect(html).toContain(`<nav aria-label="${PRIMARY_NAV_LABEL}"`);
+    expect(html).toContain(`<nav aria-label="${MOBILE_NAV_LABEL}"`);
     const hrefs = [...html.matchAll(/<a[^>]*href="(\/[a-z]*)"/g)].map((m) => m[1]);
     expect(hrefs).toEqual(['/', ...PRIMARY_NAV.map((item) => item.href), HEADER_CTA.href]);
     expect(html).toContain(`${site.name}, home`);
