@@ -116,7 +116,7 @@ test.describe('Home hero', () => {
     const page = await context.newPage();
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByRole('main').getByRole('link', { name: 'Book a call' })).toBeVisible();
+    await expect(page.locator('.hero').getByRole('link', { name: 'Book a call' })).toBeVisible();
     await expect(page.locator('.hero [data-local-clock]')).toBeHidden();
     await context.close();
   });

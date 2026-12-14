@@ -1,0 +1,50 @@
+---
+// Home final CTA (P1.HOME.10, prd.md §7.1): one h2, the lead and two buttons. Book a call reports
+// `cta_book_call_click` with location `final-cta` (P1.ANL.03); the Estimate button renders only once
+// /estimate exists (final-cta.ts), so in v1 the section has a single button.
+import Button from '@/components/ui/Button.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import { HEADER_CTA } from '@/data/nav';
+import { trackAttributes } from '@/lib/analytics';
+import { revealAttributes } from '@/lib/motion';
+
+import { ESTIMATE_PATH, FINAL_CTA_COPY, estimatePageExists } from './final-cta';
+
+const hasEstimate = estimatePageExists(Object.keys(import.meta.glob('/src/pages/**/*.astro')));
+---
+
+<Section aria-labelledby="final-cta-title">
+  <Stack gap={5} align="start">
+    <Heading level={2} size="h2" id="final-cta-title" {...revealAttributes('words')}>
+      {FINAL_CTA_COPY.title}
+    </Heading>
+    <Text size="lead" tone="muted" shield="muted" measure>
+      {FINAL_CTA_COPY.lead}
+    </Text>
+    <div class="final-cta__actions">
+      <Button
+        href={HEADER_CTA.href}
+        magnetic
+        {...trackAttributes('cta_book_call_click', { location: 'final-cta' })}
+      >
+        {HEADER_CTA.label}
+      </Button>
+      {hasEstimate && (
+        <Button href={ESTIMATE_PATH} variant="secondary" magnetic data-final-cta-estimate>
+          {FINAL_CTA_COPY.estimateLabel}
+        </Button>
+      )}
+    </div>
+  </Stack>
+</Section>
+
+<style>
+  .final-cta__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+</style>
