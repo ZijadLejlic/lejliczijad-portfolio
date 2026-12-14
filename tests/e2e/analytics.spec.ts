@@ -51,10 +51,15 @@ test.describe('analytics events', () => {
   });
 
   test('call type cards report which call opened', async ({ page }) => {
+    // The click opens the booking dialog (P1.CONT.02); Cal.com itself is stubbed.
+    await page.route(/^https:\/\/cal\.com\//, (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>stub</title>' }),
+    );
     await page.goto('/contact');
-    const popups = page.waitForEvent('popup').catch(() => null);
+    const dialog = page.getByRole('dialog', { name: 'Book a call' });
     await page.locator('#intro-call').getByRole('link').click();
-    await popups;
+    await dialog.getByRole('button', { name: 'Close booking calendar' }).click();
+    await expect(dialog).toBeHidden();
     await page.locator('#project-consultation').getByRole('link').click();
     expect(await events(page)).toEqual([
       { event: 'cal_booking_opened', data: { call: 'intro' } },

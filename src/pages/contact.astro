@@ -1,11 +1,12 @@
 ---
 // Contact (P1.CONT.01, prd.md §7.10): the two call types (Cal.com event types), the contact form
-// (P1.CONT.03), email, local time, reply time and the availability badge. The click-to-load
-// Cal.com embed is P1.CONT.02; until then each call card links to Cal.com directly.
+// (P1.CONT.03), email, local time, reply time and the availability badge. Each call card links to
+// Cal.com and, with JS, opens the click-to-load booking calendar (CalEmbed, P1.CONT.02).
 //
 // Without JS everything except the live clock is visible: the clock stays hidden rather than show
 // the build-time time (local-clock.ts, same as the footer and the hero).
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import CalEmbed from '@/components/sections/CalEmbed.astro';
 import CallTypeCard from '@/components/sections/CallTypeCard.astro';
 import ContactForm from '@/components/sections/ContactForm.astro';
 import {
@@ -61,6 +62,7 @@ import { CONTACT_PATH, contactGraph } from '@/lib/seo/contact-graph';
         ))}
       </div>
     </Stack>
+    <CalEmbed />
   </Section>
 
   <Section spacing="compact" aria-labelledby="contact-form-title">

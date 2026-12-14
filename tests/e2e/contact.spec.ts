@@ -52,6 +52,72 @@ test.describe('contact page', () => {
     expect(calRequests).toEqual([]);
   });
 
+  // P1.CONT.02: the call cards open the booking calendar in a dialog, and only the click loads Cal.com.
+  test('opens the booking calendar on click, loads Cal.com only then, and removes it on close', async ({
+    page,
+  }, testInfo) => {
+    test.skip(
+      testInfo.project.name.includes('iphone') || testInfo.project.name.includes('pixel'),
+      'Dialog flow is the same on touch; mouse and keyboard are covered here.',
+    );
+    const calRequests: string[] = [];
+    await page.route(/^https:\/\/cal\.com\//, (route) => {
+      calRequests.push(route.request().url());
+      return route.fulfill({
+        contentType: 'text/html',
+        body: '<!doctype html><title>stub</title>',
+      });
+    });
+    await page.goto('/contact');
+    await page.waitForLoadState('networkidle');
+    expect(calRequests).toEqual([]);
+
+    const trigger = page.getByRole('link', { name: /Book an intro call/ });
+    await trigger.click();
+    const dialog = page.getByRole('dialog', { name: 'Book a call' });
+    await expect(dialog).toBeVisible();
+    const frame = dialog.locator('iframe');
+    await expect(frame).toHaveCount(1);
+    await expect(frame).toHaveAttribute('title', 'Intro call booking calendar');
+    await expect(frame).toHaveAttribute(
+      'src',
+      /^https:\/\/cal\.com\/lejliczijad\/intro-15\?.*theme=dark/,
+    );
+    await expect.poll(() => calRequests.length).toBeGreaterThan(0);
+    await expect(dialog.getByRole('link', { name: /Open on Cal\.com/ })).toHaveAttribute(
+      'href',
+      site.cal.intro,
+    );
+
+    await dialog.getByRole('button', { name: 'Close booking calendar' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(frame).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+
+    // The second card loads its own event type in the same dialog.
+    await page.getByRole('link', { name: /Book a consultation/ }).click();
+    await expect(dialog.locator('iframe')).toHaveAttribute('src', /consultation-45/);
+    await expect(dialog.getByRole('link', { name: /Open on Cal\.com/ })).toHaveAttribute(
+      'href',
+      site.cal.consultation,
+    );
+  });
+
+  test('a modified click still follows the link instead of opening the dialog', async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'No modifier clicks on touch devices.');
+    await page.route(/^https:\/\/cal\.com\//, (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>stub</title>' }),
+    );
+    await page.goto('/contact');
+    const opened = page.context().waitForEvent('page');
+    await page.getByRole('link', { name: /Book an intro call/ }).click({ modifiers: ['Shift'] });
+    await opened;
+    await expect(page.getByRole('dialog', { name: 'Book a call' })).toBeHidden();
+  });
+
   test('reaches the booking links by keyboard', async ({ page, browserName, isMobile }) => {
     test.skip(isMobile, 'No keyboard on touch devices.');
     test.skip(!tabReachesLinks(browserName), NO_TAB_TO_LINKS);
