@@ -287,7 +287,7 @@ test.describe('Header', () => {
       await page.goto('/');
       await expect(cta(page)).toBeHidden();
       await expect(badge(page)).toBeHidden();
-      await expect(page.getByRole('main').getByRole('link', { name: 'Book a call' })).toBeVisible();
+      await expect(page.locator('.hero').getByRole('link', { name: 'Book a call' })).toBeVisible();
       expect(await visibleCopies(page)).toEqual({ ctas: 1, badges: 1 });
     });
 
@@ -383,7 +383,7 @@ test.describe('Header', () => {
         await expect(cta(page)).toBeHidden();
         await expect(badge(page)).toBeHidden();
         await expect(
-          page.getByRole('main').getByRole('link', { name: 'Book a call' }),
+          page.locator('.hero').getByRole('link', { name: 'Book a call' }),
         ).toBeVisible();
       });
     });
