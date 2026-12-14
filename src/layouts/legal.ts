@@ -151,6 +151,39 @@ export function legalPageGraph(options: {
   ]);
 }
 
+export const TERMS_PATH = '/terms';
+
+/** Date of the last change to the terms text; bump it with every edit. */
+export const TERMS_UPDATED = '2026-12-14';
+
+export const TERMS_BREADCRUMBS: readonly BreadcrumbItem[] = [
+  { name: 'Terms of Service', path: TERMS_PATH },
+];
+
+export const TERMS_COPY = {
+  eyebrow: 'Legal',
+  title: 'Terms of Service',
+  lead: 'The ground rules for using this site: what you can do with the content, what the site does and does not promise, and which law applies. They cover the site, not any project we might do together.',
+} as const;
+
+export const TERMS_META: PageMeta = assertMeta(
+  {
+    title: `Terms of Service — ${site.name}`,
+    description:
+      'The terms for using lejliczijad.com: who runs it, how to use its content, what it does not promise, and which law applies. Projects get their own contract.',
+  },
+  'TERMS_META',
+);
+
+export function termsGraph(): JsonLdGraph {
+  return legalPageGraph({
+    path: TERMS_PATH,
+    meta: TERMS_META,
+    breadcrumbs: TERMS_BREADCRUMBS,
+    updated: TERMS_UPDATED,
+  });
+}
+
 export function privacyGraph(): JsonLdGraph {
   return legalPageGraph({
     path: PRIVACY_PATH,
