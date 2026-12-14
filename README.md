@@ -67,10 +67,12 @@ the client bundle.
 | `pnpm test:api` | Vitest in workerd (`tests/api`) |
 | `pnpm test:watch` | Vitest in watch mode |
 | `pnpm test:e2e` | Playwright; builds and serves the site on port 4322 unless `PLAYWRIGHT_BASE_URL` is set |
+| `pnpm test:visual` | Playwright visual snapshots (Chromium); baselines are Linux, so compare with `test:visual:docker` |
+| `pnpm test:visual:docker` / `test:visual:update` | Compare or rewrite the visual baselines in the Playwright Docker image CI uses (needs Docker) |
 | `pnpm test:e2e:install` | Installs Playwright browsers (chromium, firefox, webkit) |
 
 Planned commands from [AGENTS.md §16](AGENTS.md#16-komande-definišu-se-u-p1env-ovdje-je-ugovor)
-(`test:visual`, `test:a11y`, `test:overflow`, `lhci`, `og`) are added by the tasks that
+(`lhci`, `og`) are added by the tasks that
 need them.
 
 Playwright tests run with `?fx=off` and reduced motion, so screenshots are deterministic
