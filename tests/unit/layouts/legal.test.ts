@@ -8,6 +8,9 @@ import {
   PRIVACY_PROCESSORS,
   PRIVACY_UPDATED,
   privacyGraph,
+  TERMS_META,
+  TERMS_UPDATED,
+  termsGraph,
 } from '@/layouts/legal';
 import { SCHEMA_IDS } from '@/lib/seo/schema';
 
@@ -23,6 +26,7 @@ describe('formatLegalDate', () => {
 
   it('keeps the policy date valid', () => {
     expect(() => formatLegalDate(PRIVACY_UPDATED)).not.toThrow();
+    expect(() => formatLegalDate(TERMS_UPDATED)).not.toThrow();
   });
 });
 
@@ -78,6 +82,32 @@ describe('privacyGraph', () => {
       dateModified: PRIVACY_UPDATED,
       isPartOf: { '@id': SCHEMA_IDS.website },
       breadcrumb: { '@id': 'https://lejliczijad.com/privacy#breadcrumb' },
+    });
+  });
+});
+
+describe('TERMS_META', () => {
+  it('fits tech.md §12.1', () => {
+    expect(TERMS_META.title.length).toBeLessThanOrEqual(60);
+    expect(TERMS_META.description.length).toBeGreaterThanOrEqual(140);
+    expect(TERMS_META.description.length).toBeLessThanOrEqual(160);
+  });
+});
+
+describe('termsGraph', () => {
+  it('has a WebPage for /terms with the change date', () => {
+    const graph = termsGraph();
+    expect(graph['@graph'].map((node) => node['@type'])).toEqual([
+      'WebSite',
+      'Person',
+      'BreadcrumbList',
+      'WebPage',
+    ]);
+    expect(graph['@graph'][3]).toMatchObject({
+      '@id': 'https://lejliczijad.com/terms#webpage',
+      url: 'https://lejliczijad.com/terms',
+      dateModified: TERMS_UPDATED,
+      breadcrumb: { '@id': 'https://lejliczijad.com/terms#breadcrumb' },
     });
   });
 });

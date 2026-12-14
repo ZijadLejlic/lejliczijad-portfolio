@@ -1,0 +1,172 @@
+---
+// Terms of Service (P1.LEGAL.03, prd.md §7.14). A draft written by the agent; Zijad (and ideally a
+// lawyer) reviews it before launch (P1.LEGAL.04). Keep it true to what the site does: when a feature
+// ships (estimate calculator, free guide) or the governing law changes, change this page and
+// TERMS_UPDATED in the same PR.
+//
+// The estimate calculator and the free guide ship in phase 2 (P2.EST, P2.LEAD). Their paragraphs
+// appear only once their pages exist, so the terms never describe a tool that is not there.
+import Link from '@/components/ui/Link.astro';
+import { site } from '@/data/site';
+import LegalLayout from '@/layouts/LegalLayout.astro';
+import {
+  IMPRESSUM_PATH,
+  PRIVACY_PATH,
+  TERMS_BREADCRUMBS,
+  TERMS_COPY,
+  TERMS_META,
+  TERMS_PATH,
+  TERMS_UPDATED,
+  termsGraph,
+} from '@/layouts/legal';
+import { pageExists } from '@/lib/seo/llms-txt';
+
+const routeFiles = Object.keys(import.meta.glob('/src/pages/**/*.astro'));
+const hasEstimate = pageExists('/estimate', routeFiles);
+const mail = `mailto:${site.email}`;
+---
+
+<LegalLayout
+  meta={TERMS_META}
+  path={TERMS_PATH}
+  breadcrumbs={TERMS_BREADCRUMBS}
+  eyebrow={TERMS_COPY.eyebrow}
+  title={TERMS_COPY.title}
+  lead={TERMS_COPY.lead}
+  updated={TERMS_UPDATED}
+  jsonLd={termsGraph()}
+>
+  <h2 id="who-we-are">Who runs this site</h2>
+  <p>
+    This site, lejliczijad.com, is run by me, {site.name}, a freelance full-stack developer working
+    as a private individual from Bosnia and Herzegovina. My contact details are in the{' '}
+    <Link href={IMPRESSUM_PATH} variant="inline">
+      Impressum
+    </Link>
+    . By using the site you agree to these terms. If you do not agree, please do not use it.
+  </p>
+
+  <h2 id="what-this-covers">What these terms cover</h2>
+  <p>
+    They cover your use of this website: reading it, watching its videos, booking a call and sending
+    me a message. They do not cover work we might do together. Any project gets its own written
+    agreement, which sets the scope, price, schedule and ownership of the result. If that agreement
+    and these terms disagree, the agreement wins.
+  </p>
+
+  <h2 id="using-the-site">Using the site</h2>
+  <p>You are welcome to browse the site and share links to it. Please do not:</p>
+  <ul>
+    <li>attack the site, probe it for weaknesses without my permission, or overload it;</li>
+    <li>
+      use bots, scrapers or the contact form to send spam, advertising or anything unlawful or
+      abusive;
+    </li>
+    <li>pretend to be someone else when you write to me or book a call;</li>
+    <li>try to get around the spam checks or rate limits on the forms.</li>
+  </ul>
+  <p>
+    I may block access, without notice, to anyone who does this. If you find a security problem,
+    please tell me at{' '}
+    <Link href={mail} variant="inline">
+      {site.email}
+    </Link>{' '}
+    instead of using it.
+  </p>
+
+  <h2 id="content-and-ip">Content and intellectual property</h2>
+  <p>
+    The text, design, code, animations, images and videos on this site are mine or used with
+    permission, and are protected by copyright. You may:
+  </p>
+  <ul>
+    <li>read and view them for your own use;</li>
+    <li>quote short passages with a clear credit and a link back to the page they come from;</li>
+    <li>share links to the site.</li>
+  </ul>
+  <p>
+    Anything beyond that, such as copying whole pages, republishing my case studies, or reusing the
+    design or the code of the site, needs my written permission. Ask by email.
+  </p>
+  <p>
+    The names, logos and products of clients and other companies shown on the site belong to their
+    owners. They appear to describe work I did, and do not mean that those companies endorse me or
+    this site.
+  </p>
+  <p>
+    Anything you send me, such as a message or project details, stays yours. I use it only to answer
+    you and to talk about your project, as the{' '}
+    <Link href={PRIVACY_PATH} variant="inline">
+      Privacy Policy
+    </Link>{' '}
+    describes.
+  </p>
+
+  {hasEstimate && (
+    <>
+      <h2 id="estimates">Project estimates</h2>
+      <p>
+        The estimate calculator gives a rough range based on your answers. It is not a quote, an
+        offer or a promise of a price or a deadline. A binding price comes only from a written
+        proposal that I send you after we have talked about your project.
+      </p>
+    </>
+  )}
+
+  <h2 id="no-advice">Information, not advice</h2>
+  <p>
+    The pages and articles here describe my work and share what I have learned. I try to keep them
+    accurate and current, but I cannot promise that every detail is complete or up to date. They are
+    general information, not legal, financial or other professional advice for your situation.
+  </p>
+
+  <h2 id="availability">Availability and changes</h2>
+  <p>
+    I run the site as a private individual and offer it as it is. It may be slow, change, or be
+    unavailable from time to time, and I do not promise it will always work or be free of errors. I
+    may change or remove any page, feature or content at any time.
+  </p>
+
+  <h2 id="other-sites">Links and other services</h2>
+  <p>
+    The site links to other websites and loads some services, such as YouTube and Cal.com, only when
+    you click. I do not control those services and am not responsible for their content or how they
+    treat your data. Their own terms and privacy policies apply to them.
+  </p>
+
+  <h2 id="liability">Limit of liability</h2>
+  <p>
+    I give no warranty about the site beyond what the law requires. To the extent the law allows, I
+    am not liable for any loss that comes from using the site or from not being able to use it, such
+    as lost profit, lost data or a decision you made based on its content. Nothing in these terms
+    limits liability that cannot be limited by law, including for intent or gross negligence, or
+    your rights as a consumer where the law of your country gives you mandatory ones.
+  </p>
+
+  <h2 id="governing-law">Governing law</h2>
+  <p>
+    These terms are governed by the law of Bosnia and Herzegovina. If a dispute comes up, please
+    write to me first at{' '}
+    <Link href={mail} variant="inline">
+      {site.email}
+    </Link>
+    ; most things can be solved by talking. If we cannot solve it, the courts of Bosnia and
+    Herzegovina are responsible, unless mandatory consumer law in your country gives you the right
+    to go to court there.
+  </p>
+
+  <h2 id="changes">Changes to these terms</h2>
+  <p>
+    When the site or the way I work changes, I update these terms and the date at the top. The
+    current version applies from the moment it is published.
+  </p>
+
+  <h2 id="contact">Questions</h2>
+  <p>
+    Write to me at{' '}
+    <Link href={mail} variant="inline">
+      {site.email}
+    </Link>
+    .
+  </p>
+</LegalLayout>
