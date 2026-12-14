@@ -1,7 +1,7 @@
 # AGENTS.md: pravila za agente na projektu lejliczijad.com
 
 > Važi za sve AI agente (Claude Code, subagente, paralelne sesije) i za ljude koji rade na repou.
-> **Prije bilo kakvog rada pročitaj:** ovaj fajl → [prd.md](prd.md) (šta i zašto, taskovi) → [tech.md](tech.md) (kako).
+> **Prije bilo kakvog rada pročitaj:** ovaj fajl. [prd.md](prd.md) (šta i zašto, taskovi) i [tech.md](tech.md) (kako) su preveliki da bi se čitali cijeli: uzmi red taska iz Zijadove poruke, a ostalo (zavisnosti, relevantne sekcije) nađi preko Grep po ID-u ili naslovu sekcije i pročitaj samo taj dio (Read s `offset`/`limit`).
 > Vlasnik projekta i jedini koji odobrava je **Zijad Lejlić** (u daljem tekstu: Zijad).
 
 ---
@@ -40,7 +40,7 @@ Ako su dva dokumenta u kontradikciji: stani, navedi oba mjesta i pitaj. Ne biraj
 
 ## 3. Tok rada za svaki task
 
-1. **Izaberi task** iz `prd.md` čije su zavisnosti `[x]`. Ako je zavisnost otvorena, ne počinji; javi se.
+1. **Izaberi task** iz `prd.md` čije su zavisnosti `[x]` (obično ga Zijad zalijepi u poruku; zavisnosti provjeri Grepom po njihovom ID-u, ne čitanjem cijelog fajla). Ako je zavisnost otvorena, ne počinji; javi se.
 2. **Označi task** u `prd.md`: `[ ]` → `[~]` + `(agent: <ime>, <YYYY-MM-DD>)`. Ovo je jedina izmjena u prvom commitu grane.
 3. **Napravi granu** od svježeg `main`: `<type>/<task-id-lowercase>-<kratko>` (npr. `feat/p1-fx-08-vortex-sim`, `content/p1-work-08-avicena`, `fix/p1-cont-09-email-escape`).
 4. **Pročitaj relevantne sekcije** iz `tech.md` i postojeći kod koji diraš. Ne pretpostavljaj API biblioteka. Gdje piše "provjeriti pri implementaciji", provjeri u zvaničnoj dokumentaciji.

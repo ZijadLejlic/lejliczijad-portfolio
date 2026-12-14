@@ -1,0 +1,92 @@
+---
+// Home Services section (P1.HOME.06, prd.md §7.1): six services as opaque cards, four core and two
+// also offered. Each card links to its anchor on /services only once that page exists, so the
+// section never carries a dead link (services.ts). Cards are opaque (surface-1), so their text needs
+// no FX shield (P1.FX.12); the section heading and lead are shielded like any text over the canvas.
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Grid from '@/components/ui/Grid.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Link from '@/components/ui/Link.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import { revealAttributes } from '@/lib/motion';
+
+import { HOME_SERVICES, SERVICES_COPY, serviceHref, servicesPageExists } from './services';
+
+const linked = servicesPageExists(Object.keys(import.meta.glob('/src/pages/**/*.astro')));
+---
+
+<Section aria-labelledby="services-title">
+  <Stack gap={7}>
+    <Stack gap={4} align="start">
+      <Eyebrow tone="accent">{SERVICES_COPY.eyebrow}</Eyebrow>
+      <Heading level={2} size="h2" id="services-title" {...revealAttributes('words')}>
+        {SERVICES_COPY.title}
+      </Heading>
+      <Text size="lead" tone="muted" shield="muted" measure>
+        {SERVICES_COPY.lead}
+      </Text>
+    </Stack>
+
+    <Grid as="ul" min="md" {...revealAttributes('stagger')} data-services>
+      {HOME_SERVICES.map((service) => {
+        const href = serviceHref(service.slug, linked);
+        return (
+          <li class="service-card" data-service={service.slug}>
+            <Eyebrow as="span" tone={service.tier === 'main' ? 'accent' : 'muted'} shield={false}>
+              {service.tier === 'main' ? SERVICES_COPY.mainLabel : SERVICES_COPY.additionalLabel}
+            </Eyebrow>
+            <Heading level={3} size="h3" shield={false}>
+              {service.name}
+            </Heading>
+            <Text tone="muted" shield={false} class="service-card__text">
+              {service.description}
+            </Text>
+            {href && (
+              <Link href={href} variant="quiet" class="service-card__link">
+                {SERVICES_COPY.linkLabel}
+                <span class="service-card__hint">{` about ${service.name}`}</span>
+              </Link>
+            )}
+          </li>
+        );
+      })}
+    </Grid>
+  </Stack>
+</Section>
+
+<style>
+  .service-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    align-items: flex-start;
+    min-inline-size: 0;
+    padding: var(--space-6);
+    background-color: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  /* The link sits at the bottom of the card, so cards in a row line up. */
+  .service-card :global(.service-card__text) {
+    flex-grow: 1;
+  }
+
+  /* Screen readers get a link name that says which service it is about. */
+  .service-card__hint {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+
+  @media (width >= 48em) {
+    .service-card {
+      padding: var(--space-7);
+    }
+  }
+</style>
