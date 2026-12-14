@@ -648,7 +648,7 @@ Svaka stranica usluge:
 - [ ] **P1.QA.04** Ručni test samo tastaturom (cijeli tok F1 i F5) · Ko: A · Gotovo kad: checklista je u PR-u.
 - [ ] **P1.QA.05** VoiceOver (macOS + iOS) prolaz kroz Home, case study i Contact · Ko: A+Z · Gotovo kad: bilješke su u PR-u, problemi su riješeni.
 - [ ] **P1.QA.06** Lighthouse CI (mobile + desktop) za svaki šablon; budžeti iz NFR-01 · Ko: A · Gotovo kad: svi rezultati ≥ 95.
-- [ ] **P1.QA.07** Provjera linkova (interni + spoljni) i HTML validacija · Ko: A · Gotovo kad: 0 grešaka.
+- [~] **P1.QA.07** Provjera linkova (interni + spoljni) i HTML validacija · Ko: A · Gotovo kad: 0 grešaka. (agent: claude, 2026-12-14)
 - [ ] **P1.QA.08** Pravi uređaji: iPhone 17 Pro Max (Safari), stariji iPhone ako postoji, Android (Chrome, Samsung Internet), MacBook (Safari, Chrome, Firefox), Windows (Edge) · Ko: Z (A daje checklistu) · Gotovo kad: checklista je popunjena.
 - [ ] **P1.QA.09** Test bez JS-a i uz reduced motion (sav sadržaj dostupan) · Ko: A
 - [ ] **P1.QA.10** Brzi sigurnosni pregled prije v1: headeri (A+), osnovni ZAP baseline, ručni test forme · Ko: A · Zavisi: P3.SEC.01–05 · Gotovo kad: nema High nalaza.
