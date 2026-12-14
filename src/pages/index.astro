@@ -1,6 +1,7 @@
 ---
 // Home (prd.md §7.1). The hero is the first section (P1.HOME.02); the rest of the sections arrive
 // in P1.HOME.04–10. The JSON-LD graph is P1.HOME.12.
+import FinalCta from '@/components/sections/FinalCta.astro';
 import Hero from '@/components/sections/Hero.astro';
 import ProcessTeaser from '@/components/sections/ProcessTeaser.astro';
 import Services from '@/components/sections/Services.astro';
@@ -13,4 +14,5 @@ import { homeGraph } from '@/lib/seo/home-graph';
   <Hero />
   <Services />
   <ProcessTeaser />
+  <FinalCta />
 </BaseLayout>
