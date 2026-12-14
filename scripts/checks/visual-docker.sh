@@ -6,7 +6,8 @@
 #   pnpm test:visual:update            rewrite the baselines (review every changed PNG in the PR)
 #
 # The repo is mounted read-write; node_modules lives in a Docker volume, because the host's
-# node_modules holds native binaries for the host OS. Extra arguments go to `playwright test`.
+# node_modules holds native binaries for the host OS. .wrangler gets a throwaway volume: workerd's
+# SQLite state cannot share files with a host `pnpm dev` across the bind mount. Extra arguments go to `playwright test`.
 set -euo pipefail
 
 # Keep in step with @playwright/test in package.json and the `visual` job in .github/workflows/ci.yml.
@@ -21,6 +22,7 @@ docker run --rm --ipc=host \
   -v "$(pwd)":/work \
   -v lejliczijad-visual-node-modules:/work/node_modules \
   -v lejliczijad-visual-node:/opt/node \
+  -v /work/.wrangler \
   -w /work \
   -e PUBLIC_SITE_URL=https://lejliczijad.com \
   -e PUBLIC_DEPLOY_ENV=preview \
@@ -28,8 +30,8 @@ docker run --rm --ipc=host \
   "$IMAGE" bash -euo pipefail -c "
     if [ ! -x /opt/node/bin/node ] || [ \"\$(/opt/node/bin/node --version)\" != 'v${NODE_VERSION}' ]; then
       rm -rf /opt/node/*
-      curl -fsSL https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz \
-        | tar -xJ -C /opt/node --strip-components=1
+      curl -fsSL https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.gz \
+        | tar -xz -C /opt/node --strip-components=1
     fi
     export PATH=/opt/node/bin:\$PATH
     npm install -g --silent pnpm@${PNPM_VERSION}
