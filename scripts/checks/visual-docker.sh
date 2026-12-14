@@ -33,6 +33,8 @@ docker run --rm --ipc=host \
       curl -fsSL https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.gz \
         | tar -xz -C /opt/node --strip-components=1
     fi
+    # The fonts postinstall needs unzip, which the image lacks.
+    command -v unzip >/dev/null || { apt-get update -qq && apt-get install -y -qq --no-install-recommends unzip >/dev/null; }
     export PATH=/opt/node/bin:\$PATH
     npm install -g --silent pnpm@${PNPM_VERSION}
     pnpm install --frozen-lockfile

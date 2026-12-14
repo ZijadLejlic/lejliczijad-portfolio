@@ -195,6 +195,10 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
 
+      # The image has no unzip, which the fonts postinstall needs (ADR-017).
+      - name: Install unzip
+        run: apt-get update -qq && apt-get install -y -qq --no-install-recommends unzip
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
