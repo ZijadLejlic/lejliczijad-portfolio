@@ -70,6 +70,12 @@ const linked = processPageExists(Object.keys(import.meta.glob('/src/pages/**/*.a
     border-radius: var(--radius-lg);
   }
 
+  /* Five columns at 1280 px leave ~212 px of text width, less than "Development" at the h3 size. */
+  .process-step :global(h3) {
+    font-size: clamp(1.25rem, 1rem + 0.8vw, 1.5rem);
+    overflow-wrap: break-word;
+  }
+
   .process-step__number {
     font-family: var(--font-mono);
     font-size: var(--text-small);

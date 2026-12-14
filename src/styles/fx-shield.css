@@ -55,4 +55,12 @@
       inset 0 0 0 100vmax var(--fx-plate),
       0 0 var(--fx-plate-blur) var(--fx-plate-spread) var(--fx-plate);
   }
+
+  /* A shield inside another one (a link in a shielded paragraph, nav or field) lies on its
+     parent's plate already. Its own plate would paint over the parent's neighbouring words, since
+     an inline box's shadow draws above the text that came before it ("or write t|o"). Same
+     zero specificity, later in the file, so it wins. */
+  :where([data-fx-shield] [data-fx-shield]) {
+    box-shadow: none;
+  }
 }
