@@ -11,6 +11,7 @@ import type { AstroIntegration } from 'astro';
 import { contentReferences } from './scripts/checks/content-references.ts';
 import { ogImages } from './scripts/og/generate.ts';
 import { site } from './src/data/site.ts';
+import { DEFAULT_LOCALE, ENABLED_LOCALES } from './src/lib/i18n.ts';
 import { DEV_PAGES, shouldServeDevPages } from './src/lib/dev-pages.ts';
 import { isSitemapPage, serializeSitemapItem } from './src/lib/seo/sitemap.ts';
 
@@ -49,6 +50,13 @@ const devPages: AstroIntegration = {
 export default defineConfig({
   site: site.url,
   trailingSlash: 'never',
+  // Only EN is published; DE and BS are added in src/lib/i18n.ts (P1.SEO.07). The default locale has
+  // no URL prefix.
+  i18n: {
+    defaultLocale: DEFAULT_LOCALE,
+    locales: [...ENABLED_LOCALES],
+    routing: { prefixDefaultLocale: false },
+  },
   output: 'static',
   // MDX for content collections (tech.md §2, §5): case studies, posts, services, lab.
   // contentReferences() fails the build on a reference to a missing entry (P1.CNT.05).
