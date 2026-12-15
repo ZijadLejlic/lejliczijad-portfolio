@@ -765,7 +765,7 @@ Svaka stranica usluge:
 - [ ] **P3.SEC.09** OWASP ZAP active scan na preview okruženju protiv `/api/*` · Ko: A · Gotovo kad: 0 High/Medium.
 - [ ] **P3.SEC.10** nuclei scan (templates: misconfig, exposures, cves) · Ko: A
 - [ ] **P3.SEC.11** Ručni pen test: XSS (reflected i stored kroz email), HTML injection u emailu, CRLF/header injection, CSRF, JSON parser trikovi, prototype pollution, rate-limit bypass (X-Forwarded-For spoofing), Turnstile replay, veliki payloadi, unicode i homoglyph email, open redirect, path traversal na download linku, manipulacija tokenom (HMAC, istek) · Ko: A · Gotovo kad: izvještaj `docs/security/pentest-report.md` sa svakim testom i rezultatom.
-- [ ] **P3.SEC.12** Provjera da u `dist/` nema source mapa, `.env` fajlova, `/_dev` stranica ni internih bilješki (`content/intake`) · Ko: A · Gotovo kad: test u CI-u.
+- [~] **P3.SEC.12** Provjera da u `dist/` nema source mapa, `.env` fajlova, `/_dev` stranica ni internih bilješki (`content/intake`) · Ko: A · Gotovo kad: test u CI-u. (agent: Claude, 2026-12-15)
 - [ ] **P3.SEC.13** Audit zavisnosti (`pnpm audit`, licence, napušteni paketi) · Ko: A · Gotovo kad: 0 high/critical.
 - [ ] **P3.SEC.14** Gitleaks scan kompletne historije · Ko: A · Gotovo kad: 0 nalaza.
 - [ ] **P3.SEC.15** Cloudflare: WAF managed rules (free), Bot Fight Mode, rate limiting pravilo za `/api/*` na edgeu · Ko: Z (A vodi) · Gotovo kad: pravila su aktivna i testirana.
