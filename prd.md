@@ -675,7 +675,7 @@ Svaka stranica usluge:
 
 #### P2.SRV: Stranice usluga
 - [ ] **P2.SRV.01** `/services` pregled (6 kartica, uvod, CTA) · Ko: A
-- [ ] **P2.SRV.02** Šablon stranice usluge (sekcije iz §7.4) · Ko: A
+- [~] **P2.SRV.02** Šablon stranice usluge (sekcije iz §7.4) · Ko: A (agent: claude, 2026-12-15)
 - [ ] **P2.SRV.03** Web app development: copy + FAQ + povezani projekti · Ko: A (Z odobrava)
 - [ ] **P2.SRV.04** Website development: copy + FAQ + povezani projekti · Ko: A (Z odobrava)
 - [ ] **P2.SRV.05** Promo videos: copy + FAQ + embedovi videa · Ko: A (Z odobrava)
