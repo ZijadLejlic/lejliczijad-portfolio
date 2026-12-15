@@ -50,6 +50,13 @@ describe('collectInlineHashes', () => {
     );
   });
 
+  it('finds end tags with whitespace or attributes, as browsers accept them', () => {
+    const hashes = collect('<script>a()</script\t\n foo><style>.a{}</style >');
+
+    expect([...hashes.scripts]).toStrictEqual([sha256('a()')]);
+    expect([...hashes.styles]).toStrictEqual([sha256('.a{}')]);
+  });
+
   it('refuses an inline module script, which the ClientRouter follows with a data: script', () => {
     expect(() => collect('<script type="module">a()</script>')).toThrow(/inline module script/);
   });

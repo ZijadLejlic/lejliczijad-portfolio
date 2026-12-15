@@ -85,12 +85,27 @@ export function hashSource(content: string): string {
 // `type` values that make a <script> run. Data blocks (application/ld+json) are not scripts and
 // CSP does not apply to them.
 const EXECUTABLE_SCRIPT_TYPE = /^(?:|module|(?:text|application)\/(?:x-)?(?:java|ecma)script)$/i;
-const SCRIPT_ELEMENT = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
-const STYLE_ELEMENT = /<style\b[^>]*>([\s\S]*?)<\/style\s*>/gi;
+// End tags may carry whitespace and (ignored) attributes, e.g. `</script foo>`, as browsers accept.
+const SCRIPT_ELEMENT = /<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi;
+const STYLE_ELEMENT = /<style\b[^>]*>([\s\S]*?)<\/style\b[^>]*>/gi;
 // A `style` attribute inside a start tag: whitespace before it, quoted value. Text content cannot
 // match because `<`, `>` and quotes are escaped in Astro's text output.
 const STYLE_ATTRIBUTE = /<[a-z][^<>]*?\sstyle\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
 const EVENT_HANDLER_ATTRIBUTE = /<[a-z][^<>]*?\s(on[a-z]+)\s*=/gi;
+
+/**
+ * The page with every match of `element` cut out. Not a sanitizer: it only keeps script and style
+ * bodies from being read as markup by the attribute checks below.
+ */
+function withoutElements(html: string, element: RegExp): string {
+  let rest = '';
+  let from = 0;
+  for (const match of html.matchAll(element)) {
+    rest += `${html.slice(from, match.index)} `;
+    from = match.index + match[0].length;
+  }
+  return rest + html.slice(from);
+}
 
 const ATTRIBUTE = /([^\s"'=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
 
@@ -126,7 +141,7 @@ export function collectInlineHashes(html: string, into: InlineHashes, page = 'pa
     into.styles.add(hashSource(match[1] ?? ''));
   }
   // Script and style bodies are not markup; drop them so their text cannot look like attributes.
-  const markup = html.replace(SCRIPT_ELEMENT, '').replace(STYLE_ELEMENT, '');
+  const markup = withoutElements(withoutElements(html, SCRIPT_ELEMENT), STYLE_ELEMENT);
   for (const match of markup.matchAll(STYLE_ATTRIBUTE)) {
     into.styleAttributes.add(hashSource(decodeEntities(match[1] ?? match[2] ?? '')));
   }
