@@ -1,0 +1,312 @@
+---
+// ServiceLayout (P2.SRV.02, prd.md §7.4): one service page. Sections, in order:
+//    hero (H1 with the keyword, summary)           frontmatter
+//    intro: the client's problem                   MDX body (default slot), skipped when empty
+//    what you get (deliverables)                   frontmatter
+//    who it is for                                 frontmatter
+//    how it works (process, specific to service)   frontmatter
+//    relevant projects (2–3 cards)                 frontmatter, resolved by the page
+//    technologies                                  frontmatter
+//    price and timeline ("from €X")                frontmatter
+//    FAQ (4–6, FAQPage schema)                     frontmatter
+//    CTA: Book a call + Estimate
+// The page resolves the project references and passes plain data, so the dev harness
+// (/_dev/service) renders the same layout from fixtures. JSON-LD: Service + FAQPage + breadcrumbs.
+import type { CollectionEntry } from 'astro:content';
+
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import Accordion from '@/components/ui/Accordion.astro';
+import AccordionItem from '@/components/ui/AccordionItem.astro';
+import Button from '@/components/ui/Button.astro';
+import Cluster from '@/components/ui/Cluster.astro';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Grid from '@/components/ui/Grid.astro';
+import Heading from '@/components/ui/Heading.astro';
+import ProjectCard from '@/components/ui/ProjectCard.astro';
+import Prose from '@/components/ui/Prose.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Tag from '@/components/ui/Tag.astro';
+import Text from '@/components/ui/Text.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { caseStudyPath } from '@/layouts/case-study';
+import {
+  SERVICE_COPY,
+  fromPriceLabel,
+  serviceBreadcrumbs,
+  serviceGraph,
+  servicePath,
+} from '@/layouts/service';
+import { fxShieldAttributes } from '@/lib/fx-shield';
+
+type Service = CollectionEntry<'services'>['data'];
+type Project = CollectionEntry<'projects'>['data'];
+
+interface Props {
+  service: Service;
+  /** The projects in `service.relatedProjects`, resolved by the page. */
+  projects: readonly Project[];
+  /** Show the Estimate button: true once the calculator page exists (P2.EST). */
+  estimate?: boolean;
+  /** Dev harness only: the demo page must stay out of search. */
+  noindex?: boolean;
+}
+
+const { service, projects, estimate = false, noindex } = Astro.props;
+
+const path = servicePath(service.slug);
+const crumbs = serviceBreadcrumbs(service.title, service.slug);
+const price = fromPriceLabel(service.fromPrice);
+const hasIntro = Astro.slots.has('default');
+const jsonLd = serviceGraph({
+  slug: service.slug,
+  title: service.title,
+  summary: service.summary,
+  faq: service.faq,
+});
+---
+
+<BaseLayout
+  title={service.seo.title}
+  description={service.seo.description}
+  path={path}
+  jsonLd={jsonLd}
+  noindex={noindex}
+>
+  <Section spacing="compact">
+    <Stack gap={7}>
+      <Breadcrumbs items={crumbs} />
+      <Stack gap={5} align="start">
+        <Eyebrow tone="accent">{SERVICE_COPY.eyebrow}</Eyebrow>
+        <Heading level={1} class="service__title">
+          {service.h1}
+        </Heading>
+        <Text size="lead" tone="muted" shield="muted" measure>
+          {service.summary}
+        </Text>
+      </Stack>
+    </Stack>
+  </Section>
+
+  {hasIntro && (
+    <Section spacing="compact">
+      <Prose class="service__intro">
+        <slot />
+      </Prose>
+    </Section>
+  )}
+
+  <Section spacing="compact" aria-labelledby="service-deliverables-title">
+    <Stack gap={5}>
+      <Heading level={2} size="h2" id="service-deliverables-title">
+        {SERVICE_COPY.deliverablesTitle}
+      </Heading>
+      <ul class="service__list service__list--check" {...fxShieldAttributes('text')}>
+        {service.deliverables.map((item) => (
+          <li>{item}</li>
+        ))}
+      </ul>
+    </Stack>
+  </Section>
+
+  <Section spacing="compact" aria-labelledby="service-audience-title">
+    <Stack gap={5}>
+      <Heading level={2} size="h2" id="service-audience-title">
+        {SERVICE_COPY.audienceTitle}
+      </Heading>
+      <ul class="service__list" {...fxShieldAttributes('text')}>
+        {service.audience.map((item) => (
+          <li>{item}</li>
+        ))}
+      </ul>
+    </Stack>
+  </Section>
+
+  <Section spacing="compact" aria-labelledby="service-process-title">
+    <Stack gap={5}>
+      <Heading level={2} size="h2" id="service-process-title">
+        {SERVICE_COPY.processTitle}
+      </Heading>
+      <Grid as="ol" min="md" gap={4} class="service__steps">
+        {service.process.map((step, index) => (
+          <li class="service__step">
+            <Stack gap={2} align="start">
+              <span class="service__step-number" aria-hidden="true">
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              <Heading level={3} size="h3">
+                {step.title}
+              </Heading>
+              <Text tone="muted" size="small">
+                {step.description}
+              </Text>
+            </Stack>
+          </li>
+        ))}
+      </Grid>
+    </Stack>
+  </Section>
+
+  <Section spacing="compact" aria-labelledby="service-projects-title">
+    <Stack gap={5}>
+      <Heading level={2} size="h2" id="service-projects-title">
+        {SERVICE_COPY.projectsTitle}
+      </Heading>
+      <Grid as="div" min="lg" gap={5}>
+        {projects.map((project) => (
+          <ProjectCard
+            href={caseStudyPath(project.slug)}
+            title={project.title}
+            client={project.client.name}
+            type={project.type}
+            year={project.year}
+            stack={project.stack}
+            image={project.thumb}
+            imageAlt={project.thumbAlt}
+            headingLevel={3}
+            size="small"
+            format={project.format}
+          />
+        ))}
+      </Grid>
+    </Stack>
+  </Section>
+
+  <Section spacing="compact" aria-labelledby="service-tech-title">
+    <Stack gap={5}>
+      <Heading level={2} size="h2" id="service-tech-title">
+        {SERVICE_COPY.techTitle}
+      </Heading>
+      <Cluster as="ul" gap={2}>
+        {service.tech.map((item) => (
+          <Tag as="li">{item}</Tag>
+        ))}
+      </Cluster>
+    </Stack>
+  </Section>
+
+  <Section spacing="compact" aria-labelledby="service-price-title">
+    <Stack gap={4} align="start">
+      <Heading level={2} size="h2" id="service-price-title">
+        {SERVICE_COPY.priceTitle}
+      </Heading>
+      <Text size="lead" class="service__price">
+        {price ?? SERVICE_COPY.priceFallback}
+      </Text>
+      <Text tone="muted" size="small" shield="muted" measure>
+        {SERVICE_COPY.priceNote}
+      </Text>
+    </Stack>
+  </Section>
+
+  <Section spacing="compact" aria-labelledby="service-faq-title">
+    <Stack gap={5}>
+      <Heading level={2} size="h2" id="service-faq-title">
+        {SERVICE_COPY.faqTitle}
+      </Heading>
+      <Accordion class="service__faq">
+        {service.faq.map((item, index) => (
+          <AccordionItem summary={item.q} id={`faq-${index + 1}`}>
+            <p>{item.a}</p>
+          </AccordionItem>
+        ))}
+      </Accordion>
+    </Stack>
+  </Section>
+
+  <Section spacing="compact" aria-labelledby="service-cta-title">
+    <aside class="service__cta">
+      <Stack gap={4} align="start">
+        <Heading level={2} size="h3" id="service-cta-title">
+          {SERVICE_COPY.cta.title}
+        </Heading>
+        <Text tone="muted" shield="muted" measure>
+          {SERVICE_COPY.cta.text}
+        </Text>
+        <Cluster gap={3}>
+          <Button href={SERVICE_COPY.cta.book.href}>{SERVICE_COPY.cta.book.label}</Button>
+          {estimate && (
+            <Button href={SERVICE_COPY.cta.estimate.href} variant="secondary">
+              {SERVICE_COPY.cta.estimate.label}
+            </Button>
+          )}
+        </Cluster>
+      </Stack>
+    </aside>
+  </Section>
+</BaseLayout>
+
+<style>
+  /* em, not ch, so the fallback font wraps the title the same way before the web font arrives. */
+  :global(.service__title) {
+    max-inline-size: 16em;
+  }
+
+  .service__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    max-inline-size: var(--measure-prose);
+    padding-inline-start: var(--space-5);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    list-style: disc;
+  }
+
+  .service__list li {
+    overflow-wrap: anywhere;
+  }
+
+  .service__list li::marker {
+    color: var(--color-accent);
+  }
+
+  .service__list--check {
+    padding-inline-start: 0;
+    list-style: none;
+  }
+
+  .service__list--check li {
+    position: relative;
+    padding-inline-start: var(--space-5);
+  }
+
+  .service__list--check li::before {
+    position: absolute;
+    inset-block-start: 0.65em;
+    inset-inline-start: 0;
+    inline-size: var(--space-3);
+    block-size: 2px;
+    content: '';
+    background-color: var(--color-accent);
+  }
+
+  .service__step {
+    min-inline-size: 0;
+    padding: var(--space-5);
+    background-color: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  .service__step-number {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    color: var(--color-accent);
+  }
+
+  :global(.service__price) {
+    font-weight: 600;
+  }
+
+  :global(.service__faq) {
+    max-inline-size: var(--measure-prose);
+  }
+
+  .service__cta {
+    padding: var(--space-6);
+    background-color: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+</style>
