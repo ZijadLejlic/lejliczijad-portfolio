@@ -1,0 +1,60 @@
+import { expect, test } from '../fixtures/stable';
+
+// Article template (P2.BLOG.02), rendered from demo fixtures at /_dev/post.
+const PAGE = '/_dev/post';
+
+test('shows the article parts: meta line, contents, body, blocks and related posts', async ({
+  page,
+}) => {
+  await page.goto(PAGE);
+
+  await expect(page.locator('main h1')).toHaveCount(1);
+  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Blog');
+
+  const meta = page.locator('.post__meta');
+  await expect(meta).toContainText('By Zijad Lejlić');
+  await expect(meta.locator('time').first()).toHaveAttribute('datetime', '2026-12-01');
+  await expect(meta).toContainText('Updated Dec 10, 2026');
+  await expect(meta).toContainText('4 min read');
+
+  await expect(page.getByRole('navigation', { name: 'On this page' }).getByRole('link')).toHaveText(
+    ['Demo first section', 'Demo subsection', 'Demo code section', 'Demo closing section'],
+  );
+  await expect(page.getByRole('link', { name: 'Demo subsection' })).toHaveAttribute(
+    'href',
+    '#demo-subsection',
+  );
+
+  // Shiki ran at build time: tokens are colored by design-token variables, not inline hex.
+  const code = page.locator('pre.astro-code');
+  await expect(code).toBeVisible();
+  await expect(code.locator('span[style*="--astro-code-token-keyword"]').first()).toBeVisible();
+
+  await expect(page.getByRole('link', { name: 'Get the guide' })).toHaveAttribute(
+    'href',
+    '/guide/web-app-cost',
+  );
+  await expect(page.getByRole('link', { name: 'Book a call' }).last()).toHaveAttribute(
+    'href',
+    '/contact',
+  );
+  await expect(page.getByRole('region', { name: 'Keep reading' }).getByRole('link')).toHaveText([
+    'Demo related article one',
+    'Demo related article two',
+  ]);
+});
+
+for (const width of [320, 375, 768, 1280, 1920]) {
+  test(`has no horizontal overflow at ${width} px and the code block scrolls inside`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(PAGE);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    const box = await page.locator('pre.astro-code').boundingBox();
+    expect(box && box.x + box.width).toBeLessThanOrEqual(width);
+  });
+}

@@ -120,7 +120,24 @@
   margin-block: var(--space-8);
 }
 
-/* Code blocks (Shiki themes them in P2.BLOG.02); they scroll inside, never widen the page. */
+/* Code blocks: Shiki (theme `css-variables`, astro.config.ts) marks up tokens at build time and
+   these variables give them design tokens. Only five roles exist, so strings and constants share
+   the success and accent colors. Every pair clears 4.5:1 on --color-surface-1. They scroll inside,
+   never widen the page. */
+.prose pre.astro-code {
+  --astro-code-foreground: var(--color-text);
+  --astro-code-background: var(--color-surface-1);
+  --astro-code-token-constant: var(--color-accent-hover);
+  --astro-code-token-string: var(--color-success);
+  --astro-code-token-comment: var(--color-text-muted);
+  --astro-code-token-keyword: var(--color-danger);
+  --astro-code-token-parameter: var(--color-text);
+  --astro-code-token-function: var(--color-accent-hover);
+  --astro-code-token-string-expression: var(--color-success);
+  --astro-code-token-punctuation: var(--color-text-muted);
+  --astro-code-token-link: var(--color-accent-hover);
+}
+
 .prose pre {
   max-width: 100%;
   padding: var(--space-4) var(--space-5);
