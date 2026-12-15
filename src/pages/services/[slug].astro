@@ -1,0 +1,33 @@
+---
+// Service route (P2.SRV.02): one static page per entry in the `services` collection. The related
+// projects are resolved here (drafts only outside production, like the Work listing) and the layout
+// gets plain data. The Estimate button appears once /estimate exists (P2.EST).
+import { getCollection, getEntries, render } from 'astro:content';
+import type { GetStaticPaths } from 'astro';
+
+import ServiceLayout from '@/layouts/ServiceLayout.astro';
+import { isPublished } from '@/layouts/case-study';
+import { estimatePageExists } from '@/layouts/service';
+import { isProduction } from '@/lib/deploy-env';
+
+export const getStaticPaths = (async () => {
+  const services = await getCollection('services');
+  return Promise.all(
+    services.map(async (entry) => {
+      const related = await getEntries(entry.data.relatedProjects);
+      const projects = related
+        .map((project) => project.data)
+        .filter((project) => isPublished(project, isProduction));
+      return { params: { slug: entry.id }, props: { entry, projects } };
+    }),
+  );
+}) satisfies GetStaticPaths;
+
+const { entry, projects } = Astro.props;
+const { Content } = await render(entry);
+const routeFiles = Object.keys(import.meta.glob('/src/pages/**/*.astro'));
+---
+
+<ServiceLayout service={entry.data} projects={projects} estimate={estimatePageExists(routeFiles)}>
+  <Content />
+</ServiceLayout>

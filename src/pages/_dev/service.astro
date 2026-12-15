@@ -1,0 +1,16 @@
+---
+// Dev harness for the service page template (P2.SRV.02): ServiceLayout rendered from demo fixtures
+// (tests/fixtures/service), with the Estimate button on. `?price=none` shows the page without a
+// starting price. Never built for production (src/lib/dev-pages.ts).
+import ServiceLayout from '@/layouts/ServiceLayout.astro';
+
+import Body from '../../../tests/fixtures/service/body.mdx';
+import { DEMO_SERVICE, DEMO_SERVICE_PROJECTS } from '../../../tests/fixtures/service/service';
+
+const noPrice = Astro.url.searchParams.get('price') === 'none';
+const service = noPrice ? { ...DEMO_SERVICE, fromPrice: undefined } : DEMO_SERVICE;
+---
+
+<ServiceLayout service={service} projects={DEMO_SERVICE_PROJECTS} estimate noindex>
+  <Body />
+</ServiceLayout>
