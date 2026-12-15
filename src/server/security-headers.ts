@@ -9,8 +9,10 @@ export const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
+  // No `interest-cohort` or `browsing-topics`: Chrome no longer knows them and logs a console
+  // error for each, which the e2e console checks catch (tech.md §13.2 note).
   'Permissions-Policy':
-    'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), browsing-topics=(), accelerometer=(self), gyroscope=(self)',
+    'camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(self), gyroscope=(self)',
   'Cross-Origin-Opener-Policy': 'same-origin',
   'Cross-Origin-Resource-Policy': 'same-site',
   'X-DNS-Prefetch-Control': 'off',
