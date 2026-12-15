@@ -1,5 +1,17 @@
-# Hashed build assets never change under the same URL (tech.md §13.2). The rest of the
-# security headers arrive with P3.SEC.01.
+# Security headers for every static asset (tech.md §13.2). The Worker (/api/*) sends the same set
+# from src/server/security-headers.ts; tests/unit/server/security-headers.test.ts keeps them equal.
+# HSTS gets `preload` in P3.SEC.04. The page Content-Security-Policy with build hashes is P3.SEC.02.
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), browsing-topics=(), accelerometer=(self), gyroscope=(self)
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-site
+  X-DNS-Prefetch-Control: off
+
+# Hashed build assets never change under the same URL (tech.md §13.2).
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
