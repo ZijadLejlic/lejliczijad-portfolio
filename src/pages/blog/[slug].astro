@@ -1,0 +1,39 @@
+---
+// Article route (P2.BLOG.02): one static page per published post. Reading time comes from the raw
+// MDX body; related posts share tags (src/layouts/post.ts). Drafts are built for dev and preview,
+// never for production. The lead magnet block appears once /guide/web-app-cost exists (P2.LEAD).
+import { getCollection, render } from 'astro:content';
+import type { GetStaticPaths } from 'astro';
+
+import { POST_MDX_COMPONENTS } from '@/components/blog/mdx-components';
+import PostLayout from '@/layouts/PostLayout.astro';
+import { LEAD_MAGNET_PATH, isPublishedPost, readingMinutes, relatedPosts } from '@/layouts/post';
+import { isProduction } from '@/lib/deploy-env';
+import { pageExists } from '@/lib/seo/llms-txt';
+
+export const getStaticPaths = (async () => {
+  const posts = await getCollection('posts', ({ data }) => isPublishedPost(data, isProduction));
+  const listed = posts.map((entry) => ({ ...entry.data, entry }));
+  return posts.map((entry) => ({
+    params: { slug: entry.id },
+    props: {
+      entry,
+      related: relatedPosts(listed, entry.data).map((item) => item.entry.data),
+    },
+  }));
+}) satisfies GetStaticPaths;
+
+const { entry, related } = Astro.props;
+const { Content, headings } = await render(entry);
+const routeFiles = Object.keys(import.meta.glob('/src/pages/**/*.astro'));
+---
+
+<PostLayout
+  post={entry.data}
+  headings={headings}
+  minutes={readingMinutes(entry.body ?? '')}
+  related={related}
+  leadMagnet={pageExists(LEAD_MAGNET_PATH, routeFiles)}
+>
+  <Content components={POST_MDX_COMPONENTS} />
+</PostLayout>

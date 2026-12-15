@@ -695,7 +695,7 @@ Svaka stranica usluge:
 
 #### P2.BLOG: Blog
 - [ ] **P2.BLOG.01** Listing `/blog` (paginacija od 12, tagovi) · Ko: A
-- [ ] **P2.BLOG.02** Šablon članka (TOC, vrijeme čitanja, autor, datumi, povezani članci, CTA, lead magnet blok, kod blokovi uz Shiki) · Ko: A
+- [x] **P2.BLOG.02** Šablon članka (TOC, vrijeme čitanja, autor, datumi, povezani članci, CTA, lead magnet blok, kod blokovi uz Shiki) · Ko: A · **Bilješka (2026-12-15):** `src/layouts/PostLayout.astro` + `src/layouts/post.ts` + `src/pages/blog/[slug].astro`. Hero (tagovi, naslov, opis, autor, objavljeno i izmijenjeno, vrijeme čitanja, cover), TOC (`##`/`###`, ≥ 3 stavke; sticky kolona od 64em), tijelo u `Prose`, lead magnet blok (skriven dok ne postoji `/guide/web-app-cost`), CTA "Book a call", povezani članci (zajednički tagovi, do 3) i JSON-LD graf s `BlogPosting`. Shiki u buildu s temom `css-variables` mapiranom na tokene. Unit (`post.test.ts`) i E2E (`post.spec.ts` nad `/_dev/post`, chromium) prolaze, `pnpm check` i `pnpm build` prolaze; 375 i 1280 px pogledani, 0 horizontalnog skrola. **Nije urađeno ni provjereno:** nema pravog članka (P2.BLOG.05–07), pa nije vidjeno s pravim sadržajem; copy lead magnet i CTA bloka čeka Zijadovo odobrenje (`TODO(content)` u `post.ts`); lead magnet blok je samo link, forma dolazi s P2.LEAD.07; aktivna stavka TOC-a pri skrolu nije rađena; JSON-LD validacija je P2.BLOG.04; WebKit i mobilni projekti (CI), VoiceOver (P1.QA.05).
 - [ ] **P2.BLOG.03** RSS `/rss.xml` · Ko: A
 - [ ] **P2.BLOG.04** JSON-LD `BlogPosting` · Ko: A
 - [ ] **P2.BLOG.05** Članak 1: "How I Digitized a Polyclinic: Building Avicena" (case-study priča, link na CS) · Ko: A+Z

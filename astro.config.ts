@@ -58,6 +58,9 @@ export default defineConfig({
     routing: { prefixDefaultLocale: false },
   },
   output: 'static',
+  // Code in posts (P2.BLOG.02): Shiki highlights at build time. `css-variables` has no colors of
+  // its own, so prose.css maps every token class to the design tokens (tech.md §2).
+  markdown: { shikiConfig: { theme: 'css-variables' } },
   // MDX for content collections (tech.md §2, §5): case studies, posts, services, lab.
   // contentReferences() fails the build on a reference to a missing entry (P1.CNT.05).
   // sitemap(): indexable pages only, lastmod from git (P1.SEO.01); robots.txt links it (P1.SEO.02).

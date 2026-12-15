@@ -1,0 +1,311 @@
+---
+// PostLayout (P2.BLOG.02, prd.md §7.8): one blog article. The layout builds everything around the
+// MDX body (default slot, rendered in <Prose> with POST_MDX_COMPONENTS):
+//    hero (tags, title, description, author, dates, reading time, cover)
+//    contents (`##` and `###` of the body; a sticky side column on wide screens)
+//    body
+//    lead magnet block (only once the guide page exists, P2.LEAD)
+//    CTA block
+//    related posts
+// The page resolves related posts and reading time and passes plain data, so the dev harness
+// (/_dev/post) renders the same layout from fixtures. Code blocks are highlighted at build time
+// by Shiki (astro.config.ts) with the theme in prose.css.
+import type { CollectionEntry } from 'astro:content';
+
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import Picture from '@/components/media/Picture.astro';
+import Button from '@/components/ui/Button.astro';
+import Cluster from '@/components/ui/Cluster.astro';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Grid from '@/components/ui/Grid.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Link from '@/components/ui/Link.astro';
+import Prose from '@/components/ui/Prose.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Tag from '@/components/ui/Tag.astro';
+import Text from '@/components/ui/Text.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import {
+  POST_AUTHOR,
+  POST_COPY,
+  formatPostDate,
+  postBreadcrumbs,
+  postDateTime,
+  postGraph,
+  postPath,
+  readingTimeLabel,
+  showUpdated,
+  tocItems,
+  type TocHeading,
+} from '@/layouts/post';
+
+type Post = CollectionEntry<'posts'>['data'];
+
+interface Props {
+  post: Post;
+  /** Headings of the MDX body (`render(entry).headings`). */
+  headings: readonly TocHeading[];
+  /** From `readingMinutes(entry.body)`. */
+  minutes: number;
+  /** Other posts to read next (`relatedPosts()`). */
+  related?: readonly Post[];
+  /** Show the lead magnet block: true once the guide page exists. */
+  leadMagnet?: boolean;
+  /** Dev harness only: the demo page must stay out of search. */
+  noindex?: boolean;
+}
+
+const { post, headings, minutes, related = [], leadMagnet = false, noindex } = Astro.props;
+
+const path = postPath(post.slug);
+const crumbs = postBreadcrumbs(post.title, post.slug);
+const toc = tocItems(headings);
+const updated = showUpdated(post.publishedAt, post.updatedAt) ? post.updatedAt : undefined;
+const jsonLd = postGraph({
+  slug: post.slug,
+  title: post.title,
+  description: post.description,
+  publishedAt: post.publishedAt,
+  updatedAt: post.updatedAt,
+  tags: post.tags,
+  keywords: post.seo.keywords,
+});
+---
+
+<BaseLayout
+  title={post.seo.title}
+  description={post.seo.description}
+  path={path}
+  type="article"
+  published={post.publishedAt}
+  modified={post.updatedAt}
+  jsonLd={jsonLd}
+  noindex={noindex}
+>
+  <Section spacing="compact">
+    <Stack gap={7}>
+      <Breadcrumbs items={crumbs} />
+      <Stack gap={5} align="start">
+        <Eyebrow tone="accent">Insights</Eyebrow>
+        <Heading level={1} class="post__title">
+          {post.title}
+        </Heading>
+        <Text size="lead" tone="muted" shield="muted" measure>
+          {post.description}
+        </Text>
+        <Cluster as="ul" gap={2} aria-label="Topics">
+          {post.tags.map((tag) => (
+            <Tag as="li">{tag}</Tag>
+          ))}
+        </Cluster>
+        <Text size="small" tone="muted" shield="muted" class="post__meta">
+          <span>
+            By {POST_AUTHOR.name}, {POST_AUTHOR.jobTitle}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            Published{' '}
+            <time datetime={postDateTime(post.publishedAt)}>
+              {formatPostDate(post.publishedAt)}
+            </time>
+          </span>
+          {updated && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>
+                Updated <time datetime={postDateTime(updated)}>{formatPostDate(updated)}</time>
+              </span>
+            </>
+          )}
+          <span aria-hidden="true">·</span>
+          <span>{readingTimeLabel(minutes)}</span>
+        </Text>
+      </Stack>
+      <Picture
+        class="post__cover"
+        src={post.cover}
+        alt={post.coverAlt}
+        sizes="(min-width: 90rem) 1344px, 100vw"
+        widths={[480, 800, 1200, 1600, 2000]}
+        priority
+      />
+    </Stack>
+  </Section>
+
+  <Section spacing="compact">
+    <div class:list={['post__layout', toc.length > 0 && 'post__layout--toc']}>
+      {toc.length > 0 && (
+        <nav class="post__toc" aria-labelledby="post-toc-title">
+          <p class="post__toc-title" id="post-toc-title">
+            {POST_COPY.tocTitle}
+          </p>
+          <Stack as="ol" gap={2}>
+            {toc.map((item) => (
+              <li class:list={['post__toc-item', `post__toc-item--${item.depth}`]}>
+                <Link href={`#${item.slug}`} variant="quiet" prefetch={false}>
+                  {item.text}
+                </Link>
+              </li>
+            ))}
+          </Stack>
+        </nav>
+      )}
+      <Prose as="article" class="post__body">
+        <slot />
+      </Prose>
+    </div>
+  </Section>
+
+  {leadMagnet && (
+    <Section spacing="compact" aria-labelledby="post-lead-title">
+      <aside class="post__block post__block--lead">
+        <Stack gap={4} align="start">
+          <Eyebrow tone="accent">{POST_COPY.leadMagnet.eyebrow}</Eyebrow>
+          <Heading level={2} size="h3" id="post-lead-title">
+            {POST_COPY.leadMagnet.title}
+          </Heading>
+          <Text tone="muted" shield="muted" measure>
+            {POST_COPY.leadMagnet.text}
+          </Text>
+          <Button href={POST_COPY.leadMagnet.href} variant="secondary">
+            {POST_COPY.leadMagnet.button}
+          </Button>
+        </Stack>
+      </aside>
+    </Section>
+  )}
+
+  <Section spacing="compact" aria-labelledby="post-cta-title">
+    <aside class="post__block post__block--cta">
+      <Stack gap={4} align="start">
+        <Heading level={2} size="h3" id="post-cta-title">
+          {POST_COPY.cta.title}
+        </Heading>
+        <Text tone="muted" shield="muted" measure>
+          {POST_COPY.cta.text}
+        </Text>
+        <Button href={POST_COPY.cta.href}>{POST_COPY.cta.button}</Button>
+      </Stack>
+    </aside>
+  </Section>
+
+  {related.length > 0 && (
+    <Section aria-labelledby="post-related-title">
+      <Stack gap={6}>
+        <Heading level={2} size="h3" id="post-related-title">
+          {POST_COPY.relatedTitle}
+        </Heading>
+        <Grid as="ul" min="sm" gap={4}>
+          {related.map((item) => (
+            <li class="post__related-item">
+              <Stack gap={2} align="start">
+                <Text size="small" tone="muted" shield="muted">
+                  <time datetime={postDateTime(item.publishedAt)}>
+                    {formatPostDate(item.publishedAt)}
+                  </time>
+                </Text>
+                <Heading level={3} size="body">
+                  <Link href={postPath(item.slug)} variant="quiet">
+                    {item.title}
+                  </Link>
+                </Heading>
+                <Text size="small" tone="muted" shield="muted">
+                  {item.description}
+                </Text>
+              </Stack>
+            </li>
+          ))}
+        </Grid>
+      </Stack>
+    </Section>
+  )}
+</BaseLayout>
+
+<style>
+  /* em, not ch, so the fallback font wraps the title the same way before the web font arrives. */
+  :global(.post__title) {
+    max-inline-size: 16em;
+  }
+
+  :global(.post__cover) {
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  :global(.post__meta) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .post__layout {
+    display: grid;
+    gap: var(--space-6);
+    min-inline-size: 0;
+  }
+
+  .post__layout > :global(*) {
+    min-inline-size: 0;
+  }
+
+  .post__toc {
+    padding: var(--space-4) var(--space-5);
+    font-size: var(--text-small);
+    line-height: var(--leading-small);
+    background-color: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+
+  .post__toc-title {
+    margin-block-end: var(--space-3);
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+  }
+
+  .post__toc-item--3 {
+    padding-inline-start: var(--space-4);
+  }
+
+  .post__toc :global(a) {
+    overflow-wrap: anywhere;
+  }
+
+  /* Wide screens: contents in a sticky column on the left, article on the right. */
+  @media (width >= 64em) {
+    .post__layout--toc {
+      grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
+      gap: var(--space-8);
+      align-items: start;
+    }
+
+    .post__toc {
+      position: sticky;
+      inset-block-start: var(--space-9);
+    }
+  }
+
+  .post__block {
+    padding: var(--space-6);
+    background-color: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .post__block--lead {
+    border-color: var(--color-accent);
+  }
+
+  .post__related-item {
+    min-inline-size: 0;
+    padding: var(--space-5);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+</style>

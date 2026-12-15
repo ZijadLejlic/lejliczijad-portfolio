@@ -1,0 +1,21 @@
+---
+// Dev harness for the article template (P2.BLOG.02): PostLayout rendered from demo fixtures
+// (tests/fixtures/post), with the lead magnet block on. Never built for production
+// (src/lib/dev-pages.ts).
+import { POST_MDX_COMPONENTS } from '@/components/blog/mdx-components';
+import PostLayout from '@/layouts/PostLayout.astro';
+
+import Body, { getHeadings } from '../../../tests/fixtures/post/body.mdx';
+import { DEMO_POST, DEMO_RELATED } from '../../../tests/fixtures/post/post';
+---
+
+<PostLayout
+  post={DEMO_POST}
+  headings={getHeadings()}
+  minutes={4}
+  related={DEMO_RELATED}
+  leadMagnet
+  noindex
+>
+  <Body components={POST_MDX_COMPONENTS} />
+</PostLayout>
