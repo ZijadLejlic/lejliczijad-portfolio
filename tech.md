@@ -1336,6 +1336,6 @@ Format: `ADR-NNN · Naslov · Status (Accepted/Superseded) · Datum · Kontekst 
 | ADR-017 | Clash Display i Satoshi se ne commituju; `postinstall` (`scripts/fonts/fetch.ts`) ih preuzima iz Fontshare ZIP-ova i provjerava SHA-256 ([docs/adr/017-fonts-fetched-not-committed.md](docs/adr/017-fonts-fetched-not-committed.md)) | Accepted |
 | ADR-018 | OG slike pri buildu kroz satori + `@resvg/resvg-js` (MPL-2.0, izuzetak samo za build-time alate) i originalne TTF fajlove iz Fontshare ZIP-ova ([docs/adr/018-og-images-satori-resvg.md](docs/adr/018-og-images-satori-resvg.md)) | Accepted |
 | ADR-019 | GSAP pod "Standard no-charge" licencom, izuzetak od AGENTS.md §11; učitava se lijeno ([docs/adr/019-gsap-license.md](docs/adr/019-gsap-license.md)) | Accepted |
-| ADR-020 | CSP s build hashevima (unija za sve stranice) u `dist/client/_headers` umjesto Astro `security.csp`; bez inline JS/CSS i bez `upgrade-insecure-requests` ([docs/adr/020-csp-build-hashes.md](docs/adr/020-csp-build-hashes.md)) | Proposed |
+| ADR-020 | CSP s build hashevima (unija za sve stranice) u `dist/client/_headers` umjesto Astro `security.csp`; bez inline JS/CSS i bez `upgrade-insecure-requests` ([docs/adr/020-csp-build-hashes.md](docs/adr/020-csp-build-hashes.md)) | Accepted |
 
 Nove ADR-ove agent dodaje u `docs/adr/NNN-naslov.md`, a ovu tabelu ažurira u istom PR-u.

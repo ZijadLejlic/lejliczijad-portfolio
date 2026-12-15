@@ -1,8 +1,9 @@
 # ADR-020 · CSP s build hashevima u `_headers`, bez Astro `security.csp`
 
-- **Status:** Proposed (Zijad odobrava u PR-u za P3.SEC.02)
+- **Status:** Accepted
 - **Datum:** 2026-12-15
 - **Task:** P3.SEC.02
+- **Odobrio:** Zijad (chat, 2026-12-15, "Approve ADR-020")
 - **Dopunjuje:** tech.md §13.3 (CSP), ADR-006 (jedan persistentni canvas kroz View Transitions, tj. ClientRouter)
 
 ## Kontekst
