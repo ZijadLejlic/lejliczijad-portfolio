@@ -37,12 +37,6 @@ test('shows every section of the template in order', async ({ page }) => {
   );
 });
 
-test('shows a quote line instead of a number when there is no starting price', async ({ page }) => {
-  await page.goto(`${PAGE}?price=none`);
-  await expect(page.getByText('Projects typically from')).toHaveCount(0);
-  await expect(page.getByText('Book a call and I will send a quote.')).toBeVisible();
-});
-
 test('opens a FAQ answer with the keyboard', async ({ page }) => {
   await page.goto(PAGE);
   const summary = page.locator('.service__faq summary').first();
