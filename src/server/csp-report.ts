@@ -27,7 +27,8 @@ export const MAX_FIELD_LENGTH = 200;
 /** Browsers send at most 40 characters of the blocked code (CSP3 "sample"). */
 export const MAX_SAMPLE_LENGTH = 40;
 
-const ENDPOINT = 'csp-report';
+export const CSP_REPORT_ENDPOINT = 'csp-report';
+const ENDPOINT = CSP_REPORT_ENDPOINT;
 
 const REPORTS_JSON = /^application\/reports\+json\s*(?:;\s*charset\s*=\s*"?utf-8"?\s*)?$/i;
 const CSP_REPORT = /^application\/csp-report\s*(?:;\s*charset\s*=\s*"?utf-8"?\s*)?$/i;

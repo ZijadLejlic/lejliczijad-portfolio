@@ -28,6 +28,8 @@ export type LogEvent =
       status: number | null;
       code: string | null;
     }
+  // Only the error's class name, never `message` or `stack`: both can echo visitor input.
+  | { event: 'unhandled_error'; endpoint: string; name: string }
   | CspViolationLog;
 
 export type Logger = (entry: LogEvent) => void;

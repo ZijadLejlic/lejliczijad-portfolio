@@ -1168,7 +1168,7 @@ report-to csp-endpoint;
 - Nikad `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `new Function` ni `set:html` s podacima koji nisu statični sadržaj iz repoa.
 - Svi spoljni linkovi: `rel="noopener noreferrer"` i `target="_blank"` samo uz vizuelnu oznaku.
 - Nikad se ne loguju email, poruka, IP ni token. IP se loguje samo kao `sha256(ip + IP_HASH_SALT + YYYY-MM-DD)`, a i to samo za rate-limit događaje.
-- Greške prema klijentu su generičke; detalji idu u Workers Logs bez PII.
+- Greške prema klijentu su generičke; detalji idu u Workers Logs bez PII. Neuhvaćen izuzetak u `/api/*` ruti hvata `withErrorBoundary()` (`src/server/errors.ts`): klijent dobija `500 internal_error`, a log samo `{ event: 'unhandled_error', endpoint, name }` s imenom klase greške, nikad `message` ni `stack` (mogu odjeknuti unos posjetioca). `tests/unit/server/errors.test.ts` ruši build ako se u `src/server` ili `src/pages/api` pojavi `console.*` van `log.ts` ili `.stack`.
 - Nova treća strana = ažuriranje CSP-a + Privacy Policyja + §15 + ADR.
 
 ### 13.5 Plan pen testa (Faza 3)
