@@ -11,6 +11,11 @@ import {
   normalizeMultiline,
 } from './normalize';
 
+// On its first parse zod probes for eval with `new Function('')`. The page CSP has no
+// 'unsafe-eval', so the browser reports that probe as a violation even though zod catches it
+// (P3.SEC.02). jitless skips the probe; the Worker cannot eval either, so nothing is lost there.
+z.config({ jitless: true });
+
 /**
  * Turnstile `action` of the contact widget (tech.md §9.2). The form renders the widget with it and
  * the server accepts only tokens that carry it, so both read this one constant.
