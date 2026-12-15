@@ -760,7 +760,7 @@ Svaka stranica usluge:
 - [ ] **P3.SEC.04** HSTS s `preload` (nakon 2 sedmice stabilnog HTTPS-a) + prijava na hstspreload.org · Ko: Z (A vodi) · Gotovo kad: domena je na listi za preload.
 - [ ] **P3.SEC.05** `Permissions-Policy`, `COOP`, `CORP`, `Referrer-Policy`, `X-Content-Type-Options`, `X-Frame-Options`/`frame-ancestors` · Ko: A
 - [ ] **P3.SEC.06** SRI za sve skripte treće strane gdje je moguće (Umami) ili self-proxy · Ko: A
-- [ ] **P3.SEC.07** Threat model (STRIDE) za sve API endpointe → `docs/security/threat-model.md` · Ko: A
+- [x] **P3.SEC.07** Threat model (STRIDE) za sve API endpointe → `docs/security/threat-model.md` · Ko: A (agent: claude, 2026-12-15) · **Bilješka (2026-12-15):** STRIDE za `contact`, `csp-report` i `health` iz stvarnog koda, plus planirani `estimate`, `lead` i `guide/download` iz tech.md §9 (označeni kao PLAN). Registar otvorenih rizika u §8; najvažniji su isključen dnevni limit (P1.CONT.14) i edge rate limit (P3.SEC.15). **Nije provjereno:** aktivno testiranje napadom (to su P3.SEC.09 i P3.SEC.11).
 - [ ] **P3.SEC.08** OWASP ZAP baseline scan (cijeli sajt) u CI-u · Ko: A · Gotovo kad: 0 High/Medium.
 - [ ] **P3.SEC.09** OWASP ZAP active scan na preview okruženju protiv `/api/*` · Ko: A · Gotovo kad: 0 High/Medium.
 - [ ] **P3.SEC.10** nuclei scan (templates: misconfig, exposures, cves) · Ko: A
