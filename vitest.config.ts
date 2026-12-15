@@ -58,6 +58,7 @@ export default getViteConfig({
               // Same rate-limit bindings as wrangler.jsonc, simulated locally (P1.CONT.08).
               ratelimits: {
                 RL_FORMS: { namespace_id: '1001', simple: { limit: 5, period: 60 } },
+                RL_CSP: { namespace_id: '1003', simple: { limit: 30, period: 60 } },
               },
               kvNamespaces: ['RL_DAILY'],
             },
