@@ -771,7 +771,7 @@ Svaka stranica usluge:
 - [ ] **P3.SEC.15** Cloudflare: WAF managed rules (free), Bot Fight Mode, rate limiting pravilo za `/api/*` na edgeu · Ko: Z (A vodi) · Gotovo kad: pravila su aktivna i testirana.
 - [ ] **P3.SEC.16** Prava Cloudflare API tokena (minimalno: Workers deploy za jedan nalog) i 2FA na svim nalozima (GitHub, Cloudflare, Resend, Cal.com, Hostinger) · Ko: Z · Gotovo kad: checklista je potvrđena.
 - [ ] **P3.SEC.17** Rotacija tajni (dokumentovan postupak) · Ko: A · Gotovo kad: `docs/security/secrets-rotation.md`.
-- [ ] **P3.SEC.18** Logovanje bez PII (IP hashiran dnevnom solju), obrada grešaka bez stack traceova prema klijentu · Ko: A
+- [x] **P3.SEC.18** Logovanje bez PII (IP hashiran dnevnom solju), obrada grešaka bez stack traceova prema klijentu · Ko: A
 - [ ] **P3.SEC.19** SSL Labs test (A+) · Ko: A
 - [ ] **P3.SEC.20** DMARC `p=quarantine` nakon 2 sedmice čistih izvještaja (pa `reject`) · Ko: Z (A vodi)
 - [ ] **P3.SEC.21** Retest svih nalaza nakon popravki + završni izvještaj · Ko: A
