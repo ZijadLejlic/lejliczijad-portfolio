@@ -15,6 +15,18 @@ export function hideGlyphs(selector: string): string {
   }`;
 }
 
+/**
+ * Adds test-only CSS to the page. Not `page.addStyleTag`: the page CSP blocks inline <style>
+ * elements (P3.SEC.02), while a constructed stylesheet is CSSOM, which CSP does not govern.
+ */
+export async function addTestStyles(page: Page, css: string): Promise<void> {
+  await page.evaluate((text) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(text);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  }, css);
+}
+
 export interface Clip {
   x: number;
   y: number;

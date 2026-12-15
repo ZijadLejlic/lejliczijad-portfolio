@@ -5,7 +5,13 @@ import { expect, test } from '@playwright/test';
 import { contrastRatio, parseHex, type Rgb } from '@/lib/contrast';
 import { SHIELD_TEXT, parseShieldTone } from '@/lib/fx-shield';
 
-import { brightestPixels, contentBox, hideGlyphs, type Clip } from '../fixtures/contrast';
+import {
+  addTestStyles,
+  brightestPixels,
+  contentBox,
+  hideGlyphs,
+  type Clip,
+} from '../fixtures/contrast';
 
 // P1.FACE.10, P1.FACE.13: wherever the head is placed (above the copy on a phone, behind it on a
 // tablet, right of it on a desktop), every shielded text block in the hero keeps its WCAG contrast. The glyphs are made
@@ -44,7 +50,7 @@ for (const size of SIZES) {
     await expect(page.locator('[data-fx-poster]')).toHaveAttribute('data-fx-poster-faded', '');
     await page.waitForTimeout(2000);
 
-    await page.addStyleTag({ content: hideGlyphs(BLOCKS) });
+    await addTestStyles(page, hideGlyphs(BLOCKS));
     const blocks = page.locator(BLOCKS);
     const count = await blocks.count();
     expect(count).toBeGreaterThan(3);
