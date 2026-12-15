@@ -128,7 +128,8 @@ export default defineConfig([
 
   {
     files: ['src/**/*.{ts,astro,svelte}'],
-    ignores: ['src/server/**', 'src/pages/api/**'],
+    // src/middleware.ts only changes on-demand (Worker) responses, so it is server code too.
+    ignores: ['src/server/**', 'src/pages/api/**', 'src/middleware.ts'],
     rules: {
       'no-restricted-imports': ['error', { patterns: SERVER_IMPORT_PATTERNS }],
     },

@@ -1120,7 +1120,7 @@ Ako tabela sati i satnica uđu u klijentski JS bundle, satnicu može pročitati 
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=(), browsing-topics=(), accelerometer=(self), gyroscope=(self)
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(self), gyroscope=(self)
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-site
   X-DNS-Prefetch-Control: off
@@ -1128,6 +1128,7 @@ Ako tabela sati i satnica uđu u klijentski JS bundle, satnicu može pročitati 
   Cache-Control: public, max-age=31536000, immutable
 ```
 > HSTS `preload` se dodaje tek u P3.SEC.04. Do tada se koristi `max-age=31536000; includeSubDomains`.
+> `interest-cohort` i `browsing-topics` su izbačeni iz `Permissions-Policy` (P3.SEC.01, 2026-12-15): Chrome ih više ne prepoznaje i za svaki upiše grešku u konzolu ("Unrecognized feature"), a zabrana nepostojeće funkcije ništa ne štiti.
 
 ### 13.3 Content-Security-Policy (polazna; tačne hostove provjeriti pri implementaciji)
 ```

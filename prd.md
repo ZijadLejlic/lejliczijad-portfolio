@@ -754,7 +754,7 @@ Svaka stranica usluge:
 ### FAZA 3: Hardening i sertifikacija
 
 #### P3.SEC: Sigurnost
-- [ ] **P3.SEC.01** Security headeri u `public/_headers` (ili Worker middleware) prema [tech.md §13](tech.md#13-sigurnost) · Ko: A · Gotovo kad: securityheaders.com A+.
+- [~] **P3.SEC.01** Security headeri u `public/_headers` (ili Worker middleware) prema [tech.md §13](tech.md#13-sigurnost) · Ko: A · Gotovo kad: securityheaders.com A+. (agent: claude, 2026-12-15) · **Bilješka (2026-12-15):** headeri iz §13.2 su u `public/_headers` i Worker middlewareu (PR #139). Bez CSP headera securityheaders.com daje A; CSP s hashevima ide u P3.SEC.02 (Zijadova odluka 2026-12-15), pa se A+ provjerava i task zatvara nakon P3.SEC.02.
 - [ ] **P3.SEC.02** CSP s hashevima za inline skripte (Astro CSP ili build skripta), bez `unsafe-inline` za skripte · Ko: A · Gotovo kad: 0 CSP grešaka u konzoli; Observatory A+.
 - [ ] **P3.SEC.03** CSP `report-to` endpoint `/api/csp-report` (rate limitiran, samo logovanje) · Ko: A
 - [ ] **P3.SEC.04** HSTS s `preload` (nakon 2 sedmice stabilnog HTTPS-a) + prijava na hstspreload.org · Ko: Z (A vodi) · Gotovo kad: domena je na listi za preload.
