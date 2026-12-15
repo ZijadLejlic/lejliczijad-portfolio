@@ -83,12 +83,39 @@ test.describe('with FX', () => {
     const problems = collectProblems(page);
     await page.goto('/');
 
-    // Headless browsers usually render WebGL on the CPU, so the automatic tier may be static;
-    // either way the decision runs in the lazy chunk, after load.
+    // Headless browsers usually render WebGL on the CPU; the boot probe then settles on static
+    // without importing anything (next test). Only a real GPU gets past it.
     await expect(canvas(page)).toHaveAttribute('data-fx-status', /^(running|static)$/);
     const delay = await importAfterLoad(page);
-    expect(delay).not.toBeNull();
-    expect(delay).toBeGreaterThanOrEqual(0);
+    if ((await canvas(page).getAttribute('data-fx-status')) === 'running') {
+      expect(delay).not.toBeNull();
+      expect(delay).toBeGreaterThanOrEqual(0);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  test('a software WebGL2 rasterizer keeps the poster and never downloads three.js', async ({
+    page,
+  }) => {
+    // Stands in for SwiftShader: the probe asks for failIfMajorPerformanceCaveat and gets null.
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string) {
+        if (type === 'webgl2') return null;
+        // eslint-disable-next-line prefer-rest-params
+        return original.apply(this, arguments as unknown as Parameters<typeof original>);
+      } as typeof original;
+    });
+    const problems = collectProblems(page);
+    const three = collectThree(page);
+
+    await page.goto('/');
+    await expect(canvas(page)).toHaveAttribute('data-fx-status', 'static');
+    await expect(poster(page)).toHaveAttribute('data-state', 'visible');
+    await page.waitForTimeout(500);
+
+    expect(await importAfterLoad(page)).toBeNull();
+    expect(three).toEqual([]);
     expect(problems).toEqual([]);
   });
 

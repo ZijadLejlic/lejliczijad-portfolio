@@ -3,7 +3,8 @@
 // FX_IDLE_TIMEOUT_MS), and only then imports `./index`, the root of the lazy chunk that holds
 // three.js, the simulation and detect-gpu. Until then the poster (P1.FX.03) is the vortex, so the
 // FX never competes with the H1 for LCP. Visitors who get the poster anyway (`?fx=off|static`,
-// reduced motion, save-data) never download the chunk.
+// reduced motion, save-data, no WebGL2 or only software WebGL2) never download the chunk: the last
+// two are decided by a throwaway context in this file, with the same probe initFx would run.
 //
 // FxCanvas calls bootFx() from its module script, which runs once per document; the canvas and
 // everything initFx builds on it persist across View Transitions (src/lib/view-transitions.ts).
@@ -43,6 +44,8 @@ export interface BootDeps {
   canvas: () => HTMLCanvasElement | null;
   signals: () => BootSignals;
   load: () => Promise<FxModule>;
+  /** Whether a throwaway WebGL2 context on real hardware can be created (no software rasterizer). */
+  hasHardwareWebgl2: () => boolean;
   mark: (name: string) => void;
   report: (error: unknown) => void;
 }
@@ -70,6 +73,14 @@ export async function startFx(deps: BootDeps): Promise<FxStatus | 'skipped'> {
   if (!canvas || isFxManual(canvas)) return 'skipped';
 
   if (bootStaticReason(deps.signals()) !== null) {
+    setFxStatus(canvas, 'static');
+    return 'static';
+  }
+
+  // Same call as probeGpu() in core/browser-env.ts: null means no WebGL2 or a software rasterizer
+  // (SwiftShader, llvmpipe), which initFx would turn into `static` after the 600 KB download.
+  // `?fx=debug` still loads, so the debug panel can say why the tier is static.
+  if (!parseFxOverride(deps.signals().search).debug && !deps.hasHardwareWebgl2()) {
     setFxStatus(canvas, 'static');
     return 'static';
   }
@@ -111,6 +122,10 @@ export function browserBootDeps(): BootDeps {
     }),
     // The one dynamic import of the FX chunk. Nothing outside src/fx imports './index' statically.
     load: () => import('./index'),
+    hasHardwareWebgl2: () =>
+      document.createElement('canvas').getContext('webgl2', {
+        failIfMajorPerformanceCaveat: true,
+      }) !== null,
     mark: (name) => performance.mark(name),
     // tech.md §7.6: FX errors reach the console in dev only; production keeps the poster quietly.
     report: (error) => {
