@@ -28,8 +28,10 @@
   // Form rate limits (tech.md §9.1 step 8, P1.CONT.08). RL_FORMS: 5 requests / 60 s per key; the
   // namespace_id is an account-unique number we choose, no resource has to be created.
   // src/server/ratelimit.ts MINUTE_PERIOD_S must match `period`.
+  // RL_CSP: 30 CSP reports / 60 s per key for /api/csp-report (tech.md §9.6, P3.SEC.03).
   "ratelimits": [
     { "name": "RL_FORMS", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+    { "name": "RL_CSP", "namespace_id": "1003", "simple": { "limit": 30, "period": 60 } },
   ],
   // PR Previews (`wrangler preview`, P1.ENV.14, ADR-016) do not inherit production settings, so
   // vars and every later binding must be repeated here. Bind preview-only resources (a separate KV
@@ -42,6 +44,7 @@
     // Own rate-limit namespace (and, from P1.CONT.14, own KV namespace), so PR traffic never counts against production.
     "ratelimits": [
       { "name": "RL_FORMS", "namespace_id": "1002", "simple": { "limit": 5, "period": 60 } },
+      { "name": "RL_CSP", "namespace_id": "1004", "simple": { "limit": 30, "period": 60 } },
     ],
   },
   // Workers Logs with 100 % sampling; only /api/* runs in the Worker (tech.md §19).

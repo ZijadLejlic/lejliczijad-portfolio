@@ -64,6 +64,12 @@ test.describe('content security policy', () => {
       expect(scriptSrc, path).not.toContain("'unsafe-inline'");
       expect(scriptSrc, path).not.toContain("'unsafe-eval'");
       expect(scriptSrc, path).not.toContain('data:');
+      // Violations are reported to the site's own Worker (P3.SEC.03).
+      expect(policy, path).toContain('report-uri /api/csp-report');
+      expect(policy, path).toContain('report-to csp-endpoint');
+      expect(response.headers()['reporting-endpoints'], path).toBe(
+        'csp-endpoint="/api/csp-report"',
+      );
     }
   });
 

@@ -941,6 +941,10 @@ Ulaz: `name`, `email`, `consent`, `website`, `elapsedMs`, `turnstileToken`. Izla
 
 ### 9.6 `POST /api/csp-report` i `GET /api/health`
 - `csp-report`: prihvata `application/csp-report` i `application/reports+json`, tijelo ≤ 8 KB, rate limit 30/60 s, samo `console.log` (Workers Logs) bez IP-a. Odgovor 204.
+  - **Implementacija (P3.SEC.03):** `src/server/csp-report.ts` (`handleCspReport()`), ruta `src/pages/api/csp-report.ts`. Redoslijed: metoda (405, `OPTIONS` 204 bez CORS-a) → media type (415) → deklarisana veličina (413) → rate limit → čitanje tijela kao stream do 8 KB (413) → `parseJson` (400, i za `__proto__`) → shema → log → **204** bez tijela. Rate limit je prije čitanja tijela, da flood košta što manje. `Origin` se ne provjerava (browser ga kod izvještaja ne šalje pouzdano), a ništa se ne vraća ni ne šalje dalje.
+  - **Formati:** `application/reports+json` je niz izvještaja (Reporting API, Chrome i Edge); loguje se najviše 10 po zahtjevu i samo `type: "csp-violation"`. `application/csp-report` dolazi u dva oblika: stari `{ "csp-report": { "document-uri": … } }` (Firefox) i jedan izvještaj u novom obliku `{ "type": "csp-violation", "body": { "documentURL": … } }` (WebKit, provjereno u P3.SEC.03). Sheme nisu `.strict()`: browseri dodaju polja kroz verzije, pa bi strict odbacio prave izvještaje; nepoznata polja se samo izbacuju.
+  - **Log** (`csp_violation`, `console.warn` jer lint dozvoljava samo `warn`/`error`): `format`, `documentUrl`, `blockedUrl`, `directive`, `sourceFile`, `line`, `column`, `sample` (≤ 40 znakova, bez kontrolnih znakova), `disposition`. URL-ovi su svedeni na origin + path (query i fragment mogu nositi lične podatke), ostale sheme samo na ime sheme (`data`, `chrome-extension`). Ne loguju se `referrer`, `originalPolicy`, `user_agent` ni IP; IP postoji samo kao dnevni hash u `rate_limited` logu.
+  - **Rate limit:** zaseban binding `RL_CSP` (30/60 s, `namespace_id` 1003 produkcija, 1004 preview), ključ `csp-report:<hashIp>`, pa izvještaji ne troše budžet forme. Binding ili `IP_HASH_SALT` koji fali daje **503** i ništa se ne loguje. Sol se čita direktno iz Worker `env`, ne preko `getSecret()`, jer bi secret koji fali nekoj drugoj ruti (Turnstile, Resend) srušio i ovu (§9.1, napomena uz korak 9).
 - `health`: `{ ok: true, version: <git sha> }`, `Cache-Control: no-store`. Ne otkriva ništa drugo.
 
 ### 9.7 Env varijable i bindingi
@@ -956,7 +960,7 @@ Ulaz: `name`, `email`, `consent`, `website`, `elapsedMs`, `turnstileToken`. Izla
 | `IP_HASH_SALT` | **secret** | Worker | za logove |
 | `CONTACT_TO` | var | Worker | `support@lejliczijad.com` |
 | `MAIL_FROM` | var | Worker | `Zijad Lejlić <support@lejliczijad.com>` |
-| `RL_FORMS`, `RL_DOWNLOAD` | binding | Worker | Rate Limiting |
+| `RL_FORMS`, `RL_DOWNLOAD`, `RL_CSP` | binding | Worker | Rate Limiting (`RL_CSP`: `/api/csp-report`, 30/60 s) |
 | `RL_DAILY` | KV | Worker | dnevni brojač |
 | `GUIDES` | R2 | Worker | privatni bucket |
 
@@ -1148,7 +1152,8 @@ form-action 'self';
 frame-ancestors 'none';
 manifest-src 'self';
 style-src-attr 'unsafe-hashes' 'sha256-<hashevi statičnih style atributa>';
-report-to csp-endpoint;   ← P3.SEC.03
+report-uri /api/csp-report;
+report-to csp-endpoint;
 ```
 - Izvor istine su `BASE_DIRECTIVES` u `scripts/security/csp.ts`. Integracija `cspHashes()` nakon builda hashira inline skripte, `<style>` elemente i statične `style` atribute svih stranica i upisuje **jednu** politiku (unija hasheva) u blok `/*` u `dist/client/_headers`. `public/_headers` nema CSP. Astro `security.csp` se ne koristi: `<meta>` politika ne radi s ClientRouterom, `frame-ancestors` ni `report-to` (ADR-020).
 - **Ne koristi se `'unsafe-inline'` ni za `script-src` ni za `style-src`.** Komponentne skripte i CSS se nikad ne inline-uju (`vite.build.assetsInlineLimit` za `.js`, `build.inlineStylesheets: 'never'`). Build pada na inline module skriptu (ClientRouter iza nje ubacuje `data:` skriptu), na inline event handler i na CSP liniju dužu od 2000 znakova (Cloudflare limit).
@@ -1156,6 +1161,7 @@ report-to csp-endpoint;   ← P3.SEC.03
 - Odstupanja od polazne verzije: bez `app.cal.com` u `script-src` (Cal.com je samo iframe), bez `i.ytimg.com` (posteri su lokalni), bez `upgrade-insecure-requests` (HSTS + samo https/relativni URL-ovi; na `http://localhost` WebKit sve prebaci na https).
 - zod u browseru radi s `jitless: true` (`src/server/schemas/contact.ts`), jer bi njegova `new Function` provjera bila prijavljena kao kršenje.
 - Trusted Types (`require-trusted-types-for 'script'`) se **ne** uvode: ClientRouter (`parseFromString`, `innerHTML`, `insertAdjacentHTML`), GSAP SplitText (`innerHTML`) i učitavanje Turnstile skripte (`script.src`) koriste blokirane sinkove (provjereno u P3.SEC.02).
+- **Izvještaji (P3.SEC.03):** uz politiku build piše i `Reporting-Endpoints: csp-endpoint="/api/csp-report"`. URL je relativan, pa i produkcija i svaki PR preview šalju svom Workeru. Browseri s Reporting API-jem koriste `report-to` i ignorišu `report-uri`; Firefox i Safari šalju samo na `report-uri`. Oba stižu na `/api/csp-report` (§9.6).
 - `astro dev` nema CSP. Provjera: `pnpm build` + `pnpm preview`, `tests/e2e/csp.spec.ts` (sve stranice, puno učitavanje i router).
 
 ### 13.4 Pravila za kod (obavezno)
