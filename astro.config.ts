@@ -10,6 +10,7 @@ import type { AstroIntegration } from 'astro';
 
 import { contentReferences } from './scripts/checks/content-references.ts';
 import { ogImages } from './scripts/og/generate.ts';
+import { cspHashes } from './scripts/security/csp.ts';
 import { site } from './src/data/site.ts';
 import { DEFAULT_LOCALE, ENABLED_LOCALES } from './src/lib/i18n.ts';
 import { DEV_PAGES, shouldServeDevPages } from './src/lib/dev-pages.ts';
@@ -65,12 +66,15 @@ export default defineConfig({
   // contentReferences() fails the build on a reference to a missing entry (P1.CNT.05).
   // sitemap(): indexable pages only, lastmod from git (P1.SEO.01); robots.txt links it (P1.SEO.02).
   // ogImages(): renders the 1200×630 PNG each built page's og:image points at (P1.SEO.03).
+  // cspHashes(): hashes inline scripts and styles of the built pages and writes the page CSP into
+  // dist/client/_headers (P3.SEC.02, tech.md §13.3).
   integrations: [
     mdx(),
     sitemap({ filter: isSitemapPage, serialize: (item) => serializeSitemapItem(item) }),
     contentReferences(),
     ogImages(),
     devPages,
+    cspHashes(),
   ],
   adapter: cloudflare({
     // Images are optimized once at build with Sharp (tech.md §2: astro:assets, AVIF + WebP);
@@ -82,9 +86,18 @@ export default defineConfig({
   session: false,
   build: {
     format: 'file',
+    // All CSS ships as files, so style-src needs no hashes. Inlined small stylesheets differ per
+    // page, and their union of hashes would outgrow the 2,000-character `_headers` line (P3.SEC.02).
+    inlineStylesheets: 'never',
   },
   vite: {
     define: { __APP_VERSION__: JSON.stringify(appVersion()) },
+    build: {
+      // Component scripts always ship as files (P3.SEC.02). For an inline module script the
+      // ClientRouter appends `<script type="module" src="data:…">`, which CSP blocks without
+      // allowing data: scripts. Other assets keep the default 4 KB limit (`undefined`).
+      assetsInlineLimit: (file: string) => (file.endsWith('.js') ? false : undefined),
+    },
   },
   prefetch: {
     prefetchAll: false,

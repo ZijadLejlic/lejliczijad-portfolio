@@ -1,6 +1,7 @@
 # Security headers for every static asset (tech.md §13.2). The Worker (/api/*) sends the same set
 # from src/server/security-headers.ts; tests/unit/server/security-headers.test.ts keeps them equal.
-# HSTS gets `preload` in P3.SEC.04. The page Content-Security-Policy with build hashes is P3.SEC.02.
+# HSTS gets `preload` in P3.SEC.04. The page Content-Security-Policy is not here: scripts/security/csp.ts
+# adds it to the `/*` block of dist/client/_headers at build, with hashes of the inline code (P3.SEC.02).
 /*
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff

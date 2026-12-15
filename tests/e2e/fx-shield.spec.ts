@@ -5,7 +5,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { contrastRatio, parseHex, type Rgb } from '@/lib/contrast';
 import { SHIELD_TEXT, parseShieldTone } from '@/lib/fx-shield';
 
-import { brightestPixels, contentBox, hideGlyphs, type Clip } from '../fixtures/contrast';
+import {
+  addTestStyles,
+  brightestPixels,
+  contentBox,
+  hideGlyphs,
+  type Clip,
+} from '../fixtures/contrast';
 
 // P1.FX.12: text over the vortex keeps WCAG AA contrast where the vortex is brightest. The glyphs
 // are made transparent, then the screenshot behind each block's text (the box of its content, the
@@ -24,7 +30,7 @@ interface Measured {
 }
 
 async function measure(page: Page): Promise<{ blocks: Measured[]; probe: Rgb }> {
-  await page.addStyleTag({ content: hideGlyphs('[data-measure-tone]') });
+  await addTestStyles(page, hideGlyphs('[data-measure-tone]'));
   // Firefox can hand the first screenshot the frame painted before the style applied, glyphs and
   // all; two animation frames make sure the hidden glyphs are on screen.
   await page.evaluate(

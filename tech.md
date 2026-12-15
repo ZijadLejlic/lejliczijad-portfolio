@@ -1131,12 +1131,12 @@ Ako tabela sati i satnica uđu u klijentski JS bundle, satnicu može pročitati 
 > HSTS `preload` se dodaje tek u P3.SEC.04. Do tada se koristi `max-age=31536000; includeSubDomains`.
 > `interest-cohort` i `browsing-topics` su izbačeni iz `Permissions-Policy` (P3.SEC.01, 2026-12-15): Chrome ih više ne prepoznaje i za svaki upiše grešku u konzolu ("Unrecognized feature"), a zabrana nepostojeće funkcije ništa ne štiti.
 
-### 13.3 Content-Security-Policy (polazna; tačne hostove provjeriti pri implementaciji)
+### 13.3 Content-Security-Policy (P3.SEC.02, [ADR-020](docs/adr/020-csp-build-hashes.md))
 ```
 default-src 'self';
-script-src 'self' 'sha256-<build hashevi>' https://challenges.cloudflare.com https://cloud.umami.is https://static.cloudflareinsights.com https://app.cal.com;
+script-src 'self' https://challenges.cloudflare.com https://cloud.umami.is https://static.cloudflareinsights.com 'sha256-<build hashevi>';
 style-src 'self' 'sha256-<build hashevi>';
-img-src 'self' data: blob: https://i.ytimg.com;
+img-src 'self' data: blob:;
 font-src 'self';
 connect-src 'self' https://gateway.umami.is https://cloudflareinsights.com;
 frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://app.cal.com https://cal.com;
@@ -1147,12 +1147,16 @@ base-uri 'none';
 form-action 'self';
 frame-ancestors 'none';
 manifest-src 'self';
-upgrade-insecure-requests;
-report-to csp-endpoint;
+style-src-attr 'unsafe-hashes' 'sha256-<hashevi statičnih style atributa>';
+report-to csp-endpoint;   ← P3.SEC.03
 ```
-- Inline skripte i stilovi koje generiše Astro dobijaju hasheve pri buildu (Astro CSP podrška ako je stabilna u izabranoj verziji, inače `scripts/csp-hash.ts` koji upisuje hasheve u `_headers`).
-- **Ne koristi se `'unsafe-inline'` za `script-src`.** Za `style-src` je privremeno dozvoljen samo ako GSAP inline `style` atributi to traže. Atributi `style=""` koje postavlja JS nisu pod `style-src` hash ograničenjem, ali se provjeravaju; svako odstupanje mora imati ADR.
-- Trusted Types: `require-trusted-types-for 'script'` se uvodi samo ako nijedna biblioteka ne puca (test u P3.SEC.02).
+- Izvor istine su `BASE_DIRECTIVES` u `scripts/security/csp.ts`. Integracija `cspHashes()` nakon builda hashira inline skripte, `<style>` elemente i statične `style` atribute svih stranica i upisuje **jednu** politiku (unija hasheva) u blok `/*` u `dist/client/_headers`. `public/_headers` nema CSP. Astro `security.csp` se ne koristi: `<meta>` politika ne radi s ClientRouterom, `frame-ancestors` ni `report-to` (ADR-020).
+- **Ne koristi se `'unsafe-inline'` ni za `script-src` ni za `style-src`.** Komponentne skripte i CSS se nikad ne inline-uju (`vite.build.assetsInlineLimit` za `.js`, `build.inlineStylesheets: 'never'`). Build pada na inline module skriptu (ClientRouter iza nje ubacuje `data:` skriptu), na inline event handler i na CSP liniju dužu od 2000 znakova (Cloudflare limit).
+- Shiki boje (`style=""` atributi) su dozvoljene samo po hashu kroz `style-src-attr 'unsafe-hashes'`. Stilovi koje JS postavlja kroz CSSOM (`el.style.x`, GSAP) nisu pod CSP-om. Novi `style=""` u markupu je odstupanje od §13.4 i treba ADR.
+- Odstupanja od polazne verzije: bez `app.cal.com` u `script-src` (Cal.com je samo iframe), bez `i.ytimg.com` (posteri su lokalni), bez `upgrade-insecure-requests` (HSTS + samo https/relativni URL-ovi; na `http://localhost` WebKit sve prebaci na https).
+- zod u browseru radi s `jitless: true` (`src/server/schemas/contact.ts`), jer bi njegova `new Function` provjera bila prijavljena kao kršenje.
+- Trusted Types (`require-trusted-types-for 'script'`) se **ne** uvode: ClientRouter (`parseFromString`, `innerHTML`, `insertAdjacentHTML`), GSAP SplitText (`innerHTML`) i učitavanje Turnstile skripte (`script.src`) koriste blokirane sinkove (provjereno u P3.SEC.02).
+- `astro dev` nema CSP. Provjera: `pnpm build` + `pnpm preview`, `tests/e2e/csp.spec.ts` (sve stranice, puno učitavanje i router).
 
 ### 13.4 Pravila za kod (obavezno)
 - Nikad `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `new Function` ni `set:html` s podacima koji nisu statični sadržaj iz repoa.
@@ -1332,5 +1336,6 @@ Format: `ADR-NNN · Naslov · Status (Accepted/Superseded) · Datum · Kontekst 
 | ADR-017 | Clash Display i Satoshi se ne commituju; `postinstall` (`scripts/fonts/fetch.ts`) ih preuzima iz Fontshare ZIP-ova i provjerava SHA-256 ([docs/adr/017-fonts-fetched-not-committed.md](docs/adr/017-fonts-fetched-not-committed.md)) | Accepted |
 | ADR-018 | OG slike pri buildu kroz satori + `@resvg/resvg-js` (MPL-2.0, izuzetak samo za build-time alate) i originalne TTF fajlove iz Fontshare ZIP-ova ([docs/adr/018-og-images-satori-resvg.md](docs/adr/018-og-images-satori-resvg.md)) | Accepted |
 | ADR-019 | GSAP pod "Standard no-charge" licencom, izuzetak od AGENTS.md §11; učitava se lijeno ([docs/adr/019-gsap-license.md](docs/adr/019-gsap-license.md)) | Accepted |
+| ADR-020 | CSP s build hashevima (unija za sve stranice) u `dist/client/_headers` umjesto Astro `security.csp`; bez inline JS/CSS i bez `upgrade-insecure-requests` ([docs/adr/020-csp-build-hashes.md](docs/adr/020-csp-build-hashes.md)) | Accepted |
 
 Nove ADR-ove agent dodaje u `docs/adr/NNN-naslov.md`, a ovu tabelu ažurira u istom PR-u.

@@ -15,6 +15,18 @@ export function hideGlyphs(selector: string): string {
   }`;
 }
 
+/**
+ * Adds test-only CSS to the page. Not `page.addStyleTag`: the page CSP blocks inline <style>
+ * elements (P3.SEC.02), while a constructed stylesheet is CSSOM, which CSP does not govern.
+ */
+export async function addTestStyles(page: Page, css: string): Promise<void> {
+  await page.evaluate((text) => {
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(text);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  }, css);
+}
+
 export interface Clip {
   x: number;
   y: number;
@@ -29,7 +41,9 @@ export interface Clip {
 export async function brightestPixels(page: Page, png: Buffer, clips: Clip[]): Promise<Rgb[]> {
   return page.evaluate(
     async ({ base64, regions }) => {
-      const blob = await (await fetch(`data:image/png;base64,${base64}`)).blob();
+      // Not fetch() of a data: URL: the page CSP (connect-src 'self') blocks it (P3.SEC.02).
+      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+      const blob = new Blob([bytes], { type: 'image/png' });
       const bitmap = await createImageBitmap(blob);
       const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
       const context = canvas.getContext('2d');
