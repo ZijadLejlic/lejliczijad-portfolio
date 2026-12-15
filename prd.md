@@ -595,7 +595,7 @@ Svaka stranica usluge:
 #### P1.ABOUT: About
 - [ ] **P1.ABOUT.01** Copy (priča, vrijednosti, "Working with me from abroad") na osnovu Zijadovih odgovora · Ko: A+Z · Gotovo kad: odobreno.
 - [ ] **P1.ABOUT.02** Stranica (fotografija, tekst, stack grid, timeline, video blok, CTA) · Ko: A · Gotovo kad: responsive 320–2560 px.
-- [ ] **P1.ABOUT.03** Scenarij za intro video (60–90 s, EN, struktura: ko sam → šta radim → za koga → kako radim → CTA) + uputstvo za snimanje (svjetlo, kadar, zvuk) · Ko: A · Gotovo kad: `docs/intro-video-script.md`.
+- [x] **P1.ABOUT.03** Scenarij za intro video (60–90 s, EN, struktura: ko sam → šta radim → za koga → kako radim → CTA) + uputstvo za snimanje (svjetlo, kadar, zvuk) · Ko: A · Gotovo kad: `docs/intro-video-script.md`. **Bilješka (2026-12-15):** scenarij (159 riječi, ~75–80 s, 5 blokova) i uputstvo (svjetlo, kadar, zvuk, checklista, predaja u `content/intake/intro-video/`) su u `docs/intro-video-script.md`. **Čeka Zijadovo odobrenje teksta** i 3 pitanja iz §2.2 (rečenica o poliklinici je pretpostavka, tvrdnja o podršci se mora uskladiti s Process stranicom).
 - [ ] **P1.ABOUT.04** Snimanje intro videa (telefon + svjetlo + lavalier) · Ko: Z · Zavisi: P1.ABOUT.03 · Gotovo kad: sirovi snimak je predan.
 - [ ] **P1.ABOUT.05** Montaža (rez, kolor, zvuk), engleski titlovi (SRT), upload na YouTube (unlisted ili public) · Ko: A+Z · Gotovo kad: YouTube ID je u `site.ts`; titlovi rade.
 - [ ] **P1.ABOUT.06** Transkript na About stranici (sklopiv) + `VideoObject` JSON-LD · Ko: A · Gotovo kad: validator prolazi.
