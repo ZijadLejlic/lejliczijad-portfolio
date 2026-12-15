@@ -1,0 +1,69 @@
+# Lighthouse CI (tech.md §14 and §17, P1.QA.06): every built page, mobile and desktop, must score at
+# least 95 in Performance, Accessibility, Best Practices and SEO (thresholds in lighthouserc.json
+# and lighthouserc.desktop.json). The page list comes from dist/client (scripts/checks/lhci.ts), so a
+# new template is audited as soon as it exists.
+#
+# It audits a local `astro preview` of a PRODUCTION-env build, not the PR preview deploy: previews
+# are `noindex` on purpose, which would fail the SEO category, and an unreachable preview (forks,
+# Dependabot) would fail the job for the wrong reason. The placeholder keys below exist only so the
+# production build passes its env checks; the build is never deployed.
+#
+# Third-party actions are pinned to a full commit SHA (tag in the comment), like ci.yml.
+
+name: Lighthouse
+
+on:
+  pull_request:
+
+concurrency:
+  group: lighthouse-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  PUBLIC_SITE_URL: https://lejliczijad.com
+  PUBLIC_DEPLOY_ENV: production
+  PUBLIC_TURNSTILE_SITE_KEY: 0x4AAAAAAA-ci-build-check-only
+  # Public Umami website ID (P0.ACC.07); its script is part of what a real visitor loads.
+  PUBLIC_UMAMI_WEBSITE_ID: 5ffb4174-1d86-495f-97a7-7fca89f695d9
+
+jobs:
+  lighthouse:
+    name: Lighthouse (mobile + desktop)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build (production env)
+        run: pnpm build
+
+      # The runner image ships Google Chrome; lhci finds it on its own.
+      - name: Lighthouse CI
+        run: pnpm lhci
+
+      - name: Upload Lighthouse reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-reports
+          path: .lighthouseci/
+          retention-days: 14
+          if-no-files-found: ignore
