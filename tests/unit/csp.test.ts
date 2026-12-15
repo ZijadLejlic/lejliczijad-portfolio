@@ -112,6 +112,13 @@ describe('buildPolicy', () => {
     expect(policy).not.toContain('style-src-attr');
   });
 
+  it('sends violations to /api/csp-report through report-to and report-uri (P3.SEC.03)', () => {
+    const policy = buildPolicy(emptyInlineHashes());
+
+    expect(policy).toContain('report-uri /api/csp-report');
+    expect(policy).toContain('report-to csp-endpoint');
+  });
+
   it('allows static style attributes only by hash through style-src-attr', () => {
     const hashes = emptyInlineHashes();
     hashes.styleAttributes.add(sha256('color:red'));
@@ -134,7 +141,7 @@ describe('addPolicyToHeaders', () => {
 
   it('puts the policy first in the /* block and leaves the rest alone', () => {
     expect(addPolicyToHeaders(file, "default-src 'self'")).toBe(
-      "# comment\n/*\n  Content-Security-Policy: default-src 'self'\n  X-Frame-Options: DENY\n\n/_astro/*\n  Cache-Control: immutable\n",
+      '# comment\n/*\n  Content-Security-Policy: default-src \'self\'\n  Reporting-Endpoints: csp-endpoint="/api/csp-report"\n  X-Frame-Options: DENY\n\n/_astro/*\n  Cache-Control: immutable\n',
     );
   });
 

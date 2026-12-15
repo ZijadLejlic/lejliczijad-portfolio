@@ -31,10 +31,17 @@ export const ALL_PATHS_RULE = '/*';
 const HEADER_NAME = 'Content-Security-Policy';
 
 /**
+ * Names the `report-to` group for the Reporting API. A relative URL resolves against the page, so
+ * production and every PR preview report to their own Worker (P3.SEC.03, tech.md §9.6).
+ */
+export const REPORTING_ENDPOINTS = 'csp-endpoint="/api/csp-report"';
+
+/**
  * Directives from tech.md §13.3, without hashes. The hash sources are appended at build.
  * - script-src: no app.cal.com; the booking embed is an iframe only (frame-src).
  * - img-src: no i.ytimg.com; LiteYouTube posters are local (tech.md §8, P1.DS.20).
- * - report-to: comes with its endpoint and Reporting-Endpoints header in P3.SEC.03.
+ * - report-uri + report-to (P3.SEC.03): browsers with the Reporting API use report-to and ignore
+ *   report-uri; Firefox and Safari still only send to report-uri. Both reach /api/csp-report.
  * - No upgrade-insecure-requests: HSTS already keeps the site on https and every URL it loads is
  *   relative or https, so it adds nothing; on `astro preview` (http://localhost) WebKit upgrades
  *   every request to https and the page breaks (ADR-020).
@@ -64,6 +71,8 @@ export const BASE_DIRECTIVES = {
   'form-action': ["'self'"],
   'frame-ancestors': ["'none'"],
   'manifest-src': ["'self'"],
+  'report-uri': ['/api/csp-report'],
+  'report-to': ['csp-endpoint'],
 } as const satisfies Record<string, readonly string[]>;
 
 /** Hash sources found in the built pages, each as a CSP source (`'sha256-…'`). */
@@ -173,8 +182,9 @@ export function buildPolicy(hashes: InlineHashes): string {
 }
 
 /**
- * The `_headers` file with the policy added as the first header of the `/*` block. Throws when
- * there is no `/*` block, when it already has a policy, or when the line is too long.
+ * The `_headers` file with the policy and its Reporting-Endpoints header added as the first headers
+ * of the `/*` block. Throws when there is no `/*` block, when it already has a policy, or when the
+ * line is too long.
  */
 export function addPolicyToHeaders(headersFile: string, policy: string): string {
   const lines = headersFile.split(/\r?\n/);
@@ -192,7 +202,7 @@ export function addPolicyToHeaders(headersFile: string, policy: string): string 
         `${MAX_HEADER_LINE_LENGTH}. Move inline scripts or styles into files.`,
     );
   }
-  lines.splice(rule + 1, 0, line);
+  lines.splice(rule + 1, 0, line, `  Reporting-Endpoints: ${REPORTING_ENDPOINTS}`);
   return lines.join('\n');
 }
 
