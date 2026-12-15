@@ -695,7 +695,7 @@ Svaka stranica usluge:
 
 #### P2.BLOG: Blog
 - [ ] **P2.BLOG.01** Listing `/blog` (paginacija od 12, tagovi) · Ko: A
-- [ ] **P2.BLOG.02** Šablon članka (TOC, vrijeme čitanja, autor, datumi, povezani članci, CTA, lead magnet blok, kod blokovi uz Shiki) · Ko: A
+- [~] **P2.BLOG.02** Šablon članka (TOC, vrijeme čitanja, autor, datumi, povezani članci, CTA, lead magnet blok, kod blokovi uz Shiki) · Ko: A (agent: Claude, 2026-12-15)
 - [ ] **P2.BLOG.03** RSS `/rss.xml` · Ko: A
 - [ ] **P2.BLOG.04** JSON-LD `BlogPosting` · Ko: A
 - [ ] **P2.BLOG.05** Članak 1: "How I Digitized a Polyclinic: Building Avicena" (case-study priča, link na CS) · Ko: A+Z
