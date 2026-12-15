@@ -760,7 +760,7 @@ Svaka stranica usluge:
 - [ ] **P3.SEC.04** HSTS s `preload` (nakon 2 sedmice stabilnog HTTPS-a) + prijava na hstspreload.org · Ko: Z (A vodi) · Gotovo kad: domena je na listi za preload.
 - [ ] **P3.SEC.05** `Permissions-Policy`, `COOP`, `CORP`, `Referrer-Policy`, `X-Content-Type-Options`, `X-Frame-Options`/`frame-ancestors` · Ko: A
 - [ ] **P3.SEC.06** SRI za sve skripte treće strane gdje je moguće (Umami) ili self-proxy · Ko: A
-- [ ] **P3.SEC.07** Threat model (STRIDE) za sve API endpointe → `docs/security/threat-model.md` · Ko: A
+- [~] **P3.SEC.07** Threat model (STRIDE) za sve API endpointe → `docs/security/threat-model.md` · Ko: A (agent: claude, 2026-12-15)
 - [ ] **P3.SEC.08** OWASP ZAP baseline scan (cijeli sajt) u CI-u · Ko: A · Gotovo kad: 0 High/Medium.
 - [ ] **P3.SEC.09** OWASP ZAP active scan na preview okruženju protiv `/api/*` · Ko: A · Gotovo kad: 0 High/Medium.
 - [ ] **P3.SEC.10** nuclei scan (templates: misconfig, exposures, cves) · Ko: A
