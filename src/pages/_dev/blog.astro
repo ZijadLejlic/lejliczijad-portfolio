@@ -1,0 +1,34 @@
+---
+// Dev harness for the Blog listing (P2.BLOG.01): BlogListing rendered from demo fixtures
+// (tests/fixtures/blog), because the site has no real posts yet. `?page=2` and `?tag=demo` pick the
+// page and the tag; `?empty` shows the empty state. Never built for production (src/lib/dev-pages.ts).
+import BlogListing from '@/components/blog/BlogListing.astro';
+import { paginate, postsWithTag, sortPosts, tagCounts } from '@/layouts/blog';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+import { DEMO_POSTS } from '../../../tests/fixtures/blog/posts';
+
+const params = Astro.url.searchParams;
+const all = params.has('empty') ? [] : sortPosts(DEMO_POSTS);
+const tag = params.get('tag') ?? undefined;
+const pages = paginate(tag === undefined ? all : postsWithTag(all, tag));
+const wanted = Number(params.get('page') ?? '1');
+const current = pages[Math.min(Math.max(1, wanted), pages.length) - 1];
+---
+
+<BaseLayout
+  title="Blog harness"
+  description="Dev harness for the Blog listing."
+  path="/_dev/blog"
+  noindex
+>
+  {current && (
+    <BlogListing
+      posts={current.items}
+      tags={tagCounts(all)}
+      tag={tag}
+      page={current.page}
+      totalPages={current.totalPages}
+    />
+  )}
+</BaseLayout>

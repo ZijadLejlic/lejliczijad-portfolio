@@ -1,0 +1,48 @@
+---
+// Posts of one tag (P2.BLOG.01): /blog/tag/<tag>, later pages /blog/tag/<tag>/page/<n>. One set of
+// pages per tag in use. Indexable: each is a real topic list with its own title and description.
+import { getCollection } from 'astro:content';
+import type { GetStaticPaths } from 'astro';
+
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import BlogListing from '@/components/blog/BlogListing.astro';
+import type { ListedPost } from '@/components/blog/listing';
+import {
+  listingGraph,
+  listingMeta,
+  listingPath,
+  pageParam,
+  paginate,
+  postsWithTag,
+  sortPosts,
+  tagCounts,
+} from '@/layouts/blog';
+import { isPublishedPost, readingMinutes } from '@/layouts/post';
+import { isProduction } from '@/lib/deploy-env';
+
+export const getStaticPaths = (async () => {
+  const entries = await getCollection('posts', ({ data }) => isPublishedPost(data, isProduction));
+  const posts: ListedPost[] = sortPosts(
+    entries.map((entry) => ({ ...entry.data, minutes: readingMinutes(entry.body ?? '') })),
+  );
+  const tags = tagCounts(posts);
+  return tags.flatMap(({ tag }) =>
+    paginate(postsWithTag(posts, tag)).map(({ page, totalPages, items }) => ({
+      params: { tag, page: pageParam(page) },
+      props: { posts: items, tags, tag, page, totalPages },
+    })),
+  );
+}) satisfies GetStaticPaths;
+
+const { posts, tags, tag, page, totalPages } = Astro.props;
+const meta = listingMeta({ tag, page });
+---
+
+<BaseLayout
+  title={meta.title}
+  description={meta.description}
+  path={listingPath({ tag, page })}
+  jsonLd={listingGraph({ tag, page })}
+>
+  <BlogListing posts={posts} tags={tags} tag={tag} page={page} totalPages={totalPages} />
+</BaseLayout>

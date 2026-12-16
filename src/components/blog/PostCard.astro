@@ -1,0 +1,109 @@
+---
+// Card of one post on the Blog listing (prd.md §7.8): cover, title, description, tags, date and
+// reading time. One link per card (the title, stretched over the card), so the card is one tab stop
+// and the cover's alt text does not end up in the link name (same pattern as LabCard).
+import Picture from '@/components/media/Picture.astro';
+import Cluster from '@/components/ui/Cluster.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Tag from '@/components/ui/Tag.astro';
+import Text from '@/components/ui/Text.astro';
+import { formatPostDate, postDateTime, postPath, readingTimeLabel } from '@/layouts/post';
+
+import type { ListedPost } from './listing';
+
+interface Props {
+  post: ListedPost;
+  headingLevel: 2 | 3;
+  /** First card above the fold: its cover is the LCP, so it loads eagerly. */
+  priority?: boolean;
+}
+
+const { post, headingLevel, priority = false } = Astro.props;
+---
+
+<article class="post-card" data-cursor="view">
+  <Picture
+    class="post-card__cover"
+    src={post.cover}
+    alt={post.coverAlt}
+    priority={priority}
+    sizes="(min-width: 64em) 40vw, (min-width: 48em) 50vw, 100vw"
+  />
+  <div class="post-card__body">
+    <Text size="small" tone="muted" shield={false} class="post-card__meta">
+      <time datetime={postDateTime(post.publishedAt)}>{formatPostDate(post.publishedAt)}</time>
+      <span aria-hidden="true">·</span>
+      <span>{readingTimeLabel(post.minutes)}</span>
+    </Text>
+    <Heading level={headingLevel} size="h3" shield={false}>
+      <a class="post-card__link" href={postPath(post.slug)} data-astro-prefetch="hover">
+        {post.title}
+      </a>
+    </Heading>
+    <Text tone="muted" shield={false}>
+      {post.description}
+    </Text>
+    <Cluster as="ul" gap={2} aria-label="Topics">
+      {post.tags.map((tag) => (
+        <Tag as="li">{tag}</Tag>
+      ))}
+    </Cluster>
+  </div>
+</article>
+
+<style>
+  .post-card {
+    position: relative;
+    display: grid;
+    overflow: hidden;
+    background: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+    transition: border-color var(--dur-fast) var(--ease-out);
+  }
+
+  .post-card:has(.post-card__link:focus-visible) {
+    outline: var(--focus-ring-width) solid var(--color-focus);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  .post-card :global(.post-card__cover) {
+    inline-size: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+  }
+
+  .post-card__body {
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-6);
+  }
+
+  .post-card :global(.post-card__meta) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .post-card__link {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .post-card__link:focus-visible {
+    outline: none;
+  }
+
+  /* The title link covers the whole card, so the cover and text are part of one target. */
+  .post-card__link::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+
+  @media (hover: hover) {
+    .post-card:hover {
+      border-color: var(--color-border-strong);
+    }
+  }
+</style>
