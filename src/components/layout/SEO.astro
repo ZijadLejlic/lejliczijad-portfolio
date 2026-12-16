@@ -7,6 +7,7 @@
 import { ROBOTS_META } from '@/lib/deploy-env';
 import { buildSeoMeta, type SeoInput } from '@/lib/seo/meta';
 import { defaultOgImage } from '@/lib/seo/og';
+import { RSS_PATH, RSS_TITLE } from '@/lib/seo/rss';
 import { serializeJsonLd, type JsonLdGraph } from '@/lib/seo/schema';
 
 interface Props extends Omit<SeoInput, 'path' | 'envRobots'> {
@@ -33,6 +34,7 @@ const { title, meta, links } = buildSeoMeta({
 {links.map((link) => (
   <link rel={link.rel} hreflang={link.hreflang} href={link.href} />
 ))}
+<link rel="alternate" type="application/rss+xml" title={RSS_TITLE} href={RSS_PATH} />
 {jsonLd && (
   /* eslint-disable-next-line astro/no-set-html-directive -- serializeJsonLd escapes <, >, & and U+2028/9, so no input can close the tag (AGENTS.md §6.2) */
   <script is:inline type="application/ld+json" set:html={serializeJsonLd(jsonLd)} />

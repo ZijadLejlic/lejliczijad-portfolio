@@ -151,6 +151,9 @@ const INDEX_META: PageMeta = assertMeta(
   'BLOG_INDEX_META',
 );
 
+/** Also the RSS channel description (src/pages/rss.xml.ts). */
+export const BLOG_DESCRIPTION = INDEX_META.description;
+
 /** Meta of a listing page. Later pages say which page they are, so titles stay unique. */
 export function listingMeta({ tag, page }: Pick<ListingContext, 'tag' | 'page'>): PageMeta {
   const suffix = page > 1 ? ` (page ${page})` : '';
