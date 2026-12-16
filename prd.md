@@ -652,7 +652,7 @@ Svaka stranica usluge:
 - [ ] **P1.QA.08** Pravi uređaji: iPhone 17 Pro Max (Safari), stariji iPhone ako postoji, Android (Chrome, Samsung Internet), MacBook (Safari, Chrome, Firefox), Windows (Edge) · Ko: Z (A daje checklistu) · Gotovo kad: checklista je popunjena.
 - [x] **P1.QA.09** Test bez JS-a i uz reduced motion (sav sadržaj dostupan) · Ko: A
 - [ ] **P1.QA.10** Brzi sigurnosni pregled prije v1: headeri (A+), osnovni ZAP baseline, ručni test forme · Ko: A · Zavisi: P3.SEC.01–05 · Gotovo kad: nema High nalaza.
-- [ ] **P1.QA.11** Pregled konzole: 0 grešaka i 0 upozorenja na svim stranicama u 3 browsera · Ko: A
+- [~] **P1.QA.11** Pregled konzole: 0 grešaka i 0 upozorenja na svim stranicama u 3 browsera · Ko: A (agent: Claude, 2026-12-16)
 
 #### P1.LAUNCH: Lansiranje v1
 - [ ] **P1.LAUNCH.01** Spojiti custom domenu `lejliczijad.com` + `www` → 301 na apex · Ko: A+Z · Gotovo kad: oba rade preko HTTPS-a.
