@@ -667,7 +667,7 @@ Svaka stranica usluge:
 ### FAZA 2: Proširenje (→ lansiranje v2)
 
 #### P2.SEO: Keyword research i strategija
-- [ ] **P2.SEO.01** Keyword research za 6 usluga (volumen, težina, namjera; tržišta US, UK i DE na engleskom) → `docs/seo/keywords.md` · Ko: A · Gotovo kad: svaka stranica ima primarnu i 3–5 sekundarnih ključnih riječi.
+- [~] **P2.SEO.01** Keyword research za 6 usluga (volumen, težina, namjera; tržišta US, UK i DE na engleskom) → `docs/seo/keywords.md` · Ko: A · Gotovo kad: svaka stranica ima primarnu i 3–5 sekundarnih ključnih riječi. (agent: claude, 2026-12-16)
 - [ ] **P2.SEO.02** Keyword mapa za postojeće stranice (Home, About, case studyji) i ispravke title i description · Ko: A · Gotovo kad: nema kanibalizacije (jedna ključna riječ, jedna stranica).
 - [ ] **P2.SEO.03** Analiza 5 konkurentskih portfolija i agencija (struktura, sadržaj, šta im fali) · Ko: A · Gotovo kad: `docs/seo/competitors.md`.
 - [ ] **P2.SEO.04** Plan internog linkovanja (usluga ↔ case study ↔ blog) · Ko: A · Gotovo kad: matrica linkova je dokumentovana i implementirana.
