@@ -686,7 +686,7 @@ Svaka stranica usluge:
 - [ ] **P2.SRV.10** Prebaciti linkove s Home na nove podstranice · Ko: A
 
 #### P2.WORK: Kratki projekti i videa
-- [ ] **P2.WORK.01** APS Aluminium (kratki CS + live link + reel) · Ko: A · Zavisi: P0.CNT.08
+- [~] **P2.WORK.01** APS Aluminium (kratki CS + live link + reel) · Ko: A · Zavisi: P0.CNT.08 (agent: claude, 2026-12-17)
 - [ ] **P2.WORK.02** Promax Home (kratki CS) · Ko: A
 - [ ] **P2.WORK.03** Aligner (kratki CS) · Ko: A
 - [ ] **P2.WORK.04** Limont reels (video CS) · Ko: A
