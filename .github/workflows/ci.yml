@@ -81,6 +81,9 @@ jobs:
       - name: Initial JS check (no three.js, NFR-01 budget)
         run: pnpm check:bundle
 
+      - name: Page budgets (CSS gzip, preloaded fonts, NFR-01)
+        run: pnpm check:budgets
+
       - name: Headings and internal links (one h1, no skipped levels, no orphans)
         run: pnpm check:headings
 
