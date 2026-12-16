@@ -7,7 +7,9 @@
 
 - `relatedProjects` traži 2–3 reference na postojeće projekte (`src/content/schemas/services.ts`). `src/content/projects/` je prazan (P0.CNT.03–08 i P1 case studyji nisu gotovi), pa MDX sada ruši build.
 - **Sljedeći korak:** kad postoje projekti, napraviti `website-development.mdx` iz sekcije "Frontmatter" ispod (zamijeniti `TODO(content)` ID-jeve).
-- Prijedlog projekata za link, po intake bilješkama (Zijad potvrđuje): **Limont** (marketinški sajt, upit i zahtjev za ponudu, SEO migracija sa Webflowa), **KP Bau** (javni sajt s CMS-om i formom za upit), **Karamujić Petrol** (javni sajt, mapa lokacija, blog). KP Bau i Karamujić Petrol su većinom interni sistemi, pa je Limont najčistiji primjer "websitea".
+- **Odluka (Zijad, 2026-12-17):** na ovu stranicu idu čisti website projekti: **APS Aluminium** (aps-aluminium.ba), **Promax Home** (promaxhome.ba) i **Aligner** (aligner.ba, bit će live do kraja decembra 2026). Case studyji za njih su P2.WORK.01–03 (kratki). Limont, KP Bau i Karamujić Petrol ne idu ovdje (na njihovim case studyjima piše da su sajt i app zajedno).
+- **Šta fali za te tri:** `content/intake/short-projects.md` ne postoji (P0.CNT.08: po 2–3 rečenice, linkovi, slike) i ne postoje P2.WORK.01–03. Aligner se ne može objaviti prije nego sajt bude live. Ako do tada ne bude, treba nam drugi projekat ili samo 2 projekta (minimum sheme je 2).
+- Potvrđeno za buduće case studyje: na Limontu, KP Bau i Karamujić Petrolu radio je sam kao full-stack developer. KP Bau: Zijad kaže da "evidencija tendera i rokova" postoji, ali nije rekao gdje; kod je ne pokazuje (`content/intake/kp-bau-notes.md`), pa treba dodatno pitanje prije P1.WORK.17.
 - `fromPrice` namjerno izostavljen: `content/intake/pricing.md` je DRAFT bez odobrenja (P2.EST.01). Bez njega stranica piše "book a call for a quote".
 
 ## Ključne riječi (iz `docs/seo/keywords.md`, PR #159; volumeni su `TODO(verify)`)
