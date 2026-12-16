@@ -17,8 +17,8 @@ Ne koristiti ključne riječi drugih stranica (npr. `custom web application deve
 
 ## Pitanja za Zijada (činjenice koje nemam)
 
-1. ❓ Radiš li dizajn (UI/UX) sam, ili klijent donosi dizajn? Copy ispod kaže "I design and build" (potvrditi).
-2. ❓ Tvrdnje o CMS-u, višejezičnosti, hostingu i održavanju (označeno `[Z?]`): koje stvarno nudiš?
+1. ✅ Dizajn (Zijad, 2026-12-17): radi po klijentovom dizajnu, po primjerima koji se klijentu sviđaju, ili sam dizajnira.
+2. ✅ CMS, održavanje i pisana ponuda: nudi sve (Zijad, 2026-12-17). Ostaje `[Z?]` samo za hosting, formu, analitiku, pisanje sadržaja i klijente izvan zemlje.
 3. ❓ Radne sate / vremensku zonu: nacrt kaže "EU time zone (CET)" jer je u keyword istraživanju DE ugao. Potvrdi.
 4. ❓ Navedene tehnologije: potvrdi listu (Astro, Next.js, Supabase, Tailwind iz intake bilješki).
 5. ❓ Trajanje tipičnog projekta (shema ga nema; ne objavljujem broj).
@@ -30,7 +30,7 @@ slug: website-development
 title: Website Development
 h1: Freelance web developer for business websites
 summary: >-
-  I design and build fast, search-friendly business websites, from a one-page
+  I build fast, search-friendly business websites, from a one-page
   launch to a full multi-page site, and I stay with you after launch.
 deliverables:
   - A custom-designed, responsive website that works on phones, tablets and desktops
@@ -46,15 +46,15 @@ audience:
   - Teams outside my country who want one developer to own the work and speak English [Z?]
 process:
   - title: Discovery call
-    description: We talk about your business, your customers and what the site must achieve. You get a clear scope and a quote. [Z?]
+    description: We talk about your business, your customers and what the site must achieve. You get a clear scope and a written quote.
   - title: Structure and design
-    description: I map the pages and write or refine the key messages with you, then design the look and feel for your review.
+    description: I map the pages and refine the key messages with you. Then I work from your existing design, from examples you like, or I design the look and feel myself, and you review it before I build.
   - title: Build
     description: I build the site, connect forms and analytics, and share a preview link so you can follow progress.
   - title: Review and launch
     description: We fix feedback together, I test speed, accessibility and search basics, then launch on your domain.
   - title: Support after launch
-    description: I stay available for fixes and updates. Ongoing maintenance is optional [Z?].
+    description: I stay available for fixes and updates. Ongoing maintenance is optional.
 tech:
   - Astro
   - Next.js
@@ -78,11 +78,11 @@ I build business websites that load fast, read clearly and make the next step ob
 
 ## FAQ (6 pitanja, odgovori bez brojki)
 
-**How much does a website cost?**
-It depends on the number of pages, the amount of custom design and any extra features such as a blog or booking. After a short call I send a written quote, so you know the price before work starts. [Z?]
+**How much does a website cost, and how long does it take?**
+It depends on the number of pages, the amount of custom design and any extra features such as a blog or booking. After a short call I send a written quote, so you know the price before work starts. The timeline depends on the scope and on how quickly we agree on content and feedback, and I update it if the scope changes.
 
-**How long does it take to build a website?**
-It depends on the scope and how quickly we can agree on content and feedback. I give you a timeline with the quote and update it if the scope changes.
+**Do you design the website too?**
+Yes, or I can work from your design. If you already have one, I build from it. If you have examples you like, I use them as a starting point. If you have neither, I design it myself and you approve it before I build.
 
 **Do you write the content?**
 I can help with page structure and key messages. For technical or industry detail I work from what you tell me, and you approve every page before launch. [Z?]
@@ -91,7 +91,7 @@ I can help with page structure and key messages. For technical or industry detai
 I build in the basics search engines need: clean structure, fast pages, titles and descriptions, and structured data. Rankings depend on competition and ongoing effort, so I do not promise a position.
 
 **Can I update the website myself?**
-Yes, if you want to. I can add a simple way to edit content, or I can handle updates for you. We decide this in the discovery call. [Z?]
+Yes, if you want to. I can add a simple way to edit content, or I can handle updates for you. We decide this in the discovery call.
 
 **Do you work with clients outside your own country?**
 Yes. I work in English and I am based in the EU time zone, so calls with clients in the UK, Germany and the US are practical. [Z?]
