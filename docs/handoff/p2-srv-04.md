@@ -104,3 +104,11 @@ Yes. I work in English and I adapt to your hours, so your time zone is not an ob
 - Nema brojki, imena klijenata ni testimonijala u nacrtu (AGENTS.md §7).
 - Zabranjeni buzzwordi: nijedan. Broj FAQ pitanja: 6 (shema traži 4–6).
 - Nije pokrenut build ni test, jer se nijedan fajl ne dodaje u `src/`.
+
+## Odgovori o website projektima (Zijad, 2026-12-17; sirovi podaci za P0.CNT.08)
+
+| Projekt | Tip | Uloga | Još fali |
+|---|---|---|---|
+| APS Aluminium (aps-aluminium.ba) | Prezentacija firme | Dizajn i razvoj | čime se klijent bavi, ključne stranice, funkcije, godina |
+| Promax Home (promaxhome.ba) | Prezentacija firme + katalog proizvoda | Dizajn i razvoj | isto |
+| Aligner (aligner.ba) | Landing page | Dizajn i razvoj | čime se klijent bavi, datum lansiranja ("do kraja mjeseca"), funkcije |
