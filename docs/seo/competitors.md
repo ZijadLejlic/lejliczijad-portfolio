@@ -6,7 +6,7 @@
 ## 1. Metod i ograničenja
 
 - **Izbor:** 5 agencija koje cilja ista publika (strani klijenti koji naručuju web aplikacije i softver iz istočne i jugoistočne Evrope) i koje se pojavljuju u Clutch listama za BiH, Srbiju i Hrvatsku. Izabrane su po tome što se jasno razlikuju u pristupu: velika agencija (Infinum), product studio (Ministry of Programming), outsourcing kuća (Itekako), niša (StuntCoders) i nearshore za DACH (ProductDock).
-- **Šta nije pokriveno:** nema solo freelancer portfolija. Takve sajtove je teško naći tako da se uporede po istim kriterijima, a većina freelancera je na marketplaceima (Malt, Toptal, freelance.de). To je otvoreno pitanje u §6.
+- **Solo freelanceri:** dodano u §2.6 (dopuna 2026-12-16). Uzorak je mali i nije reprezentativan: pretraga nije našla gotovo nijedan samostalni freelancer sajt s case studyjima, jer većina freelancera živi na marketplaceima (Malt, Toptal, Upwork, Fiverr, freelance.de). Od 4 stranice koje smo pokušali pročitati, 2 su blokirane (Malt i Fiverr vraćaju 403), pa su analizirane samo 2.
 - **Ograničenja alata:** meta description, JSON-LD i animacije se nisu mogle pouzdano pročitati iz izvučenog teksta. "Title" je prva linija stranice i nije potvrđena u `<head>`-u. Za ozbiljan SEO benchmark (organski ključni izrazi, backlinkovi, Core Web Vitals) treba Ahrefs ili Similarweb, koji nisu autorizovani u ovoj sesiji.
 - **Datum:** sadržaj i brojke se mijenjaju. Ponoviti pregled prije većeg rebrandinga ili za P4 (rast).
 
@@ -66,6 +66,21 @@
 | CTA | "Get in touch". Procjena obima kroz discovery workshop, bez cijena. |
 | Šta im fali | Cijene. Metrike na stranicama usluga. Nekonzistentni URL-ovi. |
 
+### 2.6 Solo freelanceri (dopuna)
+Osobe nisu imenovane; stranice su opisane po platformi. Uzorak: 1 Toptal profil i 1 samostalni portfolio sajt. Malt i Fiverr stranice nisu pročitane (403).
+
+| Dimenzija | Toptal profil (Antwerpen, BE) | Samostalni sajt (EU, "compliance" fokus) |
+|---|---|---|
+| Pozicioniranje | Full-stack, 10+ godina, React i React Native; tržište nije navedeno. | "Custom Web Apps, Built to Last"; GDPR i EU data residency kao glavni argument; klijenti: startupi, agencije, NGO, enterprise. |
+| Struktura | Hero, bio, tagovi, portfolio (3), iskustvo, ~15 stavki historije projekata, vještine, CTA. | Jedna stranica: hero, proces (5 faza, "30 days"), capabilities, about, 3 testimonijala, forma. |
+| Dokazi | Metrike u tekstu projekata (npr. "1 million monthly web visitors"), neki klijenti imenovani, neki anonimni. Nema ocjena na stranici. | 3 testimonijala s imenom firme i funkcijom. Nema metrika ni case studyja. |
+| Cijena | Ne prikazuje se. | Ne prikazuje se. |
+| CTA | "Hire" dugme (platforma). | Kontakt forma ("Send project brief"). |
+| Šta fali | Nema vlastitog domena (sav autoritet pripada platformi); historija projekata bez strukture case studyja; nema FAQ. | Subdomena `vercel.app`, jedna stranica (~6 KB teksta), bez case studyja, cijena, FAQ-a i bloga. |
+
+**Šta to znači:** solo konkurencija u pretrazi su prije svega marketplace profili, a ne lični sajtovi. Samostalni sajtovi koje smo vidjeli su tanki (jedna stranica, bez dokaza i cijena). Prostor za razlikovanje je velik: više stranica, case studyji, cijena, FAQ i blog. Pozicioniranje "EU compliance" je zauzeto kao poruka, pa treba vidjeti kako ga ne kopirati.
+Cijene freelancera se pominju samo na trećim stranama (npr. 600–720 EUR/dan na Malt profilima u rezultatima pretrage; raspon 55–75 EUR/h na freelance.de). To su samoprijavljene i neprovjerene brojke, pa ih ne koristiti u copyju. Za prag cijena u kalkulatoru treba ih provjeriti prije upotrebe.
+
 ## 3. Uporedna tabela
 
 | | Infinum | Ministry of Programming | Itekako | StuntCoders | ProductDock | **lejliczijad.com (plan)** |
@@ -102,7 +117,7 @@ Poredano po procijenjenom uticaju. Procjena je naša, nije mjerena.
 ## 6. Rizici i otvorena pitanja
 
 - **Konkurenti imaju autoritet domena i godine sadržaja.** Direktno rangiranje na opšte izraze ("web application development") je nerealno u kratkom roku. Preporuka: cijeli sadržaj ciljati na long-tail i na izraze s jasnom namjerom (cijena, industrija, usluga + tržište). To je predmet P2.SEO.01 i P2.SEO.02.
-- **Solo freelanceri nisu analizirani.** Za Zijadovu stvarnu konkurenciju (Toptal, Malt, Upwork profili) potrebna je zasebna analiza. ❓ Pitanje za Zijada: treba li dodati 2–3 solo portfolija (npr. na Malt ili freelance.de) ili je dovoljan agencijski benchmark?
+- **Solo freelanceri:** pokrivena su samo 2 uzorka (§2.6); Malt i Fiverr blokiraju automatsko čitanje. Ako Zijad želi dubinu, treba mu ručni pregled 3–5 profila u browseru.
 - **Brojke konkurenata nisu provjerene** i nikad se ne citiraju u sadržaju sajta.
 - **Nedostaje podatak o organskom prometu i ključnim izrazima konkurenata.** Ahrefs i Similarweb konektori traže autorizaciju; do tada su sve procjene kvalitativne.
 
