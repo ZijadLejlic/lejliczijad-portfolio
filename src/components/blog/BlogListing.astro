@@ -1,0 +1,179 @@
+---
+// Blog listing body (P2.BLOG.01, prd.md §7.8): header, topic filter, the page of cards and
+// pagination. The routes (/blog, /blog/page/<n>, /blog/tag/<tag>[/page/<n>]) and the dev harness
+// all render it, so they cannot drift apart. The filter is plain links, so it works without JS.
+import PostCard from '@/components/blog/PostCard.astro';
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import Cluster from '@/components/ui/Cluster.astro';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Grid from '@/components/ui/Grid.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import {
+  BLOG_COPY,
+  blogPagePath,
+  listingBreadcrumbs,
+  tagPagePath,
+  tagRoot,
+  type TagCount,
+} from '@/layouts/blog';
+import { BLOG_PATH } from '@/layouts/post';
+
+import type { ListedPost } from './listing';
+
+interface Props {
+  /** The posts of this page only. */
+  posts: readonly ListedPost[];
+  tags: readonly TagCount[];
+  /** Set on a tag page. */
+  tag?: string;
+  page: number;
+  totalPages: number;
+}
+
+const { posts, tags, tag, page, totalPages } = Astro.props;
+const pageHref = (target: number) =>
+  tag === undefined ? blogPagePath(target) : tagPagePath(tag, target);
+const title = tag === undefined ? BLOG_COPY.title : BLOG_COPY.tagTitle(tag);
+const lead = tag === undefined ? BLOG_COPY.lead : BLOG_COPY.tagLead(tag);
+---
+
+<Section spacing="compact">
+  <Stack gap={7}>
+    <Breadcrumbs items={listingBreadcrumbs({ tag, page })} />
+    <Stack gap={5} align="start">
+      <Eyebrow tone="accent">{BLOG_COPY.eyebrow}</Eyebrow>
+      <Heading level={1}>{title}</Heading>
+      <Text size="lead" tone="muted" shield="muted" measure>
+        {lead}
+      </Text>
+    </Stack>
+    {tags.length > 0 && (
+      <nav class="blog-filter" aria-label={BLOG_COPY.filterLabel}>
+        <Cluster as="ul" gap={2}>
+          <li>
+            <a
+              class="blog-filter__link"
+              href={BLOG_PATH}
+              aria-current={tag === undefined ? 'page' : undefined}
+            >
+              {BLOG_COPY.filterAll}
+            </a>
+          </li>
+          {tags.map((item) => (
+            <li>
+              <a
+                class="blog-filter__link"
+                href={tagRoot(item.tag)}
+                aria-current={item.tag === tag ? 'page' : undefined}
+              >
+                {item.tag}
+                <span class="blog-filter__count">{item.count}</span>
+              </a>
+            </li>
+          ))}
+        </Cluster>
+      </nav>
+    )}
+  </Stack>
+</Section>
+
+<Section aria-label={BLOG_COPY.listLabel}>
+  {posts.length > 0 ? (
+    <Stack gap={8}>
+      <Grid as="ul" min="lg" gap={6}>
+        {posts.map((post, index) => (
+          <li>
+            <PostCard post={post} headingLevel={2} priority={page === 1 && index === 0} />
+          </li>
+        ))}
+      </Grid>
+      {totalPages > 1 && (
+        <nav class="blog-pager" aria-label={BLOG_COPY.paginationLabel}>
+          {page > 1 ? (
+            <a class="blog-pager__link" href={pageHref(page - 1)} rel="prev">
+              {BLOG_COPY.previous}
+            </a>
+          ) : (
+            <span />
+          )}
+          <Text size="small" tone="muted" shield="muted">
+            Page {page} of {totalPages}
+          </Text>
+          {page < totalPages ? (
+            <a class="blog-pager__link" href={pageHref(page + 1)} rel="next">
+              {BLOG_COPY.next}
+            </a>
+          ) : (
+            <span />
+          )}
+        </nav>
+      )}
+    </Stack>
+  ) : (
+    <Stack gap={5} align="start">
+      <Text tone="muted" shield="muted" measure>
+        {tag === undefined ? BLOG_COPY.empty : BLOG_COPY.emptyTag}
+      </Text>
+      {tag !== undefined && (
+        <a class="blog-pager__link" href={BLOG_PATH}>
+          {BLOG_COPY.allLink}
+        </a>
+      )}
+    </Stack>
+  )}
+</Section>
+
+<style>
+  .blog-filter__link,
+  .blog-pager__link {
+    display: inline-flex;
+    gap: var(--space-2);
+    align-items: center;
+    min-block-size: 2.75rem;
+    padding-inline: var(--space-4);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    color: var(--color-text);
+    overflow-wrap: anywhere;
+    text-decoration: none;
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+    transition:
+      border-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
+  }
+
+  .blog-filter__link[aria-current='page'] {
+    color: var(--color-accent);
+    border-color: currentcolor;
+  }
+
+  .blog-filter__count {
+    color: var(--color-text-muted);
+  }
+
+  .blog-filter__link:focus-visible,
+  .blog-pager__link:focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-focus);
+    outline-offset: var(--focus-ring-offset);
+  }
+
+  @media (hover: hover) {
+    .blog-filter__link:hover,
+    .blog-pager__link:hover {
+      color: var(--color-accent-hover);
+      border-color: currentcolor;
+    }
+  }
+
+  .blog-pager {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    align-items: center;
+    justify-content: space-between;
+  }
+</style>

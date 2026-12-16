@@ -1,0 +1,46 @@
+---
+// Blog listing (P2.BLOG.01): /blog is page 1, later pages are /blog/page/<n>, twelve posts each,
+// newest first. Drafts are built for dev and preview, never for production (same rule as the
+// article route). With no posts the single page shows an empty state.
+import { getCollection } from 'astro:content';
+import type { GetStaticPaths } from 'astro';
+
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import BlogListing from '@/components/blog/BlogListing.astro';
+import type { ListedPost } from '@/components/blog/listing';
+import {
+  listingGraph,
+  listingMeta,
+  listingPath,
+  pageParam,
+  paginate,
+  sortPosts,
+  tagCounts,
+} from '@/layouts/blog';
+import { isPublishedPost, readingMinutes } from '@/layouts/post';
+import { isProduction } from '@/lib/deploy-env';
+
+export const getStaticPaths = (async () => {
+  const entries = await getCollection('posts', ({ data }) => isPublishedPost(data, isProduction));
+  const posts: ListedPost[] = sortPosts(
+    entries.map((entry) => ({ ...entry.data, minutes: readingMinutes(entry.body ?? '') })),
+  );
+  const tags = tagCounts(posts);
+  return paginate(posts).map(({ page, totalPages, items }) => ({
+    params: { page: pageParam(page) },
+    props: { posts: items, tags, page, totalPages },
+  }));
+}) satisfies GetStaticPaths;
+
+const { posts, tags, page, totalPages } = Astro.props;
+const meta = listingMeta({ page });
+---
+
+<BaseLayout
+  title={meta.title}
+  description={meta.description}
+  path={listingPath({ page })}
+  jsonLd={listingGraph({ page })}
+>
+  <BlogListing posts={posts} tags={tags} page={page} totalPages={totalPages} />
+</BaseLayout>

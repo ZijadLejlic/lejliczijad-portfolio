@@ -1,0 +1,41 @@
+---
+// Dev harness for the Blog listing (P2.BLOG.01): BlogListing rendered from demo fixtures
+// (tests/fixtures/blog), because the site has no real posts yet. /_dev/blog/index, page-2, tag-booking and
+// empty pick the view. Never built for production (src/lib/dev-pages.ts).
+import type { GetStaticPaths } from 'astro';
+
+import BlogListing from '@/components/blog/BlogListing.astro';
+import { paginate, postsWithTag, sortPosts, tagCounts } from '@/layouts/blog';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+
+import { DEMO_POSTS } from '../../../tests/fixtures/blog/posts';
+
+export const getStaticPaths = (() => [
+  { params: { view: 'index' }, props: { page: 1 } },
+  { params: { view: 'page-2' }, props: { page: 2 } },
+  { params: { view: 'tag-booking' }, props: { page: 1, tag: 'booking' } },
+  { params: { view: 'empty' }, props: { page: 1, empty: true } },
+]) satisfies GetStaticPaths;
+
+const { page: wanted, tag, empty = false } = Astro.props;
+const all = empty ? [] : sortPosts(DEMO_POSTS);
+const pages = paginate(tag === undefined ? all : postsWithTag(all, tag));
+const current = pages[Math.min(Math.max(1, wanted), pages.length) - 1];
+---
+
+<BaseLayout
+  title="Blog harness"
+  description="Dev harness for the Blog listing."
+  path={Astro.url.pathname}
+  noindex
+>
+  {current && (
+    <BlogListing
+      posts={current.items}
+      tags={tagCounts(all)}
+      tag={tag}
+      page={current.page}
+      totalPages={current.totalPages}
+    />
+  )}
+</BaseLayout>
