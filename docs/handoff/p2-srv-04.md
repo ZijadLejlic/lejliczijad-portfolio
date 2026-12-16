@@ -112,3 +112,9 @@ Yes. I work in English and I adapt to your hours, so your time zone is not an ob
 | APS Aluminium (aps-aluminium.ba) | Prezentacija firme | Dizajn i razvoj | čime se klijent bavi, ključne stranice, funkcije, godina |
 | Promax Home (promaxhome.ba) | Prezentacija firme + katalog proizvoda | Dizajn i razvoj | isto |
 | Aligner (aligner.ba) | Landing page | Dizajn i razvoj | čime se klijent bavi, datum lansiranja ("do kraja mjeseca"), funkcije |
+
+### Detalji (Zijad, 2026-12-17)
+- **APS Aluminium:** proizvodnja i prodaja alu i PVC stolarije, garažna vrata, ograde i sl. Sajt: usluge, galerija radova, forma za upit.
+- **Promax Home:** proizvodnja i prodaja stolica. Sajt: katalog po kategorijama.
+- **Aligner:** sajt za informisanje o tome kako funkcionišu aligneri i kako doći do njih; cilj je upit za konsultaciju. Datum lansiranja još nije poznat.
+- Screenshotove sa javnih sajtova snima agent (Aligner tek kad bude live).
