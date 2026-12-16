@@ -118,3 +118,7 @@ Yes. I work in English and I adapt to your hours, so your time zone is not an ob
 - **Promax Home:** proizvodnja i prodaja stolica. Sajt: katalog po kategorijama.
 - **Aligner:** sajt za informisanje o tome kako funkcionišu aligneri i kako doći do njih; cilj je upit za konsultaciju. Datum lansiranja još nije poznat.
 - Screenshotove sa javnih sajtova snima agent (Aligner tek kad bude live).
+- **Godine i stack:** APS Aluminium 2024 (Webflow), Promax Home 2024 (Webflow), Aligner 2026 (Astro + Tailwind, lansiranje do kraja 2026). Trajanje nije navedeno.
+- **Aligner klijent:** Idriz Karamujić (isti kao Poliklinika Avicena), druga firma.
+- **Rezultati:** nema brojki; case studyji opisuju šta je napravljeno, bez rezultata.
+- ⚠️ APS i Promax su Webflow, a lista `tech` u frontmatteru ih ne pokriva: treba odluka (vidi pitanja).
