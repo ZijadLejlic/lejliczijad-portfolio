@@ -4,7 +4,8 @@ import { expect, test } from '@playwright/test';
 test('rss.xml is a well-formed RSS 2.0 feed', async ({ request }) => {
   const response = await request.get('/rss.xml');
   expect(response.status()).toBe(200);
-  expect(response.headers()['content-type']).toContain('application/rss+xml');
+  // Dev serves our header; deployed static assets get `application/xml` from the .xml extension.
+  expect(response.headers()['content-type']).toMatch(/^application\/(rss\+)?xml/);
   const xml = await response.text();
   expect(xml).toContain('<rss version="2.0"');
   expect(xml).toContain('<channel>');
