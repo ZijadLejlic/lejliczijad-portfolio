@@ -64,6 +64,7 @@ tech:
   - TypeScript
   - Tailwind CSS
   - Supabase
+  - Webflow
 relatedProjects:
   - TODO(content): project id 1
   - TODO(content): project id 2
@@ -121,4 +122,6 @@ Yes. I work in English and I adapt to your hours, so your time zone is not an ob
 - **Godine i stack:** APS Aluminium 2024 (Webflow), Promax Home 2024 (Webflow), Aligner 2026 (Astro + Tailwind, lansiranje do kraja 2026). Trajanje nije navedeno.
 - **Aligner klijent:** Idriz Karamujić (isti kao Poliklinika Avicena), druga firma.
 - **Rezultati:** nema brojki; case studyji opisuju šta je napravljeno, bez rezultata.
-- ⚠️ APS i Promax su Webflow, a lista `tech` u frontmatteru ih ne pokriva: treba odluka (vidi pitanja).
+- **Webflow:** Zijad kaže da se iskreno navede (tech lista usluge + "built in Webflow" u case studyjima APS i Promax). `Webflow` je dodan u frontmatter.
+- **Trajanje:** APS i Promax 1–3 mjeseca. Oba su live, Zijad ih ne održava (nema tvrdnje o održavanju, a live link ide).
+- **Aligner rok:** Zijad kaže da će biti gotov do kraja 2026; stranica čeka sva tri projekta.
