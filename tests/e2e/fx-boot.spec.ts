@@ -9,7 +9,13 @@ import { expect, test, type Page } from '@playwright/test';
 // Warnings the browser itself prints for headless WebGL, not the site code (see fx-renderer.spec.ts).
 // Firefox without a GPU on CI logs the first when the capability probe cannot get a WebGL context;
 // the site then falls back to the poster, which is what the tests assert.
-const EXPECTED_WARNINGS = [/GPU stall due to ReadPixels/, /Failed to create WebGL context/];
+// The third is Astro's view transitions runtime under `pnpm dev` with reduced motion; the minified
+// production build does not print it.
+const EXPECTED_WARNINGS = [
+  /GPU stall due to ReadPixels/,
+  /Failed to create WebGL context/,
+  /all view transition animations, including fallback animation, are disabled/,
+];
 
 function collectProblems(page: Page): string[] {
   const problems: string[] = [];
@@ -29,7 +35,8 @@ function collectProblems(page: Page): string[] {
 function collectThree(page: Page): string[] {
   const urls: string[] = [];
   page.on('response', async (response) => {
-    if (!response.url().endsWith('.js')) return;
+    // Compare the path only: Vite dev serves dependencies as `three.js?v=<hash>`.
+    if (!new URL(response.url()).pathname.endsWith('.js')) return;
     const body = await response.text().catch(() => '');
     if (body.includes('__THREE__')) urls.push(response.url());
   });
