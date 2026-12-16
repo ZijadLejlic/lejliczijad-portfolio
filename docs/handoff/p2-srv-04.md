@@ -18,10 +18,11 @@ Ne koristiti ključne riječi drugih stranica (npr. `custom web application deve
 ## Pitanja za Zijada (činjenice koje nemam)
 
 1. ✅ Dizajn (Zijad, 2026-12-17): radi po klijentovom dizajnu, po primjerima koji se klijentu sviđaju, ili sam dizajnira.
-2. ✅ CMS, održavanje i pisana ponuda: nudi sve (Zijad, 2026-12-17). Ostaje `[Z?]` samo za hosting, formu, analitiku, pisanje sadržaja i klijente izvan zemlje.
-3. ❓ Radne sate / vremensku zonu: nacrt kaže "EU time zone (CET)" jer je u keyword istraživanju DE ugao. Potvrdi.
-4. ❓ Navedene tehnologije: potvrdi listu (Astro, Next.js, Supabase, Tailwind iz intake bilješki).
-5. ❓ Trajanje tipičnog projekta (shema ga nema; ne objavljujem broj).
+2. ✅ CMS, održavanje i pisana ponuda: nudi sve (Zijad, 2026-12-17).
+3. ✅ Vremenska zona: radi u bilo koje vrijeme, zona nije bitna; copy ne spominje CET (Zijad, 2026-12-17).
+4. ✅ Tehnologije (Astro, Next.js, TypeScript, Tailwind, Supabase), hosting, forma za upite i analitika bez kolačića: potvrđeno (Zijad, 2026-12-17).
+5. ❓ Trajanje tipičnog projekta (shema ga nema; ne objavljujem broj). Ne blokira.
+6. ❓ Pisanje sadržaja (FAQ "Do you write the content?", `[Z?]`): pomažeš li s tekstom stranica?
 
 ## Frontmatter (kad projekti postoje)
 
@@ -35,15 +36,15 @@ summary: >-
 deliverables:
   - A custom-designed, responsive website that works on phones, tablets and desktops
   - Clean page structure, metadata and structured data so search engines understand your business
-  - A contact or quote form that sends enquiries straight to your inbox [Z?]
+  - A contact or quote form that sends enquiries straight to your inbox
   - Fast loading pages, tested for speed and accessibility before launch
-  - Analytics without cookie banners where possible [Z?]
-  - Hosting and domain setup, plus a handover you can follow [Z?]
+  - Analytics without cookie banners where possible
+  - Hosting and domain setup, plus a handover you can follow
 audience:
   - Small businesses that need a professional website to win customers
   - Companies replacing an old or slow website
   - Founders who need a launch site before the product is ready
-  - Teams outside my country who want one developer to own the work and speak English [Z?]
+  - Teams in other countries who want one English-speaking developer to own the work
 process:
   - title: Discovery call
     description: We talk about your business, your customers and what the site must achieve. You get a clear scope and a written quote.
@@ -94,7 +95,7 @@ I build in the basics search engines need: clean structure, fast pages, titles a
 Yes, if you want to. I can add a simple way to edit content, or I can handle updates for you. We decide this in the discovery call.
 
 **Do you work with clients outside your own country?**
-Yes. I work in English and I am based in the EU time zone, so calls with clients in the UK, Germany and the US are practical. [Z?]
+Yes. I work in English and I adapt to your hours, so your time zone is not an obstacle.
 
 ## Provjera (nacrt)
 
