@@ -30,6 +30,7 @@ function deps(overrides: Partial<BootDeps> = {}): BootDeps {
     canvas: () => fakeCanvas(),
     signals: () => NONE,
     load: vi.fn(() => Promise.resolve<FxModule>({ initFx: () => Promise.resolve() })),
+    hasHardwareWebgl2: () => true,
     mark: vi.fn(),
     report: vi.fn(),
     ...overrides,
@@ -102,6 +103,35 @@ describe('startFx', () => {
     await expect(startFx(d)).resolves.toBe('static');
     expect(d.load).not.toHaveBeenCalled();
     expect(canvas.getAttribute('data-fx-status')).toBe('static');
+  });
+
+  it('never downloads the chunk without WebGL2 or on a software rasterizer', async () => {
+    const canvas = fakeCanvas();
+    const d = deps({ canvas: () => canvas, hasHardwareWebgl2: () => false });
+
+    await expect(startFx(d)).resolves.toBe('static');
+    expect(d.load).not.toHaveBeenCalled();
+    expect(d.mark).not.toHaveBeenCalled();
+    expect(canvas.getAttribute('data-fx-status')).toBe('static');
+  });
+
+  it('keeps ?fx=debug loading even when the probe finds no hardware WebGL2', async () => {
+    const canvas = fakeCanvas();
+    const d = deps({
+      canvas: () => canvas,
+      signals: () => ({ ...NONE, search: '?fx=debug' }),
+      hasHardwareWebgl2: () => false,
+    });
+
+    await startFx(d);
+    expect(d.load).toHaveBeenCalledOnce();
+  });
+
+  it('does not create a WebGL context when a cheaper reason already answers', async () => {
+    const hasHardwareWebgl2 = vi.fn(() => false);
+    await startFx(deps({ signals: () => ({ ...NONE, search: '?fx=off' }), hasHardwareWebgl2 }));
+    await startFx(deps({ signals: () => ({ ...NONE, saveData: true }), hasHardwareWebgl2 }));
+    expect(hasHardwareWebgl2).not.toHaveBeenCalled();
   });
 
   it('leaves manual canvases and pages without a canvas alone', async () => {
