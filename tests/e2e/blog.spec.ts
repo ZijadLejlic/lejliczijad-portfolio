@@ -1,7 +1,7 @@
 import { expect, test } from '../fixtures/stable';
 
-// Blog listing (P2.BLOG.01), rendered from demo fixtures at /_dev/blog (14 posts, 12 a page).
-const PAGE = '/_dev/blog';
+// Blog listing (P2.BLOG.01), rendered from demo fixtures at /_dev/blog/* (14 posts, 12 a page).
+const PAGE = '/_dev/blog/index';
 
 test.describe('blog listing', () => {
   test('shows twelve newest posts, the topic filter and a link to the next page', async ({
@@ -36,7 +36,7 @@ test.describe('blog listing', () => {
   });
 
   test('the second page holds the last two posts and links back', async ({ page }) => {
-    await page.goto(`${PAGE}?page=2`);
+    await page.goto('/_dev/blog/page-2');
     await expect(page.locator('main article')).toHaveCount(2);
     const pager = page.getByRole('navigation', { name: 'Pagination' });
     await expect(pager).toContainText('Page 2 of 2');
@@ -45,7 +45,7 @@ test.describe('blog listing', () => {
   });
 
   test('a tag page lists only its posts and marks the tag as current', async ({ page }) => {
-    await page.goto(`${PAGE}?tag=booking`);
+    await page.goto('/_dev/blog/tag-booking');
     await expect(page.locator('main h1')).toHaveText('Posts tagged booking');
     const cards = page.locator('main article');
     await expect(cards).not.toHaveCount(0);
@@ -61,7 +61,7 @@ test.describe('blog listing', () => {
   });
 
   test('an empty blog shows an empty state', async ({ page }) => {
-    await page.goto(`${PAGE}?empty`);
+    await page.goto('/_dev/blog/empty');
     await expect(page.locator('main h1')).toHaveText('Blog');
     await expect(page.getByText('The first articles are on the way')).toBeVisible();
     await expect(page.locator('main article')).toHaveCount(0);
