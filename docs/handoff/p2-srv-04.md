@@ -22,7 +22,7 @@ Ne koristiti ključne riječi drugih stranica (npr. `custom web application deve
 3. ✅ Vremenska zona: radi u bilo koje vrijeme, zona nije bitna; copy ne spominje CET (Zijad, 2026-12-17).
 4. ✅ Tehnologije (Astro, Next.js, TypeScript, Tailwind, Supabase), hosting, forma za upite i analitika bez kolačića: potvrđeno (Zijad, 2026-12-17).
 5. ❓ Trajanje tipičnog projekta (shema ga nema; ne objavljujem broj). Ne blokira.
-6. ❓ Pisanje sadržaja (FAQ "Do you write the content?", `[Z?]`): pomažeš li s tekstom stranica?
+6. ✅ Sadržaj: klijent donosi tekstove (expert u svojoj branši), Zijad piše na zahtjev (Zijad, 2026-12-17).
 
 ## Frontmatter (kad projekti postoje)
 
@@ -86,7 +86,7 @@ It depends on the number of pages, the amount of custom design and any extra fea
 Yes, or I can work from your design. If you already have one, I build from it. If you have examples you like, I use them as a starting point. If you have neither, I design it myself and you approve it before I build.
 
 **Do you write the content?**
-I can help with page structure and key messages. For technical or industry detail I work from what you tell me, and you approve every page before launch. [Z?]
+Best results come when you bring the content. You know your business and customers better than anyone, so the words should come from you. I can write it if you prefer, and I help with page structure and key messages either way. You approve every page before launch.
 
 **Will people find my website on Google?**
 I build in the basics search engines need: clean structure, fast pages, titles and descriptions, and structured data. Rankings depend on competition and ongoing effort, so I do not promise a position.
