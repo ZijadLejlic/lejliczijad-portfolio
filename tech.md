@@ -1085,6 +1085,8 @@ Ako tabela sati i satnica uđu u klijentski JS bundle, satnicu može pročitati 
 - **robots.txt:** produkcija `Allow: /`, `Disallow: /api/` i `Sitemap: https://lejliczijad.com/sitemap-index.xml`; sve ostalo (`preview`, `development`) `Disallow: /` bez linka na sitemap. Sitemap se pravi u svakom buildu, ali ga robots linkuje samo u produkciji. `X-Robots-Tag: noindex` na `*.workers.dev` dodaje Cloudflare (P1.ENV.14), a `deploy.yml` provjerava i robots.txt (preview: `Disallow: /`, produkcija: link na sitemap i sitemap index).
 - Ne radi se: `changefreq`, `priority`, zaseban sitemap po tipu, hreflang u sitemapu (dok postoji samo EN; vidi i18n strukturu u §12.1). Bing i IndexNow su P0.ACC.09 i P2.BLOG.09.
 - RSS (`/rss.xml`) s punim sadržajem; `<link rel="alternate" type="application/rss+xml">` na svim stranicama.
+
+**Implementacija (P2.BLOG.03):** `src/pages/rss.xml.ts` + `src/lib/seo/rss.ts`; RSS 2.0 ručno pisan, bez paketa. Tijelo članka se renderuje s `experimental_AstroContainer`, a `@astrojs/mdx/server.js` se uvozi direktno (`loadRenderers` pada u prerender workeru jer modul nije u bundleu). Obični `<a>` umjesto `Link` komponente; `href` i `src` postaju apsolutni. Alternate link je u `SEO.astro`.
 - `llms.txt`: kratak opis, glavne stranice, usluge i kontakt.
 
 **Implementacija (P1.SEO.08):** `src/pages/llms.txt.ts` + `src/lib/seo/llms-txt.ts` i `src/pages/.well-known/security.txt.ts` + `src/lib/seo/security-txt.ts`; testovi u `tests/unit/lib/seo/well-known-txt.test.ts`. Oba su prerenderovana teksta (`text/plain; charset=utf-8`), pa se ne pojavljuju u sitemapu.
