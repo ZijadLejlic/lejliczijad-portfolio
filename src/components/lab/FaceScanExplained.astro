@@ -55,7 +55,7 @@ const bars = layout.map((segment) => {
     <Heading level={2} size="h2" id="face-scan-title">
       {FACE_SCAN_COPY.title}
     </Heading>
-    <Text tone="muted" shield="muted" measure class="face-scan__lead" hidden data-face-scan-js>
+    <Text tone="muted" shield="muted" measure class="face-scan__lead">
       {FACE_SCAN_COPY.lead}
     </Text>
   </Stack>
@@ -259,6 +259,13 @@ const bars = layout.map((segment) => {
 
   .face-scan [hidden] {
     display: none;
+  }
+
+  /* The lead only makes sense with JavaScript (it points at the step picker). It is not `hidden`,
+     because `hidden` removes its space and the layout below would jump when it appears (CLS);
+     `visibility` keeps the space and keeps it out of the accessibility tree until then. */
+  .face-scan:not(:global([data-face-scan-enhanced])) .face-scan__lead {
+    visibility: hidden;
   }
 
   .face-scan__layout {

@@ -18,9 +18,20 @@ interface Props {
   cover: ImageMetadata;
   coverAlt: string;
   headingLevel: 2 | 3;
+  /** First card above the fold: its cover is the LCP, so it loads eagerly. */
+  priority?: boolean;
 }
 
-const { href, title, description, tech, cover, coverAlt, headingLevel } = Astro.props;
+const {
+  href,
+  title,
+  description,
+  tech,
+  cover,
+  coverAlt,
+  headingLevel,
+  priority = false,
+} = Astro.props;
 ---
 
 <article class="lab-card" data-cursor="view">
@@ -28,6 +39,7 @@ const { href, title, description, tech, cover, coverAlt, headingLevel } = Astro.
     class="lab-card__cover"
     src={cover}
     alt={coverAlt}
+    priority={priority}
     sizes="(min-width: 64em) 40vw, (min-width: 48em) 50vw, 100vw"
   />
   <div class="lab-card__body">
