@@ -134,12 +134,16 @@ No numbers are claimed. What changed, in the owner's and my words:
 Nije snimljen. Izostaviti (Limont reels su zaseban task P2.WORK.04).
 
 ### 11. Testimonial
-Isti tekst kao `src/content/testimonials/limont-owner.json` (doslovno; ispravljen samo razmak prije tačke):
+Original (bosanski), isti tekst kao `src/content/testimonials/limont-owner.json` (doslovno; ispravljen samo razmak prije tačke):
 
 > "Ranije smo mnogo vremena trošili na ručno kreiranje i praćenje otpremnica i faktura. Sada sve možemo završiti kroz jedan sistem. Od izrade dokumentacije do pregleda i praćenja izdatih dokumenata. Posao je organizovaniji, a svakodnevna administracija znatno jednostavnija."
 > Adis Dzonlic, Owner, Limont
 
-❓ Citat je na bosanskom, a sajt je US English. Predlog: objaviti original uz englesku verziju ispod (`quoteEn`?) ili samo prevod. Šema testimonijala ima samo `quote`; treba odluka (AGENTS.md §7: doslovno, ispravka samo tipfelera, pa prevod mora biti označen kao prevod).
+**Odluka (Zijad, 2026-12-21):** svi testimonijali ostaju na bosanskom (original, doslovno), uz englesku verziju ispod i oznaku jezika. Isto važi za videe: govor je na bosanskom, a titlovi na engleskom.
+Prikaz: citat s oznakom "Original (Bosnian)", ispod prijevod s oznakom "English translation". Original nosi `lang="bs"` radi čitača ekrana i SEO-a.
+> "We used to spend a lot of time creating and tracking delivery notes and invoices by hand. Now we can do it all in one system, from creating the documents to reviewing and tracking the ones we've issued. The work is better organized, and day-to-day administration is much simpler." *(English translation)*
+
+⚠️ Šema `testimonials.ts` nema polja za prijevod i jezik. Treba mali zaseban PR (dijeljeni fajl, `content.config.ts` ide uz Platform traku): `quoteEn` (obavezno kad je `lang` ≠ `en`) i `lang` (default `en`), plus prikaz u komponenti testimonijala. Do tada JSON ispod ne prolazi strict shemu.
 Saglasnost: `consent: true`, Zijadova potvrda 2026-12-15.
 
 ### 12. Next project + CTA
@@ -151,6 +155,8 @@ Generiše se automatski.
 {
   "id": "limont-owner",
   "quote": "Ranije smo mnogo vremena trošili na ručno kreiranje i praćenje otpremnica i faktura. Sada sve možemo završiti kroz jedan sistem. Od izrade dokumentacije do pregleda i praćenja izdatih dokumenata. Posao je organizovaniji, a svakodnevna administracija znatno jednostavnija.",
+  "quoteEn": "We used to spend a lot of time creating and tracking delivery notes and invoices by hand. Now we can do it all in one system, from creating the documents to reviewing and tracking the ones we've issued. The work is better organized, and day-to-day administration is much simpler.",
+  "lang": "bs",
   "author": "Adis Dzonlic",
   "role": "Owner",
   "company": "Limont",
