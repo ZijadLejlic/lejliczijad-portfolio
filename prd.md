@@ -730,7 +730,7 @@ Svaka stranica usluge:
 
 #### P2.PAGES: Ostale stranice
 - [ ] **P2.PAGES.01** `/process` (6 faza, copy + vizual timeline) · Ko: A (Z odobrava)
-- [ ] **P2.PAGES.02** `/faq` (25–35 pitanja u grupama) + FAQPage schema · Ko: A (Z odobrava)
+- [~] **P2.PAGES.02** `/faq` (25–35 pitanja u grupama) + FAQPage schema · Ko: A (Z odobrava) (agent: claude, 2026-12-21)
 - [ ] **P2.PAGES.03** `/resume`: podaci `src/data/resume.ts` (iz P0.CNT.16) · Ko: A
 - [ ] **P2.PAGES.04** `/resume`: HTML stranica + print CSS · Ko: A
 - [ ] **P2.PAGES.05** `/resume`: PDF generisan pri buildu (Playwright print) + dugme za download (događaj `resume_download`) · Ko: A
