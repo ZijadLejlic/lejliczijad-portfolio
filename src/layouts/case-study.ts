@@ -168,6 +168,8 @@ export interface CaseStudyGraphTestimonial {
   role: string;
   rating?: number | undefined;
   date?: IsoDateInput | undefined;
+  /** Language of `quote` (BCP 47 code), e.g. `bs`; the review text is published verbatim. */
+  lang?: string | undefined;
 }
 
 /**
@@ -232,6 +234,7 @@ export function caseStudyGraph(
         authorName: testimonial.author,
         authorRole: testimonial.role,
         quote: testimonial.quote,
+        ...(testimonial.lang === undefined ? {} : { language: testimonial.lang }),
         ...(testimonial.rating === undefined ? {} : { rating: testimonial.rating }),
         ...(testimonial.date === undefined ? {} : { datePublished: testimonial.date }),
       }),
