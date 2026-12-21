@@ -7,6 +7,8 @@
 
 ## Pitanja za Zijada
 
+**Odgovoreno 2026-12-21:** (1) APS Aluminium i Promax Home: redirecti i sitemap, brzina/Core Web Vitals (bez structured data); (2) obim: bez link buildinga i sadržaja; (3) bez garancije pozicija; (4) bez `fromPrice`. **Otvoreno:** (5) alati, (6) tržište, i datum Limont case studyja.
+
 1. ✅ **Odluka (2026-12-21): opcija A, Limont + APS Aluminium + Promax Home.** Ostaje otvoreno: Zijad još mora reći **koji SEO rad je radio na APS Aluminium i Promax Home** (bez toga kartice ne tvrde ništa o SEO-u), a Limont case study mora postojati prije `seo.mdx`. Originalno pitanje:
    **Povezani projekti (schema traži 2–3).** Jedini potvrđeni SEO rad u intake materijalu je **Limont** (SEO migracija: redirecti sa starog Webflow sajta, schema, sitemap, nova IA; `limont-notes.md`). Case study Limont još ne postoji u `src/content/projects`. Drugi kandidati: **APS Aluminium** i **Promax Home** (postoje), ali u njihovim fajlovima nema potvrđene SEO tvrdnje. Opcije: A) Limont + APS Aluminium + Promax Home, uz tvoju potvrdu šta si na njima radio za SEO (preporuka) · B) Limont + ovaj sajt kao "worked example" (nije projekat u kolekciji, trebala bi izmjena šeme) · C) čekati više SEO referenci.
 2. ❓ **Šta tačno radiš** (FAQ 2, 3, 5): potvrdi da nudiš audit, tehničke popravke u kodu, structured data i migracije, a **ne** link building ni pisanje sadržaja kao SEO paket. Pretpostavio sam da ne nudiš backlinke.
@@ -35,8 +37,8 @@ seo:
 # fromPrice: intentionally omitted (predlog): page says "book a call for a quote"
 relatedProjects:
   - limont # TODO(content): case study does not exist yet; confirm slug
-  - aps-aluminium # TODO(content): confirm what SEO work was done here
-  - promax-home # TODO(content): confirm what SEO work was done here
+  - aps-aluminium # SEO work confirmed 2026-12-21: redirects, sitemap, speed
+  - promax-home # SEO work confirmed 2026-12-21: redirects, sitemap, speed
 ```
 
 `seo.title` = 37 znakova (≤ 60). `seo.description` = 148 znakova (140–160). Provjereno brojanjem.
@@ -84,7 +86,7 @@ Only tools used on real work (this site's build and checks; Limont migration).
 ## Related projects (copy for cards, 1 line each; final copy comes from the case studies)
 
 - **Limont** (metal roofing and construction company): moved from a one-page Webflow site to a new multi-page site, with redirects from the old address, a sitemap and structured data. *Case study pending.*
-- **APS Aluminium** and **Promax Home**: TODO(content) one line on the SEO work, only after Zijad confirms it.
+- **APS Aluminium** and **Promax Home**: redirects from the old addresses, a sitemap and speed work (Core Web Vitals). TODO(content): check wording against each case study.
 
 Do not claim: traffic or ranking results, years of SEO experience, certifications, or any client number that is not in `content/intake/*`. Limont's old-site numbers ("20 years") belong to the client's old website, not to my results.
 
