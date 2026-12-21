@@ -667,9 +667,9 @@ Svaka stranica usluge:
 ### FAZA 2: Proširenje (→ lansiranje v2)
 
 #### P2.SEO: Keyword research i strategija
-- [ ] **P2.SEO.01** Keyword research za 6 usluga (volumen, težina, namjera; tržišta US, UK i DE na engleskom) → `docs/seo/keywords.md` · Ko: A · Gotovo kad: svaka stranica ima primarnu i 3–5 sekundarnih ključnih riječi.
+- [x] **P2.SEO.01** Keyword research za 6 usluga (volumen, težina, namjera; tržišta US, UK i DE na engleskom) → `docs/seo/keywords.md` · Ko: A · Gotovo kad: svaka stranica ima primarnu i 3–5 sekundarnih ključnih riječi. · **Bilješka (2026-12-16):** `docs/seo/keywords.md`: 6 stranica × 1 primarna + 5 sekundarnih, namjera i provjera kanibalizacije. **Nema brojčanih volumena ni KD**: Ahrefs i sl. nisu bili dostupni, pa su volumen i težina kvalitativne procjene iz SERP-a, a brojke su `TODO(verify)` (§5 dokumenta). Za Zijada: 2 otvorena pitanja (§7).
 - [ ] **P2.SEO.02** Keyword mapa za postojeće stranice (Home, About, case studyji) i ispravke title i description · Ko: A · Gotovo kad: nema kanibalizacije (jedna ključna riječ, jedna stranica).
-- [ ] **P2.SEO.03** Analiza 5 konkurentskih portfolija i agencija (struktura, sadržaj, šta im fali) · Ko: A · Gotovo kad: `docs/seo/competitors.md`.
+- [x] **P2.SEO.03** Analiza 5 konkurentskih portfolija i agencija (struktura, sadržaj, šta im fali) · Ko: A · Gotovo kad: `docs/seo/competitors.md`. · **Bilješka (2026-12-16):** `docs/seo/competitors.md`: 5 agencija (Infinum, Ministry of Programming, Itekako, StuntCoders, ProductDock) + 2 solo uzorka (§2.6; Malt i Fiverr blokirani).
 - [ ] **P2.SEO.04** Plan internog linkovanja (usluga ↔ case study ↔ blog) · Ko: A · Gotovo kad: matrica linkova je dokumentovana i implementirana.
 - [ ] **P2.SEO.05** Blog kalendar za 6 mjeseci (12 tema, ključna riječ, namjera, CTA) · Ko: A+Z · Gotovo kad: Zijad je odobrio kalendar.
 
@@ -677,7 +677,7 @@ Svaka stranica usluge:
 - [ ] **P2.SRV.01** `/services` pregled (6 kartica, uvod, CTA) · Ko: A
 - [x] **P2.SRV.02** Šablon stranice usluge (sekcije iz §7.4) · Ko: A · **Bilješka (2026-12-15):** `src/layouts/ServiceLayout.astro` + `service.ts` i ruta `src/pages/services/[slug].astro` (čita kolekciju `services`, razrješava `relatedProjects`): hero (H1 + summary), uvod iz MDX tijela (preskače se ako je prazno), šta dobijaš, za koga je, proces, 2–3 projekta (`ProjectCard`), tehnologije, "Projects typically from €X" (bez `fromPrice` piše "book a call for a quote", ne izmišlja broj), FAQ (`Accordion`, bez JS-a), CTA Book a call + Estimate (Estimate se pojavi tek kad postoji `/estimate`). JSON-LD: `Service` + `FAQPage` + `BreadcrumbList` u jednom grafu. Demo na `/_dev/service`. Provjereno: `pnpm check`, E2E `service.spec.ts` (chromium, 0 horizontalnog skrola na 320–1920 px), pogled na 375 i 1280 px, konzola čista. **Nije provjereno:** pravi sadržaj (nijedan fajl u `content/services` još ne postoji, P2.SRV.03–08), `pnpm build`, ostali browseri (CI), VoiceOver. **Napomena:** breadcrumb "Services" vodi na `/services`, koje stiže s P2.SRV.01; do tada je link mrtav, ali nijedna stranica usluge se ne gradi dok ne dođe sadržaj. Trajanje projekta se ne prikazuje jer ga shema nema (pitanje za Zijada).
 - [~] **P2.SRV.03** Web app development: copy + FAQ + povezani projekti · Ko: A (Z odobrava) (agent: claude, 2026-12-16) · **Bilješka (2026-12-16):** nacrt copyja u `docs/drafts/services/web-app-development.md` (frontmatter, intro, deliverables, proces, 6 FAQ). **Nije gotovo:** `src/content/services/web-app-development.mdx` se ne dodaje dok `src/content/projects` ne dobije Avicena, Karamujić Petrol i KP Bau (shema traži 2–3 reference i obavezne slike; nacrt čeka P1.WORK.08 i .11). Čeka Zijada: `fromPrice`, vlasništvo koda, podrška, radno vrijeme (§ "Pitanja" u nacrtu).
-- [ ] **P2.SRV.04** Website development: copy + FAQ + povezani projekti · Ko: A (Z odobrava)
+- [~] **P2.SRV.04** Website development: copy + FAQ + povezani projekti · Ko: A (Z odobrava) (agent: claude, 2026-12-16)
 - [ ] **P2.SRV.05** Promo videos: copy + FAQ + embedovi videa · Ko: A (Z odobrava)
 - [ ] **P2.SRV.06** Educational videos: copy + FAQ · Ko: A (Z odobrava)
 - [ ] **P2.SRV.07** SEO: copy + FAQ · Ko: A (Z odobrava)
@@ -686,8 +686,8 @@ Svaka stranica usluge:
 - [ ] **P2.SRV.10** Prebaciti linkove s Home na nove podstranice · Ko: A
 
 #### P2.WORK: Kratki projekti i videa
-- [ ] **P2.WORK.01** APS Aluminium (kratki CS + live link + reel) · Ko: A · Zavisi: P0.CNT.08
-- [ ] **P2.WORK.02** Promax Home (kratki CS) · Ko: A
+- [~] **P2.WORK.01** APS Aluminium (kratki CS + live link + reel) · Ko: A · Zavisi: P0.CNT.08 (agent: claude, 2026-12-17) · bilješka: case study + live link gotovi (PR otvoren); reel nije dostavljen, ostaje [~] do odluke
+- [x] **P2.WORK.02** Promax Home (kratki CS) · Ko: A (agent: claude, 2026-12-16)
 - [ ] **P2.WORK.03** Aligner (kratki CS) · Ko: A
 - [ ] **P2.WORK.04** Limont reels (video CS) · Ko: A
 - [ ] **P2.WORK.05** Ostala videa (po jedan kratki unos po videu ili grupa) · Ko: A · Zavisi: P0.CNT.14
