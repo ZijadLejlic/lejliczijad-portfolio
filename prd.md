@@ -681,7 +681,7 @@ Svaka stranica usluge:
 - [ ] **P2.SRV.05** Promo videos: copy + FAQ + embedovi videa · Ko: A (Z odobrava)
 - [ ] **P2.SRV.06** Educational videos: copy + FAQ · Ko: A (Z odobrava)
 - [~] **P2.SRV.07** SEO: copy + FAQ · Ko: A (Z odobrava) (agent: claude, 2026-12-21) · **Bilješka (2026-12-21):** nacrt copyja u `docs/drafts/services/seo.md` (frontmatter, intro, deliverables, proces, 6 FAQ). Nije gotovo: `src/content/services/seo.mdx` se ne dodaje dok Zijad ne odobri nacrt i ne odgovori na 6 pitanja (reference za SEO, obim usluge, garancije, `fromPrice`).
-- [ ] **P2.SRV.08** AI integration: copy + FAQ · Ko: A (Z odobrava)
+- [~] **P2.SRV.08** AI integration: copy + FAQ · Ko: A (Z odobrava) (agent: claude, 2026-12-21) · **Bilješka (2026-12-21):** nacrt copyja u `docs/drafts/services/ai-integration.md` (frontmatter, intro, deliverables, proces, 6 FAQ). Nije gotovo: `src/content/services/ai-integration.mdx` se ne dodaje dok Zijad ne odobri nacrt i ne odgovori na 6 pitanja. **Glavno:** u intake materijalu nema potvrđenog isporučenog AI rada (Avicena AI chat je odložen), pa `relatedProjects` (schema traži 2–3) nemaju šta navesti; nacrt ne tvrdi nijedan AI projekat. Zijad odgovorio 2026-12-21 (obim, bez `fromPrice`, obećanja potvrđeni); čeka reference i listu alata.
 - [ ] **P2.SRV.09** JSON-LD `Service` + `FAQPage` za svih 6 · Ko: A
 - [ ] **P2.SRV.10** Prebaciti linkove s Home na nove podstranice · Ko: A
 
