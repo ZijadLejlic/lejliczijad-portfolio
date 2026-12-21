@@ -279,6 +279,13 @@ describe('blogPosting', () => {
     });
   });
 
+  it('points at its own page as the main entity and sits in the website', () => {
+    expect(blogPosting(options)).toMatchObject({
+      mainEntityOfPage: { '@id': `${ORIGIN}/blog/web-app-cost#webpage` },
+      isPartOf: { '@id': SCHEMA_IDS.website },
+    });
+  });
+
   it('uses the publish date as the modified date when none is given', () => {
     expect(blogPosting(options).dateModified).toBe('2026-12-01');
     expect(blogPosting({ ...options, dateModified: '2027-01-05' }).dateModified).toBe('2027-01-05');

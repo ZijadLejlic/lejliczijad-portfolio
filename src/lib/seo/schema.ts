@@ -311,6 +311,9 @@ export function blogPosting(options: BlogPostingOptions): JsonLdNode {
     dateModified: isoDate(options.dateModified ?? options.datePublished),
     inLanguage: 'en-US',
     keywords: options.keywords?.length ? options.keywords.join(', ') : undefined,
+    // The post is the main content of its own page; the WebPage points back via `mainEntity`.
+    mainEntityOfPage: ref(entityId(options.path, 'webpage')),
+    isPartOf: ref(SCHEMA_IDS.website),
     author: ref(SCHEMA_IDS.person),
     publisher: ref(SCHEMA_IDS.person),
   });
