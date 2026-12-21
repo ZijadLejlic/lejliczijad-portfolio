@@ -397,6 +397,8 @@ export interface ReviewOptions {
   authorRole?: string;
   /** Published verbatim (AGENTS.md §7); the caller passes the testimonial text untouched. */
   quote: string;
+  /** Language of `quote` as a BCP 47 code (`bs`); left out for English. */
+  language?: string;
   rating?: number;
   datePublished?: IsoDateInput;
 }
@@ -421,6 +423,7 @@ export function review(options: ReviewOptions): JsonLdNode {
       jobTitle: options.authorRole,
     }),
     reviewBody: requireText(options.quote, 'review text'),
+    inLanguage: options.language,
     reviewRating:
       rating === undefined
         ? undefined

@@ -47,7 +47,7 @@ type Testimonial = Pick<
   CollectionEntry<'testimonials'>['data'],
   'quote' | 'author' | 'role' | 'company' | 'photo'
 > &
-  Partial<Pick<CollectionEntry<'testimonials'>['data'], 'rating' | 'date'>>;
+  Partial<Pick<CollectionEntry<'testimonials'>['data'], 'rating' | 'date' | 'lang' | 'quoteEn'>>;
 
 interface Props {
   project: Project;
