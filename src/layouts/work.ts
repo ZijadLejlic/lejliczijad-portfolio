@@ -30,7 +30,7 @@ export const WORK_COPY = {
 
 export const WORK_META: PageMeta = assertMeta(
   {
-    title: `Work: Projects and Case Studies — ${site.name}`,
+    title: `Web Development Case Studies and Projects — ${site.name}`,
     description:
       'Web apps, websites and videos by full-stack developer Zijad Lejlić, with case studies that walk through the problem, the solution and the result for clients.',
   },

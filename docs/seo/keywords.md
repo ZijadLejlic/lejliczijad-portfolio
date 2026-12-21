@@ -29,10 +29,9 @@ Svaka stranica ima 1 primarnu i 5 sekundarnih ključnih riječi (zahtjev: 3–5,
 | Uloga | Ključna riječ | Namjera | Volumen* | Težina* |
 |---|---|---|---|---|
 | **Primarna** | `custom web application development` | C | H | Visoka |
-| Sekundarna | `freelance web app developer` | C/T | M | Visoka |
 | Sekundarna | `MVP web app development` | C | M | Srednja |
 | Sekundarna | `SaaS web application developer` | C | M | Srednja |
-| Sekundarna | `full-stack developer for hire` | C/T | H | Visoka |
+| Sekundarna | `web app development for startups` | C | M | Srednja |
 | Sekundarna | `custom business software development` | C | M | Visoka |
 
 *Procjena, vidi §1. Ugroženo: opći upiti. Prvi cilj: dugi repni upiti s industrijom ("clinic management software developer", iz korisničkog toka u prd.md §4) i to kroz case studyje i blog.
@@ -104,8 +103,8 @@ Svaka stranica ima 1 primarnu i 5 sekundarnih ključnih riječi (zahtjev: 3–5,
 
 ## 4. Kanibalizacija i pravila dodjele
 
-- Nijedna ključna riječ iz §3 se ne ponavlja na drugoj stranici usluge. Provjereno ručno za svih 36 unosa.
-- **Rizik preklapanja:** `/services/web-app-development` i `/services/website-development` dijele temu "freelance developer". Rješenje: web app cilja `full-stack` i `custom application`, website cilja `freelance web developer` i `business website`. Home (`/`) cilja `full-stack developer` + `hire freelance web app developer` (prd.md §7.1); **ključna riječ `full-stack developer for hire` iz 3.1 je zato kandidat za zamjenu** ako P2.SEO.02 (mapa za Home) pokaže sudar.
+- Nijedna ključna riječ iz §3 se ne ponavlja na drugoj stranici usluge. Provjereno ručno za svih 36 unosa (kasnije zamjene vidi dolje).
+- **Rizik preklapanja:** `/services/web-app-development` i `/services/website-development` dijele temu "freelance developer". Rješenje: web app cilja `full-stack` i `custom application`, website cilja `freelance web developer` i `business website`. Home (`/`) cilja `full-stack developer` + `hire freelance web app developer` (prd.md §7.1); sudar je potvrđen u P2.SEO.02 ([keyword-map.md](keyword-map.md) §3): `freelance web app developer` i `full-stack developer for hire` su izbačene iz 3.1, a dodana je `web app development for startups`.
 - `SEO` stranica ne smije ciljati upite o brzini sajta koje će kasnije tražiti blog članci; blog preuzima informativne upite ("what is Core Web Vitals"), usluga komercijalne.
 - Case studyji i blog ne ciljaju primarne ključne riječi usluga; linkuju prema njima (plan u P2.SEO.04).
 
