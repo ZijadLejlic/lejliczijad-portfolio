@@ -4,7 +4,11 @@
 > Copy je US English. Činjenice dolaze iz `content/intake/*-notes.md` (stanje repoa 2026-12-16), a **nijedna brojka nije izmišljena**.
 > Ključne riječi: `docs/seo/keywords.md` §3.1 (PR #159). Primarna: `custom web application development`.
 
-## Pitanja za Zijada (blokiraju finalizaciju)
+## Pitanja za Zijada (odgovoreno 2026-12-21; ostaje samo čekanje na reference)
+
+Odluke: (1) bez `fromPrice`, stranica piše "book a call for a quote"; (2) vlasništvo koda i podrška kako je predloženo; (3) činjenice o projektima tačne; (4) `full-stack developer for hire` ostaje van stranice; (5) povezani projekti Avicena, Karamujić Petrol, KP Bau; FAQ 2 i 6 ostaju generički.
+
+Originalna pitanja:
 
 1. ❓ **`fromPrice`:** koju vrijednost prikazati ("Projects typically from €X")? Cjenovnik je privatan (`content/intake/pricing.md`), pa ovdje nema brojke. Bez nje stranica piše "book a call for a quote".
 2. ❓ **Vlasništvo koda i podrška nakon lansiranja** (FAQ 4 i 5): potvrdi formulacije ili ih ispravi. Ne tvrdim ništa što nisi rekao.
@@ -28,7 +32,7 @@ seo:
     - MVP web app development
     - SaaS web application developer
     - custom business software development
-# fromPrice: TODO(content): Zijad decides (whole euros)
+# fromPrice: intentionally omitted (Zijad, 2026-12-21): page says "book a call for a quote"
 relatedProjects:
   - avicena # TODO(content): confirm slug when P1.WORK.08 lands
   - karamujic-petrol # TODO(content): confirm slug when P1.WORK.11 lands
@@ -89,22 +93,22 @@ Do not claim: invoicing, SMS reminders or an AI assistant for Avicena; tender tr
 ## FAQ (`faq`, 6 pitanja; schema traži 4–6)
 
 **1. How much does a custom web app cost?**
-It depends on scope: the number of user roles, integrations and reports drives most of the effort. The [estimate tool](/estimate) gives you a realistic range in about two minutes, and a short call turns that into a fixed quote. TODO(content): add "from €X" once Zijad sets `fromPrice`.
+It depends on scope: the number of user roles, integrations and reports drives most of the effort. The [estimate tool](/estimate) gives you a realistic range in about two minutes, and a short call turns that into a fixed quote.
 
 **2. How long does it take to build?**
-A focused first version (an MVP) is usually a matter of weeks, not months, because we keep the first release small. TODO(content): Zijad confirms whether to state a typical range; the estimate tool shows a timeline for your scope.
+A focused first version (an MVP) is usually a matter of weeks, not months, because we keep the first release small. The estimate tool shows a timeline for your scope.
 
 **3. What technology do you use?**
 I mostly build with Next.js, React and TypeScript, on a Supabase (Postgres) backend, deployed on Vercel. I pick tools that are well supported, so another developer can take over later without a rewrite.
 
 **4. Who owns the code?**
-TODO(content): Zijad confirms. Proposed: You do. The code lives in your repository and the hosting accounts are in your name.
+You do. The code lives in your repository and the hosting accounts are in your name.
 
 **5. Do you offer support after launch?**
-TODO(content): Zijad confirms terms. Proposed: Yes. I fix bugs in what I built and can continue with new features as separate small projects.
+Yes. I fix bugs in what I built and can continue with new features as separate small projects.
 
 **6. Can you work with my time zone and in English?**
-Yes. I work in the CET time zone and in English, and send short written updates so you always know where things stand. TODO(content): Zijad confirms the location wording and which overlap hours with US and UK clients he offers.
+Yes. I work in the CET time zone and in English, and send short written updates so you always know where things stand.
 
 ## Interno linkovanje (za P2.SEO.04)
 
@@ -114,6 +118,6 @@ Yes. I work in the CET time zone and in English, and send short written updates 
 ## Provjera copyja (AGENTS.md §7)
 
 - Buzzwordi: nema ("cutting-edge", "seamless", "passionate about" itd.).
-- Brojke: nema (cijene i trajanje su TODO).
+- Brojke: nema (cijena i trajanje namjerno nisu navedeni).
 - Testimonijali: nema.
 - Naslov ne počinje nazivom sekcije; H1 sadrži primarnu ključnu riječ.
