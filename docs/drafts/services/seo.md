@@ -7,7 +7,7 @@
 
 ## Pitanja za Zijada
 
-**Odgovoreno 2026-12-21:** (1) APS Aluminium i Promax Home: redirecti i sitemap, brzina/Core Web Vitals (bez structured data); (2) obim: bez link buildinga i sadržaja; (3) bez garancije pozicija; (4) bez `fromPrice`. **Otvoreno:** (5) alati, (6) tržište, i datum Limont case studyja.
+**Odgovoreno 2026-12-21:** (1) APS Aluminium i Promax Home: redirecti i sitemap, brzina/Core Web Vitals (bez structured data); (2) obim: bez link buildinga i sadržaja; (3) bez garancije pozicija; (4) bez `fromPrice`. (5) alati: samo Search Console i Lighthouse; (6) samo sajtovi na engleskom. **Otvoreno:** Limont case study (Zijad ga radi sljedeći); `seo.mdx` se dodaje tek nakon njega.
 
 1. ✅ **Odluka (2026-12-21): opcija A, Limont + APS Aluminium + Promax Home.** Ostaje otvoreno: Zijad još mora reći **koji SEO rad je radio na APS Aluminium i Promax Home** (bez toga kartice ne tvrde ništa o SEO-u), a Limont case study mora postojati prije `seo.mdx`. Originalno pitanje:
    **Povezani projekti (schema traži 2–3).** Jedini potvrđeni SEO rad u intake materijalu je **Limont** (SEO migracija: redirecti sa starog Webflow sajta, schema, sitemap, nova IA; `limont-notes.md`). Case study Limont još ne postoji u `src/content/projects`. Drugi kandidati: **APS Aluminium** i **Promax Home** (postoje), ali u njihovim fajlovima nema potvrđene SEO tvrdnje. Opcije: A) Limont + APS Aluminium + Promax Home, uz tvoju potvrdu šta si na njima radio za SEO (preporuka) · B) Limont + ovaj sajt kao "worked example" (nije projekat u kolekciji, trebala bi izmjena šeme) · C) čekati više SEO referenci.
