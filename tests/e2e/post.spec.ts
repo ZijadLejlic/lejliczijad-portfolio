@@ -44,6 +44,31 @@ test('shows the article parts: meta line, contents, body, blocks and related pos
   ]);
 });
 
+test('emits one JSON-LD graph whose BlogPosting is complete and cross-linked (P2.BLOG.04)', async ({
+  page,
+}) => {
+  await page.goto(PAGE);
+  const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+  expect(blocks).toHaveLength(1);
+  const graph = JSON.parse(blocks[0] ?? '{}') as { '@graph': Record<string, unknown>[] };
+  const nodes = graph['@graph'];
+  const posting = nodes.find((n) => n['@type'] === 'BlogPosting');
+  const webPage = nodes.find((n) => n['@type'] === 'WebPage');
+
+  expect(posting).toMatchObject({
+    '@id': 'https://lejliczijad.com/blog/demo-article#post',
+    headline: expect.any(String),
+    description: expect.any(String),
+    datePublished: expect.stringMatching(/^2026-12-01/),
+    dateModified: expect.stringMatching(/^2026-12-10/),
+    author: { '@id': 'https://lejliczijad.com/#person' },
+    publisher: { '@id': 'https://lejliczijad.com/#person' },
+    mainEntityOfPage: { '@id': webPage?.['@id'] },
+  });
+  expect(posting?.['image']).toEqual([expect.stringMatching(/^https:\/\//)]);
+  expect(webPage?.['mainEntity']).toEqual({ '@id': posting?.['@id'] });
+});
+
 for (const width of [320, 375, 768, 1280, 1920]) {
   test(`has no horizontal overflow at ${width} px and the code block scrolls inside`, async ({
     page,
