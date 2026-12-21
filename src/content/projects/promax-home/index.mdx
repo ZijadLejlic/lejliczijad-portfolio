@@ -1,0 +1,64 @@
+---
+slug: promax-home
+title: 'Promax Home: a company website with a chair catalog'
+client:
+  name: Promax Home
+  country: Bosnia and Herzegovina
+  industry: Chair manufacturing and retail
+type: website
+format: short
+featured: false
+order: 20
+year: 2024
+duration: 1–3 months
+role: Design and development
+services: [website-development]
+stack: [Webflow]
+summary: A company website with a product catalog for a chair maker in Bosnia and Herzegovina, designed and built by me in Webflow.
+outcome: A live website that presents the company and shows its chairs in a product catalog.
+liveUrl: https://www.promaxhome.ba/
+cover: ./images/home-desktop.webp
+coverAlt: Promax Home home page on a desktop screen, with the headline "Poboljšajte svoj prostor uz ProMax namještaj" over a photo of green upholstered dining chairs around a table.
+thumb: ./images/thumb.webp
+thumbAlt: Close crop of the Promax Home home page with its headline over a photo of green upholstered chairs.
+seo:
+  title: 'Promax Home: company website and chair catalog'
+  description: 'Case study: I designed and built the website for Promax Home, a chair manufacturer in Bosnia and Herzegovina, with a product catalog, in Webflow.'
+  keywords:
+    - Webflow website design
+    - company website with product catalog
+    - furniture manufacturer website
+publishedAt: 2026-12-16
+draft: false
+---
+
+import Gallery from '@/components/case-study/Gallery.astro';
+
+import catalogDesktop from './images/catalog-desktop.webp';
+import catalogMobile from './images/catalog-mobile.webp';
+import homeMobile from './images/home-mobile.webp';
+
+Promax Home makes and sells chairs, and needed a website that presents the company and shows its products. I designed and built it: a home page that opens on a full-screen photo carousel, followed by new products and a selection from the range, and a catalog page where each chair has a photo gallery and a short description. The site is in Bosnian and works on desktop and phone.
+
+I did the design and the development on my own, in Webflow, over one to three months in 2024. I no longer maintain the site.
+
+<Gallery
+  label="Promax Home screens"
+  images={[
+    {
+      src: catalogDesktop,
+      alt: 'Promax Home catalog page on a desktop screen: a red upholstered chair named Deniz, shown in a room and in two studio photos, next to its description.',
+      caption: 'Catalog entry on desktop: photo gallery and description',
+    },
+    {
+      src: homeMobile,
+      alt: 'Promax Home home page on a phone, with the logo, the headline and a button labeled "Pogledaj asortiman" over a photo of green upholstered chairs.',
+      caption: 'Home page on a phone',
+    },
+    {
+      src: catalogMobile,
+      alt: 'Promax Home catalog page on a phone: the page title "Asortiman" next to a blue upholstered chair, and the first product photos below.',
+      caption: 'Catalog page on a phone',
+    },
+  ]}
+/>
