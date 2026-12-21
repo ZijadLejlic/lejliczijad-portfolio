@@ -42,11 +42,11 @@ describe('links', () => {
 });
 
 describe('Services', () => {
-  it('renders an h2, six cards with h3 names and no links while /services is missing', async () => {
+  it('renders an h2, six cards with h3 names, each linking to its card on /services', async () => {
     const html = await container.renderToString(Services);
     expect(html.match(/<h2/g)).toHaveLength(1);
     expect(html.match(/<h3/g)).toHaveLength(6);
     expect(html.match(/data-service=/g)).toHaveLength(6);
-    expect(html).not.toContain('<a ');
+    expect(html.match(/href="\/services#/g)).toHaveLength(6);
   });
 });
