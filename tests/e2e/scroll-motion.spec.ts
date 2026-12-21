@@ -26,7 +26,15 @@ async function aboveFoldStates(page: Page): Promise<(string | null)[]> {
 }
 
 test.describe('scroll motion with motion allowed', () => {
-  test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: 'no-preference' });
+  // Desktop projects get a laptop screen; phone projects keep their own screen. A 1280 px viewport
+  // on an emulated iPhone (scale factor 3) is no real device and renders 3840x2400 px frames,
+  // which a loaded CI runner cannot paint fast enough for GSAP's frame-driven ScrollTrigger.
+  test.use({
+    viewport: async ({ isMobile, viewport }, use) => {
+      await use(isMobile ? viewport : { width: 1280, height: 800 });
+    },
+    reducedMotion: 'no-preference',
+  });
 
   test('hides only below-fold content, then reveals it in place', async ({ page }) => {
     await page.goto(withFxOff('/contact'));

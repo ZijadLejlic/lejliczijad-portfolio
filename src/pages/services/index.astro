@@ -1,0 +1,11 @@
+---
+// Services overview (P2.SRV.01). The cards come from the six services in the Home section; a card
+// links to its own page only when that page exists in the `services` collection.
+import { getCollection } from 'astro:content';
+
+import ServicesIndexLayout from '@/layouts/ServicesIndexLayout.astro';
+
+const publishedSlugs = new Set((await getCollection('services')).map((entry) => entry.id));
+---
+
+<ServicesIndexLayout publishedSlugs={publishedSlugs} />

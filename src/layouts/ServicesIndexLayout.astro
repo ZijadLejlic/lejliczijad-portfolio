@@ -1,0 +1,129 @@
+---
+// Services overview (P2.SRV.01, prd.md §7.4): intro, the six services as cards (four core, two also
+// offered) and the final CTA. Each card has an anchor id, so the Home cards can link to
+// `/services#<slug>` (P1.HOME.06); it links on to its own page only once that page exists.
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import FinalCta from '@/components/sections/FinalCta.astro';
+import { HOME_SERVICES } from '@/components/sections/services';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Grid from '@/components/ui/Grid.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Link from '@/components/ui/Link.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import {
+  SERVICES_BREADCRUMBS,
+  SERVICES_INDEX_COPY,
+  SERVICES_INDEX_META,
+  SERVICES_PATH,
+  serviceDetailHref,
+  servicesIndexGraph,
+} from '@/layouts/services-index';
+import { revealAttributes } from '@/lib/motion';
+
+interface Props {
+  /** Slugs that have their own page in the `services` collection. */
+  publishedSlugs: ReadonlySet<string>;
+}
+
+const { publishedSlugs } = Astro.props;
+const groups = [
+  { title: SERVICES_INDEX_COPY.coreTitle, tier: 'main' as const },
+  { title: SERVICES_INDEX_COPY.additionalTitle, tier: 'additional' as const },
+].map((group) => ({
+  ...group,
+  id: `services-${group.tier}`,
+  services: HOME_SERVICES.filter((service) => service.tier === group.tier),
+}));
+---
+
+<BaseLayout
+  title={SERVICES_INDEX_META.title}
+  description={SERVICES_INDEX_META.description}
+  path={SERVICES_PATH}
+  jsonLd={servicesIndexGraph()}
+>
+  <Section spacing="compact">
+    <Stack gap={7}>
+      <Breadcrumbs items={SERVICES_BREADCRUMBS} />
+      <Stack gap={5} align="start">
+        <Eyebrow tone="accent">{SERVICES_INDEX_COPY.eyebrow}</Eyebrow>
+        <Heading level={1}>{SERVICES_INDEX_COPY.title}</Heading>
+        <Text size="lead" tone="muted" shield="muted" measure>
+          {SERVICES_INDEX_COPY.lead}
+        </Text>
+      </Stack>
+    </Stack>
+  </Section>
+
+  {groups.map((group) => (
+    <Section aria-labelledby={group.id}>
+      <Stack gap={6}>
+        <Heading level={2} size="h3" id={group.id} {...revealAttributes('words')}>
+          {group.title}
+        </Heading>
+        <Grid as="ul" min="md" {...revealAttributes('stagger')} data-services>
+          {group.services.map((service) => {
+            const href = serviceDetailHref(service.slug, publishedSlugs);
+            return (
+              <li class="service-card" id={service.slug} data-service={service.slug}>
+                <Heading level={3} size="h3" shield={false}>
+                  {service.name}
+                </Heading>
+                <Text tone="muted" shield={false} class="service-card__text">
+                  {service.description}
+                </Text>
+                {href && (
+                  <Link href={href} variant="quiet">
+                    {SERVICES_INDEX_COPY.linkLabel}
+                    <span class="service-card__hint">{` of ${service.name}`}</span>
+                  </Link>
+                )}
+              </li>
+            );
+          })}
+        </Grid>
+      </Stack>
+    </Section>
+  ))}
+
+  <FinalCta />
+</BaseLayout>
+
+<style>
+  .service-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    align-items: flex-start;
+    min-inline-size: 0;
+    padding: var(--space-6);
+
+    /* Keeps the card clear of the sticky header when a Home link jumps to its anchor. */
+    scroll-margin-block-start: var(--space-9);
+    background-color: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .service-card :global(.service-card__text) {
+    flex-grow: 1;
+  }
+
+  .service-card__hint {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+
+  @media (width >= 48em) {
+    .service-card {
+      padding: var(--space-7);
+    }
+  }
+</style>
