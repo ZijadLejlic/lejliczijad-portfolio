@@ -580,7 +580,7 @@ Svaka stranica usluge:
 - [ ] **P1.WORK.11** **Karamujić Petrol**: nacrt · Ko: A · Zavisi: P0.CNT.04
 - [ ] **P1.WORK.12** **Karamujić Petrol**: pregled i odobrenje · Ko: Z
 - [ ] **P1.WORK.13** **Karamujić Petrol**: slike i dijagram · Ko: A
-- [ ] **P1.WORK.14** **Limont**: nacrt · Ko: A · Zavisi: P0.CNT.05
+- [~] **P1.WORK.14** **Limont**: nacrt · Ko: A · Zavisi: P0.CNT.05 (agent: claude, 2026-12-21)
 - [ ] **P1.WORK.15** **Limont**: pregled i odobrenje · Ko: Z
 - [ ] **P1.WORK.16** **Limont**: slike i dijagram · Ko: A
 - [ ] **P1.WORK.17** **KP Bau**: nacrt · Ko: A · Zavisi: P0.CNT.06
