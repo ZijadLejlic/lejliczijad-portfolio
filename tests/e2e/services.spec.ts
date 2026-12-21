@@ -1,10 +1,10 @@
 import { expect, test } from '../fixtures/stable';
 
-// Home Services section (P1.HOME.06): six cards, one h2, and no link that leads nowhere.
+// Home Services section (P1.HOME.06): six cards, one h2, each linking to its card on /services.
 const WIDTHS = [320, 375, 768, 1280, 1920] as const;
 
 test.describe('Home services', () => {
-  test('shows six services under one h2 and links nowhere while /services is missing', async ({
+  test('shows six services under one h2 and links each card to its anchor on /services', async ({
     page,
   }) => {
     await page.goto('/');
@@ -18,7 +18,11 @@ test.describe('Home services', () => {
       'Search engine optimization',
       'AI integration',
     ]);
-    await expect(section.getByRole('link')).toHaveCount(0);
+    await expect(section.getByRole('link')).toHaveCount(6);
+    await expect(section.locator('[data-service="seo"] a')).toHaveAttribute(
+      'href',
+      '/services#seo',
+    );
   });
 
   test('is visible without JavaScript', async ({ browser, baseURL }) => {

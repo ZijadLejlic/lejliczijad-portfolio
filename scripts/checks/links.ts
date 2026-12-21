@@ -44,7 +44,6 @@ export const PENDING_ROUTES: readonly string[] = [
   '/impressum',
   '/process',
   '/resume',
-  '/services',
 ];
 const REQUEST_TIMEOUT_MS = 20_000;
 /** Pages and files that answer bots with these codes are alive; a human gets through. */
