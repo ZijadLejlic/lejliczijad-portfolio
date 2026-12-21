@@ -1,0 +1,109 @@
+---
+// FAQ page (P2.PAGES.02, prd.md §7.12): intro, links to the groups, one accordion per group and the
+// final CTA. Native <details>, so it works without JavaScript; the script only opens the question a
+// `#id` link points at. JSON-LD: WebSite, Person, BreadcrumbList, WebPage and one FAQPage with
+// every question that is visible on the page.
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import FinalCta from '@/components/sections/FinalCta.astro';
+import Accordion from '@/components/ui/Accordion.astro';
+import AccordionItem from '@/components/ui/AccordionItem.astro';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Link from '@/components/ui/Link.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import {
+  FAQ_BREADCRUMBS,
+  FAQ_COPY,
+  FAQ_META,
+  FAQ_PATH,
+  faqGraph,
+  type FaqGroup,
+} from '@/layouts/faq';
+import { FAQ_ROOT_ATTR } from '@/layouts/faq-hash';
+
+interface Props {
+  groups: readonly FaqGroup[];
+}
+
+const { groups } = Astro.props;
+const rootAttributes = { [FAQ_ROOT_ATTR]: '' };
+---
+
+<BaseLayout
+  title={FAQ_META.title}
+  description={FAQ_META.description}
+  path={FAQ_PATH}
+  jsonLd={faqGraph(groups)}
+>
+  <Section spacing="compact">
+    <Stack gap={7}>
+      <Breadcrumbs items={FAQ_BREADCRUMBS} />
+      <Stack gap={5} align="start">
+        <Eyebrow tone="accent">{FAQ_COPY.eyebrow}</Eyebrow>
+        <Heading level={1}>{FAQ_COPY.title}</Heading>
+        <Text size="lead" tone="muted" shield="muted" measure>
+          {FAQ_COPY.lead}
+        </Text>
+        <nav aria-label={FAQ_COPY.groupsLabel}>
+          {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list". */}
+          <ul class="faq__groups" role="list">
+            {groups.map((group) => (
+              <li>
+                <Link href={`#${group.id}`} variant="quiet">
+                  {group.group}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </Stack>
+    </Stack>
+  </Section>
+
+  <div {...rootAttributes}>
+    {groups.map((group) => (
+      <Section spacing="compact" aria-labelledby={group.id}>
+        <Stack gap={5}>
+          <Heading level={2} size="h3" id={group.id}>
+            {group.group}
+          </Heading>
+          <Accordion class="faq__accordion">
+            {group.items.map((item) => (
+              <AccordionItem summary={item.q} id={item.id}>
+                <p>{item.a}</p>
+              </AccordionItem>
+            ))}
+          </Accordion>
+        </Stack>
+      </Section>
+    ))}
+  </div>
+
+  <FinalCta />
+</BaseLayout>
+
+<script>
+  import { installFaqHash } from './faq-hash';
+
+  installFaqHash();
+</script>
+
+<style>
+  .faq__groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-6);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  :global(.faq__accordion .accordion__item),
+  :global([data-faq] h2) {
+    /* Keeps a jumped-to question or group clear of the sticky header. */
+    scroll-margin-block-start: var(--space-9);
+  }
+</style>

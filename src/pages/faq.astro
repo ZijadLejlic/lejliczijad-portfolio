@@ -1,0 +1,19 @@
+---
+// FAQ (P2.PAGES.02, prd.md §7.12): the questions come from the `faq` collection, one file per
+// group; the order of the groups and the size of the page are checked in `@/layouts/faq`.
+import { getCollection } from 'astro:content';
+
+import FaqLayout from '@/layouts/FaqLayout.astro';
+import { assertFaqPage, orderFaqGroups } from '@/layouts/faq';
+
+const groups = orderFaqGroups(
+  (await getCollection('faq')).map((entry) => ({
+    id: entry.id,
+    group: entry.data.group,
+    items: entry.data.items,
+  })),
+);
+assertFaqPage(groups);
+---
+
+<FaqLayout groups={groups} />

@@ -39,7 +39,6 @@ const INTERNAL_HOSTS = new Set(['localhost', '127.0.0.1', new URL(site.url).host
 export const PENDING_ROUTES: readonly string[] = [
   '/about',
   '/estimate',
-  '/faq',
   '/guide/web-app-cost',
   '/impressum',
   '/process',

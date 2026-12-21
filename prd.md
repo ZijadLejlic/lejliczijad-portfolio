@@ -730,7 +730,7 @@ Svaka stranica usluge:
 
 #### P2.PAGES: Ostale stranice
 - [ ] **P2.PAGES.01** `/process` (6 faza, copy + vizual timeline) · Ko: A (Z odobrava)
-- [ ] **P2.PAGES.02** `/faq` (25–35 pitanja u grupama) + FAQPage schema · Ko: A (Z odobrava)
+- [x] **P2.PAGES.02** `/faq` (25–35 pitanja u grupama) + FAQPage schema · Ko: A (Z odobrava) · **Bilješka (2026-12-21):** 32 pitanja u 5 grupa (Working together 7, Pricing & payment 6, Timeline 5, Technical 8, Remote & time zone 6) iz `src/content/faq/*.json`; redoslijed grupa i broj pitanja (25–35, jedinstveni anchori) provjerava `src/layouts/faq.ts` pri buildu. Nativni `<details>`, `/faq#id` otvara pitanje (`faq-hash.ts`). JSON-LD: jedan `FAQPage` s istim pitanjima kao na stranici. Zijadove odluke (2026-12-21): plaćanje u milestoneima bez procenata, NDA i pisani ugovor, white-label za agencije, SAD samo CET uz jedan fiksni termin sedmično; način plaćanja po defaultu iz Q5 (bank transfer SEPA/SWIFT ili Wise). Bez brojki i cijena. **Nije provjereno:** VoiceOver (P1.QA.05), Rich Results Test (P2.QA.02); copy čeka Zijadovo odobrenje u PR-u.
 - [ ] **P2.PAGES.03** `/resume`: podaci `src/data/resume.ts` (iz P0.CNT.16) · Ko: A
 - [ ] **P2.PAGES.04** `/resume`: HTML stranica + print CSS · Ko: A
 - [ ] **P2.PAGES.05** `/resume`: PDF generisan pri buildu (Playwright print) + dugme za download (događaj `resume_download`) · Ko: A
