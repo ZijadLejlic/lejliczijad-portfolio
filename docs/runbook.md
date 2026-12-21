@@ -280,6 +280,6 @@ Dokument je pisan iz koda, workflowa i tech.md; nijedan korak nije izvršen na p
 - **Stanje produkcije:** domena (P1.LAUNCH.01), pravi Turnstile widget (P1.LAUNCH.02), verifikovana Resend domena (P0.DNS.06), dnevni KV limit (P1.CONT.14) i uptime alarm (P1.LAUNCH.05) su zasebni taskovi; runbook ne tvrdi da su gotovi.
 - **Rollback i forma su vježbani samo kroz kod i testove**, ne kroz stvarni incident. Poslije prvog stvarnog incidenta ažurirati ovaj dokument.
 
-### Otvorena pitanja za Zijada
-- Ko prima alarm i na koji kanal (email `support@`, telefon) kad se uptime monitoring uključi (P1.LAUNCH.05)?
-- Dozvoljava li agentu da u hitnom slučaju sam pokrene `wrangler rollback` (trenutno: samo uz odobrenje u chatu)?
+### Pretpostavke (potvrditi ili promijeniti)
+- Uptime alarm ide na `support@lejliczijad.com` (tech.md §19) kad se monitoring uključi (P1.LAUNCH.05).
+- Agent ne pokreće `wrangler rollback` sam: samo uz Zijadovo odobrenje u chatu (AGENTS.md §17).
