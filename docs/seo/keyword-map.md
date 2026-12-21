@@ -1,0 +1,51 @@
+# Keyword mapa: postojeće stranice (P2.SEO.02)
+
+> Datum: 2026-12-21 · Vlasnik: SEO traka · Odobrava: Zijad
+> Izvor istine za kod je `src/data/keyword-map.ts` (unit test `tests/unit/data/keyword-map.test.ts` ruši build ako se ista ključna riječ nađe na dvije stranice). Ovaj dokument objašnjava odluke. Ključne riječi za 6 usluga dolaze iz [keywords.md](keywords.md) §3.
+> Volumeni i težina nisu dostupni (nema Ahrefs/Keyword Planner pristupa), pa ih ovdje nema; vidi keywords.md §1.
+
+## 1. Pravilo
+
+Jedna ključna riječ = jedna stranica. Svaka stranica ima 1 primarnu i do 5 sekundarnih. Case studyji i blog ne ciljaju primarne riječi usluga, nego upite o industriji i tipu proizvoda, i linkuju prema usluzi (plan linkova: P2.SEO.04).
+
+## 2. Mapa
+
+| Stranica | Status | Primarna | Sekundarne |
+|---|---|---|---|
+| `/` | postoji | `full-stack developer` | `hire freelance web app developer`, `Zijad Lejlić` |
+| `/about` | **nema stranice** (P1.ABOUT.02), rezervisano | `web developer from Bosnia and Herzegovina` | `remote web developer in CET timezone` |
+| `/work` | postoji | `web development case studies` | `web developer portfolio`, `website case studies` |
+| `/work/aps-aluminium` | postoji | `aluminum manufacturer website` | `PVC windows and doors company website`, `fence and gate manufacturer website`, `APS Aluminium` |
+| `/work/promax-home` | postoji | `chair manufacturer website` | `website with product catalog`, `Webflow product catalog website`, `Promax Home` |
+| `/blog` | postoji | `web development blog` | `custom web software costs`, `booking system development` |
+| `/lab` | postoji | `WebGL experiments` | `interactive WebGL demos` |
+| `/lab/face-scan-explained` | postoji | `face scan to point cloud` | `three.js point cloud shader`, `Polycam scan to WebGL` |
+| `/contact` | postoji | `book a call with Zijad Lejlić` | `web developer consultation call` |
+| `/services/*` (6) | nema stranica (P2.SRV.*), rezervisano | vidi keywords.md §3 | vidi keywords.md §3 |
+
+Bez ključnih riječi: `/privacy`, `/terms`, `/404` (pravne i tehničke stranice, ne ciljaju upite).
+
+## 3. Sudari koje je mapa našla i kako su riješeni
+
+1. **Home i web-app usluga.** Home cilja `hire freelance web app developer` (prd.md §7.1), a keywords.md §3.1 je imao `freelance web app developer` i `full-stack developer for hire`: ista namjera na dvije stranice. Riješeno na strani usluge (kako je keywords.md §4 i predvidio): obje riječi su izbačene iz `/services/web-app-development`, a umjesto njih je `web app development for startups`. Home ostaje kako piše u prd.md.
+2. **Dva case studyja i riječ "company website".** Oba su imala `company website` i `Webflow website`, pa su se takmičila međusobno i s uslugom website-development. Sad svaki cilja svoju industriju (aluminij i PVC, stolice), a opće riječi su izbačene. Ime klijenta je navigacijski upit i pripada samo svom case studyju.
+3. **Naslovi bez ključne riječi.** `Work`, `Blog` i `Lab` su u naslovu imali samo naziv sekcije (AGENTS.md §8 traži primarnu riječ). Dodane su.
+4. **Case studyji i usluga website-development.** Primarna riječ usluge (`freelance web developer`) nije ni na jednom case studyju, a title oba case studyja sadrži "Website", ali uz industriju.
+
+## 4. Promjene title i description
+
+| Stranica | Title prije | Title poslije | Description |
+|---|---|---|---|
+| `/work` | `Work: Projects and Case Studies — Zijad Lejlić` | `Web Development Case Studies and Projects — Zijad Lejlić` | nepromijenjen |
+| `/work/aps-aluminium` | `APS Aluminium: Company Website Case Study` | `APS Aluminium: Aluminum Manufacturer Website` | nov: izbačena fraza "company website" (kanibalizacija), dodani galerija i forma za upit, iz sažetka case studyja |
+| `/work/promax-home` | `Promax Home: company website and chair catalog` | `Promax Home: Chair Manufacturer Website and Catalog` | nepromijenjen |
+| `/blog` (i tag stranice) | `Blog: Insights — Zijad Lejlić` | `Web Development Blog: Insights — Zijad Lejlić` | nepromijenjen |
+| `/lab` | `Lab: Experiments — Zijad Lejlić` | `Lab: WebGL Experiments — Zijad Lejlić` | nepromijenjen |
+
+Ostaju kako jesu (odobreni copy ili već bez sudara): Home (title i description varijanta B), Contact, Privacy, Terms, `/lab/face-scan-explained`. Svi title ≤ 60 i description 140–160 znakova (provjerava `assertMeta` i Zod shema pri buildu).
+
+## 5. Za Zijada (odluke)
+
+- ❓ **Home:** da li ostaje `hire freelance web app developer` (prd.md §7.1)? Preporuka: da; sudar je riješen na strani usluge.
+- ❓ **About:** riječi su pretpostavka dok stranica ne postoji (P1.ABOUT.02). Potvrdi da želiš cilj "web developer from Bosnia and Herzegovina", a ne samo ime; pri pisanju stranice provjeriti u alatu da li iko to traži.
+- TODO(verify): sve nove riječi provjeriti u Ahrefsu ili Keyword Planneru čim bude pristupa (isto kao keywords.md §5).

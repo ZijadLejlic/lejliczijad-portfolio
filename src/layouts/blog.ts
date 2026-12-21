@@ -144,7 +144,7 @@ export const BLOG_COPY = {
 
 const INDEX_META: PageMeta = assertMeta(
   {
-    title: `Blog: Insights — ${site.name}`,
+    title: `Web Development Blog: Insights — ${site.name}`,
     description:
       'Articles by full-stack developer Zijad Lejlić on building and buying custom web software: costs, booking systems and lessons from real client projects.',
   },
@@ -158,7 +158,10 @@ export const BLOG_DESCRIPTION = INDEX_META.description;
 export function listingMeta({ tag, page }: Pick<ListingContext, 'tag' | 'page'>): PageMeta {
   const suffix = page > 1 ? ` (page ${page})` : '';
   if (tag === undefined) {
-    return { title: `Blog: Insights${suffix} — ${site.name}`, description: INDEX_META.description };
+    return {
+      title: `Web Development Blog: Insights${suffix} — ${site.name}`,
+      description: INDEX_META.description,
+    };
   }
   // The tag is part of the text, so the length varies: take the first wording that fits 140–160.
   const wordings = [

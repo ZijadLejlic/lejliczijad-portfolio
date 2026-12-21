@@ -62,7 +62,7 @@ export const LAB_INDEX_COPY = {
 
 export const LAB_INDEX_META: PageMeta = assertMeta(
   {
-    title: `Lab: Experiments — ${site.name}`,
+    title: `Lab: WebGL Experiments — ${site.name}`,
     description:
       'Experiments from building lejliczijad.com by full-stack developer Zijad Lejlić: interactive pages that show how the visuals and tools behind the site work.',
   },
