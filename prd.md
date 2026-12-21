@@ -803,7 +803,7 @@ Svaka stranica usluge:
 #### P3.DOC: Dokumentacija i predaja
 - [ ] **P3.DOC.01** `docs/how-to-add-project.md` (korak po korak, s primjerom) · Ko: A
 - [ ] **P3.DOC.02** `docs/how-to-add-post.md` · Ko: A
-- [ ] **P3.DOC.03** `docs/runbook.md` (deploy, rollback, tajne, šta ako forma ne radi, šta ako email ne stiže) · Ko: A
+- [x] **P3.DOC.03** `docs/runbook.md` (deploy, rollback, tajne, šta ako forma ne radi, šta ako email ne stiže) · Ko: A · **Bilješka (2026-12-21):** `docs/runbook.md`: deploy (tok, pad po koracima), rollback, tajne (upućuje na `secrets-rotation.md`), forma ne radi (status → uzrok), email ne stiže (lanac forma → Resend → Hostinger, `email_failed`), logovi i uptime. Pisano iz koda, workflowa i tech.md; **nije provjereno** na produkciji, a ponašanje `wrangler rollback` treba provjeriti u dokumentaciji pri prvom stvarnom izvršenju (runbook §10).
 - [ ] **P3.DOC.04** Git tag `v3.0.0` · Ko: A
 
 ---
