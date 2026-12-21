@@ -7,6 +7,8 @@
 
 ## Pitanja za Zijada
 
+**Odgovoreno 2026-12-21:** (1) čekati reference, `ai-integration.mdx` ostaje blokiran; (2) obim: AI funkcija u web app, chatbot nad dokumentima, automatizacija teksta, bez treniranja modela; (4) bez `fromPrice`; (5) obećanja o privatnosti i troškovima potvrđena. **Otvoreno:** pitanje 1 (reference) i pitanje 3 (provajderi/alati za `tech`).
+
 1. ❓ **Povezani projekti (schema traži 2–3, a ni jedan nije potvrđen).** U intake materijalu nema AI rada koji je isporučen klijentu. Opcije: A) navedi koje projekte (ili lične/lab projekte) zaista imaš s AI funkcijom (API poziv prema LLM-u, chatbot, pretraga dokumenata, transkripcija…) i dopusti mi da ih opišem · B) stranica ide uz ovaj sajt i Lab eksperimente kao "worked examples", što traži izmjenu šeme (reference na projekte su obavezne) · C) stranica čeka dok ne bude 2 reference (preporuka, jer inače bismo morali tvrditi ono što ne postoji). **Blokira `ai-integration.mdx`.**
 2. ❓ **Šta tačno nudiš** (deliverables, FAQ 2, 3, 4). Pretpostavio sam: dodavanje AI funkcije u web app preko API-ja provajdera, chatbot ili pretraga nad klijentovim dokumentima (RAG), automatizacija ponavljajućeg posla (npr. sortiranje i sažimanje poruka), zaštite i ograničenja troškova. **Ne** nudim: treniranje vlastitih modela, "AI strategiju", garantovanu tačnost. Potvrdi ili ispravi.
 3. ❓ **Provajderi i alati:** copy ne navodi nijedno ime modela ni provajdera. Reci koje stvarno koristiš (npr. Claude API, OpenAI, vektorska baza) ako želiš da se navedu u `tech`; do tada je lista `tech` prazna osim Astro/TypeScript. Treba li imati "AI integration" kao samostalnu uslugu ili samo dodatak web aplikaciji?
