@@ -166,4 +166,4 @@ That bootstrap was done once by hand on 2026-11-26 with a `noindex` build
 (`PUBLIC_DEPLOY_ENV=preview`), so `https://lejliczijad.lejliczijad-79f.workers.dev` shows that build
 until the first successful production deploy from CI. Production Worker secrets are set by Zijad
 with `wrangler secret put` (preview ones with `wrangler preview secret put`); they are never
-committed or shared with agents. Rollback will be documented in `docs/runbook.md` (P3.DOC.03).
+committed or shared with agents. Rollback and incident steps are in [`docs/runbook.md`](docs/runbook.md).
