@@ -5,6 +5,7 @@ import TestimonialCard from '@/components/ui/TestimonialCard.astro';
 import TestimonialSlider from '@/components/ui/TestimonialSlider.astro';
 import {
   QUOTE_MAX,
+  originalLabel,
   overflows,
   scrollEdges,
   slideLabel,
@@ -68,6 +69,35 @@ describe('validateTestimonial', () => {
     for (const rating of [0, 6, 4.5, Number.NaN]) {
       expect(() => validateTestimonial({ ...BASE, rating })).toThrow(/rating/);
     }
+  });
+});
+
+describe('translated testimonials', () => {
+  const BOSNIAN = { ...BASE, quote: 'Izvorni citat.', lang: 'bs' as const, quoteEn: 'The quote.' };
+
+  it('needs an English translation for a quote that is not in English', () => {
+    expect(validateTestimonial(BOSNIAN).quoteEn).toBe('The quote.');
+    expect(() => validateTestimonial({ ...BOSNIAN, quoteEn: ' ' })).toThrow(/quoteEn/);
+    expect(() => validateTestimonial({ ...BASE, quoteEn: 'Extra.' })).toThrow(/quoteEn/);
+  });
+
+  it('labels the original by language', () => {
+    expect(originalLabel('bs')).toBe('Original (Bosnian)');
+  });
+
+  it('renders the original with its language and the translation under it', async () => {
+    const html = await container.renderToString(TestimonialCard, {
+      props: { ...CARD, quote: 'Izvorni citat.', lang: 'bs', quoteEn: 'The quote.' },
+    });
+    expect(html).toContain('Original (Bosnian)');
+    expect(html).toContain('English translation');
+    expect(html).toMatch(/<blockquote[^>]*lang="bs"[^>]*>\s*<p[^>]*>Izvorni citat\.<\/p>/);
+    expect(html).toMatch(/<blockquote[^>]*lang="en"[^>]*>\s*<p[^>]*>The quote\.<\/p>/);
+  });
+
+  it('shows no labels for an English quote', async () => {
+    const html = await container.renderToString(TestimonialCard, { props: CARD });
+    expect(html).not.toContain('English translation');
   });
 });
 

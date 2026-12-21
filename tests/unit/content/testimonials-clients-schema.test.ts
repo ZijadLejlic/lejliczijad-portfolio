@@ -2,7 +2,7 @@ import { z } from 'astro/zod';
 import { describe, expect, it } from 'vitest';
 
 import { clientSchema } from '@/content/schemas/clients';
-import { QUOTE_MAX, testimonialSchema } from '@/content/schemas/testimonials';
+import { QUOTE_EN_MAX, QUOTE_MAX, testimonialSchema } from '@/content/schemas/testimonials';
 
 import { issuesOf, pathsOf, without, type Input } from './helpers';
 
@@ -54,6 +54,47 @@ describe('testimonials schema', () => {
 
   it.each(['quote', 'author', 'role', 'company', 'source', 'date'])('requires %s', (field) => {
     expect(pathsOf(testimonial, without(validTestimonial(), field))).toContain(field);
+  });
+
+  it('defaults the language to English and keeps the quote as is', () => {
+    const result = testimonial.safeParse(validTestimonial());
+    expect(result.data?.lang).toBe('en');
+    expect(result.data?.quoteEn).toBeUndefined();
+  });
+
+  it('accepts a Bosnian quote with an English translation', () => {
+    const result = testimonial.safeParse({
+      ...validTestimonial(),
+      lang: 'bs',
+      quoteEn: 'Translated quote from the client.',
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('requires an English translation for a quote that is not in English', () => {
+    expect(issuesOf(testimonial, { ...validTestimonial(), lang: 'bs' })).toEqual([
+      {
+        path: 'quoteEn',
+        message: 'quoteEn is required when lang is "bs": add an English translation of the quote.',
+      },
+    ]);
+  });
+
+  it('rejects a translation next to an English quote', () => {
+    expect(pathsOf(testimonial, { ...validTestimonial(), quoteEn: 'Not needed.' })).toEqual([
+      'quoteEn',
+    ]);
+  });
+
+  it('rejects an unknown language and a translation that is too long', () => {
+    expect(pathsOf(testimonial, { ...validTestimonial(), lang: 'de' })).toContain('lang');
+    expect(
+      pathsOf(testimonial, {
+        ...validTestimonial(),
+        lang: 'bs',
+        quoteEn: 'x'.repeat(QUOTE_EN_MAX + 1),
+      }),
+    ).toEqual(['quoteEn']);
   });
 
   it('caps the quote length', () => {
