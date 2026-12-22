@@ -36,8 +36,19 @@ describe('security headers (P3.SEC.01)', () => {
     expect(SECURITY_HEADERS['Strict-Transport-Security']).toBe(
       'max-age=31536000; includeSubDomains',
     );
-    expect(SECURITY_HEADERS['X-Frame-Options']).toBe('DENY');
-    expect(SECURITY_HEADERS['X-Content-Type-Options']).toBe('nosniff');
+  });
+
+  // Pinned here because the equality test above still passes when both copies change together.
+  it('pins the framing, sniffing, referrer, permissions and isolation headers (P3.SEC.05)', () => {
+    expect(SECURITY_HEADERS).toMatchObject({
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Permissions-Policy':
+        'camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(self), gyroscope=(self)',
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Resource-Policy': 'same-site',
+    });
   });
 
   it('gives Worker responses a CSP that allows nothing and cannot be framed', () => {
