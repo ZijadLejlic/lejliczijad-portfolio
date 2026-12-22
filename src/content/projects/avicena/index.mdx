@@ -32,9 +32,9 @@ metrics:
     source: content/intake/avicena-questionnaire.md §7 (contact form and email; confirmed by Zijad 2026-12-22)
 liveUrl: https://pzuavicena.ba
 cover: ./cover.webp
-coverAlt: Services page of the Avicena website on desktop, with dental services grouped into five categories.
+coverAlt: Avicena appointment schedule on a desktop screen, with one lane per doctor at two clinics, next to a patient record open on a phone.
 thumb: ./thumb.webp
-thumbAlt: 'Avicena home page headline: "Your smile deserves modern care".'
+thumbAlt: Close view of the Avicena appointment schedule, with booked visits in one lane per doctor.
 testimonial: avicena-owner
 seo:
   title: 'Avicena: Dental Clinic Management Software Case Study'
@@ -49,8 +49,21 @@ publishedAt: 2026-12-22
 draft: true
 ---
 
+import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.astro';
 import Feature from '@/components/case-study/Feature.astro';
+import Gallery from '@/components/case-study/Gallery.astro';
 import Metric from '@/components/case-study/Metric.astro';
+
+import Architecture from './architecture.svg';
+import dashboardPhone from './images/dashboard-phone.webp';
+import labBoard from './images/lab-board.webp';
+import patientRecordPhone from './images/patient-record-phone.webp';
+import patientRecord from './images/patient-record.webp';
+import reports from './images/reports.webp';
+import schedulePhone from './images/schedule-phone.webp';
+import schedule from './images/schedule.webp';
+import visitHistory from './images/visit-history.webp';
+import website from './images/website.webp';
 
 ## The challenge
 
@@ -77,39 +90,98 @@ Patients use the public website, in Bosnian or English, to look up services and 
 
 ## The solution
 
-<Feature title="One record per patient">
+The screens of the internal system below show invented demo data, not real patients, staff or amounts.
+
+<Feature
+  title="One record per patient"
+  image={{
+    src: patientRecord,
+    alt: 'Patient record with contact details, followed by notes tagged as allergy, clinical and general, each signed by a doctor.',
+  }}
+>
   A record holds the visit history, notes, allergies and x-rays. Every doctor sees what colleagues
   did before, so treatment continues from the same page no matter who the patient sees. A record can
   be exported as a PDF.
 </Feature>
 
-<Feature title="A schedule with a lane for each doctor">
+<Feature
+  title="A schedule with a lane for each doctor"
+  image={{
+    src: schedule,
+    alt: 'Appointments page for one day: five doctors at two clinics, each with a lane of booked visits between 8:00 and 18:00.',
+  }}
+  reverse
+>
   Reception sees the whole day at a glance, one lane per doctor. When a visit ends, the doctor logs
   the treatments straight from the appointment, and they land in the patient's record. No-shows are
   recorded too.
 </Feature>
 
-<Feature title="Lab orders without paper slips">
+<Feature
+  title="Lab orders without paper slips"
+  image={{
+    src: labBoard,
+    alt: 'Lab board with a table of active orders by due date; the first three are marked urgent and a banner above says so.',
+  }}
+>
   A doctor fills in the order type, notes and due date, and the order appears on the technicians'
   board. Orders due within three days move to the top. Finished orders stay in a searchable archive.
 </Feature>
 
-<Feature title="Reports the owner can open anytime">
+<Feature
+  title="Reports the owner can open anytime"
+  image={{
+    src: reports,
+    alt: 'Report of all entries this month, with filters for period, doctor and patient, buttons for daily and monthly PDFs, and a table of treatments with amounts.',
+  }}
+  reverse
+>
   Each treatment is logged with a price from the clinic's price list. The owner sees totals for
   today, this month and last month, filters entries by period, and downloads daily and monthly
   reports as PDFs. A separate page shows how full the schedule is, by doctor and by hour, without
   patient names.
 </Feature>
 
-<Feature title="A website connected to the system">
+<Feature
+  title="A website connected to the system"
+  image={{
+    src: website,
+    alt: 'Services page of the public Avicena website in English, with dental services grouped into five categories.',
+  }}
+>
   The public website has eight pages in two languages. Its price list comes from the same database
   the clinic works in, so prices are maintained in one place. The contact form keeps patient
   questions apart from job applications.
 </Feature>
 
+<Gallery
+  label="Avicena on a phone"
+  images={[
+    {
+      src: patientRecordPhone,
+      alt: 'Patient record on a phone, with buttons to export a PDF and add an entry above the contact details.',
+      caption: 'Doctor: a patient record',
+    },
+    {
+      src: schedulePhone,
+      alt: 'Appointments on a phone, listed under each doctor with the time and status of every visit.',
+      caption: 'Doctor: appointments for the day',
+    },
+    {
+      src: dashboardPhone,
+      alt: 'Owner dashboard on a phone, with cards for revenue today, revenue by doctor, this month and last month.',
+      caption: 'Owner: revenue overview',
+    },
+  ]}
+/>
+
 ## Architecture
 
 The website and the internal system are one Next.js application, written in TypeScript. Supabase provides the PostgreSQL database, sign-in and file storage. Reports, patient records and lab orders are turned into PDFs on the server, and Resend delivers messages from the contact form. The application runs on a server at the clinic.
+
+<ArchitectureDiagram caption="The website and the internal system share one application and one database. Dashed boxes are external services.">
+  <Architecture />
+</ArchitectureDiagram>
 
 Keeping both parts in one codebase means one price list, one set of rules and one thing to maintain.
 
@@ -123,6 +195,18 @@ So I split access by role and by type of data:
 - Doctors share the full treatment history, but the app shows amounts only on their own entries. The owner sees all amounts.
 - X-rays sit in private storage that only doctors can open.
 - Every change to a treatment entry goes into an audit log, and the database is backed up.
+
+<Feature
+  title="What a doctor sees"
+  level={4}
+  image={{
+    src: visitHistory,
+    alt: 'Visit history signed in as Dr. Ana Demo: her own three entries show amounts, while entries by two other doctors show a dash instead.',
+  }}
+>
+  The visit history lists every treatment and note. Amounts appear only on the doctor's own entries,
+  and a dash replaces the rest.
+</Feature>
 
 ## Process
 
