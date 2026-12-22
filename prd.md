@@ -399,7 +399,7 @@ Svaka stranica usluge:
 - [ ] **P0.ACC.13** Srediti LinkedIn profil (headline usklađen s pozicijom sa sajta, link na sajt) · Ko: Z · Gotovo kad: URL je poslan agentu.
 
 #### P0.DNS: Domena, DNS i email (oprezno, ne smije se prekinuti support@ email)
-- [ ] **P0.DNS.01** Izvesti **sve** postojeće DNS zapise iz Hostinger panela (screenshot + lista: A, AAAA, CNAME, MX, TXT, SRV) · Ko: Z · Gotovo kad: lista je u `docs/dns-backup.md` (bez tajni).
+- [x] **P0.DNS.01** Izvesti **sve** postojeće DNS zapise iz Hostinger panela (screenshot + lista: A, AAAA, CNAME, MX, TXT, SRV) · Ko: Z · Gotovo kad: lista je u `docs/dns-backup.md` (bez tajni). · **Bilješka (2026-12-22, agent: claude):** [docs/dns-backup.md](docs/dns-backup.md), 11 zapisa iz Zijadovog screenshota, svi se poklapaju s javnim DNS-om. Screenshot nije u repou.
 - [ ] **P0.DNS.02** Agent pregleda listu i pripremi plan migracije (koji zapisi idu u Cloudflare, posebno MX/SPF/DKIM za Hostinger email) · Ko: A · Zavisi: P0.DNS.01 · Gotovo kad: plan je u `docs/dns-plan.md` i Zijad ga je odobrio.
 - [ ] **P0.DNS.03** Dodati domenu u Cloudflare (Free plan) i provjeriti da su svi zapisi iz backupa uvezeni · Ko: Z (A vodi) · Zavisi: P0.DNS.02 · Gotovo kad: svi zapisi postoje u Cloudflareu, MX je "DNS only".
 - [ ] **P0.DNS.04** Promijeniti nameservere u Hostingeru na Cloudflare · Ko: Z · Zavisi: P0.DNS.03 · Gotovo kad: Cloudflare pokazuje status "Active".
