@@ -55,9 +55,11 @@ export const site: Site = {
     intro: 'https://cal.com/lejliczijad/intro-15',
     consultation: 'https://cal.com/lejliczijad/consultation-45',
   },
-  // TODO(content): LinkedIn, YouTube, Clutch and Google Business URLs (P0.ACC.10–13).
+  // From Zijad on 2026-12-22. No Clutch or Google Business profile yet (P0.ACC.10–11).
   social: {
+    linkedin: 'https://www.linkedin.com/in/zijad-lejlic-7563a728a',
     github: 'https://github.com/ZijadLejlic',
+    youtube: 'https://www.youtube.com/@zijadlejlic4665',
   },
   // The real scan replaced the placeholder head (P1.FACE.11).
   facePlaceholder: false,
