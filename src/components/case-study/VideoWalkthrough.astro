@@ -5,6 +5,7 @@
 // embed; the MDX API stays the same.
 import type { ImageMetadata } from 'astro';
 
+import { FULL_WIDTH_SIZES, FULL_WIDTH_WIDTHS } from '@/components/media/picture';
 import Picture from '@/components/media/Picture.astro';
 
 import { youtubeWatchUrl } from './case-study';
@@ -33,7 +34,8 @@ const hasTranscript = Astro.slots.has('default');
         src={poster}
         alt=""
         decorative
-        sizes="(min-width: 64em) 66vw, 100vw"
+        sizes={FULL_WIDTH_SIZES}
+        widths={FULL_WIDTH_WIDTHS}
       />
     )}
     <span class="video__meta">

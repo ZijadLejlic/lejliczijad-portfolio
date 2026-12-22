@@ -2,6 +2,7 @@
 // Card of one post on the Blog listing (prd.md §7.8): cover, title, description, tags, date and
 // reading time. One link per card (the title, stretched over the card), so the card is one tab stop
 // and the cover's alt text does not end up in the link name (same pattern as LabCard).
+import { CARD_GRID_SIZES } from '@/components/media/picture';
 import Picture from '@/components/media/Picture.astro';
 import Cluster from '@/components/ui/Cluster.astro';
 import Heading from '@/components/ui/Heading.astro';
@@ -27,7 +28,7 @@ const { post, headingLevel, priority = false } = Astro.props;
     src={post.cover}
     alt={post.coverAlt}
     priority={priority}
-    sizes="(min-width: 64em) 40vw, (min-width: 48em) 50vw, 100vw"
+    sizes={CARD_GRID_SIZES}
   />
   <div class="post-card__body">
     <Text size="small" tone="muted" shield={false} class="post-card__meta">

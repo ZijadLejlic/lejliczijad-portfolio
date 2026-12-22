@@ -13,6 +13,7 @@
 import type { CollectionEntry } from 'astro:content';
 
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import { FULL_WIDTH_SIZES, FULL_WIDTH_WIDTHS } from '@/components/media/picture';
 import Picture from '@/components/media/Picture.astro';
 import Button from '@/components/ui/Button.astro';
 import Cluster from '@/components/ui/Cluster.astro';
@@ -126,8 +127,8 @@ const jsonLd = postGraph({
         class="post__cover"
         src={post.cover}
         alt={post.coverAlt}
-        sizes="(min-width: 90rem) 1344px, 100vw"
-        widths={[480, 800, 1200, 1600, 2000]}
+        sizes={FULL_WIDTH_SIZES}
+        widths={FULL_WIDTH_WIDTHS}
         priority
       />
     </Stack>

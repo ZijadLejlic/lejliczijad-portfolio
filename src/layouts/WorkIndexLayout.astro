@@ -64,7 +64,7 @@ const LIST_ID = 'work-list';
       <Stack gap={7}>
         <WorkFilter types={sorted.map((project) => project.type)} listId={LIST_ID} />
         <Grid as="ul" id={LIST_ID} min="lg" gap={6} data-work-list {...revealAttributes('stagger')}>
-          {sorted.map((project) => (
+          {sorted.map((project, index) => (
             <li data-work-item={project.slug} data-project-type={project.type}>
               <ProjectCard
                 href={caseStudyPath(project.slug)}
@@ -77,6 +77,7 @@ const LIST_ID = 'work-list';
                 imageAlt={project.thumbAlt}
                 headingLevel={2}
                 size="small"
+                priority={index === 0}
                 format={project.format}
                 hoverVideo={project.hoverVideo}
               />
