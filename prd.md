@@ -784,6 +784,8 @@ Svaka stranica usluge:
 - [ ] **P3.PERF.04** Cache headeri (hashirani asseti `immutable` 1 godinu, HTML `must-revalidate`, `face.bin` immutable) · Ko: A
 - [x] **P3.PERF.05** Early Hints / preconnect pregled · Ko: A (agent: claude, 2026-12-22) · **Bilješka (2026-12-22):** build dodaje `Link` preload header za 2 fonta (`scripts/perf/early-hints.ts`, tech.md §14); `preconnect` namjerno nema (treće strane su odgođene ili na klik). **Zijad:** kad domena bude na Cloudflareu (P1.LAUNCH.01), uključiti *Speed → Settings → Early Hints*; sam 103 nije provjeren jer domena još nije spojena.
 - [ ] **P3.PERF.06** RUM: Core Web Vitals iz CF Web Analyticsa nakon 2 sedmice; popraviti stranice ispod cilja · Ko: A
+- [x] **P3.PERF.07** Mobilni LCP na `/lab` ispod limita Lighthouse CI-a (2500 ms) · Ko: A (agent: claude, 2026-12-22) · Gotovo kad: medijan 3 prolaza ≤ ~2300 ms bez promjene limita. · **Bilješka (2026-12-22):** LCP je slika prve kartice, koja je u redu za učitavanje bila iza CSS-a i skripti i propuštala prvi frejm; sada je preload prvi zahtjev (`PicturePreload.astro`, tech.md, Picture).
+- [ ] **P3.PERF.08** Prije lansiranja v2 ponoviti bundle analizu (P3.PERF.01), uključujući FX (≤ 180 KB) i GSAP (≤ 55 KB) budžete koje nijedna skripta ne provjerava, i pregled slika (`sizes`, `fetchpriority`) na stranicama dodanim nakon P3.PERF.03 · Ko: A · Polazna tačka: [docs/perf/p3-perf-01-bundle.md](docs/perf/p3-perf-01-bundle.md).
 
 #### P3.QA: Puni QA
 - [ ] **P3.QA.01** Kompletna regresija: svi E2E, vizuelni, a11y, overflow i link testovi · Ko: A

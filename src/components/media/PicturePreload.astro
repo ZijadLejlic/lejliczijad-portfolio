@@ -1,0 +1,31 @@
+---
+// Preloads the AVIF of a <Picture priority> that is the page's LCP (P3.PERF.07). Without it the
+// <img> queues behind the stylesheets and module scripts and misses the first paint. Use it in the
+// `head` slot of BaseLayout with the same `src`, `sizes` and `widths` as the Picture: other values
+// make the browser download a second file. Browsers without AVIF skip it because of `type`.
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+
+import { resolveSizing } from './picture';
+
+interface Props {
+  src: ImageMetadata;
+  sizes: string;
+  widths?: number[];
+}
+
+const { src, sizes, widths } = Astro.props;
+
+const sizing = resolveSizing({ widths, sizes }, `PicturePreload "${src.src}"`);
+if (sizing.kind !== 'fluid') throw new Error('PicturePreload supports fluid images only.');
+const image = await getImage({ src, format: 'avif', widths: sizing.widths, sizes: sizing.sizes });
+---
+
+<link
+  rel="preload"
+  as="image"
+  type="image/avif"
+  imagesrcset={image.srcSet.attribute}
+  imagesizes={sizing.sizes}
+  fetchpriority="high"
+/>
