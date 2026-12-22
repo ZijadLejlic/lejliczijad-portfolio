@@ -37,6 +37,17 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
     secondary: ['web developer portfolio', 'website case studies'],
   },
   {
+    path: '/work/avicena',
+    kind: 'case-study',
+    primary: 'dental clinic management software',
+    secondary: [
+      'clinic management software developer',
+      'patient records web app',
+      'dental clinic website',
+      'PZU Avicena',
+    ],
+  },
+  {
     path: '/work/aps-aluminium',
     kind: 'case-study',
     primary: 'aluminum manufacturer website',

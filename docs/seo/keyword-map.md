@@ -15,6 +15,7 @@ Jedna ključna riječ = jedna stranica. Svaka stranica ima 1 primarnu i do 5 sek
 | `/` | postoji | `full-stack developer` | `hire freelance web app developer`, `Zijad Lejlić` |
 | `/about` | **nema stranice** (P1.ABOUT.02), rezervisano | `web developer from Bosnia and Herzegovina` | `remote web developer in CET timezone` |
 | `/work` | postoji | `web development case studies` | `web developer portfolio`, `website case studies` |
+| `/work/avicena` | nacrt (`draft: true`, P1.WORK.09) | `dental clinic management software` | `clinic management software developer`, `patient records web app`, `dental clinic website`, `PZU Avicena` |
 | `/work/aps-aluminium` | postoji | `aluminum manufacturer website` | `PVC windows and doors company website`, `fence and gate manufacturer website`, `APS Aluminium` |
 | `/work/promax-home` | postoji | `chair manufacturer website` | `website with product catalog`, `Webflow product catalog website`, `Promax Home` |
 | `/blog` | postoji | `web development blog` | `custom web software costs`, `booking system development` |
