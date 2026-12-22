@@ -31,9 +31,6 @@ export type TrackArgs<E extends EventName> = keyof AnalyticsEvents[E] extends ne
   ? [props?: undefined]
   : [props: AnalyticsEvents[E]];
 
-/** Umami's own limit on event names. */
-export const EVENT_NAME_MAX = 50;
-
 const EVENT_NAMES: ReadonlySet<string> = new Set<EventName>([
   'cta_book_call_click',
   'cal_booking_opened',
