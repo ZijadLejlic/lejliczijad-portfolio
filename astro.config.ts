@@ -15,6 +15,7 @@ import { site } from './src/data/site.ts';
 import { DEFAULT_LOCALE, ENABLED_LOCALES } from './src/lib/i18n.ts';
 import { DEV_PAGES, shouldServeDevPages } from './src/lib/dev-pages.ts';
 import { isSitemapPage, serializeSitemapItem } from './src/lib/seo/sitemap.ts';
+import { shikiClasses } from './src/lib/shiki-classes.ts';
 
 // Commit shown by /api/health (tech.md §9.6). CI provides GITHUB_SHA; locally ask git.
 function appVersion(): string {
@@ -60,8 +61,9 @@ export default defineConfig({
   },
   output: 'static',
   // Code in posts (P2.BLOG.02): Shiki highlights at build time. `css-variables` has no colors of
-  // its own, so prose.css maps every token class to the design tokens (tech.md §2).
-  markdown: { shikiConfig: { theme: 'css-variables' } },
+  // its own, so prose.css maps every token class to the design tokens (tech.md §2). shikiClasses()
+  // turns its style attributes into those classes.
+  markdown: { shikiConfig: { theme: 'css-variables', transformers: [shikiClasses()] } },
   // MDX for content collections (tech.md §2, §5): case studies, posts, services, lab.
   // contentReferences() fails the build on a reference to a missing entry (P1.CNT.05).
   // sitemap(): indexable pages only, lastmod from git (P1.SEO.01); robots.txt links it (P1.SEO.02).

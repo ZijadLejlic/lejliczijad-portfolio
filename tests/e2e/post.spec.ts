@@ -25,10 +25,14 @@ test('shows the article parts: meta line, contents, body, blocks and related pos
     '#demo-subsection',
   );
 
-  // Shiki ran at build time: tokens are colored by design-token variables, not inline hex.
+  // Shiki ran at build time: tokens are colored by classes, with no style attributes.
   const code = page.locator('pre.astro-code');
   await expect(code).toBeVisible();
-  await expect(code.locator('span[style*="--astro-code-token-keyword"]').first()).toBeVisible();
+  await expect(page.locator('pre.astro-code[style], pre.astro-code [style]')).toHaveCount(0);
+  const keyword = code.locator('.astro-code-token-keyword').first();
+  await expect(keyword).toBeVisible();
+  const color = (element: Element) => getComputedStyle(element).color;
+  expect(await keyword.evaluate(color)).not.toBe(await code.evaluate(color));
 
   await expect(page.getByRole('link', { name: 'Get the guide' })).toHaveAttribute(
     'href',
