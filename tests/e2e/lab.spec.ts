@@ -31,6 +31,21 @@ test.describe('lab', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Face scan explained');
   });
 
+  // The cover is the mobile LCP. If the preload and the <picture> ever disagree, the browser
+  // downloads two files and the preload makes the page slower instead of faster.
+  test('the listing preloads exactly the cover it shows', async ({ page }) => {
+    await page.goto('/lab');
+    const preload = page.locator('head link[rel="preload"][as="image"]');
+    const source = page.getByRole('main').locator('picture source[type="image/avif"]').first();
+    await expect(preload).toHaveCount(1);
+    await expect(preload).toHaveAttribute('type', 'image/avif');
+    await expect(preload).toHaveAttribute(
+      'imagesrcset',
+      (await source.getAttribute('srcset')) ?? '',
+    );
+    await expect(preload).toHaveAttribute('imagesizes', (await source.getAttribute('sizes')) ?? '');
+  });
+
   test('the experiment page has its breadcrumbs and draws the point cloud', async ({ page }) => {
     await page.goto(ENTRY);
     const crumbs = page.getByRole('navigation', { name: 'Breadcrumb' });

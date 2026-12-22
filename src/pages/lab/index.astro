@@ -5,6 +5,8 @@ import { getCollection } from 'astro:content';
 
 import LabCard from '@/components/lab/LabCard.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import { CARD_GRID_SIZES } from '@/components/media/picture';
+import PicturePreload from '@/components/media/PicturePreload.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Grid from '@/components/ui/Grid.astro';
 import Heading from '@/components/ui/Heading.astro';
@@ -23,6 +25,8 @@ import {
 } from '@/layouts/lab';
 
 const experiments = sortExperiments((await getCollection('lab')).map((entry) => entry.data));
+// The first cover is the LCP on a phone. LabCard renders it with the same `sizes`.
+const lcpCover = experiments[0]?.cover;
 ---
 
 <BaseLayout
@@ -31,6 +35,7 @@ const experiments = sortExperiments((await getCollection('lab')).map((entry) => 
   path={LAB_PATH}
   jsonLd={labIndexGraph()}
 >
+  {lcpCover && <PicturePreload slot="head" src={lcpCover} sizes={CARD_GRID_SIZES} />}
   <Section spacing="compact">
     <Stack gap={7}>
       <Breadcrumbs items={LAB_INDEX_BREADCRUMBS} />
