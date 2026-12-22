@@ -30,7 +30,7 @@ describe('homeGraph', () => {
       url: `${site.url}/`,
       description: HOME_META.description,
       knowsAbout: [...KNOWS_ABOUT],
-      sameAs: [site.social.github],
+      sameAs: [site.social.linkedin, site.social.github, site.social.youtube],
     });
   });
 
