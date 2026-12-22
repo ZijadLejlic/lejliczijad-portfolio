@@ -10,6 +10,7 @@ import type { AstroIntegration } from 'astro';
 
 import { contentReferences } from './scripts/checks/content-references.ts';
 import { ogImages } from './scripts/og/generate.ts';
+import { earlyHints } from './scripts/perf/early-hints.ts';
 import { cspHashes } from './scripts/security/csp.ts';
 import { site } from './src/data/site.ts';
 import { DEFAULT_LOCALE, ENABLED_LOCALES } from './src/lib/i18n.ts';
@@ -70,6 +71,7 @@ export default defineConfig({
   // ogImages(): renders the 1200×630 PNG each built page's og:image points at (P1.SEO.03).
   // cspHashes(): hashes inline scripts and styles of the built pages and writes the page CSP into
   // dist/client/_headers (P3.SEC.02, tech.md §13.3).
+  // earlyHints(): adds the Link header for the preloaded fonts to the same file (P3.PERF.05).
   integrations: [
     mdx(),
     sitemap({ filter: isSitemapPage, serialize: (item) => serializeSitemapItem(item) }),
@@ -77,6 +79,7 @@ export default defineConfig({
     ogImages(),
     devPages,
     cspHashes(),
+    earlyHints(),
   ],
   adapter: cloudflare({
     // Images are optimized once at build with Sharp (tech.md §2: astro:assets, AVIF + WebP);

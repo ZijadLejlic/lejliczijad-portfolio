@@ -1209,6 +1209,7 @@ report-to csp-endpoint;
 - `fetchpriority="high"` samo za LCP sliku (ako LCP nije tekst). Ostale slike `loading="lazy" decoding="async"`.
 - Nema `@import` u CSS-u; kritični CSS je inline (Astro), ostatak `<link>`.
 - `content-visibility: auto` za duge sekcije ispod prvog ekrana (uz `contain-intrinsic-size`).
+- **Early Hints i preconnect (P3.PERF.05):** `scripts/perf/early-hints.ts` pri buildu ponavlja font preloade svih stranica kao `Link` header u `/*` bloku `dist/client/_headers`, jer Cloudflare 103 odgovor pravi samo iz `Link` headera. 103 radi tek na vlastitoj domeni uz uključen *Speed → Settings → Early Hints* (radi Zijad, P1.LAUNCH.01). `preconnect` i `dns-prefetch` se namjerno ne dodaju: Umami i Turnstile su odgođeni, a Cal.com i YouTube se kontaktiraju tek na klik (§15).
 
 ---
 
