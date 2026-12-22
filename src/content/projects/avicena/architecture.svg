@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 430" role="img" aria-labelledby="avicena-arch-title avicena-arch-desc">
+  <title id="avicena-arch-title">Avicena architecture</title>
+  <desc id="avicena-arch-desc">Patients open the public website and clinic staff open the internal system. Both are parts of one Next.js application. The website reads the price list from a PostgreSQL database in Supabase and sends contact form messages through Resend. The internal system uses the same database, where row-level security checks each role, together with Supabase sign-in and private file storage for x-rays.</desc>
+  <defs>
+    <marker id="avicena-arch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path class="arch-arrowhead" d="M0 0L10 5L0 10z" />
+    </marker>
+  </defs>
+
+  <rect class="arch-group" x="190" y="30" width="200" height="330" rx="16" />
+  <text class="arch-group-label" x="208" y="60">Next.js app</text>
+  <rect class="arch-group" x="440" y="120" width="195" height="300" rx="16" />
+  <text class="arch-group-label" x="458" y="150">Supabase</text>
+
+  <path class="arch-edge" d="M140 125H205" marker-end="url(#avicena-arch-arrow)" />
+  <path class="arch-edge" d="M140 285H205" marker-end="url(#avicena-arch-arrow)" />
+  <path class="arch-edge" d="M375 105H410V60H455" marker-end="url(#avicena-arch-arrow)" />
+  <path class="arch-edge" d="M375 145H420V190H455" marker-end="url(#avicena-arch-arrow)" />
+  <path class="arch-edge" d="M375 265H405V215H455" marker-end="url(#avicena-arch-arrow)" />
+  <path class="arch-edge" d="M375 285H455" marker-end="url(#avicena-arch-arrow)" />
+  <path class="arch-edge" d="M375 305H405V365H455" marker-end="url(#avicena-arch-arrow)" />
+
+  <rect class="arch-node" x="10" y="85" width="130" height="80" rx="10" />
+  <text class="arch-label" x="75" y="121" text-anchor="middle">Patients</text>
+  <text class="arch-sublabel" x="75" y="143" text-anchor="middle">Browser</text>
+
+  <rect class="arch-node" x="10" y="245" width="130" height="80" rx="10" />
+  <text class="arch-label" x="75" y="281" text-anchor="middle">Clinic staff</text>
+  <text class="arch-sublabel" x="75" y="303" text-anchor="middle">Four roles</text>
+
+  <rect class="arch-node arch-node--accent" x="205" y="80" width="170" height="90" rx="10" />
+  <text class="arch-label" x="290" y="121" text-anchor="middle">Public website</text>
+  <text class="arch-sublabel" x="290" y="143" text-anchor="middle">Bosnian, English</text>
+
+  <rect class="arch-node arch-node--accent" x="205" y="240" width="170" height="90" rx="10" />
+  <text class="arch-label" x="290" y="281" text-anchor="middle">Internal system</text>
+  <text class="arch-sublabel" x="290" y="303" text-anchor="middle">Screens and PDFs</text>
+
+  <rect class="arch-node arch-node--external" x="455" y="25" width="165" height="70" rx="10" />
+  <text class="arch-label" x="537" y="56" text-anchor="middle">Resend</text>
+  <text class="arch-sublabel" x="537" y="78" text-anchor="middle">Contact emails</text>
+
+  <rect class="arch-node arch-node--external" x="455" y="165" width="165" height="70" rx="10" />
+  <text class="arch-label" x="537" y="196" text-anchor="middle">PostgreSQL</text>
+  <text class="arch-sublabel" x="537" y="218" text-anchor="middle">Row-level security</text>
+
+  <rect class="arch-node arch-node--external" x="455" y="250" width="165" height="70" rx="10" />
+  <text class="arch-label" x="537" y="281" text-anchor="middle">Sign-in</text>
+  <text class="arch-sublabel" x="537" y="303" text-anchor="middle">Staff accounts</text>
+
+  <rect class="arch-node arch-node--external" x="455" y="335" width="165" height="70" rx="10" />
+  <text class="arch-label" x="537" y="366" text-anchor="middle">File storage</text>
+  <text class="arch-sublabel" x="537" y="388" text-anchor="middle">Private x-rays</text>
+</svg>
