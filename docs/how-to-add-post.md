@@ -98,7 +98,7 @@ The website is one part of the job. I described a real one in the [Promax Home c
 
 - Naslovi su `##` i `###`, bez preskakanja. `#` ne piši (`h1` pravi šablon). Sadržaj („On this page“) se pojavi kad ima najmanje 3 takva naslova.
 - Svaka slika ima opisni `alt`.
-- **Blokove koda za sada ne koristi:** Shiki na `<pre>` stavlja `style` atribut, pa `pnpm check:html` (i CI) padaju na `no-inline-style`. Inline `kod` radi. Kad se provjera popravi, obriši ovu stavku.
+- Kod ide u ograđene blokove s imenom jezika; boji ga build.
 - **Interni linkovi:** najmanje dva iz teksta, npr. na case study i uslugu ili `/contact` (AGENTS.md §8). Linkuj samo stranice koje postoje.
 - Ne piši CTA ni povezane članke, to dodaje šablon.
 - Ne importuj komponente: tijelo ide i u RSS, gdje su provjereni samo Markdown elementi.
@@ -173,6 +173,5 @@ pnpm check:content
 | `slug must not contain a date` | godina i mjesec u slugu |
 | `Unknown field "…"` | tipfeler u imenu polja |
 | `seo.description must be 140–160 characters` | prekratak ili predug meta opis |
-| `no-inline-style` u `check:html` | blok koda u članku (korak 5) |
 | `content-guard: … placeholder(s) found` | ostao je `TODO(content)`, `lorem` ili `PLACEHOLDER` u `src/` |
 | članka nema na produkciji | `draft: true` |
