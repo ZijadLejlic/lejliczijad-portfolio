@@ -21,6 +21,7 @@ import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import Quote from '@/components/case-study/Quote.astro';
 import Summary from '@/components/case-study/Summary.astro';
 import LiteYouTube from '@/components/media/LiteYouTube.astro';
+import { FULL_WIDTH_SIZES, FULL_WIDTH_WIDTHS } from '@/components/media/picture';
 import Picture from '@/components/media/Picture.astro';
 import Button from '@/components/ui/Button.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
@@ -116,14 +117,15 @@ const jsonLd = caseStudyGraph(
           youtubeId={videoId}
           title={project.title}
           poster={project.cover}
+          priority
         />
       ) : (
         <Picture
           class="case-study__cover"
           src={project.cover}
           alt={project.coverAlt}
-          sizes="(min-width: 90rem) 1344px, 100vw"
-          widths={[480, 800, 1200, 1600, 2000]}
+          sizes={FULL_WIDTH_SIZES}
+          widths={FULL_WIDTH_WIDTHS}
           priority
         />
       )}
@@ -169,6 +171,7 @@ const jsonLd = caseStudyGraph(
       {next && (
         <ProjectCard
           class="case-study__next"
+          sizes="(min-width: 44em) 42rem, 94vw"
           href={caseStudyPath(next.slug)}
           title={next.title}
           client={next.client.name}

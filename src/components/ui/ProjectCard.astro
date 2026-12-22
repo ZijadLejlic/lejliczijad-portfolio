@@ -11,6 +11,8 @@ import { Picture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 import type { HTMLAttributes } from 'astro/types';
 
+import { CARD_GRID_SIZES, resolveFallbackFormat, resolveLoading } from '@/components/media/picture';
+
 import Cluster from './Cluster.astro';
 import Eyebrow from './Eyebrow.astro';
 import Icon from './Icon.astro';
@@ -55,6 +57,10 @@ interface Props extends Omit<HTMLAttributes<'article'>, 'title'> {
   outcome?: string;
   /** Root-relative .mp4 or .webm played muted on hover or keyboard focus (devices that can hover). */
   hoverVideo?: string;
+  /** The first card of a listing is its LCP image: loaded eagerly, at high priority. */
+  priority?: boolean;
+  /** How wide a small card renders, when it is not in the card grid. */
+  sizes?: string;
 }
 
 const {
@@ -71,6 +77,8 @@ const {
   format = 'short',
   outcome,
   hoverVideo,
+  priority = false,
+  sizes = CARD_GRID_SIZES,
   class: className,
   ...rest
 } = Astro.props;
@@ -79,6 +87,7 @@ const Title = `h${headingLevel}` as const;
 const link = assertInternalHref(href);
 const previewSrc = hoverVideo ? assertPreviewVideo(hoverVideo) : undefined;
 const tags = visibleStack(stack);
+const loading = resolveLoading({ priority });
 ---
 
 <article
@@ -95,13 +104,11 @@ const tags = visibleStack(stack);
       alt={imageAlt}
       formats={['avif', 'webp']}
       widths={size === 'large' ? [480, 800, 1200] : [320, 480, 800]}
-      sizes={
-        size === 'large'
-          ? '(min-width: 64em) 50vw, 100vw'
-          : '(min-width: 64em) 33vw, (min-width: 48em) 50vw, 100vw'
-      }
-      loading="lazy"
-      decoding="async"
+      sizes={size === 'large' ? '(min-width: 64em) 50vw, 100vw' : sizes}
+      fallbackFormat={resolveFallbackFormat(image.format)}
+      loading={loading.loading}
+      decoding={loading.decoding}
+      fetchpriority={loading.fetchpriority}
     />
     {previewSrc && (
       <video

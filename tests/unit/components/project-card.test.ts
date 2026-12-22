@@ -1,6 +1,7 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { CARD_GRID_SIZES } from '@/components/media/picture';
 import ProjectCard from '@/components/ui/ProjectCard.astro';
 import {
   PROJECT_CARD_MAX_TAGS,
@@ -155,6 +156,24 @@ describe('ProjectCard markup', () => {
     await expect(
       container.renderToString(ProjectCard, { props: { ...BASE, hoverVideo: '/a.gif' } }),
     ).rejects.toThrow();
+  });
+});
+
+describe('ProjectCard image loading', () => {
+  it('is lazy with the card grid sizes by default', async () => {
+    const html = await container.renderToString(ProjectCard, {
+      props: { ...BASE, size: 'small' },
+    });
+    expect(html).toContain('loading="lazy"');
+    expect(html).toContain(`sizes="${CARD_GRID_SIZES}"`);
+  });
+
+  it('loads the priority card eagerly at high priority', async () => {
+    const html = await container.renderToString(ProjectCard, {
+      props: { ...BASE, priority: true },
+    });
+    expect(html).toContain('loading="eager"');
+    expect(html).toContain('fetchpriority="high"');
   });
 });
 

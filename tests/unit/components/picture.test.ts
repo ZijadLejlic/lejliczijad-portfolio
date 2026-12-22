@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import Picture from '@/components/media/Picture.astro';
 import {
+  resolveFallbackFormat,
   PICTURE_WIDTHS,
   resolveAlt,
   resolveLoading,
@@ -176,5 +177,13 @@ describe('Picture component', () => {
     await expect(render({ sizes: SIZES })).rejects.toThrow();
     await expect(render({ alt: '', sizes: SIZES })).rejects.toThrow(/alt is required/);
     await expect(render({ alt: 'Booking screen' })).rejects.toThrow(/sizes is required/);
+  });
+});
+
+describe('resolveFallbackFormat', () => {
+  it('keeps WebP sources as WebP and leaves the others to Astro', () => {
+    expect(resolveFallbackFormat('webp')).toBe('webp');
+    expect(resolveFallbackFormat('png')).toBeUndefined();
+    expect(resolveFallbackFormat('jpg')).toBeUndefined();
   });
 });

@@ -7,6 +7,7 @@
 //
 // Both images should have the same aspect ratio; a different one is cropped (object-fit: cover)
 // to the taller image in slider mode.
+import { FULL_WIDTH_SIZES, FULL_WIDTH_WIDTHS } from '@/components/media/picture';
 import Picture from '@/components/media/Picture.astro';
 import Icon from '@/components/ui/Icon.astro';
 
@@ -68,7 +69,8 @@ const handleAttributes = {
           class="before-after__image"
           src={image.src}
           alt={image.alt}
-          sizes="(min-width: 90rem) 90rem, 100vw"
+          sizes={FULL_WIDTH_SIZES}
+          widths={FULL_WIDTH_WIDTHS}
         />
       </div>
     ))}

@@ -7,6 +7,23 @@ export const PICTURE_FORMATS = ['avif', 'webp'] as const;
 // Candidate widths for fluid images, in CSS px. Astro skips any that exceed the source image.
 export const PICTURE_WIDTHS = [480, 800, 1200] as const;
 
+// `sizes` for the layouts images are placed in, measured against the built pages (P3.PERF.03).
+// Full container width: 90rem minus gutters, and 95vw - 1rem is exactly the width inside the
+// fluid gutter below that.
+export const FULL_WIDTH_SIZES = '(min-width: 90rem) 84rem, calc(95vw - 1rem)';
+export const FULL_WIDTH_WIDTHS = [480, 800, 1200, 1600, 2000];
+
+// A card in <Grid min="lg" gap={6}>: three columns from 82em, two from 54em, else one.
+export const CARD_GRID_SIZES = '(min-width: 82em) 27rem, (min-width: 54em) 47vw, 94vw';
+
+/**
+ * Format of the <img> fallback. Astro would turn a WebP source into a PNG many times its size;
+ * the original format is the fallback (tech.md §2). Other sources keep Astro's default.
+ */
+export function resolveFallbackFormat(sourceFormat: string): 'webp' | undefined {
+  return sourceFormat === 'webp' ? 'webp' : undefined;
+}
+
 // Pixel densities for fixed-size images such as avatars.
 export const PICTURE_DENSITIES = [1, 2] as const;
 
