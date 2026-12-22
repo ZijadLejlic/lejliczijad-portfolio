@@ -156,7 +156,7 @@ export const POST_COPY = {
     button: 'Book a call',
     href: '/contact',
   },
-  // TODO(content): Zijad approves the lead magnet copy once /guide/web-app-cost exists (P2.LEAD).
+  // Hidden until /guide/web-app-cost exists. Zijad approves the copy before it ships (P2.LEAD).
   leadMagnet: {
     eyebrow: 'Free guide',
     title: 'How Much Does a Custom Web App Cost in 2027?',
