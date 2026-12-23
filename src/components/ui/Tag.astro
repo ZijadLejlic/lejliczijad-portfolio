@@ -14,15 +14,23 @@ type TagElement = 'span' | 'li';
 interface Props extends HTMLAttributes<'span'> {
   as?: TagElement;
   tone?: TagTone;
+  /** Off on an opaque surface, where the canvas cannot show behind the label. */
+  shield?: boolean;
 }
 
-const { as: Element = 'span', tone = 'default', class: className, ...rest } = Astro.props;
+const {
+  as: Element = 'span',
+  tone = 'default',
+  shield = true,
+  class: className,
+  ...rest
+} = Astro.props;
 ---
 
 {/* No fill, so the FX canvas behind the label is capped for its colour (P1.FX.12). */}
 <Element
   class:list={['tag', `tag--${tone}`, className]}
-  {...fxShieldAttributes(tone === 'accent' ? 'accent' : 'muted')}
+  {...(shield ? fxShieldAttributes(tone === 'accent' ? 'accent' : 'muted') : {})}
   {...rest}
 >
   <slot />

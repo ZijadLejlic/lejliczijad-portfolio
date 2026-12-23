@@ -1,17 +1,28 @@
 ---
 // Home (prd.md §7.1). The hero is the first section (P1.HOME.02); the rest of the sections arrive
-// in P1.HOME.04–10. The JSON-LD graph is P1.HOME.12.
+// in P1.HOME.04–10. The JSON-LD graph is P1.HOME.12. Drafts show on dev and preview only (same rule
+// as /work).
+import { getCollection } from 'astro:content';
+
 import FinalCta from '@/components/sections/FinalCta.astro';
 import Hero from '@/components/sections/Hero.astro';
 import ProcessTeaser from '@/components/sections/ProcessTeaser.astro';
+import SelectedWork from '@/components/sections/SelectedWork.astro';
 import Services from '@/components/sections/Services.astro';
 import { HOME_META } from '@/components/sections/hero';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { isPublished } from '@/layouts/case-study';
+import { isProduction } from '@/lib/deploy-env';
 import { homeGraph } from '@/lib/seo/home-graph';
+
+const projects = (
+  await getCollection('projects', ({ data }) => isPublished(data, isProduction))
+).map((entry) => entry.data);
 ---
 
 <BaseLayout title={HOME_META.title} description={HOME_META.description} jsonLd={homeGraph()}>
   <Hero />
+  <SelectedWork projects={projects} />
   <Services />
   <ProcessTeaser />
   <FinalCta />

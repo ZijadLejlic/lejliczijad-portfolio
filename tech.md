@@ -340,6 +340,8 @@ Sve slike idu kroz zajednički `Picture` wrapper (`src/components/media/Picture.
 - **SEO:** title i description iz `WORK_META` (provjera dužine pri buildu), JSON-LD `WebSite` + `Person` + `BreadcrumbList` + `CollectionPage`.
 - **Dev harness:** `/_dev/work` renderuje isti layout iz demo fixturea (`tests/fixtures/work/projects.ts`, namjerno izmiješan redoslijed), `noindex`, samo dev i preview.
 
+**Selected work na Home (P1.HOME.05)**, `src/components/sections/SelectedWork.astro` + `selected-work.ts`: velike `ProjectCard` (`h3`, s `outcome`) za objavljene projekte s `featured: true`, najviše 5, redoslijedom `sortProjects()`, i link na `/work`. Bez istaknutog projekta sekcija se ne renderuje (na produkciji to važi dok je jedini istaknuti projekat `draft`). Scroll animacija su `data-reveal` atributi (§8). Testovi: `tests/unit/components/selected-work.test.ts` i `tests/e2e/selected-work.spec.ts`.
+
 ### 5.6 Lab stranice (P2.PAGES.09)
 `src/pages/lab/index.astro` (listing) + `src/pages/lab/[slug].astro` (jedan eksperiment) + `src/layouts/lab.ts` (čista pravila: putanje, breadcrumbs, meta, JSON-LD); testovi u `tests/unit/layouts/lab.test.ts` i `tests/e2e/lab.spec.ts`.
 - **Listing** je minimalan dok ga P2.PAGES.06 ne proširi: H1, uvod, `Grid` kartica (`LabCard`: cover, naslov kao jedini link rastegnut preko kartice, opis, tech tagovi), najnoviji prvi. JSON-LD `CollectionPage`.

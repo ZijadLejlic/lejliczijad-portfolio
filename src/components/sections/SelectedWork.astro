@@ -1,0 +1,69 @@
+---
+// Home Selected work section (P1.HOME.05, prd.md §7.1): large ProjectCards for the featured
+// projects, each linking to its case study. With no featured project the section is not rendered,
+// so Home never shows an empty block.
+import type { CollectionEntry } from 'astro:content';
+
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Grid from '@/components/ui/Grid.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Link from '@/components/ui/Link.astro';
+import ProjectCard from '@/components/ui/ProjectCard.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import { caseStudyPath } from '@/layouts/case-study';
+import { WORK_PATH } from '@/layouts/work';
+import { revealAttributes } from '@/lib/motion';
+
+import { SELECTED_WORK_COPY, selectFeatured } from './selected-work';
+
+interface Props {
+  /** Published projects; the section picks the featured ones. */
+  projects: readonly CollectionEntry<'projects'>['data'][];
+}
+
+const featured = selectFeatured(Astro.props.projects);
+---
+
+{featured.length > 0 && (
+  <Section aria-labelledby="selected-work-title">
+    <Stack gap={7}>
+      <Stack gap={4} align="start">
+        <Eyebrow tone="accent">{SELECTED_WORK_COPY.eyebrow}</Eyebrow>
+        <Heading level={2} size="h2" id="selected-work-title" {...revealAttributes('words')}>
+          {SELECTED_WORK_COPY.title}
+        </Heading>
+        <Text size="lead" tone="muted" shield="muted" measure>
+          {SELECTED_WORK_COPY.lead}
+        </Text>
+      </Stack>
+
+      <Grid as="ul" min="lg" gap={6} data-selected-work {...revealAttributes('stagger')}>
+        {featured.map((project) => (
+          <li>
+            <ProjectCard
+              href={caseStudyPath(project.slug)}
+              title={project.title}
+              client={project.client.name}
+              type={project.type}
+              year={project.year}
+              stack={project.stack}
+              image={project.thumb}
+              imageAlt={project.thumbAlt}
+              headingLevel={3}
+              size="large"
+              format={project.format}
+              outcome={project.outcome}
+              hoverVideo={project.hoverVideo}
+            />
+          </li>
+        ))}
+      </Grid>
+
+      <Link href={WORK_PATH} variant="inline">
+        {SELECTED_WORK_COPY.allLabel}
+      </Link>
+    </Stack>
+  </Section>
+)}
