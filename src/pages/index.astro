@@ -1,7 +1,5 @@
 ---
-// Home (prd.md §7.1). The hero is the first section (P1.HOME.02); the rest of the sections arrive
-// in P1.HOME.04–10. The JSON-LD graph is P1.HOME.12. Drafts show on dev and preview only (same rule
-// as /work).
+// Home (prd.md §7.1). Filter drafts before selecting the preview rows, as on /work.
 import { getCollection } from 'astro:content';
 
 import FinalCta from '@/components/sections/FinalCta.astro';
@@ -25,5 +23,92 @@ const projects = (
   <SelectedWork projects={projects} />
   <Services />
   <ProcessTeaser />
-  <FinalCta />
+  <FinalCta orbit />
 </BaseLayout>
+
+<script>
+  import { onPage } from '@/lib/lifecycle';
+  onPage(() => {
+    const steps = [...document.querySelectorAll<HTMLButtonElement>('[data-process-steps] button')];
+    if (!steps.length) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const images = document.querySelectorAll('[data-orbit="work"] img');
+    const links = document.querySelectorAll('[data-selected-work] a');
+    links.forEach((link, i) => {
+      const select = () => {
+        links.forEach((row, j) => row.toggleAttribute('data-active', i === j));
+        images.forEach((img, j) => img.classList.toggle('current', i === j));
+      };
+      link.addEventListener('pointerenter', select, { signal });
+      link.addEventListener('focus', select, { signal });
+    });
+    const summary = document.querySelector('.step-summary');
+    const number = summary?.querySelector('strong');
+    const name = summary?.querySelector('b');
+    const text = summary?.querySelector('p');
+    const activate = (current: HTMLButtonElement) => {
+      if (current.hasAttribute('aria-current')) return;
+      if (number && name && text) {
+        number.textContent = current.querySelector('span')?.dataset.index ?? '';
+        name.textContent = current.textContent;
+        text.textContent = current.closest('li')?.querySelector('p')?.textContent ?? '';
+      }
+      for (const step of steps) {
+        if (step === current) step.setAttribute('aria-current', 'step');
+        else step.removeAttribute('aria-current');
+      }
+    };
+    for (const step of steps) {
+      step.disabled = false;
+      step.addEventListener('click', () => activate(step), { signal });
+      step.addEventListener('focus', () => activate(step), { signal });
+    }
+    const follow = () => {
+      if (steps.some((step) => step === document.activeElement)) return;
+      const distance = (step: HTMLButtonElement) =>
+        Math.abs(step.getBoundingClientRect().top - window.innerHeight / 2);
+      activate(steps.reduce((a, b) => (distance(a) < distance(b) ? a : b)));
+    };
+    follow();
+    window.addEventListener('scroll', follow, { signal, passive: true });
+    return () => controller.abort();
+  });
+</script>
+
+<style>
+  :global(.orbit-columns) {
+    display: grid;
+    gap: var(--space-6);
+    align-items: center;
+  }
+
+  :global(.orbit-row) {
+    border-block-start: var(--border-width) solid var(--color-border-strong);
+  }
+
+  :global(.orbit-row:has([data-active], details[open])) {
+    border-color: var(--color-accent);
+  }
+
+  :global([data-orbit='contact']) {
+    justify-content: center;
+    min-block-size: 60svh;
+    text-align: center;
+  }
+
+  :global([data-orbit='contact'] h2) {
+    max-inline-size: 10em;
+  }
+
+  :global([data-orbit='contact'] p) {
+    max-inline-size: 36ch;
+  }
+
+  @media (width >= 64em) {
+    :global(.orbit-columns) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr);
+      gap: var(--space-8);
+    }
+  }
+</style>
