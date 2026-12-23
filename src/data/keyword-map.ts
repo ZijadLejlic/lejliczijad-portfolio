@@ -64,6 +64,46 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
     secondary: ['website with product catalog', 'Webflow product catalog website', 'Promax Home'],
   },
   {
+    path: '/work/karamujic-petrol',
+    kind: 'case-study',
+    primary: 'gas station management software',
+    secondary: [
+      'fuel station management system',
+      'fuel stock and debt tracking software',
+      'Karamujić Petrol',
+    ],
+    reserved: true,
+  },
+  {
+    path: '/work/limont',
+    kind: 'case-study',
+    primary: 'sheet metal company website',
+    secondary: [
+      'invoicing system for small business',
+      'delivery note and invoice PDF generator',
+      'Limont',
+    ],
+    reserved: true,
+  },
+  {
+    path: '/work/kp-bau',
+    kind: 'case-study',
+    primary: 'construction company management software',
+    secondary: ['construction company website', 'fleet and material stock tracking app', 'KP Bau'],
+    reserved: true,
+  },
+  {
+    path: '/work/rezervacija',
+    kind: 'case-study',
+    primary: 'salon booking web app',
+    secondary: [
+      'salon appointment booking platform',
+      'web version of a mobile booking app',
+      'Rezervacija',
+    ],
+    reserved: true,
+  },
+  {
     path: '/blog',
     kind: 'listing',
     primary: 'web development blog',

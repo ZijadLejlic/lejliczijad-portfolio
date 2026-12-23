@@ -589,7 +589,7 @@ Svaka stranica usluge:
 - [ ] **P1.WORK.20** **Rezervacija**: nacrt · Ko: A · Zavisi: P0.CNT.07
 - [ ] **P1.WORK.21** **Rezervacija**: pregled i odobrenje · Ko: Z
 - [ ] **P1.WORK.22** **Rezervacija**: slike i dijagram · Ko: A
-- [ ] **P1.WORK.23** Slugovi i meta (title i description) za 5 case studyja, uz kratki keyword check za svaki · Ko: A · Gotovo kad: Zijad je odobrio slugove (nakon lansiranja se ne mijenjaju).
+- [x] **P1.WORK.23** Slugovi i meta (title i description) za 5 case studyja, uz kratki keyword check za svaki · Ko: A · Gotovo kad: Zijad je odobrio slugove (nakon lansiranja se ne mijenjaju). (agent: claude, 2026-12-23) · **Bilješka (2026-12-23):** Zijad odobrio slugove `avicena`, `karamujic-petrol`, `limont`, `kp-bau`, `rezervacija` i meta; keyword check bez volumena. Detalji: `docs/seo/case-study-slugs.md`.
 - [ ] **P1.WORK.24** Hover video ili animirani preview za kartice (MP4/WebM ≤ 600 KB, muted, `playsinline`, samo na hover i bez reduced motion) · Ko: A · Gotovo kad: ne učitava se na mobilnom.
 
 #### P1.ABOUT: About

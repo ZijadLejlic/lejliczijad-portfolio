@@ -53,8 +53,8 @@ thumbAlt: TODO(content)
 # metrics: intentionally omitted. No numbers exist (questionnaire section 7).
 testimonial: limont-owner # src/content/testimonials/limont-owner.json (see below)
 seo:
-  title: 'Limont: Website and Invoicing System | Case Study'
-  description: 'Case study: I built a new website and an internal invoicing system for Limont, a sheet-metal company, with quote requests, PDF invoices and delivery notes.'
+  title: 'Limont: Sheet Metal Company Website and Invoicing'
+  description: 'Case study: I built a new website and an internal invoicing system for Limont, a sheet metal company, with quote requests, PDF invoices and delivery notes.'
   keywords:
     - sheet metal company website
     - invoicing system for small business
