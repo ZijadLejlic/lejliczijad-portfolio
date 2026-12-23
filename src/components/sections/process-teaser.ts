@@ -28,7 +28,7 @@ export const PROCESS_STEPS: readonly ProcessStep[] = [
   },
   {
     name: 'Proposal & estimate',
-    description: 'You get a clear scope, a price range and a plan before anything is built.',
+    description: 'You get a clear scope, a fixed quote and a plan before anything is built.',
   },
   {
     name: 'Design',

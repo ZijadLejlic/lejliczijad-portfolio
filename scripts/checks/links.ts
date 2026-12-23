@@ -41,7 +41,6 @@ export const PENDING_ROUTES: readonly string[] = [
   '/estimate',
   '/guide/web-app-cost',
   '/impressum',
-  '/process',
   '/resume',
 ];
 const REQUEST_TIMEOUT_MS = 20_000;
