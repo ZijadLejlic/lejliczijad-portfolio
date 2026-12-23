@@ -5,10 +5,13 @@ import {
   QUOTE_MAX,
   RATING_MAX,
   RATING_MIN,
+  type TESTIMONIAL_LANGUAGES,
   type TESTIMONIAL_SOURCES,
 } from '@/content/schemas/testimonials';
 
 export { QUOTE_MAX };
+
+export type TestimonialLanguage = (typeof TESTIMONIAL_LANGUAGES)[number];
 
 export type TestimonialSource = (typeof TESTIMONIAL_SOURCES)[number];
 
@@ -35,7 +38,21 @@ export interface TestimonialInput {
   rating?: number;
   /** Where the review was first published; `direct` (sent to me) is not worth mentioning. */
   source?: TestimonialSource;
+  /** Language of `quote`; `en` when missing. */
+  lang?: TestimonialLanguage;
+  /** English translation, shown under the original when `lang` is not `en`. */
+  quoteEn?: string;
 }
+
+const LANGUAGE_NAMES: Record<TestimonialLanguage, string> = { en: 'English', bs: 'Bosnian' };
+
+/** What the reader sees above a quote that is not in English ("Original (Bosnian)"). */
+export function originalLabel(lang: TestimonialLanguage): string {
+  return `Original (${LANGUAGE_NAMES[lang]})`;
+}
+
+/** Label above the English translation. */
+export const TRANSLATION_LABEL = 'English translation';
 
 const SOURCE_LABELS: Record<TestimonialSource, string | undefined> = {
   direct: undefined,
@@ -64,9 +81,17 @@ export function validateTestimonial<T extends TestimonialInput>(input: T): T {
       throw new Error(`Testimonial: rating must be a whole number ${RATING_MIN}–${RATING_MAX}.`);
     }
   }
+  const lang = input.lang ?? 'en';
+  let quoteEn: string | undefined;
+  if (lang !== 'en') {
+    quoteEn = requireText('quoteEn', input.quoteEn ?? '');
+  } else if (input.quoteEn !== undefined) {
+    throw new Error('Testimonial: quoteEn is only for quotes that are not in English.');
+  }
   return {
     ...input,
     quote,
+    ...(quoteEn === undefined ? {} : { quoteEn }),
     author: requireText('author', input.author),
     role: requireText('role', input.role),
     company: requireText('company', input.company),

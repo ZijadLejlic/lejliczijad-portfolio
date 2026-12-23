@@ -1,0 +1,45 @@
+{
+  "group": "Technical",
+  "items": [
+    {
+      "id": "technology",
+      "q": "What technology do you use?",
+      "a": "I mostly build with Next.js, React and TypeScript, on a Supabase (Postgres) backend, deployed on Vercel. I pick tools that are well supported, so another developer can take over later without a rewrite."
+    },
+    {
+      "id": "code-ownership",
+      "q": "Who owns the code?",
+      "a": "You do. The code lives in your repository and the hosting accounts are in your name."
+    },
+    {
+      "id": "hosting",
+      "q": "Where will my project be hosted?",
+      "a": "On accounts in your name, usually Vercel for the application and Supabase for the database. If you already have hosting, tell me on the first call."
+    },
+    {
+      "id": "support-after-launch",
+      "q": "Do you offer support after launch?",
+      "a": "Yes. I fix bugs in what I built and can continue with new features as separate small projects."
+    },
+    {
+      "id": "integrations",
+      "q": "Can you connect my project to other services?",
+      "a": "Yes. Typical examples are online payments such as Stripe, booking and calendars, and APIs of other tools you already use. I can also move data over from an existing system."
+    },
+    {
+      "id": "ai-features",
+      "q": "Can you add AI features to my product?",
+      "a": "Yes. AI integration is one of my services. Book a call and we will look at what it could do in your product."
+    },
+    {
+      "id": "more-than-one-language",
+      "q": "Can my site be in more than one language?",
+      "a": "Yes. Extra languages are an add-on, and the estimate tool counts them for you."
+    },
+    {
+      "id": "search-rankings",
+      "q": "Will my site rank first on Google?",
+      "a": "Nobody can promise that. I can set up the technical SEO basics as part of a project, and I offer SEO work as a separate service."
+    }
+  ]
+}

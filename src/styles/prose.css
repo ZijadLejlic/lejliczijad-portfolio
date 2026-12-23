@@ -120,22 +120,64 @@
   margin-block: var(--space-8);
 }
 
-/* Code blocks: Shiki (theme `css-variables`, astro.config.ts) marks up tokens at build time and
-   these variables give them design tokens. Only five roles exist, so strings and constants share
-   the success and accent colors. Every pair clears 4.5:1 on --color-surface-1. They scroll inside,
-   never widen the page. */
+/* Code blocks: Shiki (theme `css-variables`, astro.config.ts) marks up tokens at build time,
+   src/lib/shiki-classes.ts turns them into classes and these rules color them with design tokens.
+   Only five roles exist, so strings and constants share the success and accent colors. Every pair
+   clears 4.5:1 on --color-surface-1. They scroll inside, never widen the page. */
 .prose pre.astro-code {
-  --astro-code-foreground: var(--color-text);
-  --astro-code-background: var(--color-surface-1);
-  --astro-code-token-constant: var(--color-accent-hover);
-  --astro-code-token-string: var(--color-success);
-  --astro-code-token-comment: var(--color-text-muted);
-  --astro-code-token-keyword: var(--color-danger);
-  --astro-code-token-parameter: var(--color-text);
-  --astro-code-token-function: var(--color-accent-hover);
-  --astro-code-token-string-expression: var(--color-success);
-  --astro-code-token-punctuation: var(--color-text-muted);
-  --astro-code-token-link: var(--color-accent-hover);
+  color: var(--color-text);
+}
+
+.prose .astro-code-token-constant {
+  color: var(--color-accent-hover);
+}
+
+.prose .astro-code-token-string {
+  color: var(--color-success);
+}
+
+.prose .astro-code-token-comment {
+  color: var(--color-text-muted);
+}
+
+.prose .astro-code-token-keyword {
+  color: var(--color-danger);
+}
+
+.prose .astro-code-token-parameter {
+  color: var(--color-text);
+}
+
+.prose .astro-code-token-function {
+  color: var(--color-accent-hover);
+}
+
+.prose .astro-code-token-string-expression {
+  color: var(--color-success);
+}
+
+.prose .astro-code-token-punctuation {
+  color: var(--color-text-muted);
+}
+
+.prose .astro-code-token-link {
+  color: var(--color-accent-hover);
+}
+
+.prose .astro-code-italic {
+  font-style: italic;
+}
+
+.prose .astro-code-bold {
+  font-weight: var(--weight-semibold);
+}
+
+.prose .astro-code-underline {
+  text-decoration: underline;
+}
+
+.prose .astro-code-noselect {
+  user-select: none;
 }
 
 .prose pre {

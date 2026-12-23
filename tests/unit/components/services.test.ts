@@ -48,5 +48,7 @@ describe('Services', () => {
     expect(html.match(/<h3/g)).toHaveLength(6);
     expect(html.match(/data-service=/g)).toHaveLength(6);
     expect(html.match(/href="\/services#/g)).toHaveLength(6);
+    // The cards are opaque: a text plate inside them shows as a dark patch.
+    expect(html.slice(html.indexOf('<ul'), html.indexOf('</ul>'))).not.toContain('data-fx-shield');
   });
 });

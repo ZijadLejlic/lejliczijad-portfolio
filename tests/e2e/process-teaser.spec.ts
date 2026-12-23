@@ -1,12 +1,10 @@
 import { expect, test } from '../fixtures/stable';
 
-// Home Process teaser (P1.HOME.09): five steps under one h2; no link while /process is missing.
+// Home Process teaser (P1.HOME.09): five steps under one h2; a link to /process.
 const WIDTHS = [320, 375, 768, 1280, 1920] as const;
 
 test.describe('Home process teaser', () => {
-  test('shows five steps under one h2 and links nowhere while /process is missing', async ({
-    page,
-  }) => {
+  test('shows five steps under one h2 and links to /process', async ({ page }) => {
     await page.goto('/');
     const section = page.getByRole('region', { name: 'How we work together' });
     await expect(section.getByRole('heading', { level: 2 })).toHaveCount(1);
@@ -17,7 +15,7 @@ test.describe('Home process teaser', () => {
       'Development',
       'Launch & support',
     ]);
-    await expect(section.getByRole('link')).toHaveCount(0);
+    await expect(section.getByRole('link')).toHaveAttribute('href', '/process');
   });
 
   for (const width of WIDTHS) {

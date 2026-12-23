@@ -10,7 +10,13 @@
 import { Image as AstroImage, Picture as AstroPicture } from 'astro:assets';
 import type { ImageMetadata } from 'astro';
 
-import { PICTURE_FORMATS, resolveAlt, resolveLoading, resolveSizing } from './picture';
+import {
+  PICTURE_FORMATS,
+  resolveAlt,
+  resolveFallbackFormat,
+  resolveLoading,
+  resolveSizing,
+} from './picture';
 
 interface BaseProps {
   /** Imported local image. Remote URLs are not accepted (no third-party image hosts, tech.md §15). */
@@ -80,6 +86,7 @@ const svgSize = sizing.kind === 'fixed' ? { width: sizing.width, height: sizing.
     src={src}
     alt={resolvedAlt}
     formats={[...PICTURE_FORMATS]}
+    fallbackFormat={resolveFallbackFormat(src.format)}
     loading={loading.loading}
     decoding={loading.decoding}
     fetchpriority={loading.fetchpriority}

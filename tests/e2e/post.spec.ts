@@ -25,10 +25,14 @@ test('shows the article parts: meta line, contents, body, blocks and related pos
     '#demo-subsection',
   );
 
-  // Shiki ran at build time: tokens are colored by design-token variables, not inline hex.
+  // Shiki ran at build time: tokens are colored by classes, with no style attributes.
   const code = page.locator('pre.astro-code');
   await expect(code).toBeVisible();
-  await expect(code.locator('span[style*="--astro-code-token-keyword"]').first()).toBeVisible();
+  await expect(page.locator('pre.astro-code[style], pre.astro-code [style]')).toHaveCount(0);
+  const keyword = code.locator('.astro-code-token-keyword').first();
+  await expect(keyword).toBeVisible();
+  const color = (element: Element) => getComputedStyle(element).color;
+  expect(await keyword.evaluate(color)).not.toBe(await code.evaluate(color));
 
   await expect(page.getByRole('link', { name: 'Get the guide' })).toHaveAttribute(
     'href',
@@ -42,6 +46,31 @@ test('shows the article parts: meta line, contents, body, blocks and related pos
     'Demo related article one',
     'Demo related article two',
   ]);
+});
+
+test('emits one JSON-LD graph whose BlogPosting is complete and cross-linked (P2.BLOG.04)', async ({
+  page,
+}) => {
+  await page.goto(PAGE);
+  const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+  expect(blocks).toHaveLength(1);
+  const graph = JSON.parse(blocks[0] ?? '{}') as { '@graph': Record<string, unknown>[] };
+  const nodes = graph['@graph'];
+  const posting = nodes.find((n) => n['@type'] === 'BlogPosting');
+  const webPage = nodes.find((n) => n['@type'] === 'WebPage');
+
+  expect(posting).toMatchObject({
+    '@id': 'https://lejliczijad.com/blog/demo-article#post',
+    headline: expect.any(String),
+    description: expect.any(String),
+    datePublished: expect.stringMatching(/^2026-12-01/),
+    dateModified: expect.stringMatching(/^2026-12-10/),
+    author: { '@id': 'https://lejliczijad.com/#person' },
+    publisher: { '@id': 'https://lejliczijad.com/#person' },
+    mainEntityOfPage: { '@id': webPage?.['@id'] },
+  });
+  expect(posting?.['image']).toEqual([expect.stringMatching(/^https:\/\//)]);
+  expect(webPage?.['mainEntity']).toEqual({ '@id': posting?.['@id'] });
 });
 
 for (const width of [320, 375, 768, 1280, 1920]) {

@@ -44,7 +44,7 @@ const linked = servicesPageExists(Object.keys(import.meta.glob('/src/pages/**/*.
               {service.description}
             </Text>
             {href && (
-              <Link href={href} variant="quiet" class="service-card__link">
+              <Link href={href} variant="quiet" shield={false} class="service-card__link">
                 {SERVICES_COPY.linkLabel}
                 <span class="service-card__hint">{` about ${service.name}`}</span>
               </Link>

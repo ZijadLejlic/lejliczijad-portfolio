@@ -12,7 +12,8 @@
 // (P1.FX.15).
 //
 // Icons (P1.SEO.04) adds the favicon, manifest and theme-color tags to every page. Analytics
-// (P1.ANL.02) adds the Umami tracker in production builds only.
+// (P1.ANL.02) adds the Umami tracker in production builds only. The `head` slot comes before the
+// fonts and scripts, so a page's LCP image preload (PicturePreload) is the first request.
 //
 // Page-specific head tags (title, description, robots, canonical, hreflang, OG, Twitter, JSON-LD)
 // come from SEO.astro (P1.LAY.02); pages just pass the props below. The Header (P1.LAY.03) fills
@@ -74,10 +75,10 @@ const lang = LOCALE_META[splitLocale(seo.path ?? Astro.url.pathname).locale].hre
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <SEO {...seo} />
     <Icons />
+    <slot name="head" />
     <FontPreload />
     <ClientRouter />
     <Analytics />
-    <slot name="head" />
   </head>
   <body>
     <SkipLink />

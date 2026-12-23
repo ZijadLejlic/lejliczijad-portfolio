@@ -1,0 +1,30 @@
+{
+  "group": "Timeline",
+  "items": [
+    {
+      "id": "how-long-does-a-project-take",
+      "q": "How long does a project take?",
+      "a": "It depends on the scope. A focused first version of a web app is usually a matter of weeks, not months, because we keep the first release small. The estimate tool shows a timeline for your project, and your proposal confirms it."
+    },
+    {
+      "id": "when-can-you-start",
+      "q": "When can you start?",
+      "a": "The availability badge on this site shows whether I am taking new projects. Book a call and I will confirm a start date."
+    },
+    {
+      "id": "can-you-deliver-faster",
+      "q": "Can you deliver faster?",
+      "a": "Yes. A fast-track schedule is possible and costs more. The estimate tool shows both options for your project."
+    },
+    {
+      "id": "how-i-show-progress",
+      "q": "How will I see progress?",
+      "a": "I build in small steps and show you a working demo every week, so you can react early instead of at the end."
+    },
+    {
+      "id": "what-slows-a-project-down",
+      "q": "What can slow a project down?",
+      "a": "Late feedback, missing content such as texts and photos, and changes to the scope. I tell you early when one of them affects the date."
+    }
+  ]
+}

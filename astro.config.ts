@@ -10,11 +10,13 @@ import type { AstroIntegration } from 'astro';
 
 import { contentReferences } from './scripts/checks/content-references.ts';
 import { ogImages } from './scripts/og/generate.ts';
+import { earlyHints } from './scripts/perf/early-hints.ts';
 import { cspHashes } from './scripts/security/csp.ts';
 import { site } from './src/data/site.ts';
 import { DEFAULT_LOCALE, ENABLED_LOCALES } from './src/lib/i18n.ts';
 import { DEV_PAGES, shouldServeDevPages } from './src/lib/dev-pages.ts';
 import { isSitemapPage, serializeSitemapItem } from './src/lib/seo/sitemap.ts';
+import { shikiClasses } from './src/lib/shiki-classes.ts';
 
 // Commit shown by /api/health (tech.md §9.6). CI provides GITHUB_SHA; locally ask git.
 function appVersion(): string {
@@ -60,14 +62,16 @@ export default defineConfig({
   },
   output: 'static',
   // Code in posts (P2.BLOG.02): Shiki highlights at build time. `css-variables` has no colors of
-  // its own, so prose.css maps every token class to the design tokens (tech.md §2).
-  markdown: { shikiConfig: { theme: 'css-variables' } },
+  // its own, so prose.css maps every token class to the design tokens (tech.md §2). shikiClasses()
+  // turns its style attributes into those classes.
+  markdown: { shikiConfig: { theme: 'css-variables', transformers: [shikiClasses()] } },
   // MDX for content collections (tech.md §2, §5): case studies, posts, services, lab.
   // contentReferences() fails the build on a reference to a missing entry (P1.CNT.05).
   // sitemap(): indexable pages only, lastmod from git (P1.SEO.01); robots.txt links it (P1.SEO.02).
   // ogImages(): renders the 1200×630 PNG each built page's og:image points at (P1.SEO.03).
   // cspHashes(): hashes inline scripts and styles of the built pages and writes the page CSP into
   // dist/client/_headers (P3.SEC.02, tech.md §13.3).
+  // earlyHints(): adds the Link header for the preloaded fonts to the same file (P3.PERF.05).
   integrations: [
     mdx(),
     sitemap({ filter: isSitemapPage, serialize: (item) => serializeSitemapItem(item) }),
@@ -75,6 +79,7 @@ export default defineConfig({
     ogImages(),
     devPages,
     cspHashes(),
+    earlyHints(),
   ],
   adapter: cloudflare({
     // Images are optimized once at build with Sharp (tech.md §2: astro:assets, AVIF + WebP);

@@ -1,0 +1,35 @@
+{
+  "group": "Pricing & payment",
+  "items": [
+    {
+      "id": "how-much-does-a-project-cost",
+      "q": "How much does a project cost?",
+      "a": "It depends on the scope. The type of project, the number of pages or user roles and the features you need drive most of the effort. The estimate tool on this site gives you a range in a few steps, and a short call turns it into a fixed quote."
+    },
+    {
+      "id": "fixed-quote",
+      "q": "Is the price fixed?",
+      "a": "Yes. After the call you get a fixed quote for the agreed scope, in writing."
+    },
+    {
+      "id": "what-affects-the-price",
+      "q": "What affects the price?",
+      "a": "The type of project and its size come first. Then the extras: user accounts and roles, online payments, booking, an admin dashboard, connections to other services, AI features, extra languages, custom design, data migration and written content. You pay only for what your project needs."
+    },
+    {
+      "id": "estimate-accuracy",
+      "q": "How accurate is the estimate tool?",
+      "a": "It gives a range based on your answers, not a quote. The fixed quote comes after we talk and the scope is clear."
+    },
+    {
+      "id": "payment-schedule",
+      "q": "How does payment work?",
+      "a": "Payment is split into milestones agreed in the proposal. No work starts without the first one."
+    },
+    {
+      "id": "payment-methods",
+      "q": "Which payment methods do you accept?",
+      "a": "Bank transfer (SEPA or SWIFT) or Wise. Quotes are in euros."
+    }
+  ]
+}

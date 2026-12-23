@@ -134,7 +134,12 @@ describe('post JSON-LD', () => {
       datePublished: expect.stringMatching(/^2026-12-01/),
       dateModified: expect.stringMatching(/^2026-12-10/),
       keywords: 'web-apps, cost',
+      inLanguage: 'en-US',
+      author: { '@id': 'https://lejliczijad.com/#person' },
+      publisher: { '@id': 'https://lejliczijad.com/#person' },
+      mainEntityOfPage: { '@id': 'https://lejliczijad.com/blog/demo#webpage' },
     });
+    expect(posting?.image).toEqual([expect.stringMatching(/^https:\/\/lejliczijad\.com\/.+/)]);
     expect(nodes.map((n) => n['@type'])).toEqual(
       expect.arrayContaining(['WebSite', 'Person', 'BreadcrumbList', 'WebPage']),
     );

@@ -1,0 +1,40 @@
+{
+  "group": "Working together",
+  "items": [
+    {
+      "id": "who-will-work-on-my-project",
+      "q": "Who will work on my project?",
+      "a": "I will, from the first call to launch. There are no hand-offs, so the person who hears your goals is the person who builds the project."
+    },
+    {
+      "id": "what-kinds-of-projects",
+      "q": "What kinds of projects do you take on?",
+      "a": "Custom web applications and business websites are my core work. I also make promo and educational videos and help with SEO and AI integration. If you are not sure which one you need, book a call and we will work it out."
+    },
+    {
+      "id": "how-a-project-starts",
+      "q": "How does a project start?",
+      "a": "With a discovery call. We talk through your goals, your users and what success looks like. After that you get a proposal with the scope, the price and a plan, before anything is built."
+    },
+    {
+      "id": "what-to-prepare",
+      "q": "What should I prepare for the first call?",
+      "a": "Nothing formal. A short description of the problem, who will use the result and a few examples you like is enough. If you have a deadline or a budget in mind, mention it, so I can tell you early whether it fits."
+    },
+    {
+      "id": "how-we-communicate",
+      "q": "How do we communicate during the project?",
+      "a": "By email, Slack or Google Meet. You get short written updates, so you always know where things stand."
+    },
+    {
+      "id": "nda-and-contract",
+      "q": "Do you sign an NDA and a contract?",
+      "a": "Yes. I sign an NDA on request, and every project starts with a written agreement covering scope, price and payment."
+    },
+    {
+      "id": "working-with-agencies",
+      "q": "Do you work with agencies?",
+      "a": "Yes. I can work under your brand as a white-label developer, and I talk to your client only if you want me to."
+    }
+  ]
+}

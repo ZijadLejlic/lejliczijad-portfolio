@@ -1,0 +1,35 @@
+{
+  "group": "Remote & time zone",
+  "items": [
+    {
+      "id": "which-time-zone",
+      "q": "Which time zone do you work in?",
+      "a": "Central European Time (CET). The clock on this site shows my local time."
+    },
+    {
+      "id": "working-with-us-clients",
+      "q": "Can you work with clients in the US?",
+      "a": "Yes. I work in CET, so for US clients we agree one fixed call slot a week. Updates are written, so no live overlap is needed in between."
+    },
+    {
+      "id": "languages",
+      "q": "Which languages do you speak?",
+      "a": "English for all projects. I also speak Bosnian, Croatian and Serbian."
+    },
+    {
+      "id": "working-from-abroad",
+      "q": "Is it a problem that you are based in Bosnia and Herzegovina?",
+      "a": "Not for the work. I work with clients abroad: the agreement is in writing, quotes are in euros and payment goes by bank transfer or Wise."
+    },
+    {
+      "id": "response-time",
+      "q": "How fast do you reply?",
+      "a": "I reply within 24 hours on business days."
+    },
+    {
+      "id": "how-to-book-a-call",
+      "q": "How do I book a call?",
+      "a": "Use the booking calendar on the contact page. The 15-minute intro call is the quickest start, and the 45-minute consultation goes deeper. Times show in your own time zone."
+    }
+  ]
+}

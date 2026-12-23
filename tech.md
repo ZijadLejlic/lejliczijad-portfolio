@@ -248,7 +248,7 @@ lejliczijad-portfolio/
 **Implementacija (P1.CNT.01):** shema je u `src/content/schemas/projects.ts` kao fabrika `projectSchema({ image, clientRef, testimonialRef })`, da je unit testovi (`tests/unit/content/projects-schema.test.ts`) mogu provjeriti bez Astro content layera; `src/content.config.ts` joj daje `image()` i `reference()`. Loader je `glob('*/index.mdx')` (zato `@astrojs/mdx`), a `projectIdFromEntry()` ruši build ako se `slug` i ime foldera razlikuju. Objekti su `z.strictObject` (zod 4 ekvivalent `.strict()`); nepoznato polje daje poruku s imenom polja. Dodatna pravila uz tabelu: kebab-case `slug`; `liveUrl` samo `https://`; `hoverVideo` je putanja iz `public/` (`/….mp4|webm`); `youtubeId` 11 znakova i obavezan za `type: video`; `services`, `stack` i `seo.keywords` neprazni i bez duplikata; `year` ≥ 2000 i ne poslije godine `publishedAt`; `updatedAt` ne prije `publishedAt`. `draft` se filtrira pri čitanju kolekcije (P1.WORK.01), ne u shemi. Reference na `clients` i `testimonials` rade od P1.CNT.02.
 
 ### 5.2 Ostale kolekcije
-- **testimonials:** `{ id, quote (≤ 400), author, role, company, photo?: image, linkedin?: url, projectRef?, videoYoutubeId?, rating?: 1..5, source: 'direct'|'clutch'|'google', date, consent: true }`. Build pada ako je `consent !== true`.
+- **testimonials:** `{ id, quote (≤ 400), lang?: 'en'|'bs' (default 'en'), quoteEn? (≤ 500), author, role, company, photo?: image, linkedin?: url, projectRef?, videoYoutubeId?, rating?: 1..5, source: 'direct'|'clutch'|'google', date, consent: true }`. Build pada ako je `consent !== true`.
 - **clients:** `{ id, name, logo: image | svg, url?, consent: true }`
 - **services:** `{ slug, title, h1, summary, deliverables[], audience[], process[], tech[], fromPrice?: number, relatedProjects: reference('projects')[], faq: {q,a}[], seo }`
 - **posts:** `{ title, slug, description, publishedAt, updatedAt?, tags[], cover, coverAlt, draft, seo, relatedProjects? }`
@@ -256,6 +256,7 @@ lejliczijad-portfolio/
 - **lab:** `{ slug, title, description, tech[], component: string, cover, coverAlt, publishedAt }`
 
 **Implementacija (P1.CNT.02):** svaka shema je fabrika u `src/content/schemas/<kolekcija>.ts` (kao `projects`), a zajednički dijelovi (`strictObject`, `uniqueList`, `seoSchema`, datumi, `idFromEntry`) su u `shared.ts`; testovi su u `tests/unit/content/`. Loaderi: `testimonials`, `clients` i `faq` su `*.json`, `services` i `lab` su `*.mdx`, `posts` je `*/index.mdx`. ID unosa je ime fajla (ili foldera), a `id`/`slug` u sadržaju mora biti isti, inače build pada s oba imena; `faq` nema svoje ID polje (ime fajla je ID grupe, `group` je naslov). Dodatna pravila uz listu:
+- `testimonials`: citat je doslovno na jeziku klijenta (`lang`); kad `lang` nije `en`, `quoteEn` (engleski prijevod) je obavezan, a kad jeste `en`, zabranjen. Karta, `Quote` i JSON-LD `Review` prikazuju original s oznakom jezika (`lang` atribut, "Original (Bosnian)") i prijevod ispod ("English translation"); `reviewBody` je original uz `inLanguage`.
 - `testimonials` i `clients`: `consent` mora biti doslovno `true`; `linkedin` je `https://…linkedin.com/in/…`; `rating` cijeli broj 1–5; `url` samo `https://`.
 - `services`: `slug` je jedan od 6 slugova usluga; `process` su koraci `{ title, description }`; `faq` ima 4–6 pitanja i `relatedProjects` 2–3 različita projekta (prd.md §7.4); `fromPrice` je cijeli broj eura > 0; `seo` ima ista ograničenja kao `projects`.
 - `posts`: slug bez datuma (`YYYY-MM`, prd.md §5; sama godina je dozvoljena); `description` ≤ 160 (kartica), meta je `seo.description`; tagovi kebab-case bez duplikata; `updatedAt` ne prije `publishedAt`.
@@ -338,6 +339,8 @@ Sve slike idu kroz zajednički `Picture` wrapper (`src/components/media/Picture.
 - **Prazna kolekcija:** umjesto mreže `h2` "Case studies are on their way", kratak tekst i dugme "Book a call" (`data-work-empty`), da stranica ne bude prazna dok nema projekata.
 - **SEO:** title i description iz `WORK_META` (provjera dužine pri buildu), JSON-LD `WebSite` + `Person` + `BreadcrumbList` + `CollectionPage`.
 - **Dev harness:** `/_dev/work` renderuje isti layout iz demo fixturea (`tests/fixtures/work/projects.ts`, namjerno izmiješan redoslijed), `noindex`, samo dev i preview.
+
+**Selected work na Home (P1.HOME.05)**, `src/components/sections/SelectedWork.astro` + `selected-work.ts`: velike `ProjectCard` (`h3`, s `outcome`) za objavljene projekte s `featured: true`, najviše 5, redoslijedom `sortProjects()`, i link na `/work`. Bez istaknutog projekta sekcija se ne renderuje (na produkciji to važi dok je jedini istaknuti projekat `draft`). Scroll animacija su `data-reveal` atributi (§8). Testovi: `tests/unit/components/selected-work.test.ts` i `tests/e2e/selected-work.spec.ts`.
 
 ### 5.6 Lab stranice (P2.PAGES.09)
 `src/pages/lab/index.astro` (listing) + `src/pages/lab/[slug].astro` (jedan eksperiment) + `src/layouts/lab.ts` (čista pravila: putanje, breadcrumbs, meta, JSON-LD); testovi u `tests/unit/layouts/lab.test.ts` i `tests/e2e/lab.spec.ts`.
@@ -465,7 +468,7 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 - Native `<details>`/`<summary>`, no JavaScript at all: Tab, Enter and Space come from the browser, and the page works without JS (prd.md FAQ). `AccordionItem` props: `summary` (required; empty fails the build), `open`, `name` (same name on several items = exclusive group, native `details[name]`), `id` (anchor, must start with a letter). The summary text is plain text (escaped), the chevron is a decorative `Icon`.
 - Height animation is progressive enhancement: `::details-content` with `block-size` 0 → `auto` (`interpolate-size: allow-keywords`) plus an opacity fade, with `content-visibility` as a discrete transition. Chromium animates it; elsewhere the panel just toggles. This animates `block-size` (prd.md asks for "animirana visina"), an exception to AGENTS.md §6.3 that applies only to this panel. With reduced motion the duration tokens are 0.01 ms, so it toggles instantly. Print shows every panel open.
 - FX: the summary is shielded as `text` and the panel body as `accent` (it may hold links), P1.FX.12.
-- Not done: opening an item from a `#id` in the URL (the id sits on `<details>` itself, which browsers do not reveal on their own); FAQ page (P2.PAGES.02) adds it with a tiny `hashchange` handler. VoiceOver not tested (P1.QA.05).
+- Opening an item from a `#id` in the URL (the id sits on `<details>` itself, which browsers do not reveal on their own) is done by the FAQ page (P2.PAGES.02): `src/layouts/faq-hash.ts` opens the matching item on load and on `hashchange`, and never closes one. Not done: VoiceOver (P1.QA.05).
 
 **LogoMarquee (P1.DS.16)**, `src/components/ui/LogoMarquee.astro` + `logo-marquee.ts` (pravila, `LOGO_HEIGHT_PX`) + `src/styles/logo-marquee.css` (global, svako pravilo počinje sa `.logo-marquee`); testovi u `tests/unit/components/logo-marquee.test.ts` i `tests/e2e/logo-marquee.spec.ts`; fixture logotipi (generički, ničiji) u `tests/fixtures/logos/`.
 - Props: `logos: { name, src: ImageMetadata, href? }[]` (`name` je `alt`; prazan ili ponovljen naziv, prazna lista i `href` koji nije `https://` ruše build), `label` (obavezan, ime liste) i `newTabLabel`. Čist CSS, bez JS-a i bez skripte u bundleu.
@@ -497,6 +500,8 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 - **`alt` je obavezan i provjerava se pri renderu (build pada):** prazan, prazan-nakon-trima ili nedefinisan `alt` ruši build; `alt=""` je dozvoljen samo uz `decorative` (tip je unija `{ alt: string } | { alt: ''; decorative: true }`, a `decorative` s nepraznim `alt`om također ruši build). Odbija se `alt` koji počinje s "image of" / "picture of" (§12.3) i `alt` koji izgleda kao ime fajla (`.png`, `.webp`…). Astro serijalizuje prazan `alt` kao goli atribut `alt`, što HTML čita kao `alt=""`.
 - **Veličine:** fluidna slika (default) mora imati `sizes`, inače build pada (bez njega browser pretpostavlja 100vw i skida najveći kandidat); `widths` default 480, 800, 1200 (Astro preskače šire od izvora). Slika fiksne veličine (avatar) prosljeđuje `width` + `height` zajedno i dobija `densities` 1× i 2×; miješanje načina (`width` sa `sizes`/`widths`, `densities` bez veličine) ruši build.
 - **Učitavanje:** default `loading="lazy" decoding="async"`; `priority` (LCP ili ostalo iznad prvog ekrana) daje `loading="eager" decoding="sync" fetchpriority="high"`.
+- **Preload LCP slike (P3.PERF.07):** `PicturePreload.astro` u `head` slotu `BaseLayout`a, s istim `src`, `sizes` i `widths` kao `Picture` (inače se skidaju dva fajla). Slot je namjerno ispred fontova i skripti: slika tada uglavnom stigne prije CSS-a i nacrta se u prvom frejmu (u CI-u ne uvijek). Ako zakasni i jedan frejm, Lighthouse u LCP uračuna i fontove i poster vortexa (razlika ~600 ms). Koristi ga `/lab`.
+- **Pregled slika (P3.PERF.03):** `sizes` prati stvarnu širinu na izgrađenim stranicama: `FULL_WIDTH_SIZES` (+ `FULL_WIDTH_WIDTHS` do 2000 px) za covere, video postere i BeforeAfter, `CARD_GRID_SIZES` za `<Grid min="lg">` kartice; kad se layout promijeni, mijenjaju se i ove vrijednosti. `priority` imaju cover case studyja i posta, poster videa koji zamjenjuje cover, te prva kartica na `/work`, `/lab` i blogu. Fallback za WebP izvor ostaje WebP (`resolveFallbackFormat`), jer Astro inače pravi PNG i do ~10× veći. AVIF kvalitet je Sharp default (50): na screenshotu kataloga se ne razlikuje od izvora, a hero varijante su ispod 60 KB (§14). Ograničenje: thumbnaili su 800 px, pa su na tabletu s 2× ekranom mekši (kartica ~712 px).
 - **Placeholder:** `<img>` ima `--color-surface-1` blok pravog omjera dok se fajl ne učita (`data-placeholder`, isključuje se `placeholder={false}` za slike s providnošću). Pravi blur-up (npr. 24 px WebP kao data URI) traži build-time biblioteku za slike (`sharp` kao direktnu zavisnost); izabran je običan blok (Zijadova odluka 2026-11-29), pa se blur može dodati kasnije bez promjene API-ja. Inline `style` se ne koristi zbog CSP-a (§13.3).
 - Stil je `<style is:global>` sa `.picture`, pa potrošači dodaju vlastitu klasu (`class`), a oblik rješavaju iz roditelja (`.parent :global(.x)`), kao i do sada.
 
@@ -594,6 +599,8 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 **Process teaser (P1.HOME.09)**, `src/components/sections/ProcessTeaser.astro` + `process-teaser.ts` (copy, `PROCESS_STEPS`, `processPageExists()`); testovi u `tests/unit/components/process-teaser.test.ts` i `tests/e2e/process-teaser.spec.ts`.
 - Home sekcija: `h2`, lead i `ol` od 5 neprozirnih kartica (`h3` = korak). Koraci prate faze iz prd.md §7.6, uz Launch i Support spojene u jedan korak. Bez trajanja i cijena.
 - **Link:** "See the full process" vodi na `/process` samo kad postoji fajl stranice (isti pristup kao Services). U v1 sekcija stoji samostalno; link se sam pojavi s P2.PAGES.01.
+
+**Process stranica (P2.PAGES.01)**, `src/pages/process.astro` + `src/layouts/process.ts` (6 faza, uslovi, meta, JSON-LD `WebSite`, `Person`, `BreadcrumbList`, `WebPage`); testovi u `tests/unit/layouts/process.test.ts` i `tests/e2e/process.spec.ts`. Bez JavaScripta: timeline je `<nav>` s linkovima na `#<id faze>` (ID-evi su javni linkovi, ne mijenjaju se), vertikalan ispod 64rem. Plaćanje, podrška, vlasništvo koda i kanali ponavljaju `/faq`, pa se mijenjaju zajedno.
 
 **Footer (P1.LAY.06)**, `src/components/layout/Footer.astro` + `footer.ts` (čista pravila) + `local-clock.ts` (klijentska skripta, dijeli je i Hero); linkovi u `src/data/nav.ts` (`FOOTER_NAV`, `LEGAL_NAV`); testovi u `tests/unit/components/footer.test.ts` i `tests/e2e/footer.spec.ts`.
 - BaseLayout ga renderuje kao zadani sadržaj slota `footer` (`<Footer path={seo.path} />`); stranica može proslijediti vlastiti sadržaj da ga zamijeni.
@@ -1135,6 +1142,7 @@ Ako tabela sati i satnica uđu u klijentski JS bundle, satnicu može pročitati 
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 ```
+> **Keširanje (P3.PERF.04, `tests/e2e/cache-headers.spec.ts`):** `immutable` pravilo za `/_astro/*` pokriva sve hashirane assete, pa i `face.bin` (`/_astro/face.<hash>.bin`). HTML i fajlovi sa stalnim imenom nemaju svoje pravilo: Workers static assets im sam šalje `public, max-age=0, must-revalidate`. **Poznato ograničenje:** `_headers` ne bira po statusu, pa i 404 za nepostojeći `/_astro/` fajl dobija `immutable` (izmjereno lokalno, `astro preview`); popravka bi tražila Worker ispred svih asseta, što nije urađeno.
 > HSTS `preload` se dodaje tek u P3.SEC.04. Do tada se koristi `max-age=31536000; includeSubDomains`.
 > `interest-cohort` i `browsing-topics` su izbačeni iz `Permissions-Policy` (P3.SEC.01, 2026-12-15): Chrome ih više ne prepoznaje i za svaki upiše grešku u konzolu ("Unrecognized feature"), a zabrana nepostojeće funkcije ništa ne štiti.
 
@@ -1160,7 +1168,7 @@ report-to csp-endpoint;
 ```
 - Izvor istine su `BASE_DIRECTIVES` u `scripts/security/csp.ts`. Integracija `cspHashes()` nakon builda hashira inline skripte, `<style>` elemente i statične `style` atribute svih stranica i upisuje **jednu** politiku (unija hasheva) u blok `/*` u `dist/client/_headers`. `public/_headers` nema CSP. Astro `security.csp` se ne koristi: `<meta>` politika ne radi s ClientRouterom, `frame-ancestors` ni `report-to` (ADR-020).
 - **Ne koristi se `'unsafe-inline'` ni za `script-src` ni za `style-src`.** Komponentne skripte i CSS se nikad ne inline-uju (`vite.build.assetsInlineLimit` za `.js`, `build.inlineStylesheets: 'never'`). Build pada na inline module skriptu (ClientRouter iza nje ubacuje `data:` skriptu), na inline event handler i na CSP liniju dužu od 2000 znakova (Cloudflare limit).
-- Shiki boje (`style=""` atributi) su dozvoljene samo po hashu kroz `style-src-attr 'unsafe-hashes'`. Stilovi koje JS postavlja kroz CSSOM (`el.style.x`, GSAP) nisu pod CSP-om. Novi `style=""` u markupu je odstupanje od §13.4 i treba ADR.
+- Shiki ne ostavlja `style=""` atribute: `src/lib/shiki-classes.ts` ih u buildu pretvara u klase (boje su u `prose.css`), pa prolaze `html-validate` i CSP. Ostali statični `style=""` atributi bili bi dozvoljeni samo po hashu kroz `style-src-attr 'unsafe-hashes'`. Stilovi koje JS postavlja kroz CSSOM (`el.style.x`, GSAP) nisu pod CSP-om. Novi `style=""` u markupu je odstupanje od §13.4 i treba ADR.
 - Odstupanja od polazne verzije: bez `app.cal.com` u `script-src` (Cal.com je samo iframe), bez `i.ytimg.com` (posteri su lokalni), bez `upgrade-insecure-requests` (HSTS + samo https/relativni URL-ovi; na `http://localhost` WebKit sve prebaci na https).
 - zod u browseru radi s `jitless: true` (`src/server/schemas/contact.ts`), jer bi njegova `new Function` provjera bila prijavljena kao kršenje.
 - Trusted Types (`require-trusted-types-for 'script'`) se **ne** uvode: ClientRouter (`parseFromString`, `innerHTML`, `insertAdjacentHTML`), GSAP SplitText (`innerHTML`) i učitavanje Turnstile skripte (`script.src`) koriste blokirane sinkove (provjereno u P3.SEC.02).
@@ -1208,6 +1216,7 @@ report-to csp-endpoint;
 - `fetchpriority="high"` samo za LCP sliku (ako LCP nije tekst). Ostale slike `loading="lazy" decoding="async"`.
 - Nema `@import` u CSS-u; kritični CSS je inline (Astro), ostatak `<link>`.
 - `content-visibility: auto` za duge sekcije ispod prvog ekrana (uz `contain-intrinsic-size`).
+- **Early Hints i preconnect (P3.PERF.05):** `scripts/perf/early-hints.ts` pri buildu ponavlja font preloade svih stranica kao `Link` header u `/*` bloku `dist/client/_headers`, jer Cloudflare 103 odgovor pravi samo iz `Link` headera. 103 radi tek na vlastitoj domeni uz uključen *Speed → Settings → Early Hints* (radi Zijad, P1.LAUNCH.01). `preconnect` i `dns-prefetch` se namjerno ne dodaju: Umami i Turnstile su odgođeni, a Cal.com i YouTube se kontaktiraju tek na klik (§15).
 
 ---
 
@@ -1306,7 +1315,7 @@ Privacy Policy mora navesti svaki red iz ove tabele. Dodavanje reda zahtijeva AD
 | MX + TXT | `send` | iz Resenda (return-path) | DNS only |
 | TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:support@lejliczijad.com; fo=1` (→ quarantine → reject) | – |
 | TXT | `@` | `google-site-verification=…` | – |
-| CAA | `@` | `0 issue "letsencrypt.org"`, `0 issue "pki.goog"`, `0 issue "digicert.com"`, `0 iodef "mailto:support@lejliczijad.com"` (CA-ove koje Cloudflare koristi provjeriti pri implementaciji) | – |
+| CAA | `@` | `0 issue "letsencrypt.org"`, `0 issue "pki.goog; cansignhttpexchanges=yes"`, `0 issue "ssl.com"`, `0 iodef "mailto:support@lejliczijad.com"` (provjereno 2026-12-23; Cloudflare sam dodaje i druge CA zapise) | – |
 | ostali | – | sve ostalo iz backupa (autodiscover, webmail…) | prema backupu |
 
 ---
@@ -1348,6 +1357,6 @@ Format: `ADR-NNN · Naslov · Status (Accepted/Superseded) · Datum · Kontekst 
 | ADR-017 | Clash Display i Satoshi se ne commituju; `postinstall` (`scripts/fonts/fetch.ts`) ih preuzima iz Fontshare ZIP-ova i provjerava SHA-256 ([docs/adr/017-fonts-fetched-not-committed.md](docs/adr/017-fonts-fetched-not-committed.md)) | Accepted |
 | ADR-018 | OG slike pri buildu kroz satori + `@resvg/resvg-js` (MPL-2.0, izuzetak samo za build-time alate) i originalne TTF fajlove iz Fontshare ZIP-ova ([docs/adr/018-og-images-satori-resvg.md](docs/adr/018-og-images-satori-resvg.md)) | Accepted |
 | ADR-019 | GSAP pod "Standard no-charge" licencom, izuzetak od AGENTS.md §11; učitava se lijeno ([docs/adr/019-gsap-license.md](docs/adr/019-gsap-license.md)) | Accepted |
-| ADR-020 | CSP s build hashevima (unija za sve stranice) u `dist/client/_headers` umjesto Astro `security.csp`; bez inline JS/CSS i bez `upgrade-insecure-requests` ([docs/adr/020-csp-build-hashes.md](docs/adr/020-csp-build-hashes.md)) | Accepted |
+$1| ADR-021 | MPL-2.0 i LGPL dozvoljeni za alate koji rade samo pri buildu ili u testovima (lightningcss, axe-core, sharp/libvips), izuzetak od AGENTS.md §11 ([docs/adr/021-build-dev-tool-licenses.md](docs/adr/021-build-dev-tool-licenses.md)) | Accepted |
 
 Nove ADR-ove agent dodaje u `docs/adr/NNN-naslov.md`, a ovu tabelu ažurira u istom PR-u.

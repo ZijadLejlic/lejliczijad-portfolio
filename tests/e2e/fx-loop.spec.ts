@@ -26,6 +26,17 @@ async function countersAfterQuiet(page: Page): Promise<{ raf: number; draws: num
   return { raf: after.raf - before.raf, draws: after.draws - before.draws };
 }
 
+/** Waits for more than 5 new frames and draws. Not tied to a time: CI's software WebGL can be slow. */
+async function expectFramesToRun(page: Page): Promise<void> {
+  const before = await page.evaluate(() => ({ raf: window.__rafRequests, draws: window.__draws }));
+  await page.waitForFunction(
+    (start) => window.__rafRequests - start.raf > 5 && window.__draws - start.draws > 5,
+    before,
+    // A timer, because the default polling would add its own requestAnimationFrame calls.
+    { polling: 100, timeout: 10_000 },
+  );
+}
+
 async function setTabHidden(page: Page, hidden: boolean): Promise<void> {
   await page.evaluate((value) => {
     Object.defineProperty(document, 'visibilityState', {
@@ -68,9 +79,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('the loop stops all frames and draws while the tab is hidden', async ({ page }) => {
-  const running = await countersAfterQuiet(page);
-  expect(running.raf).toBeGreaterThan(5);
-  expect(running.draws).toBeGreaterThan(5);
+  await expectFramesToRun(page);
 
   await setTabHidden(page, true);
   await expect(page.locator('[data-fx="paused-by"]')).toHaveText('hidden');
@@ -79,7 +88,7 @@ test('the loop stops all frames and draws while the tab is hidden', async ({ pag
 
   await setTabHidden(page, false);
   await expect(page.locator('[data-fx="loop"]')).toHaveText('running');
-  expect((await countersAfterQuiet(page)).draws).toBeGreaterThan(5);
+  await expectFramesToRun(page);
 });
 
 test('the loop pauses while the canvas is hidden', async ({ page }) => {
