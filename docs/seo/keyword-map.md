@@ -18,6 +18,10 @@ Jedna ključna riječ = jedna stranica. Svaka stranica ima 1 primarnu i do 5 sek
 | `/work/avicena` | nacrt (`draft: true`, P1.WORK.09) | `dental clinic management software` | `clinic management software developer`, `patient records web app`, `dental clinic website`, `PZU Avicena` |
 | `/work/aps-aluminium` | postoji | `aluminum manufacturer website` | `PVC windows and doors company website`, `fence and gate manufacturer website`, `APS Aluminium` |
 | `/work/promax-home` | postoji | `chair manufacturer website` | `website with product catalog`, `Webflow product catalog website`, `Promax Home` |
+| `/work/karamujic-petrol` | nema stranice (P1.WORK.*), rezervisano | `gas station management software` | `fuel station management system`, `fuel stock and debt tracking software`, `Karamujić Petrol` |
+| `/work/limont` | nema stranice (P1.WORK.*), rezervisano | `sheet metal company website` | `invoicing system for small business`, `delivery note and invoice PDF generator`, `Limont` |
+| `/work/kp-bau` | nema stranice (P1.WORK.*), rezervisano | `construction company management software` | `construction company website`, `fleet and material stock tracking app`, `KP Bau` |
+| `/work/rezervacija` | nema stranice (P1.WORK.*), rezervisano | `salon booking web app` | `salon appointment booking platform`, `web version of a mobile booking app`, `Rezervacija` |
 | `/blog` | postoji | `web development blog` | `custom web software costs`, `booking system development` |
 | `/lab` | postoji | `WebGL experiments` | `interactive WebGL demos` |
 | `/lab/face-scan-explained` | postoji | `face scan to point cloud` | `three.js point cloud shader`, `Polycam scan to WebGL` |

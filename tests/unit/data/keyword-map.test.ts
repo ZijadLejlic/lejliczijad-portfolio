@@ -38,7 +38,9 @@ describe('keyword map', () => {
   });
 
   it('matches the seo.keywords of each case study', () => {
-    for (const page of KEYWORD_MAP.filter((entry) => entry.kind === 'case-study')) {
+    for (const page of KEYWORD_MAP.filter(
+      (entry) => entry.kind === 'case-study' && !entry.reserved,
+    )) {
       const slug = page.path.replace('/work/', '');
       expect(projectKeywords(slug).map(normalize).sort()).toEqual(
         [page.primary, ...page.secondary].map(normalize).sort(),
