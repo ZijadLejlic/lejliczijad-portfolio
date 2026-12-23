@@ -1,6 +1,6 @@
 # Plan migracije DNS-a na Cloudflare (P0.DNS.02)
 
-> Status: **nacrt, čeka Zijadovo odobrenje.** Polazno stanje: [dns-backup.md](dns-backup.md) (2026-12-22); javni DNS je 2026-12-23 i dalje isti.
+> Status: **odobren (Zijad, 2026-12-23).** Polazno stanje: [dns-backup.md](dns-backup.md) (2026-12-22); javni DNS je 2026-12-23 i dalje isti.
 > Cilj: prebaciti nameservere na Cloudflare tako da `support@lejliczijad.com` ne primijeti razliku.
 
 ## 1. Princip
@@ -87,5 +87,5 @@ Ako email ne radi i uzrok se ne da brzo popraviti u Cloudflare zoni:
 
 ## 7. Šta nije provjereno
 
-- Web na `2.57.91.91` i `www` nije odgovorio (timeout) 2026-12-23 s razvojne mašine. Pretpostavka: tamo nema sajta koji treba sačuvati. **Zijad potvrđuje.**
+- Web na `2.57.91.91` i `www` nije odgovorio (timeout) 2026-12-23 s razvojne mašine. Zijad potvrdio 2026-12-23: tamo nema sajta koji treba sačuvati.
 - Koji proxy status Cloudflare daje uvezenim zapisima i odgovaraju li nameserveri prije aktivacije: dokumentacija ne kaže, zato §2 i §4 to provjeravaju.
