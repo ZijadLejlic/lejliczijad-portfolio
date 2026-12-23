@@ -406,8 +406,8 @@ Svaka stranica usluge:
 - [x] **P0.DNS.05** Testirati email: poslati na i sa `support@lejliczijad.com` (Gmail → support i support → Gmail) · Ko: Z · Zavisi: P0.DNS.04 · Gotovo kad: oba smjera rade. · **Bilješka (2026-12-23):** oba smjera rade; u zaglavlju odgovora sa `support@` u Gmailu SPF, DKIM (`hostingermail-a`) i DMARC su PASS.
 - [ ] **P0.DNS.06** Verifikovati Resend domenu (DKIM `resend._domainkey`, SPF i MX za `send.` subdomenu) · Ko: Z (A daje vrijednosti) · Zavisi: P0.DNS.04, P0.ACC.06 · Gotovo kad: Resend pokazuje "Verified".
 - [ ] **P0.DNS.07** Spojiti SPF root zapis tako da uključuje Hostinger (i ništa ne prelazi limit od 10 lookupa) · Ko: A+Z · Zavisi: P0.DNS.06 · Gotovo kad: SPF validator prolazi.
-- [ ] **P0.DNS.08** Dodati DMARC `p=none` s izvještajima (prelazi na `quarantine` u P3.SEC.20) · Ko: A+Z · Gotovo kad: DMARC validator prolazi.
-- [ ] **P0.DNS.09** Verifikovati Search Console (TXT zapis) · Ko: Z · Zavisi: P0.DNS.04, P0.ACC.08 · Gotovo kad: "Ownership verified".
+- [~] **P0.DNS.08** Dodati DMARC `p=none` s izvještajima (prelazi na `quarantine` u P3.SEC.20) · Ko: A+Z (agent: claude, 2026-12-23) · Gotovo kad: DMARC validator prolazi. · **Bilješka (2026-12-23):** `_dmarc` je `v=DMARC1; p=none; rua=mailto:support@lejliczijad.com; fo=1` (provjereno na Cloudflare nameserveru). Validator još nije pokrenut.
+- [x] **P0.DNS.09** Verifikovati Search Console (TXT zapis) · Ko: Z · Zavisi: P0.DNS.04, P0.ACC.08 · Gotovo kad: "Ownership verified". · **Bilješka (2026-12-23):** TXT na `@` pored SPF-a; Zijad potvrdio da Search Console pokazuje vlasništvo kao verifikovano.
 - [ ] **P0.DNS.10** Uključiti DNSSEC u Cloudflareu (i DS zapis u Hostingeru) · Ko: Z · Zavisi: P0.DNS.04 · Gotovo kad: DNSSEC validator prolazi.
 - [ ] **P0.DNS.11** Dodati CAA zapise (dozvoljeni CA-ovi za Cloudflare) · Ko: A+Z · Gotovo kad: zapis postoji, SSL i dalje radi.
 - [ ] **P0.DNS.12** SSL/TLS mod "Full (strict)", "Always Use HTTPS", minimalni TLS 1.2, TLS 1.3 uključen · Ko: Z · Gotovo kad: podešavanja su potvrđena screenshotom.
