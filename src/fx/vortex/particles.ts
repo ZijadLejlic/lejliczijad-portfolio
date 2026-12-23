@@ -18,7 +18,9 @@ import {
 
 import type { StateController } from '../core/state';
 import fragmentShader from '../shaders/vortex-points.frag.glsl?raw';
+import orbitShader from '../shaders/home-orbit.glsl?raw';
 import vertexShader from '../shaders/vortex-points.vert.glsl?raw';
+import type { createOrbit } from './orbit';
 import type { SimulationSize, VortexSimulation } from './simulation';
 
 /**
@@ -89,6 +91,7 @@ function createGeometry(size: SimulationSize): BufferGeometry {
 }
 
 export interface VortexParticlesOptions {
+  orbit?: ReturnType<typeof createOrbit>['uniforms'];
   simulation: Pick<VortexSimulation, 'size' | 'generation' | 'positionTexture'>;
   /** FX state, for `uDim`. Without one the vortex is not dimmed. */
   state?: Pick<StateController, 'writeUniforms'>;
@@ -117,6 +120,7 @@ export interface VortexParticles {
 export function createVortexParticles(options: VortexParticlesOptions): VortexParticles {
   const { simulation, state } = options;
   const uniforms = {
+    ...options.orbit,
     texturePosition: { value: null } as IUniform<Texture | null>,
     uPointSize: { value: PARTICLE_LOOK.POINT_SIZE },
     uMaxPointSize: { value: PARTICLE_LOOK.MAX_POINT_SIZE },
@@ -143,7 +147,7 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
   };
   const material = new ShaderMaterial({
     uniforms,
-    vertexShader,
+    vertexShader: orbitShader + vertexShader,
     fragmentShader,
     transparent: true,
     depthWrite: false,
