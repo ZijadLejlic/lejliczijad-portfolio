@@ -51,4 +51,16 @@ describe('Services', () => {
     expect(html.match(/<details/g)).toHaveLength(6);
     expect(html.slice(html.indexOf('<ul'), html.indexOf('</ul>'))).toContain('data-fx-shield');
   });
+
+  it('names the service in the text of each link, not only in an aria-label', async () => {
+    const html = await container.renderToString(Services);
+    const links = [...html.matchAll(/<a[^>]*href="\/services#[^>]*>([\s\S]*?)<\/a>/g)];
+    expect(links).toHaveLength(HOME_SERVICES.length);
+    HOME_SERVICES.forEach((service, i) => {
+      const [tag, inner] = links[i] ?? [];
+      expect(tag).not.toContain('aria-label');
+      expect(inner).toContain('Learn more');
+      expect(inner).toContain(` about ${service.name}</span>`);
+    });
+  });
 });

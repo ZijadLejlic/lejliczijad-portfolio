@@ -38,12 +38,9 @@ const linked = servicesPageExists(Object.keys(import.meta.glob('/src/pages/**/*.
                   {service.description}
                 </Text>
                 {href && (
-                  <Link
-                    href={href}
-                    variant="inline"
-                    aria-label={SERVICES_COPY.linkLabel + ' about ' + service.name}
-                  >
+                  <Link href={href} variant="inline">
                     {SERVICES_COPY.linkLabel}
+                    <span class="link-hint">{` about ${service.name}`}</span>
                   </Link>
                 )}
               </Stack>
@@ -112,6 +109,16 @@ const linked = servicesPageExists(Object.keys(import.meta.glob('/src/pages/**/*.
       opacity: 0;
       transform: translateY(var(--space-2));
     }
+  }
+
+  /* Real text, not an aria-label: search engines and Lighthouse read the link text. */
+  .link-hint {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
   }
 
   .symbol {
