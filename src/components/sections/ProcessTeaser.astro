@@ -41,7 +41,7 @@ const linked = processPageExists(Object.keys(import.meta.glob('/src/pages/**/*.a
     <Stack as="ol" gap={5} data-process-steps data-orbit="process">
       {PROCESS_STEPS.map((step, i) => (
         <li>
-          <Heading level={3}>
+          <Heading level={3} shield="accent">
             <button type="button" disabled>
               <i aria-hidden="true"></i>
               <span aria-hidden="true" data-index={String(i + 1).padStart(2, '0')}></span>

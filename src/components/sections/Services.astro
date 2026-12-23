@@ -28,7 +28,7 @@ const linked = servicesPageExists(Object.keys(import.meta.glob('/src/pages/**/*.
           <li class="orbit-row" data-service={service.slug}>
             <details name="home-service" open={i === 0}>
               <summary>
-                <Heading level={3}>
+                <Heading level={3} shield="accent">
                   <span aria-hidden="true" data-index={String(i + 1).padStart(2, '0')}></span>
                   {service.name}
                 </Heading>
@@ -99,6 +99,19 @@ const linked = servicesPageExists(Object.keys(import.meta.glob('/src/pages/**/*.
 
   details[open] {
     padding-block-end: var(--space-4);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    details[open] > :global(div) {
+      animation: service-in var(--dur-base) var(--ease-out);
+    }
+  }
+
+  @keyframes service-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-2));
+    }
   }
 
   .symbol {
