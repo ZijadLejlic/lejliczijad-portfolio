@@ -1,10 +1,5 @@
 ---
-// Home Services section (P1.HOME.06, prd.md §7.1): six services as opaque cards, four core and two
-// also offered. Each card links to its anchor on /services only once that page exists, so the
-// section never carries a dead link (services.ts). Cards are opaque (surface-1), so their text needs
-// no FX shield (P1.FX.12); the section heading and lead are shielded like any text over the canvas.
 import Eyebrow from '@/components/ui/Eyebrow.astro';
-import Grid from '@/components/ui/Grid.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Link from '@/components/ui/Link.astro';
 import Section from '@/components/ui/Section.astro';
@@ -18,64 +13,106 @@ const linked = servicesPageExists(Object.keys(import.meta.glob('/src/pages/**/*.
 ---
 
 <Section aria-labelledby="services-title">
-  <Stack gap={7}>
+  <div class="orbit-columns">
     <Stack gap={4} align="start">
-      <Eyebrow tone="accent">{SERVICES_COPY.eyebrow}</Eyebrow>
-      <Heading level={2} size="h2" id="services-title" {...revealAttributes('words')}>
+      <Eyebrow tone="accent">02 / {SERVICES_COPY.eyebrow}</Eyebrow>
+      <Heading level={2} id="services-title" {...revealAttributes('words')}>
         {SERVICES_COPY.title}
       </Heading>
-      <Text size="lead" tone="muted" shield="muted" measure>
-        {SERVICES_COPY.lead}
-      </Text>
+      <div class="symbol" data-orbit="services" aria-hidden="true"></div>
     </Stack>
-
-    <Grid as="ul" min="md" {...revealAttributes('stagger')} data-services>
-      {HOME_SERVICES.map((service) => {
+    <Stack as="ul" gap={1} data-services {...revealAttributes('stagger')}>
+      {HOME_SERVICES.map((service, i) => {
         const href = serviceHref(service.slug, linked);
         return (
-          <li class="service-card" data-service={service.slug}>
-            <Eyebrow as="span" tone={service.tier === 'main' ? 'accent' : 'muted'} shield={false}>
-              {service.tier === 'main' ? SERVICES_COPY.mainLabel : SERVICES_COPY.additionalLabel}
-            </Eyebrow>
-            <Heading level={3} size="h3" shield={false}>
-              {service.name}
-            </Heading>
-            <Text tone="muted" shield={false} class="service-card__text">
-              {service.description}
-            </Text>
-            {href && (
-              <Link href={href} variant="quiet" shield={false} class="service-card__link">
-                {SERVICES_COPY.linkLabel}
-                <span class="service-card__hint">{` about ${service.name}`}</span>
-              </Link>
-            )}
+          <li class="orbit-row" data-service={service.slug}>
+            <details name="home-service" open={i === 0}>
+              <summary>
+                <Heading level={3} shield="accent">
+                  <span aria-hidden="true" data-index={String(i + 1).padStart(2, '0')}></span>
+                  {service.name}
+                </Heading>
+              </summary>
+              <Stack gap={3} align="start">
+                <Text tone="muted" shield="muted">
+                  {service.description}
+                </Text>
+                {href && (
+                  <Link href={href} variant="inline">
+                    {SERVICES_COPY.linkLabel}
+                    <span class="link-hint">{` about ${service.name}`}</span>
+                  </Link>
+                )}
+              </Stack>
+            </details>
           </li>
         );
       })}
-    </Grid>
-  </Stack>
+    </Stack>
+  </div>
 </Section>
 
 <style>
-  .service-card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    align-items: flex-start;
-    min-inline-size: 0;
-    padding: var(--space-6);
-    background-color: var(--color-surface-1);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-lg);
+  summary {
+    padding-block: var(--space-4);
+    cursor: pointer;
+    list-style: none;
   }
 
-  /* The link sits at the bottom of the card, so cards in a row line up. */
-  .service-card :global(.service-card__text) {
-    flex-grow: 1;
+  summary::-webkit-details-marker {
+    display: none;
   }
 
-  /* Screen readers get a link name that says which service it is about. */
-  .service-card__hint {
+  summary :global(h3) {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: var(--space-3);
+    align-items: center;
+    font-size: var(--text-lead);
+    color: var(--color-text-muted);
+  }
+
+  summary :global(h3)::after {
+    content: '+';
+  }
+
+  details[open] :global(h3)::after {
+    content: '−';
+  }
+
+  details[open] :global(h3),
+  summary:hover :global(h3) {
+    color: var(--color-text);
+  }
+
+  summary span::before {
+    content: attr(data-index);
+  }
+
+  summary span {
+    font: var(--text-mono)/1 var(--font-mono);
+    color: var(--color-accent-hover);
+  }
+
+  details[open] {
+    padding-block-end: var(--space-4);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    details[open] > :global(div) {
+      animation: service-in var(--dur-base) var(--ease-out);
+    }
+  }
+
+  @keyframes service-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-2));
+    }
+  }
+
+  /* Real text, not an aria-label: search engines and Lighthouse read the link text. */
+  .link-hint {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -84,9 +121,22 @@ const linked = servicesPageExists(Object.keys(import.meta.glob('/src/pages/**/*.
     clip-path: inset(50%);
   }
 
-  @media (width >= 48em) {
-    .service-card {
-      padding: var(--space-7);
+  .symbol {
+    inline-size: 100%;
+    block-size: clamp(8rem, 23vw, 12rem);
+  }
+
+  :global(body:not(:has(#fx[data-fx-status='running']))) .symbol {
+    display: none;
+  }
+
+  @media (width >= 64em) {
+    :global(body:has(#fx[data-fx-status='running'])) .symbol {
+      block-size: clamp(12rem, 20vw, 20rem);
+    }
+
+    summary :global(h3) {
+      font-size: clamp(var(--text-lead), 2.2vw, var(--text-h3));
     }
   }
 </style>

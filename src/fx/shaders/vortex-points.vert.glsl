@@ -96,4 +96,7 @@ void main() {
     mix(1.0, uMoteAlpha, mote);
   vColorMix = mix(hTint, tintPattern(particle.xyz), TINT_PATTERN_WEIGHT);
   vAccent = accent;
+  if (uOrbit > 0.0) {
+    applyOrbit(vec3(hTint,hAccent,hMote), lifeFade * (1.0 - uDim), uPixelRatio, uQuiet, vAccent, vAlpha);
+  }
 }

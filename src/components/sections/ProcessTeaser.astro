@@ -1,10 +1,5 @@
 ---
-// Home Process teaser (P1.HOME.09, prd.md §7.1): five numbered steps under one h2. The link to
-// /process renders only once that page exists (process-teaser.ts), so in v1 the section stands
-// alone. Step cards are opaque (surface-1), so their text needs no FX shield (P1.FX.12); the section
-// heading and lead are shielded like any text over the canvas.
 import Eyebrow from '@/components/ui/Eyebrow.astro';
-import Grid from '@/components/ui/Grid.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Link from '@/components/ui/Link.astro';
 import Section from '@/components/ui/Section.astro';
@@ -23,62 +18,131 @@ const linked = processPageExists(Object.keys(import.meta.glob('/src/pages/**/*.a
 ---
 
 <Section aria-labelledby="process-title">
-  <Stack gap={7}>
-    <Stack gap={4} align="start">
-      <Eyebrow tone="accent">{PROCESS_TEASER_COPY.eyebrow}</Eyebrow>
-      <Heading level={2} size="h2" id="process-title" {...revealAttributes('words')}>
+  <div class="orbit-columns">
+    <Stack gap={5} align="start">
+      <Eyebrow tone="accent">03 / {PROCESS_TEASER_COPY.eyebrow}</Eyebrow>
+      <Heading level={2} id="process-title" {...revealAttributes('words')}>
         {PROCESS_TEASER_COPY.title}
       </Heading>
-      <Text size="lead" tone="muted" shield="muted" measure>
+      <div class="step-summary" data-fx-shield="accent" aria-live="polite" aria-atomic="true">
+        <strong></strong>
+        <b></b>
+        <p></p>
+      </div>
+      <Text class="process-lead" size="lead" tone="muted" shield="muted">
         {PROCESS_TEASER_COPY.lead}
       </Text>
+      {linked && (
+        <Link href={PROCESS_PATH} variant="inline" data-process-link>
+          {PROCESS_TEASER_COPY.linkLabel}
+        </Link>
+      )}
     </Stack>
-
-    <Grid as="ol" min="sm" {...revealAttributes('stagger')} data-process-steps>
-      {PROCESS_STEPS.map((step, index) => (
-        <li class="process-step">
-          <span class="process-step__number" aria-hidden="true">
-            {String(index + 1).padStart(2, '0')}
-          </span>
-          <Heading level={3} size="h3" shield={false}>
-            {step.name}
+    <Stack as="ol" gap={5} data-process-steps data-orbit="process">
+      {PROCESS_STEPS.map((step, i) => (
+        <li>
+          <Heading level={3} shield="accent">
+            <button type="button" disabled>
+              <i aria-hidden="true"></i>
+              <span aria-hidden="true" data-index={String(i + 1).padStart(2, '0')}></span>
+              {step.name}
+            </button>
           </Heading>
-          <Text tone="muted" shield={false}>
+          <Text tone="muted" shield="muted">
             {step.description}
           </Text>
         </li>
       ))}
-    </Grid>
-
-    {linked && (
-      <Link href={PROCESS_PATH} variant="inline" data-process-link>
-        {PROCESS_TEASER_COPY.linkLabel}
-      </Link>
-    )}
-  </Stack>
+    </Stack>
+  </div>
 </Section>
 
 <style>
-  .process-step {
-    display: flex;
-    flex-direction: column;
+  .step-summary {
+    display: none;
+  }
+
+  :global(body:has([data-process-steps] [aria-current])) .step-summary {
+    display: grid;
     gap: var(--space-3);
-    min-inline-size: 0;
-    padding: var(--space-6);
-    background-color: var(--color-surface-1);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-lg);
+    align-content: start;
+    min-block-size: 13rem;
   }
 
-  /* Five columns at 1280 px leave ~212 px of text width, less than "Development" at the h3 size. */
-  .process-step :global(h3) {
-    font-size: clamp(1.25rem, 1rem + 0.8vw, 1.5rem);
-    overflow-wrap: break-word;
+  .step-summary strong {
+    font: var(--weight-semibold) var(--text-h2)/1 var(--font-display);
+    color: var(--color-accent-hover);
   }
 
-  .process-step__number {
-    font-family: var(--font-mono);
-    font-size: var(--text-small);
-    color: var(--color-accent);
+  .step-summary b {
+    font: var(--weight-medium) var(--text-h3)/var(--leading-h3) var(--font-display);
+  }
+
+  .step-summary p {
+    color: var(--color-text-muted);
+  }
+
+  :global(body:has([data-process-steps] [aria-current]) .process-lead),
+  li:has(button:enabled) :global(p) {
+    display: none;
+  }
+
+  li {
+    position: relative;
+    margin-inline-start: var(--space-5);
+  }
+
+  button {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    min-block-size: var(--control-height-md);
+    padding: 0;
+    font-size: var(--text-lead);
+    text-align: start;
+    background: transparent;
+    border: 0;
+  }
+
+  button:enabled {
+    cursor: pointer;
+  }
+
+  span::before {
+    content: attr(data-index);
+  }
+
+  span {
+    font: var(--text-mono)/1 var(--font-mono);
+    color: var(--color-accent-hover);
+  }
+
+  i {
+    position: absolute;
+    inset-inline-start: calc(-1 * var(--space-5));
+    inline-size: var(--space-2);
+    aspect-ratio: 1;
+    background: var(--color-text-muted);
+    border-radius: var(--radius-pill);
+  }
+
+  button:global([aria-current]) i {
+    background: var(--color-text);
+    box-shadow: 0 0 var(--space-4) var(--space-1) var(--color-accent);
+  }
+
+  @media (width >= 64em) {
+    li {
+      margin-inline-start: 20%;
+    }
+
+    li:nth-child(2),
+    li:nth-child(4) {
+      margin-inline-start: 30%;
+    }
+
+    li:nth-child(3) {
+      margin-inline-start: 40%;
+    }
   }
 </style>

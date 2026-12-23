@@ -1,4 +1,4 @@
-// Home Selected work rules and copy (P1.HOME.05, prd.md §7.1): the featured projects, at most five,
+// Home Selected work rules and copy (P1.HOME.05, prd.md §7.1): featured first, at most five,
 // in the same order as /work.
 
 import { sortProjects, type WorkSortable } from '@/layouts/work';
@@ -12,7 +12,7 @@ export const SELECTED_WORK_COPY = {
   allLabel: 'View all work',
 } as const;
 
-/** Projects marked `featured`, in listing order. Pass published projects only. */
-export function selectFeatured<T extends WorkSortable>(projects: readonly T[]): T[] {
-  return sortProjects(projects.filter((project) => project.featured)).slice(0, SELECTED_WORK_MAX);
+/** The page filters drafts before ranking projects. */
+export function selectWork<T extends WorkSortable>(projects: readonly T[]): T[] {
+  return sortProjects(projects).slice(0, SELECTED_WORK_MAX);
 }

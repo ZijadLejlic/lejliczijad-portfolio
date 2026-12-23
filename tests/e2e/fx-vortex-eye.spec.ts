@@ -2,6 +2,8 @@
 // (tech.md §16).
 import { expect, test, type Page } from '@playwright/test';
 
+import { scrollHero } from '../fixtures/scroll-hero';
+
 // P1.FACE.12: on tablet and desktop the vortex disk moves onto the hero head, so the head sits in
 // the eye of the vortex; as the head dissolves on scroll the disk glides back to its own pose, and
 // it returns on the way up. Since P1.FACE.13 the phone does the same, and the whole vortex also
@@ -38,15 +40,6 @@ async function open(page: Page, width: number, height: number): Promise<number> 
   return page.locator('.hero').evaluate((hero) => hero.getBoundingClientRect().height);
 }
 
-/** Scrolls by `pixels` in wheel-sized notches, one per frame, like a mouse wheel. */
-async function wheel(page: Page, pixels: number): Promise<void> {
-  const notch = 100 * Math.sign(pixels);
-  for (let done = 0; Math.abs(done) < Math.abs(pixels); done += notch) {
-    await page.mouse.wheel(0, notch);
-    await page.waitForTimeout(16);
-  }
-}
-
 /** `--fx-face-vortex-quiet` in the hero CSS (P1.FACE.13): 0.45 on the phone, 0 from 768 px up. */
 const PHONE_QUIET = 0.45;
 
@@ -69,15 +62,15 @@ for (const [width, height] of [
     await expect.poll(() => read(page, 'face-vortex'), { timeout: 4000 }).toBe(1);
     await expect.poll(() => read(page, 'face-vortex-quiet'), { timeout: 4000 }).toBe(quiet);
     // Half way through the dissolve the disk is half way home.
-    await wheel(page, heroHeight * 0.3);
+    await scrollHero(page, heroHeight * 0.3);
     await expect.poll(() => read(page, 'face-vortex'), { timeout: 3000 }).toBeLessThan(0.9);
     // Past the dissolve range it is in its own pose.
-    await wheel(page, heroHeight * 0.5);
+    await scrollHero(page, heroHeight * 0.5);
     await expect.poll(() => read(page, 'face-vortex'), { timeout: 3000 }).toBe(0);
     // …and the vortex is back at full strength.
     expect(await read(page, 'face-vortex-quiet')).toBe(0);
     // Back to the top: around the head again.
-    await wheel(page, -heroHeight * 1.2);
+    await scrollHero(page, -heroHeight * 1.2);
     await expect.poll(() => read(page, 'face-vortex'), { timeout: 3000 }).toBe(1);
     await expect.poll(() => read(page, 'face-vortex-quiet'), { timeout: 3000 }).toBe(quiet);
   });
@@ -87,8 +80,8 @@ test('keeps ≥ 55 FPS on the high tier while the disk glides with the scroll', 
   const heroHeight = await open(page, 1280, 800);
   await page.mouse.move(960, 160);
   for (let i = 0; i < 2; i += 1) {
-    await wheel(page, heroHeight * 0.7);
-    await wheel(page, -heroHeight * 0.7);
+    await scrollHero(page, heroHeight * 0.7);
+    await scrollHero(page, -heroHeight * 0.7);
   }
   const tier = await page.locator(row('tier')).first().textContent();
   if (tier === 'high') expect(await read(page, 'fps')).toBeGreaterThanOrEqual(55);

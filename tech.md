@@ -1358,5 +1358,6 @@ Format: `ADR-NNN · Naslov · Status (Accepted/Superseded) · Datum · Kontekst 
 | ADR-018 | OG slike pri buildu kroz satori + `@resvg/resvg-js` (MPL-2.0, izuzetak samo za build-time alate) i originalne TTF fajlove iz Fontshare ZIP-ova ([docs/adr/018-og-images-satori-resvg.md](docs/adr/018-og-images-satori-resvg.md)) | Accepted |
 | ADR-019 | GSAP pod "Standard no-charge" licencom, izuzetak od AGENTS.md §11; učitava se lijeno ([docs/adr/019-gsap-license.md](docs/adr/019-gsap-license.md)) | Accepted |
 $1| ADR-021 | MPL-2.0 i LGPL dozvoljeni za alate koji rade samo pri buildu ili u testovima (lightningcss, axe-core, sharp/libvips), izuzetak od AGENTS.md §11 ([docs/adr/021-build-dev-tool-licenses.md](docs/adr/021-build-dev-tool-licenses.md)) | Accepted |
+| ADR-022 | Orbita i redovi na početnoj stranici ([odluka](docs/adr/022-home-orbit.md)) |
 
 Nove ADR-ove agent dodaje u `docs/adr/NNN-naslov.md`, a ovu tabelu ažurira u istom PR-u.

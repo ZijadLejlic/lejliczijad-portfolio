@@ -1,14 +1,11 @@
 ---
-// Home Selected work section (P1.HOME.05, prd.md §7.1): large ProjectCards for the featured
-// projects, each linking to its case study. With no featured project the section is not rendered,
-// so Home never shows an empty block.
 import type { CollectionEntry } from 'astro:content';
 
 import Eyebrow from '@/components/ui/Eyebrow.astro';
-import Grid from '@/components/ui/Grid.astro';
+import Picture from '@/components/media/Picture.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Link from '@/components/ui/Link.astro';
-import ProjectCard from '@/components/ui/ProjectCard.astro';
+import { projectTypeLabel } from '@/components/ui/project-card';
 import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
@@ -16,21 +13,21 @@ import { caseStudyPath } from '@/layouts/case-study';
 import { WORK_PATH } from '@/layouts/work';
 import { revealAttributes } from '@/lib/motion';
 
-import { SELECTED_WORK_COPY, selectFeatured } from './selected-work';
+import { SELECTED_WORK_COPY, selectWork } from './selected-work';
 
 interface Props {
-  /** Published projects; the section picks the featured ones. */
+  /** Published projects; the section picks the selected ones. */
   projects: readonly CollectionEntry<'projects'>['data'][];
 }
 
-const featured = selectFeatured(Astro.props.projects);
+const selected = selectWork(Astro.props.projects);
 ---
 
-{featured.length > 0 && (
+{selected.length > 0 && (
   <Section aria-labelledby="selected-work-title">
     <Stack gap={7}>
       <Stack gap={4} align="start">
-        <Eyebrow tone="accent">{SELECTED_WORK_COPY.eyebrow}</Eyebrow>
+        <Eyebrow tone="accent">01 / {SELECTED_WORK_COPY.eyebrow}</Eyebrow>
         <Heading level={2} size="h2" id="selected-work-title" {...revealAttributes('words')}>
           {SELECTED_WORK_COPY.title}
         </Heading>
@@ -39,31 +36,93 @@ const featured = selectFeatured(Astro.props.projects);
         </Text>
       </Stack>
 
-      <Grid as="ul" min="lg" gap={6} data-selected-work {...revealAttributes('stagger')}>
-        {featured.map((project) => (
-          <li>
-            <ProjectCard
-              href={caseStudyPath(project.slug)}
-              title={project.title}
-              client={project.client.name}
-              type={project.type}
-              year={project.year}
-              stack={project.stack}
-              image={project.thumb}
-              imageAlt={project.thumbAlt}
-              headingLevel={3}
-              size="large"
-              format={project.format}
-              outcome={project.outcome}
-              hoverVideo={project.hoverVideo}
+      <div class="orbit-columns">
+        <Stack as="ul" gap={1} data-selected-work {...revealAttributes('stagger')}>
+          {selected.map((project, i) => (
+            <li class="orbit-row">
+              <Heading level={3} shield="accent">
+                <a
+                  href={caseStudyPath(project.slug)}
+                  data-cursor="view"
+                  data-active={i === 0 ? '' : undefined}
+                >
+                  {project.client.name}
+                  <span>
+                    {projectTypeLabel(project.type)} / {project.year}{' '}
+                    <span aria-hidden="true">↗</span>
+                  </span>
+                </a>
+              </Heading>
+            </li>
+          ))}
+        </Stack>
+        <div data-orbit="work" class="work-preview">
+          {selected.map((project, i) => (
+            <Picture
+              src={project.thumb}
+              alt={project.thumbAlt}
+              sizes="(min-width: 64em) 45vw, 94vw"
+              class={i === 0 ? 'current' : ''}
             />
-          </li>
-        ))}
-      </Grid>
-
+          ))}
+        </div>
+      </div>
       <Link href={WORK_PATH} variant="inline">
         {SELECTED_WORK_COPY.allLabel}
       </Link>
     </Stack>
   </Section>
 )}
+
+<style>
+  a {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    justify-content: space-between;
+    padding-block: var(--space-5);
+    padding-inline-end: var(--space-2);
+    color: var(--color-text-muted);
+    text-decoration: none;
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+
+  a > span {
+    font: var(--text-mono)/var(--leading-mono) var(--font-mono);
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+  }
+
+  a[data-active] {
+    color: var(--color-text);
+    transform: translateX(var(--space-2));
+  }
+
+  a[data-active] > span {
+    color: var(--color-accent-hover);
+  }
+
+  .work-preview {
+    position: relative;
+    aspect-ratio: 16/10;
+    overflow: clip;
+  }
+
+  .work-preview :global(img) {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transform: scale(1.07);
+    transition:
+      opacity var(--dur-base),
+      transform var(--dur-slow) var(--ease-out);
+  }
+
+  .work-preview :global(img.current) {
+    opacity: 1;
+    transform: none;
+  }
+</style>

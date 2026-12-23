@@ -13,12 +13,21 @@ import { revealAttributes } from '@/lib/motion';
 
 import { ESTIMATE_PATH, FINAL_CTA_COPY, estimatePageExists } from './final-cta';
 
+interface Props {
+  orbit?: boolean;
+}
+const { orbit } = Astro.props;
 const hasEstimate = estimatePageExists(Object.keys(import.meta.glob('/src/pages/**/*.astro')));
 ---
 
 <Section aria-labelledby="final-cta-title">
-  <Stack gap={5} align="start">
-    <Heading level={2} size="h2" id="final-cta-title" {...revealAttributes('words')}>
+  <Stack gap={5} align={orbit ? 'center' : 'start'} data-orbit={orbit ? 'contact' : undefined}>
+    <Heading
+      level={2}
+      size={orbit ? 'h1' : 'h2'}
+      id="final-cta-title"
+      {...revealAttributes('words')}
+    >
       {FINAL_CTA_COPY.title}
     </Heading>
     <Text size="lead" tone="muted" shield="muted" measure>

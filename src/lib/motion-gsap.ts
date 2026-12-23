@@ -62,11 +62,19 @@ function reveal(element: HTMLElement, kind: RevealKind, finished: Set<gsap.core.
   const markDone = (): void => element.setAttribute(REVEAL_STATE_ATTRIBUTE, 'done');
 
   if (kind === 'words') {
-    const split = SplitText.create(element, { type: 'words', aria: 'auto' });
+    const orbit = element.closest('section')?.querySelector('[data-orbit]');
+    const split = SplitText.create(element, {
+      type: 'words',
+      aria: 'auto',
+      ...(orbit && { mask: 'words' }),
+    });
     const tween = revealTween(
       element,
       split.words,
-      { yPercent: REVEAL_WORD_DISTANCE_PERCENT, stagger: { amount: REVEAL_STAGGER_S } },
+      {
+        yPercent: orbit ? 100 : REVEAL_WORD_DISTANCE_PERCENT,
+        stagger: { amount: REVEAL_STAGGER_S },
+      },
       () => {
         // Back to the original markup: no aria-label stand-in, nothing left for the shields or
         // a later resize to deal with.

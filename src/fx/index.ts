@@ -43,6 +43,7 @@ import { attachHeroFace } from './face/hero';
 import { browserIntroStorage, parseIntroOverride } from './face/intro';
 import { attachGlyphs } from './glyphs/glyphs';
 import { attachMouseField } from './vortex/mouse';
+import { createOrbit } from './vortex/orbit';
 import { createVortexParticles } from './vortex/particles';
 import { attachScrollReaction } from './vortex/scroll';
 import { browserPageTransitions } from './transitions/controller';
@@ -163,7 +164,9 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   const camera = createVortexCamera();
 
   const simulation = createVortexSimulation({ renderer, loop, quality, floatRenderTarget, state });
-  const particles = createVortexParticles({ simulation, state });
+  const pointer = createPointerInput();
+  const orbit = createOrbit(pointer);
+  const particles = createVortexParticles({ simulation, state, orbit: orbit.uniforms });
   poseVortex(particles.points);
   scene.add(particles.points);
   // Text shields (P1.FX.12): drawn after the particles, they cap the vortex behind text.
@@ -171,8 +174,6 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   const shieldTracker = createShieldTracker();
   scene.add(shields.mesh);
 
-  // One pointer input for the vortex field and the head turn (P1.FX.10, P1.FACE.07).
-  const pointer = createPointerInput();
   // The hero head (P1.HOME.02): loads once a page with a face anchor is shown (only Home).
   const isMobile = matchMedia('(pointer: coarse)').matches;
   const heroFace = attachHeroFace({
@@ -233,7 +234,8 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     live: () => !stopped && status === 'running' && TRANSITION_TIERS.has(renderer.quality),
   });
 
-  const stopDrawing = loop.subscribe(() => {
+  const stopDrawing = loop.subscribe((frame) => {
+    orbit.update(frame, renderer.size, scroll.tracker.value, state.values.uAttract);
     particles.update(renderer.size.pixelRatio);
     heroFace.update({
       pixelRatio: renderer.size.pixelRatio,
