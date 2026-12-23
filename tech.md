@@ -1310,7 +1310,7 @@ Privacy Policy mora navesti svaki red iz ove tabele. Dodavanje reda zahtijeva AD
 | MX + TXT | `send` | iz Resenda (return-path) | DNS only |
 | TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:support@lejliczijad.com; fo=1` (→ quarantine → reject) | – |
 | TXT | `@` | `google-site-verification=…` | – |
-| CAA | `@` | `0 issue "letsencrypt.org"`, `0 issue "pki.goog"`, `0 issue "digicert.com"`, `0 iodef "mailto:support@lejliczijad.com"` (CA-ove koje Cloudflare koristi provjeriti pri implementaciji) | – |
+| CAA | `@` | `0 issue "letsencrypt.org"`, `0 issue "pki.goog; cansignhttpexchanges=yes"`, `0 issue "ssl.com"`, `0 iodef "mailto:support@lejliczijad.com"` (provjereno 2026-12-23; Cloudflare sam dodaje i druge CA zapise) | – |
 | ostali | – | sve ostalo iz backupa (autodiscover, webmail…) | prema backupu |
 
 ---

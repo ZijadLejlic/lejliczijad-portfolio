@@ -409,7 +409,7 @@ Svaka stranica usluge:
 - [ ] **P0.DNS.08** Dodati DMARC `p=none` s izvještajima (prelazi na `quarantine` u P3.SEC.20) · Ko: A+Z · Gotovo kad: DMARC validator prolazi.
 - [ ] **P0.DNS.09** Verifikovati Search Console (TXT zapis) · Ko: Z · Zavisi: P0.DNS.04, P0.ACC.08 · Gotovo kad: "Ownership verified".
 - [ ] **P0.DNS.10** Uključiti DNSSEC u Cloudflareu (i DS zapis u Hostingeru) · Ko: Z · Zavisi: P0.DNS.04 · Gotovo kad: DNSSEC validator prolazi.
-- [ ] **P0.DNS.11** Dodati CAA zapise (dozvoljeni CA-ovi za Cloudflare) · Ko: A+Z · Gotovo kad: zapis postoji, SSL i dalje radi.
+- [x] **P0.DNS.11** Dodati CAA zapise (dozvoljeni CA-ovi za Cloudflare) · Ko: A+Z · Gotovo kad: zapis postoji, SSL i dalje radi. · **Bilješka (2026-12-23, agent: claude):** Zijad dodao `issue` za `letsencrypt.org`, `pki.goog; cansignhttpexchanges=yes`, `ssl.com` i `iodef` na `support@`; javni resolveri ih vraćaju (Cloudflare uz to sam dodaje `issuewild` i zapise za `comodoca.com` i `digicert.com`, koji se ne vide u panelu). Cloudflare edge ima važeći certifikat za `lejliczijad.com` i `*.lejliczijad.com` (Let's Encrypt, do 2027-03-23). HTTPS na samoj domeni još nije provjeren: A zapis je "DNS only" i web na toj adresi ne odgovara (do P1.LAUNCH.01).
 - [ ] **P0.DNS.12** SSL/TLS mod "Full (strict)", "Always Use HTTPS", minimalni TLS 1.2, TLS 1.3 uključen · Ko: Z · Gotovo kad: podešavanja su potvrđena screenshotom.
 
 #### P0.CNT: Prikupljanje sadržaja
