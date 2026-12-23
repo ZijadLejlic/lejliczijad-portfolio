@@ -103,9 +103,9 @@ const number = (index: number): string => String(index + 1).padStart(2, '0');
       <Heading level={2} size="h3" id="terms-title">
         {PROCESS_COPY.termsTitle}
       </Heading>
-      <Grid min="sm">
+      <Grid min="md">
         {PROCESS_TERMS.map((term) => (
-          <div class="phase">
+          <div class="phase term">
             <Stack gap={3}>
               <Heading level={3} size="h3" shield={false}>
                 {term.name}
@@ -201,6 +201,12 @@ const number = (index: number): string => String(index + 1).padStart(2, '0');
     background-color: var(--color-surface-1);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-lg);
+  }
+
+  /* The h3 size is wider than "Communication" on a narrow card. */
+  .term :global(h3) {
+    font-size: clamp(1.25rem, 1rem + 0.8vw, 1.5rem);
+    overflow-wrap: break-word;
   }
 
   .phase__head {

@@ -14,6 +14,23 @@ test.describe('process', () => {
     await expect(page.getByRole('heading', { name: 'Let’s build something' })).toBeVisible();
   });
 
+  for (const width of [320, 768, 1024, 1280]) {
+    test(`keeps each term card title on whole words at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/process');
+      // A word broken across lines makes a title taller than one line per word.
+      const broken = await page.locator('.term h3').evaluateAll(
+        (titles) =>
+          titles.filter((title) => {
+            const words = (title.textContent ?? '').trim().split(/\s+/).length;
+            const lineHeight = parseFloat(getComputedStyle(title).lineHeight);
+            return Math.round(title.clientHeight / lineHeight) > words;
+          }).length,
+      );
+      expect(broken).toBe(0);
+    });
+  }
+
   for (const width of [320, 375, 768, 1024, 1280, 1920]) {
     test(`does not overflow at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
