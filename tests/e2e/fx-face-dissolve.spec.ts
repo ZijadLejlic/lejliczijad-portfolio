@@ -2,6 +2,8 @@
 // (tech.md §16).
 import { expect, test, type Page } from '@playwright/test';
 
+import { scrollHero } from '../fixtures/scroll-hero';
+
 // P1.FACE.09: scrolling the hero away flies the head's points back into the vortex, and scrolling
 // up brings them home; at 60 FPS on the high tier. Read from the debug panel (`?fx=debug`,
 // P1.FX.19). Needs hardware WebGL, so it is skipped in CI; the look is judged by eye in a headed
@@ -38,15 +40,6 @@ async function open(page: Page): Promise<number> {
   return height;
 }
 
-/** Scrolls by `pixels` in wheel-sized notches, one per frame, like a mouse wheel. */
-async function wheel(page: Page, pixels: number): Promise<void> {
-  const notch = 100 * Math.sign(pixels);
-  for (let done = 0; Math.abs(done) < Math.abs(pixels); done += notch) {
-    await page.mouse.wheel(0, notch);
-    await page.waitForTimeout(16);
-  }
-}
-
 test('the head is whole at the top of the page', async ({ page }) => {
   await open(page);
   await expect.poll(() => read(page, 'face-dissolve')).toBe(0);
@@ -56,14 +49,14 @@ test('scrolling the hero away dissolves the head, scrolling back re-forms it', a
   const heroHeight = await open(page);
   await page.mouse.move(640, 400);
   // Half way through the dissolve range: part of the head is in flight.
-  await wheel(page, heroHeight * 0.3);
+  await scrollHero(page, heroHeight * 0.3);
   await expect.poll(() => read(page, 'face-dissolve'), { timeout: 3000 }).toBeGreaterThan(0.2);
   expect(await read(page, 'face-dissolve')).toBeLessThan(1);
   // Past the end of the range (60 % of the hero): every point is back in the vortex.
-  await wheel(page, heroHeight * 0.5);
+  await scrollHero(page, heroHeight * 0.5);
   await expect.poll(() => read(page, 'face-dissolve'), { timeout: 3000 }).toBe(1);
   // Back to the top: the head re-forms completely.
-  await wheel(page, -heroHeight * 1.2);
+  await scrollHero(page, -heroHeight * 1.2);
   await expect.poll(() => read(page, 'face-dissolve'), { timeout: 3000 }).toBe(0);
   await expect(page.locator('[data-fx-face]')).toHaveAttribute('data-fx-face', 'drawn');
 });
@@ -72,8 +65,8 @@ test('keeps 60 FPS on the high tier while the head dissolves and re-forms', asyn
   const heroHeight = await open(page);
   await page.mouse.move(640, 400);
   for (let i = 0; i < 2; i += 1) {
-    await wheel(page, heroHeight * 0.7);
-    await wheel(page, -heroHeight * 0.7);
+    await scrollHero(page, heroHeight * 0.7);
+    await scrollHero(page, -heroHeight * 0.7);
   }
   const tier = await page.locator(row('tier')).first().textContent();
   if (tier === 'high') expect(await read(page, 'fps')).toBeGreaterThanOrEqual(55);
