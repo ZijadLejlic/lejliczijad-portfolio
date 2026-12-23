@@ -1140,6 +1140,7 @@ Ako tabela sati i satnica uđu u klijentski JS bundle, satnicu može pročitati 
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 ```
+> **Keširanje (P3.PERF.04, `tests/e2e/cache-headers.spec.ts`):** `immutable` pravilo za `/_astro/*` pokriva sve hashirane assete, pa i `face.bin` (`/_astro/face.<hash>.bin`). HTML i fajlovi sa stalnim imenom nemaju svoje pravilo: Workers static assets im sam šalje `public, max-age=0, must-revalidate`. **Poznato ograničenje:** `_headers` ne bira po statusu, pa i 404 za nepostojeći `/_astro/` fajl dobija `immutable` (izmjereno lokalno, `astro preview`); popravka bi tražila Worker ispred svih asseta, što nije urađeno.
 > HSTS `preload` se dodaje tek u P3.SEC.04. Do tada se koristi `max-age=31536000; includeSubDomains`.
 > `interest-cohort` i `browsing-topics` su izbačeni iz `Permissions-Policy` (P3.SEC.01, 2026-12-15): Chrome ih više ne prepoznaje i za svaki upiše grešku u konzolu ("Unrecognized feature"), a zabrana nepostojeće funkcije ništa ne štiti.
 
