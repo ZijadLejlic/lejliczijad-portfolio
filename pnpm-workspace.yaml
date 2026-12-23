@@ -13,3 +13,8 @@ overrides:
   # still resolve the vulnerable ranges. Remove once they depend on the patched versions.
   cross-spawn@>=7.0.0 <7.1.0: 7.1.2
   ws@>=8.0.0 <8.23.0: 8.23.1
+
+  # GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr (domutils <4.1.0, XSS when serialising). No 3.x patch
+  # exists, and the latest svgo (css-select 6) and postcss-html (htmlparser2 9) still ask for 3.x.
+  # svgo passes css-select its own adapter. Remove once both resolve domutils >=4.1.0.
+  domutils@<4.1.0: 4.1.2
