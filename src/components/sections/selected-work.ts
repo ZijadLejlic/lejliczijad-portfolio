@@ -7,7 +7,7 @@ export const SELECTED_WORK_MAX = 5;
 
 export const SELECTED_WORK_COPY = {
   eyebrow: 'Selected work',
-  title: 'Projects I built for clients',
+  title: 'Work I have shipped',
   lead: 'Open a project to see the problem, what I built and what changed.',
   allLabel: 'View all work',
 } as const;

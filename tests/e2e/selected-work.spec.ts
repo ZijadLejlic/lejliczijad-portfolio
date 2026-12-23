@@ -7,7 +7,7 @@ const WIDTHS = [320, 375, 768, 1280, 1920] as const;
 test.describe('Home selected work', () => {
   test('links every card to an existing case study', async ({ page }) => {
     await page.goto('/');
-    const section = page.getByRole('region', { name: 'Projects I built for clients' });
+    const section = page.getByRole('region', { name: 'Work I have shipped' });
     const links = section.getByRole('heading', { level: 3 }).getByRole('link');
     await expect(links.first()).toBeAttached();
     const hrefs = await links.evaluateAll((all) => all.map((a) => a.getAttribute('href')));
