@@ -134,7 +134,7 @@ const loading = resolveLoading({ priority });
   </div>
 
   <div class="project-card__body">
-    <Eyebrow class="project-card__meta">
+    <Eyebrow class="project-card__meta" shield={false}>
       {client} · {projectTypeLabel(type)} · {year}
     </Eyebrow>
 
@@ -145,19 +145,21 @@ const loading = resolveLoading({ priority });
     </Title>
 
     {size === 'large' && outcome && (
-      <Text tone="muted" class="project-card__outcome">
+      <Text tone="muted" shield={false} class="project-card__outcome">
         {outcome}
       </Text>
     )}
 
     <Cluster as="ul" gap={2} class="project-card__tags">
       {format === 'full' && (
-        <Tag as="li" tone="accent">
+        <Tag as="li" tone="accent" shield={false}>
           Full case study
         </Tag>
       )}
       {tags.map((item) => (
-        <Tag as="li">{item}</Tag>
+        <Tag as="li" shield={false}>
+          {item}
+        </Tag>
       ))}
     </Cluster>
   </div>
