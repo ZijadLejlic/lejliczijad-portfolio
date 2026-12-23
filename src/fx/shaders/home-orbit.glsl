@@ -36,7 +36,9 @@ void applyOrbit(vec3 seed, float life, float pixelRatio, float quiet, inout floa
   float phase=fract(seed.x+uOrbitTime*(0.037+strand*0.001));
   float theta=phase*TURN;
   vec2 circle=vec2(cos(theta),sin(theta));
-  vec2 dust=(fract(seed.yz*31.0)-0.5)*mix(0.021,0.25,pow(fract(seed.x*13.0),4.0));
+  // Keep scatter independent of phase so that no gaps revolve with the strands.
+  float scatter=fract(dot(seed.yz,vec2(19.73,37.17)));
+  vec2 dust=(fract(seed.yz*31.0)-0.5)*mix(0.021,0.25,pow(scatter,4.0));
   float wave=sin(2.0*theta+0.51*uOrbitTime+0.45*strand);
   vec2 ring=circle*(1.0+0.048*strand+0.07*wave)+dust;
   vec4 head=uFrames[0];
