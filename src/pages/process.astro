@@ -1,0 +1,251 @@
+---
+// Process page (P2.PAGES.01, prd.md §7.6): intro, a six-step timeline that links to each phase, one
+// card per phase, the working terms and the final CTA. No JavaScript. Cards are opaque, so their
+// text needs no FX shield; the timeline and intro sit over the canvas and are shielded.
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import FinalCta from '@/components/sections/FinalCta.astro';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Grid from '@/components/ui/Grid.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Link from '@/components/ui/Link.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import {
+  PHASE_LABELS,
+  PROCESS_BREADCRUMBS,
+  PROCESS_COPY,
+  PROCESS_META,
+  PROCESS_PAGE_PATH,
+  PROCESS_PHASES,
+  PROCESS_TERMS,
+  processGraph,
+} from '@/layouts/process';
+
+const number = (index: number): string => String(index + 1).padStart(2, '0');
+---
+
+<BaseLayout
+  title={PROCESS_META.title}
+  description={PROCESS_META.description}
+  path={PROCESS_PAGE_PATH}
+  jsonLd={processGraph()}
+>
+  <Section spacing="compact">
+    <Stack gap={7}>
+      <Breadcrumbs items={PROCESS_BREADCRUMBS} />
+      <Stack gap={5} align="start">
+        <Eyebrow tone="accent">{PROCESS_COPY.eyebrow}</Eyebrow>
+        <Heading level={1}>{PROCESS_COPY.title}</Heading>
+        <Text size="lead" tone="muted" shield="muted" measure>
+          {PROCESS_COPY.lead}
+        </Text>
+      </Stack>
+      <nav aria-label={PROCESS_COPY.overviewLabel}>
+        {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list". */}
+        <ol class="timeline" role="list">
+          {PROCESS_PHASES.map((phase, index) => (
+            <li class="timeline__step">
+              <span class="timeline__dot" aria-hidden="true">
+                {number(index)}
+              </span>
+              <Link href={`#${phase.id}`} variant="quiet">
+                {phase.name}
+              </Link>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <Text tone="muted" shield="muted" measure>
+        {PROCESS_COPY.note}
+      </Text>
+    </Stack>
+  </Section>
+
+  {PROCESS_PHASES.map((phase, index) => (
+    <Section spacing="compact" aria-labelledby={phase.id}>
+      <div class="phase">
+        <Stack gap={5}>
+          <div class="phase__head">
+            <span class="phase__number" aria-hidden="true">
+              {number(index)}
+            </span>
+            <Heading level={2} size="h3" id={phase.id} shield={false}>
+              {phase.name}
+            </Heading>
+          </div>
+          <dl class="phase__facts">
+            <div>
+              <dt>{PHASE_LABELS.happens}</dt>
+              <dd>{phase.happens}</dd>
+            </div>
+            <div>
+              <dt>{PHASE_LABELS.gets}</dt>
+              <dd>{phase.gets}</dd>
+            </div>
+            <div>
+              <dt>{PHASE_LABELS.duration}</dt>
+              <dd>{phase.duration}</dd>
+            </div>
+            <div>
+              <dt>{PHASE_LABELS.tools}</dt>
+              <dd>{phase.tools.join(', ')}</dd>
+            </div>
+          </dl>
+        </Stack>
+      </div>
+    </Section>
+  ))}
+
+  <Section spacing="compact" aria-labelledby="terms-title">
+    <Stack gap={6}>
+      <Heading level={2} size="h3" id="terms-title">
+        {PROCESS_COPY.termsTitle}
+      </Heading>
+      <Grid min="sm">
+        {PROCESS_TERMS.map((term) => (
+          <div class="phase">
+            <Stack gap={3}>
+              <Heading level={3} size="h3" shield={false}>
+                {term.name}
+              </Heading>
+              <Text tone="muted" shield={false}>
+                {term.text}
+              </Text>
+            </Stack>
+          </div>
+        ))}
+      </Grid>
+      <div class="process-links">
+        <Link href="/faq" variant="inline">
+          {PROCESS_COPY.faqLabel}
+        </Link>
+        <Link href="/work" variant="inline">
+          {PROCESS_COPY.workLabel}
+        </Link>
+      </div>
+    </Stack>
+  </Section>
+
+  <FinalCta />
+</BaseLayout>
+
+<style>
+  /* A vertical line on narrow screens, a horizontal one from 64rem. */
+  .timeline {
+    display: grid;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .timeline__step {
+    position: relative;
+    display: flex;
+    gap: var(--space-4);
+    align-items: center;
+    min-inline-size: 0;
+    padding-block-end: var(--space-5);
+  }
+
+  .timeline__step:not(:last-child)::before {
+    position: absolute;
+    inset-block: var(--space-7) 0;
+    inset-inline-start: calc(var(--space-7) / 2);
+    content: '';
+    border-inline-start: var(--border-width-strong) solid var(--color-border);
+  }
+
+  .timeline__step:last-child {
+    padding-block-end: 0;
+  }
+
+  .timeline__dot {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--space-7);
+    block-size: var(--space-7);
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    color: var(--color-accent);
+    background-color: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-pill);
+  }
+
+  @media (width >= 64rem) {
+    .timeline {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: var(--space-4);
+    }
+
+    .timeline__step {
+      flex-direction: column;
+      align-items: flex-start;
+      padding-block-end: 0;
+    }
+
+    .timeline__step:not(:last-child)::before {
+      inset-block: calc(var(--space-7) / 2) auto;
+      inset-inline: var(--space-7) calc(-1 * var(--space-4));
+      border-block-start: var(--border-width-strong) solid var(--color-border);
+      border-inline-start: 0;
+    }
+  }
+
+  .phase {
+    min-inline-size: 0;
+    padding: var(--space-6);
+    background-color: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .phase__head {
+    display: flex;
+    gap: var(--space-4);
+    align-items: baseline;
+  }
+
+  .phase__number {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    color: var(--color-accent);
+  }
+
+  .phase__facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+    gap: var(--space-5) var(--space-6);
+    margin: 0;
+  }
+
+  .phase__facts dt {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+  }
+
+  .phase__facts dd {
+    margin: var(--space-2) 0 0;
+    overflow-wrap: break-word;
+  }
+
+  /* Keeps a jumped-to phase clear of the sticky header. */
+  :global([id='discovery-call']),
+  :global([id='proposal-estimate']),
+  :global([id='design']),
+  :global([id='development']),
+  :global([id='launch']),
+  :global([id='support']) {
+    scroll-margin-block-start: var(--space-10);
+  }
+
+  .process-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-6);
+  }
+</style>

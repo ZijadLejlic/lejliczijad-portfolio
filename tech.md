@@ -600,6 +600,8 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 - Home sekcija: `h2`, lead i `ol` od 5 neprozirnih kartica (`h3` = korak). Koraci prate faze iz prd.md §7.6, uz Launch i Support spojene u jedan korak. Bez trajanja i cijena.
 - **Link:** "See the full process" vodi na `/process` samo kad postoji fajl stranice (isti pristup kao Services). U v1 sekcija stoji samostalno; link se sam pojavi s P2.PAGES.01.
 
+**Process stranica (P2.PAGES.01)**, `src/pages/process.astro` + `src/layouts/process.ts` (6 faza, uslovi, meta, JSON-LD `WebSite`, `Person`, `BreadcrumbList`, `WebPage`); testovi u `tests/unit/layouts/process.test.ts` i `tests/e2e/process.spec.ts`. Bez JavaScripta: timeline je `<nav>` s linkovima na `#<id faze>` (ID-evi su javni linkovi, ne mijenjaju se), vertikalan ispod 64rem. Plaćanje, podrška, vlasništvo koda i kanali ponavljaju `/faq`, pa se mijenjaju zajedno.
+
 **Footer (P1.LAY.06)**, `src/components/layout/Footer.astro` + `footer.ts` (čista pravila) + `local-clock.ts` (klijentska skripta, dijeli je i Hero); linkovi u `src/data/nav.ts` (`FOOTER_NAV`, `LEGAL_NAV`); testovi u `tests/unit/components/footer.test.ts` i `tests/e2e/footer.spec.ts`.
 - BaseLayout ga renderuje kao zadani sadržaj slota `footer` (`<Footer path={seo.path} />`); stranica može proslijediti vlastiti sadržaj da ga zamijeni.
 - Sadržaj (prd.md §6.8): završni CTA (`h2` "Have a project in mind?", dugme "Book a call" i `mailto:` link), navigacija (primarni + sekundarni linkovi, `aria-label="Footer"`), društveni profili iz `site.social` (samo oni koji postoje), `AvailabilityBadge`, lokalni sat, pravni linkovi (`aria-label="Legal"`) i © s imenom iz `site.ts`. `aria-current` prati ista pravila kao header (`navCurrent`).
