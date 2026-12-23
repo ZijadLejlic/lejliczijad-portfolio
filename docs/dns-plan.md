@@ -65,7 +65,7 @@ Ako nameserver ne odgovara dok je zona "Pending", uporediti tabelu u Cloudflare 
 
 | Task | Zapis | Napomena |
 |---|---|---|
-| P0.DNS.06 | `TXT resend._domainkey`, `MX send` (prioritet 10), `TXT send` (`v=spf1 include:amazonses.com ~all`) | Vrijednosti prepisati iz Resend panela (MX zavisi od regije). DNS only. |
+| P0.DNS.06 | `TXT resend._domainkey`, `CNAME send` → `send.forge.rmta.net`, `CNAME rsend` → `rsend-euw1.forge.rmta.net` | Uneseno 2026-12-23 prema Resend panelu, DNS only. Raniji plan je predviđao `MX send` i `TXT send`, a panel sada traži CNAME. |
 | P0.DNS.07 | root SPF | **Izmjena nije potrebna:** Resend koristi SPF na `send.`, ne na rootu ([Resend](https://resend.com/docs/dashboard/domains/cloudflare)). Root ostaje kao red 5; task se svodi na provjeru validatorom. |
 | P0.DNS.08 | `_dmarc` → `v=DMARC1; p=none; rua=mailto:support@lejliczijad.com; fo=1` | Izmijeniti postojeći zapis, ne dodavati drugi. |
 | P0.DNS.09 | `TXT @` → `google-site-verification=…` (vrijednost u prd.md, P0.ACC.08) | Pored SPF zapisa, ne umjesto njega. |
