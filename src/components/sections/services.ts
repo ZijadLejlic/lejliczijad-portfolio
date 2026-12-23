@@ -5,6 +5,7 @@
 // /services page does not exist yet, and a link to a missing page is a dead link, so cards only link
 // once the page file is in `src/pages` (`servicesPageExists()`); until then they are plain cards.
 
+import type { IconName } from '@/components/ui/icons';
 import { pageExists } from '@/lib/seo/llms-txt';
 
 export type ServiceSlug =
@@ -22,6 +23,8 @@ export interface HomeService {
   /** What the client gets, in one or two plain sentences. No numbers or claims about results. */
   description: string;
   tier: 'main' | 'additional';
+  /** Decorative; drawn by service-icons-controller.ts (P1.HOME.14). */
+  icon: IconName;
 }
 
 export const SERVICES_COPY = {
@@ -42,6 +45,7 @@ export const HOME_SERVICES: readonly HomeService[] = [
     description:
       'Custom web apps built around how your team works, from the first sketch to launch and support.',
     tier: 'main',
+    icon: 'panels-top-left',
   },
   {
     slug: 'website-development',
@@ -49,6 +53,7 @@ export const HOME_SERVICES: readonly HomeService[] = [
     description:
       'Fast, accessible business websites that are easy to find and easy to update, with a CMS when you need one.',
     tier: 'main',
+    icon: 'globe',
   },
   {
     slug: 'promo-videos',
@@ -56,6 +61,7 @@ export const HOME_SERVICES: readonly HomeService[] = [
     description:
       'Short promo videos and reels that show your product or business in action, ready for your site and social channels.',
     tier: 'main',
+    icon: 'circle-play',
   },
   {
     slug: 'educational-videos',
@@ -63,12 +69,14 @@ export const HOME_SERVICES: readonly HomeService[] = [
     description:
       'Clear tutorial and training videos that help your customers and staff learn your product.',
     tier: 'main',
+    icon: 'graduation-cap',
   },
   {
     slug: 'seo',
     name: 'Search engine optimization',
     description: 'Technical and content SEO so the right people find your site through search.',
     tier: 'additional',
+    icon: 'search-check',
   },
   {
     slug: 'ai-integration',
@@ -76,6 +84,7 @@ export const HOME_SERVICES: readonly HomeService[] = [
     description:
       'Practical AI features added to your existing product or workflow, where they save real work.',
     tier: 'additional',
+    icon: 'sparkle',
   },
 ];
 

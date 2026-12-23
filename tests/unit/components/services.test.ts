@@ -52,6 +52,14 @@ describe('Services', () => {
     expect(html.slice(html.indexOf('<ul'), html.indexOf('</ul>'))).toContain('data-fx-shield');
   });
 
+  it('gives each row its own decorative icon', async () => {
+    const html = await container.renderToString(Services);
+    const icons = [...html.matchAll(/<svg[^>]*data-draw-icon[^>]*>/g)].map(([tag]) => tag);
+    expect(icons).toHaveLength(HOME_SERVICES.length);
+    expect(new Set(HOME_SERVICES.map((s) => s.icon)).size).toBe(HOME_SERVICES.length);
+    for (const tag of icons) expect(tag).toContain('aria-hidden="true"');
+  });
+
   it('names the service in the text of each link, not only in an aria-label', async () => {
     const html = await container.renderToString(Services);
     const links = [...html.matchAll(/<a[^>]*href="\/services#[^>]*>([\s\S]*?)<\/a>/g)];
