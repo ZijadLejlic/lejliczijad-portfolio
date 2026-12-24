@@ -54,7 +54,9 @@
   },
   // No source maps in production (tech.md §13.1).
   "upload_source_maps": false,
-  // workers.dev stays on for PR previews (P1.ENV.14); the custom domain is added in P1.LAUNCH.01.
-  "workers_dev": true,
+  // Production answers only on lejliczijad.com, a custom domain set in the Cloudflare dashboard
+  // (P1.LAUNCH.01). A second public address on workers.dev would skip the zone's WAF and rate limit
+  // rules (P1.QA.10). PR previews keep their own workers.dev hosts through `preview_urls`.
+  "workers_dev": false,
   "preview_urls": true,
 }

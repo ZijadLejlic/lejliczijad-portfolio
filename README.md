@@ -131,7 +131,7 @@ GitHub Actions on every PR and push to `main`:
 | --- | --- | --- |
 | development | `localhost:4321` | `pnpm dev` |
 | preview | `https://pr-<number>-lejliczijad.<subdomain>.workers.dev`, `noindex` | every PR (`wrangler preview`), deleted when the PR closes |
-| production | workers.dev until P1.LAUNCH.01, then `https://lejliczijad.com` | push to `main` (`build:prod` → `wrangler deploy`) |
+| production | `https://lejliczijad.com` only (`workers_dev` is off) | push to `main` (`build:prod` → `wrangler deploy`) |
 
 - Each PR gets one bot comment with its preview URL, updated on every push. The job checks
   `/api/health`, `X-Robots-Tag: noindex` and the robots meta before commenting.
@@ -163,7 +163,7 @@ The account ID is on the Workers & Pages overview page.
 
 Cloudflare only turns on workers.dev and Preview URLs after the Worker's first `wrangler deploy`.
 That bootstrap was done once by hand on 2026-11-26 with a `noindex` build
-(`PUBLIC_DEPLOY_ENV=preview`), so `https://lejliczijad.lejliczijad-79f.workers.dev` shows that build
-until the first successful production deploy from CI. Production Worker secrets are set by Zijad
+(`PUBLIC_DEPLOY_ENV=preview`). Since P1.QA.10 `workers_dev` is `false`, so production answers only on
+the custom domain, while `preview_urls` keeps PR previews on workers.dev. Production Worker secrets are set by Zijad
 with `wrangler secret put` (preview ones with `wrangler preview secret put`); they are never
 committed or shared with agents. Rollback and incident steps are in [`docs/runbook.md`](docs/runbook.md).
