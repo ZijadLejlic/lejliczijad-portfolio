@@ -19,6 +19,6 @@ Self-hosting na vlastitom sajtu preko `@font-face` je izričito dozvoljen, pa fa
 - Bez nove npm zavisnosti: `fetch` i `crypto` su iz Nodea, a `unzip` postoji na macOS-u i Ubuntu runnerima.
 
 ## Posljedice
-- Svjež clone traži mrežu pri prvom `pnpm install`. Ako Fontshare ne radi, install pada; CI se ponovi kasnije.
+- Svjež clone traži mrežu pri prvom `pnpm install`. Skripta kratak prekid (5xx, 429, mreža) premosti s tri ponovna pokušaja (nakon 2, 5 i 15 s; dodano 2026-12-24). Ako Fontshare ne radi duže, install pada; CI se ponovi kasnije.
 - Ako Fontshare objavi novu verziju fonta, hash više ne odgovara i install pada. Tada se ponovo čita licenca, a nova verzija se provjerava (glifovi č/ć/š/ž/đ, fallback metrike) i hash u skripti i `docs/licenses.md` se mijenja u istom PR-u.
 - Ovo samo uklanja fajlove iz budućih commitova. Stara historija ih i dalje sadrži; zato javni repo dobija prepisanu historiju u novom repou (P1.ENV.20), a stari repo ostaje privatan.
