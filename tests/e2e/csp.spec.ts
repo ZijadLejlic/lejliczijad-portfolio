@@ -9,12 +9,20 @@ import { stubTurnstile } from '../fixtures/turnstile';
 const DEV_PORT = ':4321';
 
 // Every indexable page (sitemap) plus the 404 page. /_dev pages are not in preview deploys.
+// Add every new indexable page here.
 const PAGES = [
   '/',
   '/contact',
+  '/services',
+  '/process',
+  '/faq',
   '/work',
+  '/work/avicena',
+  '/work/aps-aluminium',
+  '/work/promax-home',
   '/lab',
   '/lab/face-scan-explained',
+  '/blog',
   '/privacy',
   '/terms',
   '/this-page-does-not-exist',
