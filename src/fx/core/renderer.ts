@@ -25,6 +25,19 @@ export const PIXEL_RATIO_CAP: Readonly<Record<RenderQuality, number>> = {
   low: 1,
 };
 
+/**
+ * Phones and tablets have a dense but small screen: the caps above would draw it at half its
+ * sharpness while using a fraction of a laptop's pixels. They get as many pixels as a laptop of the
+ * same tier (P1.FACE.16), up to a ratio past which nobody sees the difference. A device that cannot
+ * keep up goes back to the caps above (soften()).
+ */
+export const TOUCH_PIXELS: Readonly<Record<RenderQuality, number>> = {
+  high: 3_200_000,
+  medium: 3_200_000,
+  low: 800_000,
+};
+export const TOUCH_PIXEL_RATIO_MAX = 2.5;
+
 /** How many times a lost context may come back before the FX gives up (tech.md §7.6: "1×"). */
 export const MAX_CONTEXT_RESTORES = 1;
 
@@ -39,6 +52,18 @@ export function cappedPixelRatio(devicePixelRatio: number, quality: RenderQualit
   // Zoomed-out pages report ratios below 1; a broken value should never produce an empty buffer.
   const ratio = Number.isFinite(devicePixelRatio) && devicePixelRatio > 0 ? devicePixelRatio : 1;
   return Math.min(ratio, PIXEL_RATIO_CAP[quality]);
+}
+
+/** The ratio for a touch screen of this size (CSS px); never below the tier's usual one. */
+export function touchPixelRatio(
+  devicePixelRatio: number,
+  quality: RenderQuality,
+  width: number,
+  height: number,
+): number {
+  const usual = cappedPixelRatio(devicePixelRatio, quality);
+  const affordable = Math.sqrt(TOUCH_PIXELS[quality] / (width * height));
+  return Math.max(usual, Math.min(devicePixelRatio || 1, TOUCH_PIXEL_RATIO_MAX, affordable));
 }
 
 // --- Context state machine (pure, unit-tested) ---------------------------------------------------
@@ -116,6 +141,10 @@ export interface FxRenderer<R extends WebGLRendererLike = WebGLRenderer> {
   readonly restores: number;
   /** Applies a new tier's pixel ratio cap (adaptive quality, P1.FX.07). */
   setQuality: (quality: RenderQuality) => void;
+  /** True while a touch screen gets more pixels than its tier's cap. */
+  readonly sharp: boolean;
+  /** Gives the extra pixels of a touch screen up for good (adaptive quality). */
+  soften: () => void;
   on: <K extends keyof RendererEventMap>(
     type: K,
     listener: Listener<RendererEventMap[K]>,
@@ -126,6 +155,8 @@ export interface FxRenderer<R extends WebGLRendererLike = WebGLRenderer> {
 export interface CreateRendererOptions<R extends WebGLRendererLike = WebGLRenderer> {
   canvas: HTMLCanvasElement;
   quality: RenderQuality;
+  /** A phone or tablet: its small screen gets a higher pixel ratio (touchPixelRatio). */
+  touch?: boolean;
   deps?: RendererDeps<R>;
 }
 
@@ -196,6 +227,7 @@ export function createRenderer<R extends WebGLRendererLike = WebGLRenderer>(
   const three = deps.createRenderer(canvas);
 
   let quality = options.quality;
+  let sharp = options.touch ?? false;
   let state: ContextState = { status: 'ready', restores: 0 };
   let size: RendererSize = { width: 0, height: 0, pixelRatio: 1 };
   let restoreTimer: ReturnType<typeof setTimeout> | undefined;
@@ -213,7 +245,9 @@ export function createRenderer<R extends WebGLRendererLike = WebGLRenderer>(
   /** Pushes size and pixel ratio to three. Zero sizes (hidden canvas) keep the last real size. */
   function apply(width: number, height: number, force = false): void {
     if (width <= 0 || height <= 0) return;
-    const pixelRatio = cappedPixelRatio(deps.devicePixelRatio(), quality);
+    const pixelRatio = sharp
+      ? touchPixelRatio(deps.devicePixelRatio(), quality, width, height)
+      : cappedPixelRatio(deps.devicePixelRatio(), quality);
     const changed =
       width !== size.width || height !== size.height || pixelRatio !== size.pixelRatio;
     if (!changed && !force) return;
@@ -280,6 +314,14 @@ export function createRenderer<R extends WebGLRendererLike = WebGLRenderer>(
     setQuality(next) {
       if (next === quality) return;
       quality = next;
+      apply(size.width, size.height);
+    },
+    get sharp() {
+      return sharp;
+    },
+    soften() {
+      if (!sharp) return;
+      sharp = false;
       apply(size.width, size.height);
     },
     on(type, listener) {

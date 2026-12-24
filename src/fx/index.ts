@@ -29,6 +29,7 @@ import {
 } from './core/capabilities';
 import { createPointerInput } from './core/input';
 import { disposeLoop, initLoop } from './core/loop';
+import { attachPageLock } from './core/page-lock';
 import { attachAdaptiveQuality, type QualityChange } from './core/quality';
 import { disposeRenderer, initRenderer, type RenderQuality } from './core/renderer';
 import {
@@ -162,8 +163,11 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   // A forced `?fx=high|medium|low` measures FPS but never changes the tier (tech.md §7.2).
   const adaptiveOn = capability.reason !== 'override';
 
+  const isMobile = matchMedia('(pointer: coarse)').matches;
+
   setFxStatus(canvas, 'loading');
-  const renderer = initRenderer({ canvas, quality });
+  const renderer = initRenderer({ canvas, quality, touch: isMobile });
+  const pageLock = attachPageLock(canvas, isMobile);
   const loop = initLoop({ canvas });
   const state = createStateController();
   const scene = new Scene();
@@ -194,7 +198,6 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   scene.add(shields.mesh);
 
   // The hero head (P1.HOME.02): loads once a page with a face anchor is shown (only Home).
-  const isMobile = matchMedia('(pointer: coarse)').matches;
   const heroFace = attachHeroFace({
     loop,
     scene,
@@ -259,6 +262,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   });
 
   const stopDrawing = loop.subscribe((frame) => {
+    pageLock.update();
     orbit.update(frame, renderer.size, scroll.tracker.value, state.values.uAttract);
     pictures.update(frame, renderer.size);
     particles.setBehindPicture(pictures.mesh.visible);
@@ -329,6 +333,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     flight.dispose();
     pictures.dispose();
     stopDrawing();
+    pageLock.dispose();
     stopState();
     adaptive.dispose();
     scroll.dispose();

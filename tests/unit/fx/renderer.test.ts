@@ -8,6 +8,8 @@ import {
   getRenderer,
   initRenderer,
   nextContextState,
+  touchPixelRatio,
+  TOUCH_PIXELS,
   type ContextState,
   type RendererDeps,
   type WebGLRendererLike,
@@ -36,6 +38,30 @@ describe('cappedPixelRatio', () => {
       expect(cappedPixelRatio(dpr, 'high')).toBe(1);
     },
   );
+});
+
+describe('touchPixelRatio', () => {
+  it("draws a phone sharper than the cap of its tier, within a laptop's pixels", () => {
+    expect(touchPixelRatio(3, 'medium', 440, 956)).toBe(2.5);
+    expect(touchPixelRatio(2, 'medium', 375, 667)).toBe(2);
+    for (const [width, height] of [
+      [440, 956],
+      [820, 1180],
+    ] as const) {
+      for (const quality of ['medium', 'low'] as const) {
+        const ratio = touchPixelRatio(3, quality, width, height);
+        expect(ratio).toBeGreaterThanOrEqual(cappedPixelRatio(3, quality));
+        expect(width * height * ratio ** 2).toBeLessThanOrEqual(
+          Math.max(TOUCH_PIXELS[quality], width * height) + 1,
+        );
+      }
+    }
+  });
+
+  it('never goes below the usual ratio on a large tablet', () => {
+    expect(touchPixelRatio(2, 'low', 1366, 1024)).toBe(1);
+    expect(touchPixelRatio(Number.NaN, 'medium', 390, 844)).toBe(1);
+  });
 });
 
 describe('nextContextState', () => {
