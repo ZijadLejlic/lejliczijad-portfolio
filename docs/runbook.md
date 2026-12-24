@@ -50,7 +50,7 @@
 1. PR prolazi CI (`ci.yml`, `security.yml`, `lighthouse.yml`) i `deploy.yml` (job *Preview*) komentira preview URL.
 2. Merge na `main` (radi Zijad, ili agent uz odobrenje za taj PR) pokreće job *Production (wrangler deploy)*:
    `pnpm build:prod` (content guard) → `wrangler deploy --message "main @ <sha>"` → smoke test.
-3. Smoke test provjerava: `/api/health` vraća `{ ok: true, version: <sha tog commita> }`, `/` odgovara, `robots.txt` linkuje sitemap, `sitemap-index.xml` je sitemap index.
+3. Smoke test provjerava: `/api/health` vraća `{ ok: true, version: <prvih 12 znakova SHA-a tog commita> }` (ponavlja provjeru do ~1 min, dok nova verzija ne odgovori), `/` odgovara, `robots.txt` linkuje sitemap, `sitemap-index.xml` je sitemap index.
 4. Deploy-evi idu redom po merge-u i nikad se ne prekidaju na pola (`concurrency: deploy-production`).
 
 ### 2.2 Ručna provjera poslije deploya
