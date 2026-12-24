@@ -105,7 +105,7 @@ Najveća površina: prima slobodan tekst, zove dvije treće strane i šalje emai
 | CON-T4 | Tampering | Manipulacija vrijednostima (enum van liste, `consent:false`, `elapsedMs` lažiran) | N1 | C6 | `elapsedMs` šalje klijent pa ga bot lako lažira; zato C7 nije jedina zaštita | Nizak |
 | CON-T5 | Tampering | CSRF: tuđa stranica tjera browser žrtve da pošalje formu | N3 | C2 (JSON forsira preflight, a CORS se ne odobrava), C3, cookie sesije ne postoji | Nema autentifikovane akcije koju CSRF može iskoristiti; šalje se samo upit u Zijadov inbox | Nizak |
 | CON-R1 | **R**epudiation | Pošiljalac poriče slanje ili Zijad ne može dokazati šta se desilo | N1 | Logovi događaja (`spam_dropped`, `rate_limited`, `email_failed`) s dnevnim hashom IP-a | Namjerno nema trajnog zapisa poruka ni sirovog IP-a (privatnost); istorija je samo u Zijadovom inboxu i Resend logu. Dnevna sol onemogućava korelaciju između dana | Nizak (prihvaćeno) |
-| CON-I1 | **I**nformation disclosure | Greške odaju interne detalje, stack, postojanje secreta | N2 | C11, `internal_error` za pogrešnu konfiguraciju | Astro 500 ako fali bilo koji `astro:env` secret (tech.md §9.1, napomena uz korak 9) je generički, ali se razlikuje od JSON formata | Nizak |
+| CON-I1 | **I**nformation disclosure | Greške odaju interne detalje, stack, postojanje secreta | N2 | C11, `internal_error` za pogrešnu konfiguraciju | Secret koji fali daje isti generički 503 JSON kao i svaka druga greška konfiguracije (`envString()`, tech.md §9.7) | Nizak |
 | CON-I2 | Information disclosure | Lični podaci u logovima ili kod trećih strana | N5 | C13; Turnstile prima `remoteip` samo iz `CF-Connecting-IP`; Resend prima samo ono što je nužno | Resend i Cloudflare su obrađivači podataka; mora biti u Privacy Policyju (tech.md §15) | Nizak |
 | CON-I3 | Information disclosure | Razlika u odgovoru otkriva koja provjera je uhvatila bota (honeypot vs. rate limit) | N1 | C7 vraća isti 200 kao uspjeh; 429 je ipak vidljiv | Rate limit je vidljiv po dizajnu (legitimni korisnik mora znati) | Nizak |
 | CON-D1 | **D**enial of service | Flood zahtjeva troši Worker i Turnstile pozive | N1 | C8 prije siteverify; C4 limit tijela; Cloudflare edge | Edge pravilo za `/api/*` još nije uključeno (**OTVORENO: P3.SEC.15**). Brojač `RL_FORMS` je po dokumentaciji Cloudflarea lokalan za lokaciju i "permissive" (**provjeriti u P3.SEC.09**) | Srednji |
@@ -191,8 +191,8 @@ Sortirano po prioritetu. Ovo su stvarne praznine, ne teorija.
 | 6 | `/api/health` otkriva git SHA | HLT-I1 | Agent | Odluka: ostaviti (smoke test ga koristi) ili ukloniti `version` iz javnog odgovora | OTVORENO (nizak prioritet) |
 | 7 | Planirani endpointi nemaju kod ni testove | §7 | Agent | P2.EST, P2.LEAD, uz ažuriranje ovog dokumenta | PLAN |
 | 8 | Zavisnost od Turnstilea i Resenda (jedan pružalac po funkciji) | CON-D3 | – | Prihvaćeno; kontakt email je vidljiv kao rezervni kanal | PRIHVAĆENO |
-| 9 | Produkcija je dostupna i na `workers.dev` adresi, mimo budućih WAF i rate limit pravila domene | [P1.QA.10](p1-qa-10-review.md) | Zijad (odluka), agent | `workers_dev: false`, uz provjeru PR previewa | OTVORENO |
-| 10 | Kad fali obavezna tajna, `/api/contact` vraća goli 500 bez JSON-a i headera umjesto 503 | [P1.QA.10](p1-qa-10-review.md) | Agent | Čitanje tajni iz `env`, kao `/api/csp-report` | OTVORENO (nizak prioritet) |
+| 9 | Produkcija je dostupna i na `workers.dev` adresi, mimo budućih WAF i rate limit pravila domene | [P1.QA.10](p1-qa-10-review.md) | Zijad (odluka), agent | `workers_dev: false` (PR #219); neobjavljeni URL-ovi pojedinačnih verzija ostaju, jer dijele `preview_urls` s PR previewima | RIJEŠENO, potvrditi poslije deploya |
+| 10 | Kad fali obavezna tajna, `/api/contact` vraća goli 500 bez JSON-a i headera umjesto 503 | [P1.QA.10](p1-qa-10-review.md) | Agent | `envString()` i log `misconfigured` (PR #219) | RIJEŠENO |
 
 ## 9. Održavanje dokumenta
 

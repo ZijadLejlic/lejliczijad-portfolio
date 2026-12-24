@@ -138,7 +138,7 @@ pnpm exec wrangler secret put RESEND_API_KEY
 
 Pravila:
 - Vrijednost nikad ne ide u chat, commit, issue, PR, screenshot ni log; agent je nikad ne vidi.
-- Svaki import iz `astro:env/server` validira **sve** obavezne Worker secrete odjednom (tech.md §9.1, napomena uz korak 9). **Ako ijedan fali, `/api/contact` vraća Astro 500**, ne samo funkcija koja taj secret koristi. Prvo provjeri `wrangler secret list`.
+- `/api/contact` i `/api/csp-report` čitaju secrete iz Worker `env` (`envString()`, tech.md §9.7). Ako neki fali, ruta koja ga koristi vraća 503 `internal_error`. Prvo provjeri `wrangler secret list`.
 - Preview ima vlastite secrete (`wrangler preview secret put`), nezavisne od produkcije.
 - Procurila tajna: **prvo opozovi u izvornom servisu**, pa izdaj novu ([secrets-rotation.md §5](security/secrets-rotation.md)). Prepisivanje git historije nije zamjena za rotaciju.
 
@@ -163,8 +163,8 @@ Odnosi se na `POST /api/contact` (isti pipeline imaju i budući `/api/estimate` 
 |---|---|---|---|
 | Widget se ne pojavi, poruka s emailom | Poruka da se provjera nije učitala | Turnstile skripta blokirana (adblock, mreža, CSP) | Provjeri CSP izvještaje (`csp_violation` u logu) i `challenges.cloudflare.com` u CSP-u (`scripts/security/csp.ts`); posjetiocu preporuči direktan email |
 | 400 `captcha_failed` | Greška provjere | Token istekao ili već iskorišten; ili site key i secret nisu iz istog widgeta; ili hostname/action ne odgovaraju (server traži hostname iz dozvoljenih origina i `action: contact`) | Cloudflare → Turnstile → widget: u listi hostnameova mora biti `lejliczijad.com`; provjeri da je `TURNSTILE_SITE_KEY` (GitHub) par secreta `TURNSTILE_SECRET` (Worker). Ako su različiti, ispravi pa ponovo deployaj (site key ulazi u build) |
-| 503 `internal_error` | "Please email me directly" | Jedno od: `TURNSTILE_SECRET` prazan ili nevažeći; siteverify nedostupan; `IP_HASH_SALT` fali; binding `RL_FORMS` fali; `RESEND_API_KEY`, `MAIL_FROM` ili `CONTACT_TO` fali (tada se Resend ni ne zove) | `wrangler secret list` (§4); `wrangler.jsonc` ima `RL_FORMS` i vars; ako je siteverify privremeno nedostupan, sačekaj i provjeri status Cloudflarea |
-| 500 (Astro stranica greške) | Opća greška | Fali neki Worker secret (validacija svih odjednom, §4) ili neuhvaćena greška (`unhandled_error`, samo ime klase greške) | `wrangler secret list`, pa log `unhandled_error` |
+| 503 `internal_error` | "Please email me directly" | Jedno od: `TURNSTILE_SECRET` prazan ili nevažeći; siteverify nedostupan; `IP_HASH_SALT` fali ili ima manje od 32 znaka; binding `RL_FORMS` fali; `RESEND_API_KEY`, `MAIL_FROM` ili `CONTACT_TO` fali (tada se Resend ni ne zove) | `wrangler secret list` (§4); `wrangler.jsonc` ima `RL_FORMS` i vars; ako je siteverify privremeno nedostupan, sačekaj i provjeri status Cloudflarea |
+| 500 `internal_error` | Opća greška | Neuhvaćena greška (`unhandled_error`, samo ime klase greške). Secret koji fali daje 503, ne 500 | Log `unhandled_error` |
 | 502 `delivery_failed` | "Your message could not be sent. Please email me directly." | Resend je odbio ili je nedostupan | Idi na §6, korak 4 (`email_failed`) |
 | 429 `rate_limited` | Pričekaj | Više od 5 zahtjeva u 60 s po IP-u. Normalno ponašanje; `Retry-After: 60`. Dnevni limit (20/dan) je isključen dok P1.CONT.14 nije gotov | Nije greška. Ako se desi stvarnim posjetiocima: provjeri `rate_limited` u logu (ima samo dnevni hash IP-a) |
 | 403 `forbidden` | Greška | `Origin` nije `https://lejliczijad.com` (npr. `www.`, `http://`, ili workers.dev adresa na produkciji; produkcija prihvata samo `site.url`) | Provjeri `www` → apex redirect i da se forma ne otvara s workers.dev hosta. Preview prihvata svoj workers.dev origin |
@@ -232,6 +232,7 @@ Svi su JSON, nivo `warn`, **bez ličnih podataka** (bez emaila, imena, poruke, t
 | `spam_dropped` | Honeypot ili prebrzo slanje (`reason`) | Skok broja = bot talas (normalno), ili pravi ljudi (autofill) |
 | `rate_limited` | Pogođen limit (`scope`: `minute` ili `daily`) | Stalno za više različitih hashova |
 | `rate_limit_error` | Binding za limit je bacio grešku, zahtjev je propušten (fail open) | Svaka pojava: provjeri Cloudflare |
+| `misconfigured` | Fali tajna ili binding (`step`: `rate_limit` = `IP_HASH_SALT` ili `RL_FORMS`, `turnstile` = `TURNSTILE_SECRET`); forma vraća 503 | Svaka pojava, `wrangler secret list` |
 | `email_failed` | Slanje nije uspjelo (`template`, `reason`, `status`, `code`) | Svaka pojava, §6 |
 | `unhandled_error` | Neuhvaćena greška (samo `name`) | Svaka pojava |
 | `csp_violation` | CSP izvještaj iz browsera | Novi izvor ili direktiva poslije deploya |

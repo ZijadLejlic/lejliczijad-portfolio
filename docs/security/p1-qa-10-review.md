@@ -66,10 +66,10 @@ odgovoru.
 
 ## 4. Nalazi
 
-| # | Težina | Nalaz | Prijedlog |
+| # | Težina | Nalaz | Rješenje |
 |---|---|---|---|
-| 1 | Low | Produkcija je dostupna i na `lejliczijad.lejliczijad-79f.workers.dev` (`index,follow`, canonical na domenu). Buduća WAF i rate limit pravila domene (P3.SEC.15) tamo ne bi važila | Isključiti `workers_dev` za produkciju, uz provjeru da PR previewi i dalje rade. Čeka Zijadovu odluku |
-| 2 | Low | Kad fali bilo koja obavezna tajna, `/api/contact` vraća goli 500 bez JSON-a i sigurnosnih headera umjesto predviđenog 503 (`astro:env` puca pri učitavanju rute). Ništa ne curi i na produkciji su sve tajne postavljene | Čitati tajne iz `env`, kao `/api/csp-report` |
+| 1 | Low | Produkcija je dostupna i na `lejliczijad.lejliczijad-79f.workers.dev` (`index,follow`, canonical na domenu). Buduća WAF i rate limit pravila domene (P3.SEC.15) tamo ne bi važila | Popravljeno u PR-u #219 (`workers_dev: false`, Zijad odobrio 2026-12-24); važi od prvog deploya poslije merge-a |
+| 2 | Low | Kad fali bilo koja obavezna tajna, `/api/contact` vraća goli 500 bez JSON-a i sigurnosnih headera umjesto predviđenog 503 (`astro:env` puca pri učitavanju rute). Ništa ne curi i na produkciji su sve tajne postavljene | Popravljeno u PR-u #219: 503 JSON i log `misconfigured` |
 | 3 | Low | Dnevni limit forme je isključen | P1.CONT.14 (već u planu) |
 | 4 | Info | HSTS nema `preload`; Umami i Turnstile skripte nemaju SRI; `/api/health` prikazuje git SHA | P3.SEC.04, P3.SEC.06, [threat-model.md §8](threat-model.md) |
 

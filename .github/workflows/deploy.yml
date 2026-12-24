@@ -238,25 +238,16 @@ jobs:
         run: pnpm build:prod
 
       - name: Deploy
-        id: deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          set -o pipefail
-          pnpm exec wrangler deploy --message "main @ ${GITHUB_SHA::7}" | tee deploy.log
-          url="$(grep -Eo "https://${WORKER_NAME}\.[a-z0-9-]+\.workers\.dev" deploy.log | head -n1)"
-          echo "url=${url}" >> "$GITHUB_OUTPUT"
+        run: pnpm exec wrangler deploy --message "main @ ${GITHUB_SHA::7}"
 
-      # Until the custom domain exists (P1.LAUNCH.01) the workers.dev URL is production.
+      # The custom domain is the only production address (`workers_dev` is off, P1.QA.10).
       - name: Smoke test production
         env:
-          BASE_URL: ${{ steps.deploy.outputs.url }}
+          BASE_URL: ${{ env.PUBLIC_SITE_URL }}
         run: |
-          if [ -z "$BASE_URL" ]; then
-            echo "::error::Could not read the production URL from wrangler deploy output."
-            exit 1
-          fi
           # A new version takes a few seconds to answer everywhere, so wait for this commit's
           # version, not just for any healthy response (about a minute at most).
           for attempt in {1..12}; do
