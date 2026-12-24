@@ -11,6 +11,7 @@ import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
 import { caseStudyPath } from '@/layouts/case-study';
 import { WORK_PATH } from '@/layouts/work';
+import { FLIGHT_ATTRIBUTE, FLIGHT_TITLE_ATTRIBUTE } from '@/fx/flight/anchor';
 import { revealAttributes } from '@/lib/motion';
 
 import { SELECTED_WORK_COPY, selectWork } from './selected-work';
@@ -21,16 +22,24 @@ interface Props {
 }
 
 const selected = selectWork(Astro.props.projects);
+const flight = { [FLIGHT_ATTRIBUTE]: '' };
+const flightTitle = { [FLIGHT_TITLE_ATTRIBUTE]: '' };
 ---
 
 {selected.length > 0 && (
   <Section aria-labelledby="selected-work-title">
     <Stack gap={7}>
       <Stack gap={4} align="start">
-        <Eyebrow tone="accent">01 / {SELECTED_WORK_COPY.eyebrow}</Eyebrow>
-        <Heading level={2} size="h2" id="selected-work-title" {...revealAttributes('words')}>
-          {SELECTED_WORK_COPY.title}
-        </Heading>
+        <div class="flight" {...flight}>
+          <div class="flight__title" {...flightTitle}>
+            <Stack gap={4} align="start">
+              <Eyebrow tone="accent">01 / {SELECTED_WORK_COPY.eyebrow}</Eyebrow>
+              <Heading level={2} size="h2" id="selected-work-title" {...revealAttributes('words')}>
+                {SELECTED_WORK_COPY.title}
+              </Heading>
+            </Stack>
+          </div>
+        </div>
         <Text size="lead" tone="muted" shield="muted" measure>
           {SELECTED_WORK_COPY.lead}
         </Text>
@@ -75,6 +84,44 @@ const selected = selectWork(Astro.props.projects);
 )}
 
 <style>
+  .flight {
+    inline-size: 100%;
+  }
+
+  .flight__title {
+    inline-size: fit-content;
+    max-inline-size: 100%;
+  }
+
+  /* The flight through the vortex (P1.FX.24): src/fx/flight/stage.ts switches it on only while the
+     full FX runs. Lead and hold are the extra scroll, together less than one screen. */
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .flight[data-flight='on'] {
+      --flight-lead: 15svh;
+      --flight-hold: 40svh;
+
+      padding-block-start: var(--flight-lead);
+    }
+
+    .flight[data-flight='on']::after {
+      display: block;
+      block-size: var(--flight-hold);
+      content: '';
+    }
+
+    .flight[data-flight='on'] .flight__title {
+      position: sticky;
+      inset-block-start: 40svh;
+    }
+  }
+
+  @media screen and (prefers-reduced-motion: no-preference) and (width >= 48em) {
+    .flight[data-flight='on'] {
+      --flight-lead: 30svh;
+      --flight-hold: 60svh;
+    }
+  }
+
   a {
     display: flex;
     gap: var(--space-3);
