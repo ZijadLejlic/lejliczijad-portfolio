@@ -257,12 +257,20 @@ jobs:
             echo "::error::Could not read the production URL from wrangler deploy output."
             exit 1
           fi
-          for attempt in 1 2 3 4 5; do
-            if curl --fail --silent --show-error "$BASE_URL/api/health" -o health.json; then break; fi
-            [ "$attempt" = 5 ] && exit 1
+          # A new version takes a few seconds to answer everywhere, so wait for this commit's
+          # version, not just for any healthy response (about a minute at most).
+          for attempt in {1..12}; do
+            if curl --fail --silent --show-error "$BASE_URL/api/health" -o health.json \
+              && jq -e --arg sha "${GITHUB_SHA::12}" '.ok == true and .version == $sha' health.json; then
+              break
+            fi
+            if [ "$attempt" = 12 ]; then
+              echo "::error::Production /api/health does not report version ${GITHUB_SHA::12}"
+              cat health.json || true
+              exit 1
+            fi
             sleep 5
           done
-          jq -e --arg sha "$GITHUB_SHA" '.ok == true and .version == $sha' health.json
           curl --fail --silent --show-error --output /dev/null "$BASE_URL/"
           curl --fail --silent --show-error "$BASE_URL/robots.txt" | grep -q '^Sitemap: https://lejliczijad.com/sitemap-index.xml$' \
             || { echo "::error::Production /robots.txt does not link the sitemap"; exit 1; }
