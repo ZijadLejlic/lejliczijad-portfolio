@@ -5,9 +5,13 @@ import { Vector2, Vector3, Vector4 } from 'three';
 
 import type { PointerSnapshot } from '../core/input';
 import type { FrameInfo } from '../core/loop';
+import type { StageBox } from '../flight/stage';
 import type { ViewportSize } from './shields';
 
 const SECTIONS = ['hero', 'work', 'services', 'process', 'contact'] as const;
+const WORK = SECTIONS.indexOf('work');
+/** The flight between the hero and the work (P1.FX.24); a shape of its own, without an anchor. */
+const FLIGHT = SECTIONS.length;
 const STEPS = 5;
 const SERVICES = 6;
 /** How fast values follow the page (1/s), independent of the frame rate. */
@@ -17,6 +21,33 @@ const LIGHT_FOLLOW = 4.5;
 /** Below this distance a followed value lands on its target, so the light rests on the step. */
 const SNAP = 0.001;
 const CROSSOVER = 0.3;
+
+/**
+ * The flight in shares of the viewport height: the ring opens into a tunnel while the top of the
+ * work section moves between the OPEN lines, and closes into the work ring while the bottom of the
+ * stage (where the project rows start) moves between the CLOSE lines.
+ */
+export const FLIGHT_LINES = {
+  OPEN_FROM: 0.9,
+  OPEN_TO: 0.4,
+  CLOSE_FROM: 1,
+  CLOSE_TO: 0.45,
+} as const;
+/** The tunnel stops moving with the scroll this many screens in; it is long closed by then. */
+const MAX_FLIGHT = 4;
+
+const between = (value: number, from: number, to: number): number =>
+  Math.min(1, Math.max(0, (value - from) / (to - from)));
+
+/** Sections passed during the flight: 0 = the hero, 1 = in the tunnel, 2 = at the work. */
+export function flightProgress(sectionTop: number, stageBottom: number, height: number): number {
+  const screen = Math.max(1, height);
+  const { OPEN_FROM, OPEN_TO, CLOSE_FROM, CLOSE_TO } = FLIGHT_LINES;
+  return (
+    between(sectionTop / screen, OPEN_FROM, OPEN_TO) +
+    between(stageBottom / screen, CLOSE_FROM, CLOSE_TO)
+  );
+}
 
 /** 0 while a section is still below the middle of the viewport, 1 once it has taken over. */
 export function sectionProgress(top: number, height: number): number {
@@ -44,7 +75,11 @@ function follow(value: number, target: number, rate: number, delta: number): num
   return Math.abs(target - next) < SNAP ? target : next;
 }
 
-export function createOrbit(pointer: PointerSnapshot) {
+export function createOrbit(
+  pointer: PointerSnapshot,
+  /** The flight's stage on screen; null while the page has no flight. */
+  flightBox: () => StageBox | null = () => null,
+) {
   const frames = SECTIONS.map(() => new Vector4());
   const nodes = Array.from({ length: STEPS }, () => new Vector2());
   const symbols = new Float32Array(SERVICES);
@@ -64,6 +99,7 @@ export function createOrbit(pointer: PointerSnapshot) {
     uProgress: { value: 0 },
     uSymbols: { value: symbols },
     uProject: { value: 0 },
+    uFlight: { value: 0 },
   };
   function readPage() {
     const anchors = SECTIONS.map((id) => document.querySelector(`[data-orbit="${id}"]`));
@@ -79,6 +115,7 @@ export function createOrbit(pointer: PointerSnapshot) {
   let page = readPage();
   // Sections passed so far; null until the first frame on a page, which starts in place.
   let position: number | null = null;
+  let flying = false;
   function update(
     { delta }: FrameInfo,
     { width, height }: ViewportSize,
@@ -107,16 +144,29 @@ export function createOrbit(pointer: PointerSnapshot) {
     // A page without projects has no Work section; the ring then goes straight to Services.
     const present: number[] = [];
     let target = 0;
+    const stage = flightBox();
     frames.forEach((frame, i) => {
       const section = page.sections[i];
       const anchor = page.anchors[i];
       if (!section || !anchor) return;
       const box = anchor.getBoundingClientRect();
       frame.set(box.left + box.width / 2, box.top + box.height / 2, box.width, box.height);
-      if (present.length > 0)
-        target += sectionProgress(section.getBoundingClientRect().top, height);
+      const { top } = section.getBoundingClientRect();
+      if (i === WORK && stage) {
+        target += flightProgress(top, stage.bottom, height);
+        present.push(FLIGHT);
+        // The tunnel moves with the page, so scrolling back flies backwards.
+        const flown = Math.min(Math.max(1 - top / height, 0), MAX_FLIGHT);
+        uniforms.uFlight.value =
+          position === null ? flown : follow(uniforms.uFlight.value, flown, FOLLOW, delta);
+      } else if (present.length > 0) target += sectionProgress(top, height);
       present.push(i);
     });
+    // The flight is one more section on the way: keep the place on screen when it comes or goes.
+    if (flying !== Boolean(stage)) {
+      flying = Boolean(stage);
+      if (position !== null && position >= 1) position += flying ? 1 : -1;
+    }
     // A jump (End, an anchor link) travels through the sections instead of teleporting.
     position = position === null ? target : follow(position, target, FOLLOW, delta);
     const leg = orbitLeg(position, present);

@@ -37,6 +37,7 @@ import {
   type SetStateOptions,
   type TransitionResult,
 } from './core/state';
+import { createFlightStage } from './flight/stage';
 import { isDebugRequested, mountDebugPanel } from './debug/mount';
 import type { DebugPanel, DebugSources } from './debug/panel';
 import { attachHeroFace } from './face/hero';
@@ -54,8 +55,11 @@ import { createVortexCamera, fitVortexCamera, poseVortex } from './vortex/view';
 /** Loop order of the FX state tween: before the mouse field (−150) and the simulation (−100). */
 const STATE_UPDATE_ORDER = -200;
 
-/** Tiers whose vortex carries the particle page transition (P1.FX.14); `low` keeps Astro's fade. */
-const TRANSITION_TIERS: ReadonlySet<Quality> = new Set<Quality>(['high', 'medium']);
+/**
+ * Tiers with the particle page transition (P1.FX.14) and the flight to the projects (P1.FX.24);
+ * `low` keeps Astro's fade and the plain change of sections.
+ */
+const FULL_TIERS: ReadonlySet<Quality> = new Set<Quality>(['high', 'medium']);
 
 export type { FxStatus } from '@/components/layout/fx-canvas';
 
@@ -165,7 +169,8 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
 
   const simulation = createVortexSimulation({ renderer, loop, quality, floatRenderTarget, state });
   const pointer = createPointerInput();
-  const orbit = createOrbit(pointer);
+  const flight = createFlightStage();
+  const orbit = createOrbit(pointer, flight.box);
   const particles = createVortexParticles({ simulation, state, orbit: orbit.uniforms });
   poseVortex(particles.points);
   scene.add(particles.points);
@@ -226,12 +231,15 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   const setStatus = (next: FxStatus): void => {
     status = next;
     setFxStatus(canvas, next);
+    syncFlight();
   };
+  const syncFlight = (): void =>
+    flight.setLive(!stopped && status === 'running' && FULL_TIERS.has(renderer.quality));
 
   // The particle page transition (P1.FX.14); it also applies the page state from <main>.
   const transitions = browserPageTransitions({
     setState: (next, options) => state.setState(next, options),
-    live: () => !stopped && status === 'running' && TRANSITION_TIERS.has(renderer.quality),
+    live: () => !stopped && status === 'running' && FULL_TIERS.has(renderer.quality),
   });
 
   const stopDrawing = loop.subscribe((frame) => {
@@ -264,6 +272,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
       tierChanges.push(change.to);
       if (change.to === 'static') stop('static');
       else simulation.setQuality(change.to);
+      syncFlight();
     },
   });
 
@@ -299,6 +308,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     stopped = true;
     for (const off of offRenderer) off();
     transitions.dispose();
+    flight.dispose();
     stopDrawing();
     stopState();
     adaptive.dispose();

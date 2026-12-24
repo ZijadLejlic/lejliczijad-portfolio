@@ -13,7 +13,8 @@
 //           for tiers with fewer particles), uFrames (centre and size of each section's anchor,
 //           CSS px), uFrom, uTo, uMix (the two sections on screen and the way between them),
 //           uNodes (process markers, CSS px), uProgress (0..4, where the light is), uSymbols (open
-//           service), uProject (selected project).
+//           service), uProject (selected project), uFlight (screens scrolled since the hero, moves
+//           the tunnel of the flight).
 uniform float uOrbit;
 uniform float uOrbitTime;
 uniform vec2 uOrbitSize;
@@ -27,6 +28,7 @@ uniform vec2 uNodes[5];
 uniform float uProgress;
 uniform float uSymbols[6];
 uniform float uProject;
+uniform float uFlight;
 
 varying float vSoft;
 
@@ -35,6 +37,8 @@ const float LANES = 20.0;
 // Share of the change that the last lane waits, and the extra random wait of single particles.
 const float LANE_DELAY = 0.3;
 const float GRAIN_DELAY = 0.1;
+// Most a particle may grow on its way past the viewer (only the flight comes that close).
+const float NEAREST = 5.0;
 
 struct Grain {
   vec3 pos;
@@ -124,6 +128,30 @@ Grain heroRing(vec4 a, vec4 b) {
   // crosses under the chin.
   vec3 center = onPage(head.xy) - vec3(0.0, 0.12 * head.w, 0.0);
   return diskRing(a, b, center, 0.47 * head.w, 0.92 * head.w, 0.42, 0.22, 1.0, 0.42);
+}
+
+// The flight between the hero and the work (P1.FX.24): the lanes run past the viewer as the wall of
+// a tunnel around the middle of the screen, where the title of the next section is.
+Grain flightTunnel(vec4 a, vec4 b) {
+  float unit = uOrbitSize.y / 720.0;
+  // A tall screen gets a rounder opening, so the walls stay inside its width.
+  vec2 opening = vec2(min(1.25, 0.95 * uOrbitSize.x / uOrbitSize.y), 0.9);
+  float lane = floor(a.y * 30.0) / 30.0;
+  float z = mod(a.z * 4200.0 + uOrbitTime * 260.0 + uFlight * 2400.0, 4200.0) - 3100.0;
+  float loose = step(0.8, b.y);
+  float th = TURN * lane + spread(a.w) * mix(0.07, 1.0, loose) + z * 0.0009 + uOrbitTime * 0.12 +
+    0.16 * sin(z * 0.002 + lane * 20.0);
+  float r = 330.0 + 150.0 * fract(lane * 17.3) + 34.0 * sin(z * 0.003 + th * 2.0);
+  Grain g;
+  g.pos = vec3(vec2(cos(th), sin(th)) * opening * r, z) * unit;
+  g.white = b.x;
+  g.blue = step(0.72, fract(lane * 7.3));
+  // Spread over the whole length of the tunnel, each particle has to be brighter than in a ring.
+  // The far end gets more, because distance already darkens it (applyOrbit).
+  g.alpha = mix(2.8, 1.5, loose) * mix(2.4, 1.0, smoothstep(-1500.0, 200.0, z)) *
+    smoothstep(-2800.0, -900.0, z) * (1.0 - smoothstep(620.0, 880.0, z));
+  g.size = 1.7;
+  return g;
 }
 
 Grain workRing(vec4 a, vec4 b) {
@@ -221,7 +249,8 @@ Grain orbitShape(int section, vec4 a, vec4 b) {
   else if (section == 1) g = workRing(a, b);
   else if (section == 2) g = serviceSymbol(a, b);
   else if (section == 3) g = processPath(a, b);
-  else g = contactRing(a, b);
+  else if (section == 4) g = contactRing(a, b);
+  else g = flightTunnel(a, b);
   return g;
 }
 
@@ -269,7 +298,7 @@ void applyOrbit(vec2 id, float life, float pixelRatio, float quiet, inout float 
   // the same light over its area.
   float blur = clamp((1.0 - range) * 2.0 - 0.3, 0.0, 1.0) * (0.35 + 1.5 * b.w * b.w);
   // Tiers with fewer particles also draw them a little larger.
-  float size = (g.size * pow(range, -1.4) + 3.0 * blur) * pow(uOrbitGain, 0.35);
+  float size = (g.size * min(pow(range, -1.4), NEAREST) + 3.0 * blur) * pow(uOrbitGain, 0.35);
   float energy = min(g.size * g.size / (size * size) * pow(uOrbitGain, 0.7), 1.0);
   float shade = clamp(pow(range, -2.6), 0.3, 1.0);
   float glow = g.alpha * energy * (1.0 + 1.6 * min(blur, 1.0)) * shade;
