@@ -801,7 +801,7 @@ Svaka stranica usluge:
 - [ ] **P3.QA.06** Offline ili mrežne greške (forma pokazuje jasnu poruku) · Ko: A
 
 #### P3.SEO: SEO audit
-- [ ] **P3.SEO.01** Kompletan tehnički SEO audit (crawl cijelog sajta: statusni kodovi, canonical, duplikati, dubina, orphan stranice, meta dužine) · Ko: A
+- [~] **P3.SEO.01** Kompletan tehnički SEO audit (crawl cijelog sajta: statusni kodovi, canonical, duplikati, dubina, orphan stranice, meta dužine) · Ko: A (agent: claude, 2026-12-24)
 - [ ] **P3.SEO.02** Schema validator za sve stranice · Ko: A
 - [ ] **P3.SEO.03** OG preview (LinkedIn Post Inspector, X, Facebook, Slack, WhatsApp) · Ko: A+Z
 - [ ] **P3.SEO.04** Search Console: Coverage, Enhancements, CWV, bez grešaka · Ko: Z (A analizira)
