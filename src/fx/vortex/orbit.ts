@@ -1,5 +1,6 @@
-// Home uses the existing draw pass. Positions stay in CSS pixels until the vertex shader
-// projects them, so the clear area follows the face even when the disk tilts or dissolves.
+// Home uses the existing draw pass (P1.FX.22). This module reads where the sections are; the vertex
+// shader (home-orbit.glsl) places the particles around them in CSS px and projects them with the FX
+// camera, so the ring shares its depth with the hero head (P1.FX.23).
 import { Vector2, Vector3, Vector4 } from 'three';
 
 import type { PointerSnapshot } from '../core/input';
@@ -9,21 +10,42 @@ import type { ViewportSize } from './shields';
 const SECTIONS = ['hero', 'work', 'services', 'process', 'contact'] as const;
 const STEPS = 5;
 const SERVICES = 6;
+/** How fast values follow the page (1/s), independent of the frame rate. */
 const FOLLOW = 9;
+/** The light on the process path takes its time, so the eye can follow it to the active step. */
+const LIGHT_FOLLOW = 4.5;
+/** Below this distance a followed value lands on its target, so the light rests on the step. */
+const SNAP = 0.001;
 const CROSSOVER = 0.3;
 
-/** Smoothly transfer the particles as a section crosses the middle of the viewport. */
-export function sectionWeight(top: number, height: number): number {
-  const t = Math.min(
-    1,
-    Math.max(0, (0.5 + CROSSOVER - top / Math.max(1, height)) / (2 * CROSSOVER)),
-  );
-  return t * t * (3 - 2 * t);
+/** 0 while a section is still below the middle of the viewport, 1 once it has taken over. */
+export function sectionProgress(top: number, height: number): number {
+  const t = (0.5 + CROSSOVER - top / Math.max(1, height)) / (2 * CROSSOVER);
+  return Math.min(1, Math.max(0, t));
+}
+
+/**
+ * The two sections on screen and the way between them (0..1). `position` counts the sections passed
+ * (1.25 = a quarter of the way from the second to the third), `present` lists the ones on the page.
+ */
+export function orbitLeg(
+  position: number,
+  present: readonly number[],
+): { from: number; to: number; mix: number } {
+  const last = Math.max(present.length - 1, 0);
+  const at = Math.min(Math.max(position, 0), last);
+  const leg = Math.floor(at);
+  const from = present[leg] ?? 0;
+  return { from, to: present[leg + 1] ?? from, mix: at - leg };
+}
+
+function follow(value: number, target: number, rate: number, delta: number): number {
+  const next = value + (target - value) * (1 - Math.exp(-rate * delta));
+  return Math.abs(target - next) < SNAP ? target : next;
 }
 
 export function createOrbit(pointer: PointerSnapshot) {
   const frames = SECTIONS.map(() => new Vector4());
-  const weights = new Float32Array(SECTIONS.length);
   const nodes = Array.from({ length: STEPS }, () => new Vector2());
   const symbols = new Float32Array(SERVICES);
   symbols[0] = 1;
@@ -32,8 +54,12 @@ export function createOrbit(pointer: PointerSnapshot) {
     uOrbitTime: { value: 0 },
     uOrbitSize: { value: new Vector2() },
     uOrbitMouse: { value: new Vector3() },
+    // Set by the particles, which know how many there are (orbitGain in particles.ts).
+    uOrbitGain: { value: 1 },
     uFrames: { value: frames },
-    uWeights: { value: weights },
+    uFrom: { value: 0 },
+    uTo: { value: 0 },
+    uMix: { value: 0 },
     uNodes: { value: nodes },
     uProgress: { value: 0 },
     uSymbols: { value: symbols },
@@ -51,13 +77,18 @@ export function createOrbit(pointer: PointerSnapshot) {
     };
   }
   let page = readPage();
+  // Sections passed so far; null until the first frame on a page, which starts in place.
+  let position: number | null = null;
   function update(
     { delta }: FrameInfo,
     { width, height }: ViewportSize,
     scroll: number,
     attract: number,
   ) {
-    if (page.body !== document.body) page = readPage();
+    if (page.body !== document.body) {
+      page = readPage();
+      position = null;
+    }
     if (!page.anchors[0]) {
       uniforms.uOrbit.value = 0;
       return;
@@ -73,30 +104,30 @@ export function createOrbit(pointer: PointerSnapshot) {
       mouse.y += (((1 - pointer.ndcY) * height) / 2 - mouse.y) * lag;
     }
     mouse.z += (Number(pointer.present) - mouse.z) * blend;
-    // Scan backwards so an omitted Work section needs no placeholder.
-    let available = 1;
-    for (let i = frames.length - 1; i >= 0; i--) {
-      const section = page.sections[i],
-        frame = frames[i],
-        anchor = page.anchors[i];
-      if (!section || !frame || !anchor) {
-        weights[i] = 0;
-        continue;
-      }
+    // A page without projects has no Work section; the ring then goes straight to Services.
+    const present: number[] = [];
+    let target = 0;
+    frames.forEach((frame, i) => {
+      const section = page.sections[i];
+      const anchor = page.anchors[i];
+      if (!section || !anchor) return;
       const box = anchor.getBoundingClientRect();
       frame.set(box.left + box.width / 2, box.top + box.height / 2, box.width, box.height);
-      const weight =
-        i === 0
-          ? available
-          : available * sectionWeight(section.getBoundingClientRect().top, height);
-      weights[i] = weight;
-      available -= weight;
-    }
+      if (present.length > 0)
+        target += sectionProgress(section.getBoundingClientRect().top, height);
+      present.push(i);
+    });
+    // A jump (End, an anchor link) travels through the sections instead of teleporting.
+    position = position === null ? target : follow(position, target, FOLLOW, delta);
+    const leg = orbitLeg(position, present);
+    uniforms.uFrom.value = leg.from;
+    uniforms.uTo.value = leg.to;
+    uniforms.uMix.value = leg.mix;
     page.steps.forEach((marker, i) => {
       const box = marker.getBoundingClientRect();
       nodes[i]?.set(box.left + box.width / 2, box.top + box.height / 2);
       if (marker.parentElement?.hasAttribute('aria-current'))
-        uniforms.uProgress.value += (i - uniforms.uProgress.value) * blend;
+        uniforms.uProgress.value = follow(uniforms.uProgress.value, i, LIGHT_FOLLOW, delta);
     });
     const open = page.services.findIndex((d) => d.open);
     if (open >= 0)

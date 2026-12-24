@@ -1,15 +1,17 @@
 import { readFileSync } from 'node:fs';
 
 import { AdditiveBlending, type Texture, type Vector3 } from 'three';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import fragmentShader from '@/fx/shaders/vortex-points.frag.glsl?raw';
 import vertexShader from '@/fx/shaders/vortex-points.vert.glsl?raw';
+import { createOrbit } from '@/fx/vortex/orbit';
 import {
   PARTICLE_COLORS,
   PARTICLE_LOOK,
   createVortexParticles,
   hexToRgb,
+  orbitGain,
   particleReferences,
 } from '@/fx/vortex/particles';
 import { SIMULATION_SIZE, type SimulationSize } from '@/fx/vortex/simulation';
@@ -28,6 +30,30 @@ describe('particleReferences', () => {
 
   it('has one reference per particle of the high tier', () => {
     expect(particleReferences(SIMULATION_SIZE.high)).toHaveLength(512 * 256 * 2);
+  });
+});
+
+describe('orbitGain', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps the high tier as tuned and brightens the smaller ones', () => {
+    expect(orbitGain(SIMULATION_SIZE.high)).toBe(1);
+    expect(orbitGain(SIMULATION_SIZE.medium)).toBeCloseTo(Math.SQRT2, 6);
+    expect(orbitGain(SIMULATION_SIZE.low)).toBeCloseTo(Math.sqrt(8), 6);
+  });
+
+  it('follows the tier when the simulation is rebuilt', () => {
+    vi.stubGlobal('document', { body: {}, querySelector: () => null, querySelectorAll: () => [] });
+    const simulation = fakeSimulation(SIMULATION_SIZE.high);
+    const orbit = createOrbit({ present: false, ndcX: 0, ndcY: 0 }).uniforms;
+    const { update } = createVortexParticles({ simulation, orbit });
+    expect(orbit.uOrbitGain.value).toBe(1);
+    simulation.size = SIMULATION_SIZE.low;
+    simulation.generation += 1;
+    update(1);
+    expect(orbit.uOrbitGain.value).toBeCloseTo(Math.sqrt(8), 6);
   });
 });
 

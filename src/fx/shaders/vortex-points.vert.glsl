@@ -13,7 +13,7 @@
 //           (share of the eye radius over which particles fade back in), uQuiet (0..1, how much
 //           the whole vortex recedes while the phone's hero head leads; 0 = none, P1.FACE.13).
 // Varyings: vAlpha (life × depth × dim × sub-pixel energy), vColorMix (0 = grey, 1 = white),
-//           vAccent (1 for accent particles).
+//           vAccent (1 for accent particles), vSoft (declared in home-orbit.glsl; 0 = crisp dot).
 
 uniform sampler2D texturePosition;
 uniform float uPointSize;
@@ -96,7 +96,8 @@ void main() {
     mix(1.0, uMoteAlpha, mote);
   vColorMix = mix(hTint, tintPattern(particle.xyz), TINT_PATTERN_WEIGHT);
   vAccent = accent;
+  vSoft = 0.0;
   if (uOrbit > 0.0) {
-    applyOrbit(vec3(hTint,hAccent,hMote), lifeFade * (1.0 - uDim), uPixelRatio, uQuiet, vAccent, vAlpha);
+    applyOrbit(id, lifeFade * (1.0 - uDim), uPixelRatio, uQuiet, vColorMix, vAccent, vAlpha);
   }
 }
