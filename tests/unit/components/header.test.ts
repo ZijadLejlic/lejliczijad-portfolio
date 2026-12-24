@@ -1,3 +1,4 @@
+import { builtLinks } from '@/components/layout/built-links';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -85,7 +86,11 @@ describe('Header', () => {
     expect(html).toContain(`<nav class="site-header__nav`);
     expect(html).toContain(`aria-label="${PRIMARY_NAV_LABEL}"`);
     const hrefs = [...html.matchAll(/<a[^>]*href="(\/[a-z]*)"/g)].map((m) => m[1]);
-    expect(hrefs).toEqual(['/', ...PRIMARY_NAV.map((item) => item.href), HEADER_CTA.href]);
+    expect(hrefs).toEqual([
+      '/',
+      ...builtLinks(PRIMARY_NAV).map((item) => item.href),
+      HEADER_CTA.href,
+    ]);
   });
 
   it('names the wordmark link so the visible text is part of the accessible name', async () => {
@@ -114,9 +119,9 @@ describe('Header', () => {
   });
 
   it('puts aria-current="page" on the current link only', async () => {
-    const html = await render('/about');
+    const html = await render('/process');
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
-    expect(anchor(html, '/about')).toContain('aria-current="page"');
+    expect(anchor(html, '/process')).toContain('aria-current="page"');
     expect(html).not.toContain('aria-current="true"');
   });
 

@@ -27,6 +27,7 @@ import { trackAttributes } from '@/lib/analytics';
 import { fxShieldAttributes } from '@/lib/fx-shield';
 import { revealAttributes } from '@/lib/motion';
 
+import { builtLinks } from './built-links';
 import { socialLinks } from './footer';
 import { navCurrent, normalizePath } from './header';
 
@@ -69,7 +70,7 @@ const year = new Date().getFullYear();
     <div class="site-footer__grid">
       <nav class="site-footer__nav" aria-label={FOOTER_NAV_LABEL} {...fxShieldAttributes('muted')}>
         <Cluster as="ul" gap={3} class="site-footer__list site-footer__list--stack">
-          {[...PRIMARY_NAV, ...FOOTER_NAV].map((item) => (
+          {builtLinks([...PRIMARY_NAV, ...FOOTER_NAV]).map((item) => (
             <li>
               <Link variant="quiet" href={item.href} aria-current={navCurrent(path, item.href)}>
                 {item.label}
@@ -113,7 +114,7 @@ const year = new Date().getFullYear();
       </p>
       <nav aria-label={LEGAL_NAV_LABEL}>
         <Cluster as="ul" gap={5} class="site-footer__list">
-          {LEGAL_NAV.map((item) => (
+          {builtLinks(LEGAL_NAV).map((item) => (
             <li>
               <Link variant="quiet" href={item.href} aria-current={navCurrent(path, item.href)}>
                 {item.label}

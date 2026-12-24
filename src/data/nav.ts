@@ -1,7 +1,7 @@
 // Primary navigation (prd.md §5, §6.6). One list for the header (P1.LAY.03), the mobile menu
 // (P1.LAY.05) and anything else that shows the main links, so they never drift apart.
 // Paths are the final URLs from the site map; some pages ship in later tasks (Process in P2.PAGES.01,
-// Services in P2.SRV.01, Blog in P2.BLOG.01), so a link can lead to a 404 until its page exists.
+// Services in P2.SRV.01, Blog in P2.BLOG.01); builtLinks() hides a link until its page exists.
 
 export interface NavLink {
   label: string;
@@ -27,7 +27,7 @@ export const PRIMARY_NAV_LABEL = 'Primary';
 export const MOBILE_NAV_LABEL = 'Mobile';
 
 // Footer (P1.LAY.06, prd.md §5). Secondary pages sit next to the primary links; legal pages get
-// their own row. Several of these pages ship in later tasks, so a link can lead to a 404 until then.
+// their own row. Several of these pages ship in later tasks; builtLinks() hides them until then.
 
 export const FOOTER_NAV: readonly NavLink[] = [
   { label: 'Lab', href: '/lab' },

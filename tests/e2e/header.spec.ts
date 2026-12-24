@@ -19,13 +19,7 @@ test.describe('Header', () => {
       'page',
     );
     const nav = page.getByRole('navigation', { name: 'Primary' });
-    await expect(nav.getByRole('link')).toHaveText([
-      'Work',
-      'Services',
-      'About',
-      'Process',
-      'Blog',
-    ]);
+    await expect(nav.getByRole('link')).toHaveText(['Work', 'Services', 'Process', 'Blog']);
     // On Home the CTA is hidden next to the hero (P1.LAY.12), so find it by markup, not by role.
     await expect(page.locator(`${header} .site-header__echo--cta a`)).toHaveAttribute(
       'href',
@@ -87,7 +81,7 @@ test.describe('Header', () => {
     const tab = tabKey(browserName);
 
     const order: string[] = [];
-    for (let i = 0; i < 8; i += 1) {
+    for (let i = 0; i < 7; i += 1) {
       await page.keyboard.press(tab);
       order.push(
         await page.evaluate(
@@ -95,12 +89,11 @@ test.describe('Header', () => {
         ),
       );
     }
-    expect(order.slice(0, 8)).toEqual([
+    expect(order.slice(0, 7)).toEqual([
       'Skip to main content',
       'Zijad Lejlić',
       'Work',
       'Services',
-      'About',
       'Process',
       'Blog',
       'Book a call',
@@ -329,8 +322,8 @@ test.describe('Header', () => {
       await page.goto('/');
       const tab = tabKey(browserName);
 
-      // Skip link, wordmark and five nav links; the next stop is already in the hero.
-      for (let i = 0; i < 8; i += 1) await page.keyboard.press(tab);
+      // Skip link, wordmark and four nav links; the next stop is already in the hero.
+      for (let i = 0; i < 7; i += 1) await page.keyboard.press(tab);
       const next = await page.evaluate(() => ({
         text: document.activeElement?.textContent?.trim(),
         inHeader: Boolean(document.activeElement?.closest('header')),

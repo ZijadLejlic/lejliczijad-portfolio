@@ -129,7 +129,7 @@ base.describe('without JavaScript', () => {
     await page.setViewportSize(PHONE);
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: PRIMARY_NAV_LABEL });
-    for (const { label, href } of PRIMARY_NAV) {
+    for (const { label, href } of PRIMARY_NAV.filter((link) => link.href !== '/about')) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toHaveAttribute(
         'href',
         href,
