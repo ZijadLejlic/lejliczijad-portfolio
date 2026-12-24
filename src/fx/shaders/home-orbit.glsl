@@ -12,8 +12,10 @@
 //           uOrbitSize (viewport, CSS px), uOrbitMouse (px, z = strength), uOrbitGain (brightness
 //           for tiers with fewer particles), uFrames (centre and size of each section's anchor,
 //           CSS px), uFrom, uTo, uMix (the two sections on screen and the way between them),
-//           uNodes (process markers, CSS px), uProgress (0..4, where the light is), uSymbols (open
-//           service), uProject (selected project), uFlight (screens scrolled since the hero, moves
+//           uNodes (process markers, CSS px), uProgress (0..4, where the light is), uSignFrom, uSignTo,
+//           uSignMix (sign of the open service and its change into the next one), uButton (centre and
+//           half size of the last button, CSS px), uButtonGap (px between its edge and the ring),
+//           uGather (0 = one ring around the copy, 1 = part of it circles the button), uProject (selected project), uFlight (screens scrolled since the hero, moves
 //           the tunnel of the flight). The project pictures (P1.FX.25, src/fx/pictures): uPictures
 //           (1 = drawn on the canvas), uPictureA, uPictureB, uPictureChange, uPictureShown (see
 //           project-picture.frag.glsl), uPicturePanel (plane px → page px), uPictureSize (px).
@@ -28,7 +30,12 @@ uniform int uTo;
 uniform float uMix;
 uniform vec2 uNodes[5];
 uniform float uProgress;
-uniform float uSymbols[6];
+uniform int uSignFrom;
+uniform int uSignTo;
+uniform float uSignMix;
+uniform vec4 uButton;
+uniform float uButtonGap;
+uniform float uGather;
 uniform float uProject;
 uniform float uFlight;
 uniform float uPictures;
@@ -54,6 +61,12 @@ const float NEAREST = 5.0;
 const float PICTURE_SHARE = 0.5;
 // The points are a few px wide, so they read a smaller copy of the picture (its third mip level).
 const float PICTURE_LOD = 2.0;
+// Share of the particles that draw the service sign; the others are the ring below it.
+const float SIGN_SHARE = 0.72;
+// Unit of the sign against the height of its place on the page: sign and ring together fill it.
+const float SIGN_UNIT = 0.33;
+// Share of the last ring that gathers around the button.
+const float BUTTON_SHARE = 0.3;
 
 struct Grain {
   vec3 pos;
@@ -119,24 +132,6 @@ Grain diskRing(vec4 a, vec4 b, vec3 center, float r0, float r1, float tilt, floa
   g.size = mix(1.55, 1.35, dust) + 1.2 * glint;
   g.tint = vec4(0.0);
   return g;
-}
-
-vec2 serviceShape(float f, float strand, float layer, vec2 circle) {
-  // Three rotating planes, a globe, a play button, a waveform, a lens and a spark.
-  float yaw = 0.28*sin(uOrbitTime*0.6);
-  vec2 diamond = abs(fract(f+vec2(0.0,0.25))*4.0-2.0)-1.0;
-  vec2 planes = mat2(cos(yaw),sin(yaw),-sin(yaw),cos(yaw))*diamond;
-  planes.y = planes.y*0.5+layer*0.4;
-  vec2 globe = vec2(circle.x*cos(strand*0.45+uOrbitTime*0.48),circle.y);
-  float lat = strand*0.26;
-  if(layer==0.0) globe=vec2(circle.x*sqrt(1.0-lat*lat),lat);
-  vec2 play = f<0.33 ? mix(vec2(-0.47,-0.72),vec2(-0.47,0.72),f/0.33)
-    : vec2(0.85-1.32*abs(2.0*(f-0.33)/0.67-1.0),0.72-1.44*(f-0.33)/0.67);
-  if(strand<0.0) play=circle*1.08;
-  vec2 wave=vec2(2.0*f-1.0, strand*0.18+0.25*sin(f*TURN*1.5+uOrbitTime*1.5+strand*0.5)*sin(f*TURN*0.5));
-  vec2 lens=strand<-1.0?vec2(0.28+f*0.67):circle*0.69-0.21;
-  vec2 spark=circle*(0.76+0.3*cos(4.0*f*TURN))*(layer==0.0?0.45:1.0);
-  return planes*uSymbols[0]+globe*uSymbols[1]+play*uSymbols[2]+wave*uSymbols[3]+lens*uSymbols[4]+spark*uSymbols[5];
 }
 
 Grain heroRing(vec4 a, vec4 b) {
@@ -227,21 +222,183 @@ Grain workRing(vec4 a, vec4 b) {
   return g;
 }
 
-Grain serviceSymbol(vec4 a, vec4 b) {
+// A point `f` (0..1) of the way around a rectangle with half size `h`.
+vec2 rim(float f, vec2 h) {
+  float side = floor(f * 4.0);
+  float u = fract(f * 4.0) * 2.0 - 1.0;
+  return side < 1.0 ? vec2(u * h.x, h.y) : side < 2.0 ? vec2(h.x, -u * h.y)
+    : side < 3.0 ? vec2(-u * h.x, -h.y) : vec2(-h.x, u * h.y);
+}
+
+// The service signs (P1.FX.26) as lines in space: xyz in units of the sign (about -1..1, y up) and
+// w = brightness. a.x runs along a line, a.y, b.z and b.w pick the line.
+vec4 signShape(int sign, vec4 a, vec4 b) {
+  float f = a.x;
+  float th = TURN * f;
+  float t = uOrbitTime;
+  vec3 q = vec3(0.0);
+  float light = 1.0;
+  float yaw = 0.0;
+  float pitch = 0.3;
+  if (sign == 0) {
+    // Web apps: three layers of an interface, one above the other.
+    float layer = floor(a.y * 3.0);
+    float part = floor(b.w * 6.0);
+    vec2 v = rim(f, vec2(1.05, 0.68));
+    if (b.z > 0.42) {
+      light = 0.6;
+      if (layer < 1.0) v = vec2(mix(-0.9, part < 3.0 ? 0.9 : 0.2, f), 0.45 - 0.18 * part);
+      else if (layer < 2.0) v = part > 4.0 ? vec2(mix(-0.9, 0.9, f), 0.48)
+        : rim(f, vec2(0.24, 0.36)) + vec2((mod(part, 3.0) - 1.0) * 0.64, -0.12);
+      else v = part < 2.0 ? vec2(-0.5, mix(-0.68, 0.68, f))
+        : part < 4.0 ? rim(f, vec2(0.55, 0.2)) + vec2(0.25, 0.28)
+        : vec2(mix(-0.3, 0.8, f), -0.15 - 0.2 * (part - 4.0));
+    }
+    q = vec3(v.x, (layer - 1.0) * (0.52 + 0.06 * sin(t * 1.4)), -v.y);
+    light *= layer > 1.0 ? 1.25 : 0.75;
+    yaw = 0.62 + 0.22 * sin(t * 0.8);
+    pitch = 0.55;
+  } else if (sign == 1) {
+    // Websites: a globe with a signal that circles it.
+    if (b.z < 0.42) {
+      float lat = (floor(a.y * 7.0) - 3.0) * 0.4;
+      q = vec3(cos(th) * cos(lat), sin(lat), sin(th) * cos(lat));
+    } else if (b.z < 0.9) {
+      float lon = floor(a.y * 9.0) * TURN / 18.0 + t * 0.35;
+      q = vec3(sin(th) * cos(lon), cos(th), sin(th) * sin(lon));
+    } else {
+      q = vec3(cos(th) * 1.32, 0.0, sin(th) * 1.32);
+      q.xy = orbitTurn(0.42) * q.xy;
+      light = 1.3 * pow(0.5 + 0.5 * sin(th - t * 2.0), 6.0);
+    }
+  } else if (sign == 2) {
+    // Promo videos: a solid play button in a ring.
+    if (b.z < 0.55) {
+      float side = floor(f * 3.0);
+      float u = fract(f * 3.0);
+      vec2 top = vec2(-0.42, 0.62);
+      vec2 tip = vec2(0.68, 0.0);
+      vec2 low = vec2(-0.42, -0.62);
+      q.xy = side < 1.0 ? mix(top, tip, u) : side < 2.0 ? mix(tip, low, u) : mix(low, top, u);
+      q.z = (floor(a.y * 4.0) - 1.5) * 0.13;
+      light = a.y > 0.75 ? 1.3 : 0.55;
+    } else {
+      float tick = step(0.86, b.z);
+      q = vec3(vec2(cos(th), sin(th)) * mix(1.08, 1.18 + 0.05 * step(0.5, fract(f * 60.0)), tick),
+        (a.y - 0.5) * 0.06);
+      light = mix(0.45 + 1.2 * pow(0.5 + 0.5 * sin(th + t * 2.0), 8.0), 0.35, tick);
+    }
+    yaw = -0.35 + 0.45 * sin(t * 0.7);
+    pitch = 0.1;
+  } else if (sign == 3) {
+    // Educational videos: a graduation cap with a swinging tassel.
+    if (b.z < 0.5) {
+      q.xz = orbitTurn(TURN / 8.0) * rim(f, vec2(0.86));
+      q.y = 0.42 - 0.09 * step(0.6, a.y);
+      light = 1.2;
+    } else if (b.z < 0.62) {
+      // The seams from the button on top to the corners.
+      float arm = floor(a.y * 4.0) * TURN / 4.0;
+      q = vec3(cos(arm) * f * 1.2, 0.42, sin(arm) * f * 1.2);
+      light = 0.35;
+    } else if (b.z < 0.86) {
+      float level = floor(a.y * 5.0) / 4.0;
+      float r = mix(0.6, 0.66, level);
+      q = vec3(cos(th) * r, mix(0.3, -0.3, level) - 0.12 * level * sin(th), sin(th) * r);
+      light = level < 0.1 || level > 0.9 ? 0.9 : 0.4;
+    } else {
+      float sway = 0.1 * sin(t * 1.5);
+      if (f < 0.4) q = vec3(mix(0.0, 1.0, f / 0.4), 0.45, mix(0.0, 0.26, f / 0.4));
+      else {
+        float drop = (f - 0.4) / 0.6;
+        float tuft = smoothstep(0.7, 1.0, drop);
+        q = vec3(1.0 + sway * drop + (a.z - 0.5) * 0.2 * tuft, 0.45 - 0.95 * drop,
+          0.26 + (a.y - 0.5) * 0.2 * tuft);
+      }
+      light = 1.3;
+    }
+    yaw = 0.35 + 0.35 * sin(t * 0.6);
+    pitch = 0.42;
+  } else if (sign == 4) {
+    // SEO: a lens with a check mark, and a glint that runs around its rim.
+    if (b.z < 0.55) {
+      float tube = floor(a.y * 6.0) * TURN / 6.0;
+      float r = 0.76 + 0.07 * cos(tube);
+      q = vec3(cos(th) * r, sin(th) * r, 0.1 * sin(tube));
+      light = 0.6 + 1.2 * pow(0.5 + 0.5 * sin(th - t * 1.6), 8.0);
+    } else if (b.z < 0.78) {
+      float edge = floor(a.y * 8.0) * TURN / 8.0;
+      float girth = f < 0.18 ? 0.05 : 0.1;
+      float reach = mix(0.84, 1.62, f);
+      q = vec3(vec2(0.7071, -0.7071) * reach + vec2(0.7071) * girth * cos(edge), girth * sin(edge));
+      light = 0.8;
+    } else {
+      q = vec3(f < 0.33 ? mix(vec2(-0.36, 0.0), vec2(-0.1, -0.26), f / 0.33)
+        : mix(vec2(-0.1, -0.26), vec2(0.38, 0.27), (f - 0.33) / 0.67), (floor(a.y * 3.0) - 1.0) * 0.06);
+      light = 1.2;
+    }
+    q.xy += vec2(-0.25, 0.25);
+    yaw = 0.45 * sin(t * 0.7);
+    pitch = 0.12;
+  } else {
+    // AI: a spark with six points and two small ones around it.
+    float small = step(0.8, b.z);
+    float c = cos(th);
+    float s = sin(th);
+    vec2 star = vec2(c * c * c, s * s * s);
+    float plane = floor(a.y * 3.0);
+    q = plane < 1.0 ? vec3(star * vec2(0.92, 1.05), 0.0)
+      : plane < 2.0 ? vec3(0.0, star.yx * vec2(1.05, 0.92)) : vec3(star.x, 0.0, star.y) * 0.92;
+    light = plane < 1.0 ? 1.1 : 0.7;
+    if (small > 0.5) {
+      float other = step(0.5, b.w);
+      q = q * mix(0.26, 0.18, other) + mix(vec3(0.85, 0.75, 0.2), vec3(-0.8, -0.62, -0.3), other);
+      light *= 0.8;
+    } else if (b.z > 0.62) {
+      // Light from the middle to the points.
+      q *= a.z * a.z;
+      light = 0.5;
+    }
+    yaw = t * 0.5;
+    pitch = 0.2;
+  }
+  q.xz = orbitTurn(yaw) * q.xz;
+  q.yz = orbitTurn(pitch) * q.yz;
+  // The near side is brighter, or the lines behind it would confuse the shape.
+  return vec4(q, light * mix(0.45, 1.2, smoothstep(-0.9, 0.9, q.z)));
+}
+
+// The sign of the open service above a small ring. Another service turns it into its own sign.
+Grain serviceSign(vec4 a, vec4 b) {
   vec4 box = uFrames[2];
-  float strand = floor(a.y * 7.0) - 3.0;
-  float phase = fract(a.x + uOrbitTime * (0.037 + strand * 0.001));
-  vec2 circle = vec2(cos(phase * TURN), sin(phase * TURN));
-  float wave = sin(2.0 * phase * TURN + 0.51 * uOrbitTime + 0.45 * strand);
-  vec2 dust = (a.zw - 0.5) * mix(0.021, 0.25, pow(b.w, 4.0));
-  vec2 shape = serviceShape(phase, strand, floor(b.z * 3.0) - 1.0, circle) + dust;
+  float unit = SIGN_UNIT * box.w;
+  vec3 center = onPage(box.xy) + vec3(0.0, 0.08 * box.w, 0.0);
+  // As for the ring around the work: the same view from above anywhere on the screen.
+  float view = atan(center.y, 0.5 * uOrbitSize.y * projectionMatrix[1][1]);
   Grain g;
-  g.pos = onPage(box.xy + shape * box.w * 0.42);
-  g.white = b.x;
-  g.blue = float(strand < -1.0);
-  g.alpha = 0.12 * (0.38 + 0.56 * wave * wave);
-  g.size = 1.3 + 0.65 * b.y;
-  g.tint = vec4(0.0);
+  if (b.y > SIGN_SHARE) {
+    vec4 kind = vec4(b.x, (b.y - SIGN_SHARE) / (1.0 - SIGN_SHARE), b.zw);
+    g = diskRing(a, kind, center - vec3(0.0, 1.22 * unit, 0.0), 0.85 * unit, 1.6 * unit,
+      0.27 + view, 0.0, 1.0, 0.6);
+    g.alpha *= 0.8;
+  } else {
+    vec4 q = signShape(uSignFrom, a, b);
+    if (uSignMix > 0.0) {
+      float e = smoothstep(0.0, 1.0, clamp((uSignMix - 0.45 * a.w) / 0.55, 0.0, 1.0));
+      float mid = sin(0.5 * TURN * e);
+      q = mix(q, signShape(uSignTo, a, b), e);
+      q.xz = orbitTurn(1.8 * mid) * q.xz;
+      q.xyz *= 1.0 + mid * (0.2 + 0.4 * b.w);
+    }
+    q.yz = orbitTurn(view) * q.yz;
+    // Fine lines with a few loose points around them.
+    g.pos = center + q.xyz * unit + (a.wzy - 0.5) * unit * mix(0.016, 0.07, step(0.93, b.x));
+    g.white = 1.0;
+    g.blue = mix(0.18, 0.85, step(0.55, fract(b.x * 7.0)));
+    g.alpha = 0.3 * q.w;
+    g.size = 1.35;
+    g.tint = vec4(0.0);
+  }
   return g;
 }
 
@@ -301,12 +458,50 @@ Grain processPath(vec4 a, vec4 b) {
   return g;
 }
 
+// The edge of the last button (P1.FX.26), drawn by particles that circle it. The button is a pill
+// on top of the canvas, so only what lies outside its edge is seen.
+Grain buttonRing(vec4 a) {
+  float cap = uButton.w;
+  float side = max(uButton.z - cap, 0.0);
+  float arc = 0.5 * TURN * cap;
+  float around = 4.0 * side + 2.0 * arc;
+  float s = fract(a.x + uOrbitTime * 0.1);
+  float d = s * around;
+  float r = cap + uButtonGap + 24.0 * pow(a.y, 4.0) + 0.8 * sin(3.0 * TURN * a.x + 2.0 * uOrbitTime);
+  // Clockwise from the left end of the top edge; the second half mirrors the first.
+  float back = step(0.5 * around, d);
+  d -= back * 0.5 * around;
+  float angle = max(d - 2.0 * side, 0.0) / cap;
+  vec2 v = d < 2.0 * side ? vec2(d - side, r) : vec2(side + sin(angle) * r, cos(angle) * r);
+  float glint = pow(0.5 + 0.5 * sin(2.0 * TURN * s - 2.4 * uOrbitTime), 5.0);
+  Grain g;
+  g.pos = onPage(uButton.xy) + vec3(v * (1.0 - 2.0 * back), 0.0);
+  g.white = 1.0;
+  g.blue = 1.0 - 0.8 * glint;
+  g.alpha = (0.1 + 0.42 * glint) * (1.0 - 0.7 * a.y);
+  g.size = 1.6;
+  g.tint = vec4(0.0);
+  return g;
+}
+
 Grain contactRing(vec4 a, vec4 b) {
   vec4 box = uFrames[4];
   float r = 0.62 * box.w;
   float stretch = min(0.5 * box.z, 0.9 * box.w) / r;
   Grain g = diskRing(a, b, onPage(box.xy), 0.94 * r, 1.22 * r, 1.0, 0.05, stretch, 0.4);
   g.alpha *= 0.85;
+  if (uGather > 0.0 && b.y < BUTTON_SHARE) {
+    Grain edge = buttonRing(a);
+    float e = smoothstep(0.0, 1.0, clamp((uGather - 0.4 * a.w) / 0.6, 0.0, 1.0));
+    float mid = sin(0.5 * TURN * e);
+    vec3 way = edge.pos - g.pos;
+    // They fall in along a curve, like the changes between the sections.
+    g.pos += way * e + vec3(-way.y, way.x, 0.0) * 0.3 * mid;
+    g.white = mix(g.white, edge.white, e);
+    g.blue = mix(g.blue, edge.blue, e);
+    g.alpha = mix(g.alpha, edge.alpha, e);
+    g.size = mix(g.size, edge.size, e);
+  }
   return g;
 }
 
@@ -314,7 +509,7 @@ Grain orbitShape(int section, vec4 a, vec4 b) {
   Grain g;
   if (section == 0) g = heroRing(a, b);
   else if (section == 1) g = workRing(a, b);
-  else if (section == 2) g = serviceSymbol(a, b);
+  else if (section == 2) g = serviceSign(a, b);
   else if (section == 3) g = processPath(a, b);
   else if (section == 4) g = contactRing(a, b);
   else g = flightTunnel(a, b);
@@ -356,8 +551,12 @@ void applyOrbit(vec2 id, float life, float pixelRatio, float quiet, inout float 
 
   vec2 px = (clip.xy / max(clip.w, 0.001) * vec2(0.5, -0.5) + 0.5) * uOrbitSize;
   vec2 offset = px - uOrbitMouse.xy;
-  // The process path never opens under the mouse: it has to lead to the steps.
+  // The process path never opens under the mouse, because it has to lead to the steps. Neither does
+  // the ring around the button, where the mouse is on its way to a click.
   float still = uFrom == 3 ? 1.0 - uMix : (uTo == 3 ? uMix : 0.0);
+  // A sign gives way only a little, or its straight lines would bend out of shape.
+  still = max(still, 0.75 * (uFrom == 2 ? 1.0 - uMix : (uTo == 2 ? uMix : 0.0)));
+  still = max(still, uGather * step(b.y, BUTTON_SHARE));
   float push = uOrbitMouse.z * exp(-dot(offset, offset) / 11200.0) * (1.0 - still);
   vec2 shift = push * (offset + vec2(offset.y, -offset.x)) * 0.64;
   clip.xy += shift / uOrbitSize * vec2(2.0, -2.0) * clip.w;

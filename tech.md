@@ -755,6 +755,13 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
     - `morph.ts` vodi promjenu po vremenu (1,25 s), a ne po skrolu, pa slika nikad ne ostane napola. Povratak na prethodni projekat vrti promjenu unazad, a zastarjela promjena se završi brže.
     - Aktivni projekat bira `src/components/sections/work-preview.ts`: hover, dodir i fokus imaju prednost, a inače skrol kroz sekciju, samo dok slike crta canvas. Radi za bilo koji broj projekata.
     - `data-picture-settled` je indeks slike koja stoji cijela (testovi). Testovi: `tests/unit/fx/pictures.test.ts`, `tests/unit/components/work-preview.test.ts`, `tests/e2e/fx-pictures.spec.ts`, `tests/e2e/fx-memory.spec.ts`. Izgled i mjerenja: `docs/design/p1-fx-25/`.
+  - **Znakovi usluga (P1.FX.26):** svaka usluga ima 3D znak od linija iznad malog prstena: slojevi interfejsa, globus, play, diplomska kapa, lupa s kvačicom i iskra.
+    - `signShape()` u `home-orbit.glsl` crta znak u svojim jedinicama i okreće ga, a `serviceSign()` ga stavlja na mjesto `data-orbit="services"`. Redoslijed prati `HOME_SERVICES`, pa nova usluga traži i novi znak.
+    - Otvoreni red bira znak. Promjenu vodi `createPictureMorph()` (isti kao za slike projekata, 1,25 s), pa se započeta promjena uvijek završi, a brzo otvaranje više redova ne skače.
+    - Miš znak pomjera samo malo, da linije ostanu prave.
+  - **Prsten oko zadnjeg dugmeta (P1.FX.26):** kad zadnja sekcija stigne i dugme je na ekranu, 30 % čestica pređe iz velikog prstena i kruži uz ivicu dugmeta (`buttonRing()`, `uGather`, 1,6 s). Kad dugme ode s ekrana, vrate se.
+    - `orbit.ts` čita `[data-magnetic]` u svakom frejmu: veličinu s dugmeta, a sredinu s njegovog natpisa, jer se magnetno pomjera samo natpis (§7.5).
+    - Uz fokus tastature prsten se odmakne, da okvir fokusa ostane čist. Miš ga ne rastjeruje. Odsjaj prođe istu tačku manje od jednom u sekundi.
   - **Tierovi:** `orbitGain()` pojačava čestice na medium i low tieru, gdje ih je manje.
   - Testovi: `tests/unit/fx/orbit.test.ts`, `tests/unit/fx/vortex-particles.test.ts`, `tests/e2e/home-orbit.spec.ts`. Izgled i mjerenja: `docs/design/p1-fx-23/`.
 - Dev: `/_dev/fx?scene=vortex` (mišem se pomjera polje, a polje `Mouse` pokazuje njegovu jačinu i poziciju; `&fx=high|medium|low` forsira tier, `&fx=off` ne pokreće ništa, `&panel=off` za screenshotove). Testovi: `tests/unit/fx/vortex-simulation.test.ts`, `vortex-particles.test.ts` (lažni compute renderer, bez WebGL-a) i `tests/e2e/fx-vortex.spec.ts`.

@@ -33,7 +33,7 @@ const hasEstimate = estimatePageExists(Object.keys(import.meta.glob('/src/pages/
     <Text size="lead" tone="muted" shield="muted" measure>
       {FINAL_CTA_COPY.lead}
     </Text>
-    <div class="final-cta__actions">
+    <div class:list={['final-cta__actions', orbit && 'final-cta__actions--orbit']}>
       <Button
         href={HEADER_CTA.href}
         magnetic
@@ -55,5 +55,10 @@ const hasEstimate = estimatePageExists(Object.keys(import.meta.glob('/src/pages/
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-4);
+  }
+
+  /* Room for the ring around the button (P1.FX.26); the shield of the lead would cut it off. */
+  :global(body:has(#fx[data-fx-status='running'])) .final-cta__actions--orbit {
+    margin-block-start: var(--space-4);
   }
 </style>
