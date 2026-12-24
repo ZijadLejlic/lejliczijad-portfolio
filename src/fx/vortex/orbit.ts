@@ -6,6 +6,7 @@ import { Vector2, Vector3, Vector4 } from 'three';
 import type { PointerSnapshot } from '../core/input';
 import type { FrameInfo } from '../core/loop';
 import type { StageBox } from '../flight/stage';
+import { createPictureMorph } from '../pictures/morph';
 import type { ViewportSize } from './shields';
 
 const SECTIONS = ['hero', 'work', 'services', 'process', 'contact'] as const;
@@ -13,7 +14,6 @@ const WORK = SECTIONS.indexOf('work');
 /** The flight between the hero and the work (P1.FX.24); a shape of its own, without an anchor. */
 const FLIGHT = SECTIONS.length;
 const STEPS = 5;
-const SERVICES = 6;
 /** How fast values follow the page (1/s), independent of the frame rate. */
 const FOLLOW = 9;
 /** The light on the process path takes its time, so the eye can follow it to the active step. */
@@ -21,6 +21,14 @@ const LIGHT_FOLLOW = 4.5;
 /** Below this distance a followed value lands on its target, so the light rests on the step. */
 const SNAP = 0.001;
 const CROSSOVER = 0.3;
+const CONTACT = SECTIONS.indexOf('contact');
+/** Part of the last ring gathers around the button once the vortex has come this close to it... */
+const GATHER_FROM = 0.95;
+/** ...and takes this long (s), also on the way back. */
+const GATHER_S = 1.6;
+/** Px between the button's edge and the ring; with keyboard focus the ring clears the outline. */
+const BUTTON_GAP = 2;
+const FOCUS_GAP = 10;
 
 /**
  * The flight in shares of the viewport height: the ring opens into a tunnel while the top of the
@@ -82,8 +90,8 @@ export function createOrbit(
 ) {
   const frames = SECTIONS.map(() => new Vector4());
   const nodes = Array.from({ length: STEPS }, () => new Vector2());
-  const symbols = new Float32Array(SERVICES);
-  symbols[0] = 1;
+  // The same rules as for the project pictures: a change that has begun also ends.
+  const sign = createPictureMorph();
   const uniforms = {
     uOrbit: { value: 0 },
     uOrbitTime: { value: 0 },
@@ -97,11 +105,17 @@ export function createOrbit(
     uMix: { value: 0 },
     uNodes: { value: nodes },
     uProgress: { value: 0 },
-    uSymbols: { value: symbols },
+    uSignFrom: { value: 0 },
+    uSignTo: { value: 0 },
+    uSignMix: { value: 0 },
+    uButton: { value: new Vector4() },
+    uButtonGap: { value: BUTTON_GAP },
+    uGather: { value: 0 },
     uProject: { value: 0 },
     uFlight: { value: 0 },
   };
   function readPage() {
+    const button = document.querySelector('[data-orbit="contact"] [data-magnetic]');
     const anchors = SECTIONS.map((id) => document.querySelector(`[data-orbit="${id}"]`));
     return {
       body: document.body,
@@ -110,12 +124,35 @@ export function createOrbit(
       steps: [...document.querySelectorAll('[data-process-steps] i')],
       services: [...document.querySelectorAll<HTMLDetailsElement>('[data-services] details')],
       projects: [...document.querySelectorAll('[data-selected-work] a')],
+      button,
+      // The part that leans towards the mouse (magnetic.ts); the button itself stays put.
+      label: button?.querySelector('[data-magnetic-inner]'),
     };
   }
   let page = readPage();
   // Sections passed so far; null until the first frame on a page, which starts in place.
   let position: number | null = null;
   let flying = false;
+  /** Reads the last button every frame: it moves with the scroll and leans towards the mouse. */
+  function updateButton(delta: number, height: number, arrived: boolean) {
+    const { button, label } = page;
+    let near = false;
+    if (button) {
+      const box = button.getBoundingClientRect();
+      const lean = label?.getBoundingClientRect() ?? box;
+      uniforms.uButton.value.set(
+        lean.left + lean.width / 2,
+        lean.top + lean.height / 2,
+        box.width / 2,
+        box.height / 2,
+      );
+      near = arrived && box.top > 0 && box.bottom < height;
+      const gap = button.matches(':focus-visible') ? FOCUS_GAP : BUTTON_GAP;
+      uniforms.uButtonGap.value = follow(uniforms.uButtonGap.value, gap, FOLLOW, delta);
+    }
+    const gather = uniforms.uGather.value + ((near ? 1 : -1) * delta) / GATHER_S;
+    uniforms.uGather.value = Math.min(1, Math.max(0, gather));
+  }
   function update(
     { delta }: FrameInfo,
     { width, height }: ViewportSize,
@@ -179,11 +216,14 @@ export function createOrbit(
       if (marker.parentElement?.hasAttribute('aria-current'))
         uniforms.uProgress.value = follow(uniforms.uProgress.value, i, LIGHT_FOLLOW, delta);
     });
+    // With every row closed the last sign stays.
     const open = page.services.findIndex((d) => d.open);
-    if (open >= 0)
-      symbols.forEach((value, i) => {
-        symbols[i] = value + (Number(i === open) - value) * blend;
-      });
+    sign.update(delta, open < 0 ? sign.to : open, true);
+    uniforms.uSignFrom.value = sign.from;
+    uniforms.uSignTo.value = sign.to;
+    uniforms.uSignMix.value = sign.change;
+    const last = present.indexOf(CONTACT);
+    updateButton(delta, height, last > 0 && position > last - 1 + GATHER_FROM);
     const selected = page.projects.findIndex((a) => a.hasAttribute('data-active'));
     uniforms.uProject.value += (selected - uniforms.uProject.value) * blend;
   }

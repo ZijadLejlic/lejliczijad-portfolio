@@ -43,7 +43,7 @@ describe('Home orbit', () => {
     }));
     vi.stubGlobal('document', {
       body: {},
-      querySelector: () => anchor,
+      querySelector: (selector: string) => (selector.includes('magnetic') ? null : anchor),
       querySelectorAll: (selector: string) => (selector.includes('process') ? markers : []),
     });
     const { uniforms, update } = createOrbit(pointer);
@@ -67,7 +67,9 @@ describe('Home orbit', () => {
     vi.stubGlobal('document', {
       body: {},
       querySelector: (selector: string) =>
-        selector.includes('hero') ? at(() => 0) : at(() => contactTop),
+        selector.includes('magnetic')
+          ? null
+          : at(() => (selector.includes('hero') ? 0 : contactTop)),
       querySelectorAll: () => [],
     });
     const { uniforms, update } = createOrbit(pointer);
@@ -108,7 +110,9 @@ describe('Home orbit', () => {
     vi.stubGlobal('document', {
       body: {},
       querySelector: (selector: string) =>
-        at(Object.entries(tops).find(([id]) => selector.includes(id))?.[1] ?? 4000),
+        selector.includes('magnetic')
+          ? null
+          : at(Object.entries(tops).find(([id]) => selector.includes(id))?.[1] ?? 4000),
       querySelectorAll: () => [],
     });
     const { uniforms, update, workShare } = createOrbit(pointer, () => stage);
@@ -126,6 +130,121 @@ describe('Home orbit', () => {
     stage = null;
     update({ ...frame, delta: 1 / 60 }, viewport, 0, 0);
     expect([uniforms.uFrom.value, uniforms.uMix.value]).toEqual([1, 0]);
+  });
+
+  describe('service signs', () => {
+    const step = { ...frame, delta: 1 / 60 };
+    const run = (seconds: number, tick: () => void) => {
+      for (let i = 0; i < seconds * 60; i += 1) tick();
+    };
+
+    function open() {
+      const rect = () => ({ left: 0, top: 0, width: 10, height: 10 });
+      const anchor = {
+        getBoundingClientRect: rect,
+        closest: () => ({ getBoundingClientRect: rect }),
+      };
+      const rows = Array.from({ length: 6 }, (_, i) => ({ open: i === 0 }));
+      vi.stubGlobal('document', {
+        body: {},
+        querySelector: (selector: string) => (selector.includes('magnetic') ? null : anchor),
+        querySelectorAll: (selector: string) => (selector.includes('services') ? rows : []),
+      });
+      const { uniforms, update } = createOrbit(pointer);
+      const tick = () => update(step, viewport, 0, 0);
+      const show = (index: number) => rows.forEach((row, i) => (row.open = i === index));
+      const sign = () => [
+        uniforms.uSignFrom.value,
+        uniforms.uSignTo.value,
+        uniforms.uSignMix.value,
+      ];
+      return { tick, show, sign };
+    }
+
+    it('turns one sign into the next and rests on it', () => {
+      const { tick, show, sign } = open();
+      tick();
+      expect(sign()).toEqual([0, 0, 0]);
+      show(4);
+      tick();
+      expect(sign().slice(0, 2)).toEqual([0, 4]);
+      run(2, tick);
+      expect(sign()).toEqual([4, 4, 0]);
+    });
+
+    it('never jumps when rows are opened quickly, and ends on the last one', () => {
+      const { tick, show, sign } = open();
+      tick();
+      show(2);
+      run(0.3, tick);
+      const before = sign()[2] ?? 0;
+      show(5);
+      tick();
+      // Still on its way to 2: only the speed changed.
+      expect(sign().slice(0, 2)).toEqual([0, 2]);
+      expect((sign()[2] ?? 0) - before).toBeLessThan(0.05);
+      run(3, tick);
+      expect(sign()).toEqual([5, 5, 0]);
+    });
+
+    it('keeps the sign when every row is closed', () => {
+      const { tick, show, sign } = open();
+      show(3);
+      run(2, tick);
+      show(-1);
+      run(2, tick);
+      expect(sign()).toEqual([3, 3, 0]);
+    });
+  });
+
+  it('gathers around the last button, follows it and clears its focus outline', () => {
+    let top = 500;
+    let lean = 0;
+    let focused = false;
+    let sectionTop = 0;
+    const at = (box: () => object) => ({
+      getBoundingClientRect: box,
+      closest: () => ({ getBoundingClientRect: () => ({ top: sectionTop }) }),
+    });
+    const anchor = at(() => ({ left: 0, top: 0, width: 10, height: 10 }));
+    const button = {
+      ...at(() => ({ left: 600, top, bottom: top + 50, width: 140, height: 50 })),
+      matches: () => focused,
+      querySelector: () => at(() => ({ left: 620 + lean, top: top + 10, width: 100, height: 30 })),
+    };
+    vi.stubGlobal('document', {
+      body: {},
+      querySelector: (selector: string) =>
+        selector.includes('magnetic') ? button : /hero|contact/.test(selector) ? anchor : undefined,
+      querySelectorAll: () => [],
+    });
+    const { uniforms, update } = createOrbit(pointer);
+    const run = (seconds: number) => {
+      for (let i = 0; i < seconds * 60; i += 1) update({ ...frame, delta: 1 / 60 }, viewport, 0, 0);
+    };
+    run(3);
+    expect(uniforms.uGather.value).toBe(1);
+    expect(uniforms.uButton.value.toArray()).toEqual([670, 525, 70, 25]);
+
+    // Scroll and the magnetic lean arrive in the same frame, without a lag.
+    top = 300;
+    lean = 8;
+    run(1 / 60);
+    expect(uniforms.uButton.value.toArray()).toEqual([678, 325, 70, 25]);
+
+    const resting = uniforms.uButtonGap.value;
+    focused = true;
+    run(2);
+    expect(uniforms.uButtonGap.value).toBeGreaterThan(resting + 4);
+
+    // Off screen, or away from the section, the particles go back to the large ring.
+    top = 900;
+    run(3);
+    expect(uniforms.uGather.value).toBe(0);
+    top = 300;
+    sectionTop = 700;
+    run(3);
+    expect(uniforms.uGather.value).toBe(0);
   });
 
   it('skips absent projects, follows open services and releases the disk after a swap', () => {
@@ -148,7 +267,9 @@ describe('Home orbit', () => {
     update(frame, viewport, 0, 0);
     expect([uniforms.uFrom.value, uniforms.uTo.value]).toEqual([0, 2]);
     expect(uniforms.uMix.value).toBeCloseTo(0.5, 12);
-    expect(uniforms.uSymbols.value[1]).toBeCloseTo(1, 3);
+    // The first frame starts to turn sign 0 into the sign of the open service.
+    expect([uniforms.uSignFrom.value, uniforms.uSignTo.value]).toEqual([0, 1]);
+    expect(uniforms.uSignMix.value).toBeGreaterThan(0);
     expect(uniforms.uFrames.value[2]?.toArray()).toEqual([200, 500, 200, 200]);
     update(frame, viewport, 0, 1);
     expect(uniforms.uOrbit.value).toBe(0);
