@@ -24,4 +24,4 @@ Izgrađeni sajt, headless Chromium s Metalom na Apple M4, high tier:
 | FX kod (gzip) | 177,7 KB (limit 180 KB) |
 | Memorija grafičke kartice nakon povrataka na Home | 15,34 MB, ne raste |
 
-Nije mjereno na pravom telefonu ni u Safariju.
+Slika i video s telefona su od 2026-12-25: 35.000 tačaka, veća oštrina i platno koje se skrola sa stranicom (tech.md §7.2 i §7.6). Na pravom telefonu ovu verziju još niko nije probao.
