@@ -156,6 +156,7 @@ lejliczijad-portfolio/
 │  │  ├─ core/ capabilities.ts  renderer.ts  loop.ts  quality.ts  state.ts  input.ts
 │  │  ├─ vortex/ simulation.ts  particles.ts  mouse.ts  scroll.ts  view.ts  shields.ts  orbit.ts
 │  │  ├─ flight/ stage.ts  anchor.ts
+│  │  ├─ pictures/ pictures.ts  morph.ts  panel.ts  anchor.ts
 │  │  ├─ face/ loader.ts  points.ts  hero.ts  hero-anchor.ts  intro.ts  turn.ts  scatter.ts  dissolve.ts
 │  │  ├─ glyphs/ anchor.ts  sample.ts  points.ts  glyphs.ts
 │  │  ├─ transitions/ controller.ts
@@ -746,6 +747,14 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
     - Visina se mijenja samo gdje se ne vidi: ispod prvog ekrana odmah, a iznad ekrana kad skrol miruje, uz pomak skrola za istu visinu. Zato je CLS 0. Na `astro:before-swap` se upiše i u novu stranicu, da Back vrati tačno mjesto.
     - U `orbit.ts` je tunel još jedna „sekcija“ (indeks 5) između `hero` i `work`; `flightProgress()` računa oba prelaza iz položaja na ekranu, a `uFlight` pomjera tunel sa skrolom, pa skrol nazad leti unazad.
     - Naslov vodi GSAP (§8). Testovi: `tests/unit/fx/flight-stage.test.ts`, `tests/unit/fx/orbit.test.ts`, `tests/e2e/fx-flight.spec.ts`. Izgled i mjerenja: `docs/design/p1-fx-24/`.
+  - **Slike projekata (P1.FX.25):** dok FX radi na high ili medium tieru, sliku projekta crta canvas, jer je on iza sadržaja i čestice ne mogu preći preko HTML slike.
+    - `src/fx/pictures/pictures.ts` pravi teksture (do 1200 px širine, jedna po frameu) iz `<img>` elemenata koje je browser već učitao, kad je sekcija do jednog ekrana daleko. Tek kad su sve spremne, `.work-preview` dobija `data-picture="webgl"` i postaje providan; alt tekst i mjesto ostaju. Ako se slika ne može pročitati, ostaje HTML verzija.
+    - Kad FX stane, izgubi kontekst ili padne na low, atribut nestaje u istom frameu, bez prelaza, a teksture se oslobode. Isto važi pri promjeni stranice.
+    - Slika je ploha u istoj sceni i piše dubinu, pa prsten prolazi iza nje i ispred donje ivice. `panel.ts` je nagne i uklopi u njeno mjesto na stranici, da ne pređe na tekst.
+    - Pola čestica gradi sliku (`pictureGrain()` u `home-orbit.glsl`), pola ostaje u prstenu. Čestice i oštra slika prate isti front slijeva nadesno.
+    - `morph.ts` vodi promjenu po vremenu (1,25 s), a ne po skrolu, pa slika nikad ne ostane napola. Povratak na prethodni projekat vrti promjenu unazad, a zastarjela promjena se završi brže.
+    - Aktivni projekat bira `src/components/sections/work-preview.ts`: hover, dodir i fokus imaju prednost, a inače skrol kroz sekciju, samo dok slike crta canvas. Radi za bilo koji broj projekata.
+    - `data-picture-settled` je indeks slike koja stoji cijela (testovi). Testovi: `tests/unit/fx/pictures.test.ts`, `tests/unit/components/work-preview.test.ts`, `tests/e2e/fx-pictures.spec.ts`, `tests/e2e/fx-memory.spec.ts`. Izgled i mjerenja: `docs/design/p1-fx-25/`.
   - **Tierovi:** `orbitGain()` pojačava čestice na medium i low tieru, gdje ih je manje.
   - Testovi: `tests/unit/fx/orbit.test.ts`, `tests/unit/fx/vortex-particles.test.ts`, `tests/e2e/home-orbit.spec.ts`. Izgled i mjerenja: `docs/design/p1-fx-23/`.
 - Dev: `/_dev/fx?scene=vortex` (mišem se pomjera polje, a polje `Mouse` pokazuje njegovu jačinu i poziciju; `&fx=high|medium|low` forsira tier, `&fx=off` ne pokreće ništa, `&panel=off` za screenshotove). Testovi: `tests/unit/fx/vortex-simulation.test.ts`, `vortex-particles.test.ts` (lažni compute renderer, bez WebGL-a) i `tests/e2e/fx-vortex.spec.ts`.
