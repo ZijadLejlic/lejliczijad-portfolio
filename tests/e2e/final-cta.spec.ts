@@ -21,6 +21,17 @@ test.describe('Home final CTA', () => {
     expect(events).toEqual([{ event: 'cta_book_call_click', data: { location: 'final-cta' } }]);
   });
 
+  test('keeps the label dark on the accent while hovered', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Touch devices have no hover.');
+    await page.goto('/');
+    const button = page.locator('main').getByRole('link', { name: 'Book a call' }).last();
+    const before = await button.evaluate((el) => getComputedStyle(el).backgroundColor);
+    await button.hover();
+    await expect(button).not.toHaveCSS('background-color', before);
+    // --color-on-accent; the a:hover rule of base.css used to paint it in the background's blue.
+    await expect(button).toHaveCSS('color', 'rgb(5, 5, 7)');
+  });
+
   test('does not overflow at 320px', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await page.goto('/');

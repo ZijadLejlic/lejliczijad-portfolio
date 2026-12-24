@@ -120,6 +120,8 @@
 /* Hover only on devices that hover, so a tap does not leave a stuck hover state. */
 @media (hover: hover) {
   .button--primary:not([disabled], [aria-disabled='true']):hover {
+    /* Again, because a:hover in base.css outranks the variant and would hide the label. */
+    color: var(--color-on-accent);
     background-color: var(--color-accent-hover);
   }
 
