@@ -160,6 +160,8 @@ vec3 processCurve(float u) {
   return onPage(px) + vec3(0.0, 0.0, 0.07 * uFrames[3].z * sin(f * TURN * 0.5) * (mod(float(i), 2.0) * 2.0 - 1.0));
 }
 
+// One return at the end, here and in orbitShape: the Windows (Direct3D) shader compiler reports a
+// potentially uninitialized value for functions that return early.
 Grain processPath(vec4 a, vec4 b) {
   // The rope is thinner next to the phone's narrow column.
   float girth = clamp(uFrames[3].z / 620.0, 0.5, 1.0);
@@ -173,9 +175,7 @@ Grain processPath(vec4 a, vec4 b) {
     g.blue = smoothstep(0.05, 0.7, back);
     g.alpha = 0.5 * (1.0 - back);
     g.size = 1.9;
-    return g;
-  }
-  if (b.y < 0.18) {
+  } else if (b.y < 0.18) {
     // A small ring around every step; it lights up and sends out a wave once the light is there.
     float stop = floor(a.y * 5.0);
     float reached = smoothstep(-0.25, 0.0, uProgress - stop);
@@ -189,20 +189,20 @@ Grain processPath(vec4 a, vec4 b) {
     g.blue = 0.65 * reached;
     g.alpha = mix(0.22, mix(0.55, 1.1 * (1.0 - age), far), reached);
     g.size = 1.6;
-    return g;
+  } else {
+    float u = fract(a.x + uOrbitTime * 0.018);
+    float strand = floor(a.y * 8.0);
+    float dust = step(0.86, b.x);
+    float th = u * 17.0 + strand * TURN / 8.0 + uOrbitTime * 1.1;
+    float r = (9.0 + 5.0 * sin(u * 11.0 - uOrbitTime * 1.3)) * (1.0 + dust * 5.0 * a.w) * girth;
+    g.pos = processCurve(u * 4.0) + vec3(cos(th) * r, spread(a.z) * 4.0, sin(th) * r) +
+      (a.wzy - 0.5) * 2.0 * girth;
+    float lit = 1.0 - smoothstep(uProgress - 0.02, uProgress + 0.08, u * 4.0);
+    g.white = mix(0.3, 1.0, lit);
+    g.blue = lit * mix(0.35, 1.0, step(4.0, strand));
+    g.alpha = mix(0.075, 0.24, lit) * mix(1.0, 0.35, dust) * (0.6 + 0.4 * sin(th));
+    g.size = 1.4;
   }
-  float u = fract(a.x + uOrbitTime * 0.018);
-  float strand = floor(a.y * 8.0);
-  float dust = step(0.86, b.x);
-  float th = u * 17.0 + strand * TURN / 8.0 + uOrbitTime * 1.1;
-  float r = (9.0 + 5.0 * sin(u * 11.0 - uOrbitTime * 1.3)) * (1.0 + dust * 5.0 * a.w) * girth;
-  g.pos = processCurve(u * 4.0) + vec3(cos(th) * r, spread(a.z) * 4.0, sin(th) * r) +
-    (a.wzy - 0.5) * 2.0 * girth;
-  float lit = 1.0 - smoothstep(uProgress - 0.02, uProgress + 0.08, u * 4.0);
-  g.white = mix(0.3, 1.0, lit);
-  g.blue = lit * mix(0.35, 1.0, step(4.0, strand));
-  g.alpha = mix(0.075, 0.24, lit) * mix(1.0, 0.35, dust) * (0.6 + 0.4 * sin(th));
-  g.size = 1.4;
   return g;
 }
 
@@ -216,11 +216,13 @@ Grain contactRing(vec4 a, vec4 b) {
 }
 
 Grain orbitShape(int section, vec4 a, vec4 b) {
-  if (section == 0) return heroRing(a, b);
-  if (section == 1) return workRing(a, b);
-  if (section == 2) return serviceSymbol(a, b);
-  if (section == 3) return processPath(a, b);
-  return contactRing(a, b);
+  Grain g;
+  if (section == 0) g = heroRing(a, b);
+  else if (section == 1) g = workRing(a, b);
+  else if (section == 2) g = serviceSymbol(a, b);
+  else if (section == 3) g = processPath(a, b);
+  else g = contactRing(a, b);
+  return g;
 }
 
 void applyOrbit(vec2 id, float life, float pixelRatio, float quiet, inout float white, inout float accent, inout float alpha) {
