@@ -14,6 +14,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, win32 } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 export interface FontSource {
@@ -25,6 +26,10 @@ export interface FontSource {
 
 const DOWNLOAD_BASE = 'https://api.fontshare.com/v2/fonts/download/';
 const DOWNLOAD_TIMEOUT_MS = 60_000;
+// Every CI job downloads the fonts, so one short Fontshare outage (HTTP 502) would fail a random job.
+const RETRY_DELAYS_MS: readonly number[] = [2_000, 5_000, 15_000];
+const HTTP_TOO_MANY_REQUESTS = 429;
+const HTTP_SERVER_ERROR = 500;
 // The extractor writes one ≤ 75 KB file to stdout; the default 1 MB buffer is plenty, this is headroom.
 const MAX_ENTRY_BYTES = 4 * 1024 * 1024;
 
@@ -115,10 +120,35 @@ export function extractCommand(
   return ['unzip', ['-p', zip, entry]];
 }
 
-async function download(url: string, target: string): Promise<void> {
+/** The server answered, and asking again would give the same answer (e.g. 404). */
+class PermanentDownloadError extends Error {}
+
+async function downloadOnce(url: string): Promise<Uint8Array> {
   const response = await fetch(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
-  if (!response.ok) throw new Error(`GET ${url} failed with HTTP ${response.status}`);
-  writeFileSync(target, new Uint8Array(await response.arrayBuffer()));
+  if (response.ok) return new Uint8Array(await response.arrayBuffer());
+
+  const message = `GET ${url} failed with HTTP ${response.status}`;
+  const isTemporary =
+    response.status >= HTTP_SERVER_ERROR || response.status === HTTP_TOO_MANY_REQUESTS;
+  throw isTemporary ? new Error(message) : new PermanentDownloadError(message);
+}
+
+/** Downloads `url`, trying again after each delay on a 5xx, a 429, a network error or a timeout. */
+export async function download(
+  url: string,
+  delays: readonly number[] = RETRY_DELAYS_MS,
+): Promise<Uint8Array> {
+  for (const delay of delays) {
+    try {
+      return await downloadOnce(url);
+    } catch (error) {
+      if (error instanceof PermanentDownloadError) throw error;
+      const reason = error instanceof Error ? error.message : String(error);
+      console.warn(`fonts: ${reason}; trying again in ${delay / 1000} s.`);
+      await sleep(delay);
+    }
+  }
+  return downloadOnce(url);
 }
 
 export async function fetchFonts(dir: string): Promise<string[]> {
@@ -133,7 +163,7 @@ export async function fetchFonts(dir: string): Promise<string[]> {
       let zip = zips.get(font.family);
       if (!zip) {
         zip = join(tmp, `${font.family}.zip`);
-        await download(`${DOWNLOAD_BASE}${font.family}`, zip);
+        writeFileSync(zip, await download(`${DOWNLOAD_BASE}${font.family}`));
         zips.set(font.family, zip);
       }
       // A system extractor (unzip, or bsdtar on Windows) avoids a new dependency.

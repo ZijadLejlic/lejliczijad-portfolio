@@ -1,9 +1,10 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  download,
   extractCommand,
   type FontSource,
   missingFonts,
@@ -70,5 +71,43 @@ describe('extractCommand', () => {
       'C:\\Windows\\System32\\tar.exe',
       ['-xOf', 'C:\\t\\f.zip', 'A/B.woff2'],
     ]);
+  });
+});
+
+describe('download', () => {
+  const URL = 'https://fonts.test/satoshi';
+  const NO_WAIT = [0, 0];
+  const fetchMock = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal('fetch', fetchMock);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('tries again after a 502 and a network error', async () => {
+    fetchMock
+      .mockResolvedValueOnce(new Response(null, { status: 502 }))
+      .mockRejectedValueOnce(new TypeError('fetch failed'))
+      .mockResolvedValueOnce(new Response(BYTES));
+    expect(await download(URL, NO_WAIT)).toEqual(BYTES);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('fails with the status once the retries are used up', async () => {
+    fetchMock.mockImplementation(async () => new Response(null, { status: 502 }));
+    await expect(download(URL, NO_WAIT)).rejects.toThrow(/failed with HTTP 502/);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not try again on a 404', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 404 }));
+    await expect(download(URL, NO_WAIT)).rejects.toThrow(/failed with HTTP 404/);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
