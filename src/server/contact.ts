@@ -63,9 +63,11 @@ export async function handleContact(request: Request, options: ContactOptions): 
   // Step 8, before siteverify, so a flood never reaches Cloudflare's API on our secret.
   const limit = await checkRateLimit(ip, { ...options.rateLimit, endpoint: CONTACT_ACTION, log });
   if (!limit.ok) {
-    return limit.reason === 'misconfigured'
-      ? errorResponse('internal_error', 503)
-      : errorResponse('rate_limited', 429, { 'Retry-After': String(limit.retryAfter) });
+    if (limit.reason === 'misconfigured') {
+      log({ event: 'misconfigured', endpoint: CONTACT_ACTION, step: 'rate_limit' });
+      return errorResponse('internal_error', 503);
+    }
+    return errorResponse('rate_limited', 429, { 'Retry-After': String(limit.retryAfter) });
   }
 
   // Step 9.
@@ -78,6 +80,9 @@ export async function handleContact(request: Request, options: ContactOptions): 
     options.turnstile,
   );
   if (!captcha.ok) {
+    if (captcha.reason === 'misconfigured') {
+      log({ event: 'misconfigured', endpoint: CONTACT_ACTION, step: 'turnstile' });
+    }
     // The visitor can fix a bad token by retrying; an outage or a wrong secret they cannot.
     return captcha.reason === 'unavailable' || captcha.reason === 'misconfigured'
       ? errorResponse('internal_error', 503)

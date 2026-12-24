@@ -232,6 +232,7 @@ Svi su JSON, nivo `warn`, **bez ličnih podataka** (bez emaila, imena, poruke, t
 | `spam_dropped` | Honeypot ili prebrzo slanje (`reason`) | Skok broja = bot talas (normalno), ili pravi ljudi (autofill) |
 | `rate_limited` | Pogođen limit (`scope`: `minute` ili `daily`) | Stalno za više različitih hashova |
 | `rate_limit_error` | Binding za limit je bacio grešku, zahtjev je propušten (fail open) | Svaka pojava: provjeri Cloudflare |
+| `misconfigured` | Fali tajna ili binding (`step`: `rate_limit` = `IP_HASH_SALT` ili `RL_FORMS`, `turnstile` = `TURNSTILE_SECRET`); forma vraća 503 | Svaka pojava, `wrangler secret list` |
 | `email_failed` | Slanje nije uspjelo (`template`, `reason`, `status`, `code`) | Svaka pojava, §6 |
 | `unhandled_error` | Neuhvaćena greška (samo `name`) | Svaka pojava |
 | `csp_violation` | CSP izvještaj iz browsera | Novi izvor ili direktiva poslije deploya |

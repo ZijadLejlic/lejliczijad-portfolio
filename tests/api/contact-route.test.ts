@@ -60,7 +60,10 @@ function stubNetwork() {
   return urls;
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe('/api/contact route with an incomplete Worker env', () => {
   it('delivers when every value is set', async () => {
@@ -70,14 +73,23 @@ describe('/api/contact route with an incomplete Worker env', () => {
     expect(urls.filter((url) => url.includes('resend'))).toHaveLength(2);
   });
 
-  it.each(['TURNSTILE_SECRET', 'RESEND_API_KEY', 'IP_HASH_SALT', 'CONTACT_TO', 'MAIL_FROM'])(
-    'answers 503 internal_error as JSON and sends nothing without %s',
-    async (name) => {
+  it.each([
+    ['TURNSTILE_SECRET', '"event":"misconfigured","endpoint":"contact","step":"turnstile"'],
+    ['IP_HASH_SALT', '"event":"misconfigured","endpoint":"contact","step":"rate_limit"'],
+    ['RESEND_API_KEY', '"event":"email_failed"'],
+    ['CONTACT_TO', '"event":"email_failed"'],
+    ['MAIL_FROM', '"event":"email_failed"'],
+  ])(
+    'answers 503 internal_error as JSON, sends nothing and logs it without %s',
+    async (name, logged) => {
       const urls = stubNetwork();
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
       const response = await post({ ...VARS, [name]: undefined });
       expect(response.status).toBe(503);
       expect(await response.json()).toMatchObject({ ok: false, error: { code: 'internal_error' } });
       expect(urls.filter((url) => url.includes('resend'))).toStrictEqual([]);
+      expect(warn).toHaveBeenCalledOnce();
+      expect(warn.mock.calls[0]?.[0]).toContain(logged);
     },
   );
 
