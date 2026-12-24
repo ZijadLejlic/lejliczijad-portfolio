@@ -14,6 +14,7 @@ import {
   processPageExists,
 } from './process-teaser';
 
+const stepNumber = (i: number): string => String(i + 1).padStart(2, '0');
 const linked = processPageExists(Object.keys(import.meta.glob('/src/pages/**/*.astro')));
 ---
 
@@ -25,7 +26,13 @@ const linked = processPageExists(Object.keys(import.meta.glob('/src/pages/**/*.a
         {PROCESS_TEASER_COPY.title}
       </Heading>
       <div class="step-summary" data-fx-shield="accent" aria-live="polite" aria-atomic="true">
-        <strong></strong>
+        <strong aria-hidden="true">
+          <span class="reel">
+            {PROCESS_STEPS.map((_, i) => (
+              <span data-index={stepNumber(i)}></span>
+            ))}
+          </span>
+        </strong>
         <b></b>
         <p></p>
       </div>
@@ -44,7 +51,7 @@ const linked = processPageExists(Object.keys(import.meta.glob('/src/pages/**/*.a
           <Heading level={3} shield="accent">
             <button type="button" disabled>
               <i aria-hidden="true"></i>
-              <span aria-hidden="true" data-index={String(i + 1).padStart(2, '0')}></span>
+              <span aria-hidden="true" data-index={stepNumber(i)}></span>
               {step.name}
             </button>
           </Heading>
@@ -69,9 +76,19 @@ const linked = processPageExists(Object.keys(import.meta.glob('/src/pages/**/*.a
     min-block-size: 13rem;
   }
 
+  /* All five numbers in one column behind a one-line window; the active step turns the column. */
   .step-summary strong {
+    block-size: 1em;
+    overflow: clip;
     font: var(--weight-semibold) var(--text-h2)/1 var(--font-display);
     color: var(--color-accent-hover);
+  }
+
+  .reel {
+    display: grid;
+    grid-auto-rows: 1em;
+    transform: translateY(calc(-1em * var(--step, 0)));
+    transition: transform var(--dur-base) var(--ease-out);
   }
 
   .step-summary b {
@@ -108,11 +125,11 @@ const linked = processPageExists(Object.keys(import.meta.glob('/src/pages/**/*.a
     cursor: pointer;
   }
 
-  span::before {
+  span[data-index]::before {
     content: attr(data-index);
   }
 
-  span {
+  li span {
     font: var(--text-mono)/1 var(--font-mono);
     color: var(--color-accent-hover);
   }
@@ -129,6 +146,18 @@ const linked = processPageExists(Object.keys(import.meta.glob('/src/pages/**/*.a
   button:global([aria-current]) i {
     background: var(--color-text);
     box-shadow: 0 0 var(--space-4) var(--space-1) var(--color-accent);
+  }
+
+  /* The particle path runs through the markers, so while FX draws it they stand clear of the dark
+     shield behind the text (12 px pad and 48 px feather, src/lib/fx-shield.ts). */
+  @media (width < 64em) {
+    :global(body:has(#fx[data-fx-status='running'])) li {
+      margin-inline-start: var(--space-8);
+    }
+  }
+
+  :global(body:has(#fx[data-fx-status='running'])) i {
+    inset-inline-start: calc(-1 * var(--space-8) + var(--space-2));
   }
 
   @media (width >= 64em) {

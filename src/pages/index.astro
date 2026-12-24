@@ -43,14 +43,13 @@ const projects = (
       link.addEventListener('pointerenter', select, { signal });
       link.addEventListener('focus', select, { signal });
     });
-    const summary = document.querySelector('.step-summary');
-    const number = summary?.querySelector('strong');
+    const summary = document.querySelector<HTMLElement>('.step-summary');
     const name = summary?.querySelector('b');
     const text = summary?.querySelector('p');
     const activate = (current: HTMLButtonElement) => {
       if (current.hasAttribute('aria-current')) return;
-      if (number && name && text) {
-        number.textContent = current.querySelector('span')?.dataset.index ?? '';
+      if (summary && name && text) {
+        summary.style.setProperty('--step', String(steps.indexOf(current)));
         name.textContent = current.textContent;
         text.textContent = current.closest('li')?.querySelector('p')?.textContent ?? '';
       }
