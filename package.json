@@ -18,6 +18,7 @@
     "check:dev-pages": "node scripts/checks/dist-dev-pages.ts",
     "check:dist-leaks": "node scripts/checks/dist-leaks.ts",
     "check:headings": "node scripts/checks/headings.ts",
+    "check:seo": "node scripts/checks/seo-audit.ts",
     "check:html": "html-validate --config .htmlvalidate.json \"dist/client/*.html\" \"dist/client/!(_dev)/**/*.html\"",
     "check:links": "node scripts/checks/links.ts",
     "check:links:strict": "node scripts/checks/links.ts --strict",
