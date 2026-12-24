@@ -20,6 +20,15 @@ test('changes the preview and progress on keyboard activation', async ({ page })
   await steps.last().focus();
   await page.keyboard.press('Enter');
   await expect(steps.last()).toHaveAttribute('aria-current', 'step');
+  // The number column turns to the last of its five lines; the window shows that one.
+  const number = page.locator('.step-summary strong');
+  const shown = number.locator('[data-index="05"]');
+  await expect
+    .poll(async () => {
+      const [frame, line] = [await number.boundingBox(), await shown.boundingBox()];
+      return frame && line ? Math.abs(line.y - frame.y) : Infinity;
+    })
+    .toBeLessThan(1);
   await expect(
     page
       .getByText('We go live together, and I stay available to fix and improve afterward.')

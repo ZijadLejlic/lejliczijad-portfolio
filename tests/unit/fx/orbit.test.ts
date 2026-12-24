@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createOrbit, sectionWeight } from '@/fx/vortex/orbit';
+import { createOrbit, orbitLeg, sectionProgress } from '@/fx/vortex/orbit';
 
 const viewport = { width: 1280, height: 800 };
 const frame = { delta: 1, time: 1, frame: 1 };
@@ -11,13 +11,77 @@ afterEach(() => {
 });
 
 describe('Home orbit', () => {
-  it('eases across the viewport midpoint and reverses on scroll up', () => {
+  it('moves from one section to the next around the viewport midpoint', () => {
     const offsets = [1000, 800, 650, 500, 350, 200, 0];
-    const weights = offsets.map((top) => sectionWeight(top, 1000));
-    [0, 0, 0.15625, 0.5, 0.84375, 1, 1].forEach((expected, i) =>
-      expect(weights[i]).toBeCloseTo(expected, 12),
+    const progress = offsets.map((top) => sectionProgress(top, 1000));
+    [0, 0, 0.25, 0.5, 0.75, 1, 1].forEach((expected, i) =>
+      expect(progress[i]).toBeCloseTo(expected, 12),
     );
-    expect(offsets.reverse().map((top) => sectionWeight(top, 1000))).toEqual(weights.reverse());
+  });
+
+  it('only ever mixes two neighbouring sections, without a jump where the pair changes', () => {
+    const present = [0, 2, 3, 4];
+    expect(orbitLeg(0, present)).toEqual({ from: 0, to: 2, mix: 0 });
+    expect(orbitLeg(1.25, present)).toEqual({ from: 2, to: 3, mix: 0.25 });
+    expect(orbitLeg(3, present)).toEqual({ from: 4, to: 4, mix: 0 });
+    expect(orbitLeg(9, present)).toEqual({ from: 4, to: 4, mix: 0 });
+    expect(orbitLeg(-1, present)).toEqual({ from: 0, to: 2, mix: 0 });
+    // The end of one leg is the start of the next: the same section, alone.
+    expect(orbitLeg(0.999_999, present).to).toBe(orbitLeg(1, present).from);
+  });
+
+  it('lands the light exactly on the active step, in both directions', () => {
+    let active = 3;
+    const rect = () => ({ left: 0, top: 0, width: 10, height: 10 });
+    const anchor = {
+      getBoundingClientRect: rect,
+      closest: () => ({ getBoundingClientRect: rect }),
+    };
+    const markers = Array.from({ length: 5 }, (_, i) => ({
+      getBoundingClientRect: rect,
+      parentElement: { hasAttribute: () => i === active },
+    }));
+    vi.stubGlobal('document', {
+      body: {},
+      querySelector: () => anchor,
+      querySelectorAll: (selector: string) => (selector.includes('process') ? markers : []),
+    });
+    const { uniforms, update } = createOrbit(pointer);
+    const step = { ...frame, delta: 1 / 60 };
+    update(step, viewport, 0, 0);
+    expect(uniforms.uProgress.value).toBeGreaterThan(0);
+    expect(uniforms.uProgress.value).toBeLessThan(1);
+    for (let i = 0; i < 180; i += 1) update(step, viewport, 0, 0);
+    expect(uniforms.uProgress.value).toBe(3);
+    active = 1;
+    for (let i = 0; i < 180; i += 1) update(step, viewport, 0, 0);
+    expect(uniforms.uProgress.value).toBe(1);
+  });
+
+  it('travels through the sections on a jump instead of teleporting', () => {
+    let contactTop = 4000;
+    const at = (top: () => number) => {
+      const rect = () => ({ left: 0, top: top(), width: 10, height: 10 });
+      return { getBoundingClientRect: rect, closest: () => ({ getBoundingClientRect: rect }) };
+    };
+    vi.stubGlobal('document', {
+      body: {},
+      querySelector: (selector: string) =>
+        selector.includes('hero') ? at(() => 0) : at(() => contactTop),
+      querySelectorAll: () => [],
+    });
+    const { uniforms, update } = createOrbit(pointer);
+    const step = { ...frame, delta: 1 / 60 };
+    update(step, viewport, 0, 0);
+    expect([uniforms.uFrom.value, uniforms.uMix.value]).toEqual([0, 0]);
+    contactTop = 0;
+    const seen = new Set<number>();
+    for (let i = 0; i < 180; i += 1) {
+      update(step, viewport, 0, 0);
+      seen.add(uniforms.uFrom.value);
+    }
+    expect([...seen]).toEqual([0, 1, 2, 3, 4]);
+    expect(uniforms.uMix.value).toBe(0);
   });
 
   it('skips absent projects, follows open services and releases the disk after a swap', () => {
@@ -38,7 +102,8 @@ describe('Home orbit', () => {
     vi.stubGlobal('document', doc);
     const { uniforms, update } = createOrbit(pointer);
     update(frame, viewport, 0, 0);
-    expect([...uniforms.uWeights.value]).toEqual([0.5, 0, 0.5, 0, 0]);
+    expect([uniforms.uFrom.value, uniforms.uTo.value]).toEqual([0, 2]);
+    expect(uniforms.uMix.value).toBeCloseTo(0.5, 12);
     expect(uniforms.uSymbols.value[1]).toBeCloseTo(1, 3);
     expect(uniforms.uFrames.value[2]?.toArray()).toEqual([200, 500, 200, 200]);
     update(frame, viewport, 0, 1);

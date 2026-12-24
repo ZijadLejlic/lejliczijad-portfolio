@@ -21,7 +21,7 @@ import fragmentShader from '../shaders/vortex-points.frag.glsl?raw';
 import orbitShader from '../shaders/home-orbit.glsl?raw';
 import vertexShader from '../shaders/vortex-points.vert.glsl?raw';
 import type { createOrbit } from './orbit';
-import type { SimulationSize, VortexSimulation } from './simulation';
+import { SIMULATION_SIZE, type SimulationSize, type VortexSimulation } from './simulation';
 
 /**
  * Look of the vortex particles (P1.FX.09). Sizes are px before DPR; the dev camera sits ~6.5 units
@@ -79,6 +79,16 @@ export function particleReferences(size: SimulationSize): Float32Array {
     }
   }
   return references;
+}
+
+/**
+ * Brightness of a Home Orbit particle (P1.FX.23). The look is tuned on the high tier; with fewer
+ * particles each one is brighter, by the square root of the ratio, so the ring stays visible
+ * without single dots burning out.
+ */
+export function orbitGain({ width, height }: SimulationSize): number {
+  const { high } = SIMULATION_SIZE;
+  return Math.sqrt((high.width * high.height) / Math.max(width * height, 1));
 }
 
 function createGeometry(size: SimulationSize): BufferGeometry {
@@ -162,6 +172,7 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
 
   let generation = simulation.generation;
   let size = simulation.size;
+  if (options.orbit) options.orbit.uOrbitGain.value = orbitGain(size);
   const points = new Points(createGeometry(size), material);
   // Positions come from a texture, so three's bounding sphere (all zeros) means nothing.
   points.frustumCulled = false;
@@ -175,6 +186,7 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
           size = simulation.size;
           points.geometry.dispose();
           points.geometry = createGeometry(size);
+          if (options.orbit) options.orbit.uOrbitGain.value = orbitGain(size);
         }
       }
       state?.writeUniforms(uniforms);
