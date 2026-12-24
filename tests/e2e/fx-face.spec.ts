@@ -72,12 +72,12 @@ test('face points draw without GL errors and survive a context loss', async ({ p
   expect(problems).toEqual([]);
 });
 
-test('a phone draws at most 12k face points', async ({ page }) => {
+test('a phone on the medium tier draws every face point', async ({ page }) => {
   await page.goto('/_dev/fx?scene=face&fx=medium&mobile=1');
   const status = page.locator('[data-fx="status"]');
   await expect(status).not.toHaveText('starting');
   test.skip((await status.textContent()) === 'unsupported', 'No hardware WebGL2 in this browser');
-  await expect(page.locator('[data-fx="face"]')).toHaveText('12000 points (medium)');
+  await expect(page.locator('[data-fx="face"]')).toHaveText('35000 points (medium)');
 });
 
 test('the face scene starts nothing at ?fx=off', async ({ page }) => {

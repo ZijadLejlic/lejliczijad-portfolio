@@ -7,7 +7,7 @@
 // (docs/face-scan-guide.md §10): the viewer only draws the quantized point cloud the hero already
 // shows.
 
-import { FACE_MOBILE_MAX_POINTS, FACE_NORMAL_CODES, type FaceTier } from '@/fx/face/format';
+import { FACE_NORMAL_CODES, type FaceTier } from '@/fx/face/format';
 
 export const FACE_SCAN_STEP_IDS = ['scan', 'prepare', 'sample', 'pack', 'draw'] as const;
 export type FaceScanStepId = (typeof FACE_SCAN_STEP_IDS)[number];
@@ -77,7 +77,7 @@ export const FACE_SCAN_STEPS: readonly FaceScanStep[] = [
     ],
     facts: [
       { term: 'Points', value: '35,000 on fast devices, 20,000 or 10,000 on slower ones' },
-      { term: 'Phones', value: `At most ${FACE_MOBILE_MAX_POINTS.toLocaleString('en-US')} points` },
+      { term: 'Phones', value: '35,000 too, or 10,000 on slower ones' },
       { term: 'Dropped', value: 'Surfaces the camera never faces (about 18% of the mesh)' },
     ],
     view: 'The point cloud at the selected number of points.',
@@ -119,14 +119,13 @@ export const FACE_SCAN_STEPS: readonly FaceScanStep[] = [
 
 /** Point budgets the sample step lets the visitor pick, smallest first. */
 export interface TierOption {
-  id: FaceTier | 'phone';
+  id: FaceTier;
   label: string;
   points: number;
 }
 
 export const TIER_OPTIONS: readonly TierOption[] = [
   { id: 'low', label: 'Low', points: FACE_SCAN_POINTS.low },
-  { id: 'phone', label: 'Phone', points: FACE_MOBILE_MAX_POINTS },
   { id: 'medium', label: 'Medium', points: FACE_SCAN_POINTS.medium },
   { id: 'high', label: 'High', points: FACE_SCAN_POINTS.high },
 ];

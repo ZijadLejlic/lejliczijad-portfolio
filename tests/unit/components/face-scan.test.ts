@@ -36,7 +36,7 @@ import {
   type Palette,
   type RenderRules,
 } from '@/components/lab/face-scan-render';
-import { decodeFaceBin, faceBinSize, FACE_MOBILE_MAX_POINTS } from '@/fx/face/format';
+import { decodeFaceBin, faceBinSize } from '@/fx/face/format';
 import { FACE_DECODE_SLICE } from '@/fx/face/loader';
 import { FACE_LIGHT, FACE_LOOK } from '@/fx/face/points';
 
@@ -53,10 +53,10 @@ describe('face scan copy', () => {
     expect(brotli.byteLength).toBe(FACE_BIN_BROTLI_BYTES);
   });
 
-  it('quotes the real tiers, phone cap and decode slice', () => {
+  it('quotes the real tiers and decode slice', () => {
     const face = decodeFaceBin(new Uint8Array(FACE_BIN));
     expect(face.tiers).toEqual(FACE_SCAN_POINTS);
-    expect(TIER_OPTIONS.find((t) => t.id === 'phone')?.points).toBe(FACE_MOBILE_MAX_POINTS);
+    for (const { id, points } of TIER_OPTIONS) expect(points).toBe(face.tiers[id]);
     expect(DECODE_SLICE_POINTS).toBe(FACE_DECODE_SLICE);
   });
 

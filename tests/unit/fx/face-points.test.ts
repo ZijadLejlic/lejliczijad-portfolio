@@ -54,7 +54,7 @@ describe('faceDensityScale', () => {
   it('grows dots with the square root of the lost density, up to the cap', () => {
     expect(faceDensityScale(20_000)).toBeCloseTo(Math.sqrt(35_000 / 20_000));
     expect(faceDensityScale(15_000)).toBeCloseTo(Math.sqrt(35_000 / 15_000));
-    // A phone (12k) is already at the cap.
+    // 12k points are already at the cap.
     expect(faceDensityScale(12_000)).toBe(FACE_LOOK.MAX_DENSITY_SCALE);
     expect(faceDensityScale(1_000)).toBe(FACE_LOOK.MAX_DENSITY_SCALE);
     expect(faceDensityScale(0)).toBe(1);

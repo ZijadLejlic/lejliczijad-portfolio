@@ -56,7 +56,7 @@ export const FACE_LOOK = {
   SHIMMER_ALPHA: 0.35,
   SHIMMER_SIZE: 0.12,
   SHIMMER_JITTER: 0.0015,
-  /** Largest size boost for tiers with fewer points, so a phone's 12k head is not see-through. */
+  /** Largest size boost for tiers with fewer points, so the low tier's 10k head is not see-through. */
   MAX_DENSITY_SCALE: 1.6,
   /**
    * Occluder (P1.FACE.07): splat diameter in model units at the high tier (head height is 1.0),
