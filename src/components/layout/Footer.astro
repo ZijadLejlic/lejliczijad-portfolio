@@ -1,7 +1,8 @@
 ---
 // Footer (P1.LAY.06, prd.md §6.8): the closing call to action, site navigation, social links, the
 // availability badge, a live local-time clock (CET/CEST) and the legal links. BaseLayout renders it
-// in the `footer` slot on every page.
+// in the `footer` slot on every page. Home ends with its own call to action (FinalCta), so there the
+// footer leaves this one out (P1.HOME.15).
 //
 // Without JS the clock stays hidden (its time would be frozen at build time) and the year is the
 // build year; local-clock.ts fills both in the browser.
@@ -27,7 +28,7 @@ import { fxShieldAttributes } from '@/lib/fx-shield';
 import { revealAttributes } from '@/lib/motion';
 
 import { socialLinks } from './footer';
-import { navCurrent } from './header';
+import { navCurrent, normalizePath } from './header';
 
 interface Props {
   /** Path of the page being rendered; defaults to the current one. */
@@ -35,32 +36,35 @@ interface Props {
 }
 
 const { path = Astro.url.pathname } = Astro.props;
+const showCta = normalizePath(path) !== '/';
 const social = socialLinks(site.social);
 const year = new Date().getFullYear();
 ---
 
 <footer class="site-footer">
   <Container>
-    <section class="site-footer__cta" aria-labelledby="footer-cta-title">
-      <Eyebrow>Let's work together</Eyebrow>
-      <Heading level={2} size="h1" id="footer-cta-title" {...revealAttributes('words')}>
-        Have a project in mind?
-      </Heading>
-      <Cluster gap={5} class="site-footer__cta-actions" {...revealAttributes()}>
-        <Button
-          href={HEADER_CTA.href}
-          size="lg"
-          magnetic
-          data-astro-prefetch="hover"
-          {...trackAttributes('cta_book_call_click', { location: 'footer' })}
-        >
-          {HEADER_CTA.label}
-        </Button>
-        <p class="site-footer__email" {...fxShieldAttributes('accent')}>
-          or write to <Link href={`mailto:${site.email}`}>{site.email}</Link>
-        </p>
-      </Cluster>
-    </section>
+    {showCta && (
+      <section class="site-footer__cta" aria-labelledby="footer-cta-title">
+        <Eyebrow>Let's work together</Eyebrow>
+        <Heading level={2} size="h1" id="footer-cta-title" {...revealAttributes('words')}>
+          Have a project in mind?
+        </Heading>
+        <Cluster gap={5} class="site-footer__cta-actions" {...revealAttributes()}>
+          <Button
+            href={HEADER_CTA.href}
+            size="lg"
+            magnetic
+            data-astro-prefetch="hover"
+            {...trackAttributes('cta_book_call_click', { location: 'footer' })}
+          >
+            {HEADER_CTA.label}
+          </Button>
+          <p class="site-footer__email" {...fxShieldAttributes('accent')}>
+            or write to <Link href={`mailto:${site.email}`}>{site.email}</Link>
+          </p>
+        </Cluster>
+      </section>
+    )}
 
     <div class="site-footer__grid">
       <nav class="site-footer__nav" aria-label={FOOTER_NAV_LABEL} {...fxShieldAttributes('muted')}>
@@ -155,7 +159,12 @@ const year = new Date().getFullYear();
   .site-footer__grid {
     display: grid;
     gap: var(--space-7) var(--space-6);
-    padding-block: var(--space-7);
+    padding-block-end: var(--space-7);
+  }
+
+  /* Without the call to action the footer's own border already separates the grid. */
+  .site-footer__cta + .site-footer__grid {
+    padding-block-start: var(--space-7);
     border-block-start: var(--border-width) solid var(--color-border);
   }
 

@@ -128,6 +128,14 @@ describe('Footer markup', () => {
     expect(anchor(`mailto:${site.email}`)).toBeTruthy();
   });
 
+  // The built page reports its path as /index.html (`build.format: 'file'`).
+  it.each(['/', '/index.html'])('leaves the call to action out on Home (%s)', async (path) => {
+    const home = await container.renderToString(Footer, { props: { path } });
+    expect(home).not.toContain('Have a project in mind?');
+    expect(home).not.toContain('cta_book_call_click');
+    expect(home).toContain(`aria-label="Footer"`);
+  });
+
   it('links every primary, secondary and legal page', () => {
     for (const item of [...PRIMARY_NAV, ...FOOTER_NAV, ...LEGAL_NAV]) {
       expect(anchor(item.href), item.href).toBeTruthy();
