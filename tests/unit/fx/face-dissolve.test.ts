@@ -1,17 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  FACE_DISSOLVE,
-  createFaceDissolve,
-  dissolvePointForm,
-  heroScrollProgress,
-} from '@/fx/face/dissolve';
+import { FACE_DISSOLVE, createFaceDissolve, heroScrollProgress } from '@/fx/face/dissolve';
 import { dissolveSection } from '@/fx/face/hero';
-import introGlsl from '@/fx/shaders/face-intro.glsl?raw';
 
-// Scroll dissolve of the hero head (P1.FACE.09): the scroll target, its smoothing and the per-point
-// window. The flight itself is in the shaders; tests/e2e/fx-face-dissolve.spec.ts checks it in a
-// browser.
+// Scroll dissolve of the hero head (P1.FACE.09): the scroll target and its smoothing. How the
+// head comes apart is in face-stream.test.ts; tests/e2e/fx-face-dissolve.spec.ts checks it in a browser.
 
 const FRAME = 1 / 60;
 
@@ -92,37 +85,6 @@ describe('createFaceDissolve', () => {
     const dissolve = createFaceDissolve();
     expect(dissolve.step(4, FRAME)).toBe(1);
     expect(dissolve.step(-2, FRAME, true)).toBe(0);
-  });
-});
-
-describe('dissolvePointForm', () => {
-  it('has every point home at 0 and in the vortex at 1, wherever it sits', () => {
-    for (const top of [0, 0.3, 1]) {
-      for (const random of [0, 0.5, 1]) {
-        expect(dissolvePointForm(0, top, random)).toBe(0);
-        expect(dissolvePointForm(1, top, random)).toBe(1);
-      }
-    }
-  });
-
-  it('takes the bottom of the head first and the top last', () => {
-    expect(dissolvePointForm(0.4, 1, 0.5)).toBeGreaterThan(dissolvePointForm(0.4, 0, 0.5));
-  });
-
-  it('never moves a point back while the dissolve grows', () => {
-    let previous = 0;
-    for (let d = 0; d <= 1.0001; d += 0.01) {
-      const value = dissolvePointForm(d, 0.4, 0.7);
-      expect(value).toBeGreaterThanOrEqual(previous);
-      previous = value;
-    }
-  });
-
-  it('uses the same formula in the shader', () => {
-    expect(introGlsl).toContain(
-      'float delay = ((1.0 - headHeightShare(p)) * (1.0 - uDissolveJitter) + random * uDissolveJitter) *',
-    );
-    expect(introGlsl).toContain('clamp((uDissolve - delay) / (1.0 - uDissolveStagger), 0.0, 1.0)');
   });
 });
 

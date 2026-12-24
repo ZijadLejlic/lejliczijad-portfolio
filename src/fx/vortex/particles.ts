@@ -116,22 +116,12 @@ export interface VortexParticles {
   /** Call once per frame before rendering: picks up the latest positions and geometry size. */
   update: (pixelRatio: number) => void;
   /**
-   * Clears the disk around its axis out to `radius` (disk units), with a soft edge over `soft` of
-   * it (P1.FACE.12, the eye the hero head sits in). While the eye is open the particles are also
-   * depth tested, so the hero head's occluder (the only thing that writes depth, P1.FACE.07) hides
-   * the half of the ring that passes behind the head. Radius 0 turns both off.
+   * Depth tests the particles against the hero head, whose occluder (P1.FACE.07) then hides the
+   * dust that starts behind it (P1.FACE.16).
    */
-  setEye: (radius: number, soft: number) => void;
-  /**
-   * Depth tests the particles against a project picture on the canvas (P1.FX.25), as setEye() does
-   * against the hero head.
-   */
+  setBehindHead: (on: boolean) => void;
+  /** The same against a project picture on the canvas (P1.FX.25). */
   setBehindPicture: (on: boolean) => void;
-  /**
-   * Quiets the whole vortex (0 = full strength, 1 = gone) while the phone's hero head leads
-   * (P1.FACE.13). Independent of the FX state's `uDim`; the two multiply.
-   */
-  setQuiet: (amount: number) => void;
   dispose: () => void;
 }
 
@@ -158,11 +148,6 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
     uColorWhite: { value: new Vector3(...hexToRgb(PARTICLE_COLORS.white)) },
     uColorGrey: { value: new Vector3(...hexToRgb(PARTICLE_COLORS.grey)) },
     uColorAccent: { value: new Vector3(...hexToRgb(PARTICLE_COLORS.accent)) },
-    // The clear eye around the hero head (P1.FACE.12); radius 0 = no eye.
-    uEyeRadius: { value: 0 },
-    uEyeSoft: { value: 0.5 },
-    // The phone's hero head leads (P1.FACE.13); 0 = full strength.
-    uQuiet: { value: 0 },
   };
   const material = new ShaderMaterial({
     uniforms,
@@ -170,8 +155,8 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
     fragmentShader,
     transparent: true,
     depthWrite: false,
-    // Off until something in the scene writes depth: the hero head's occluder (setEye) or a project
-    // picture (setBehindPicture).
+    // Off until something in the scene writes depth: the hero head's occluder (setBehindHead) or a
+    // project picture (setBehindPicture).
     depthTest: false,
     blending: AdditiveBlending,
   });
@@ -181,10 +166,10 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
 
   let generation = simulation.generation;
   let size = simulation.size;
-  let eyeOpen = false;
+  let behindHead = false;
   let behindPicture = false;
   const syncDepthTest = (): void => {
-    material.depthTest = eyeOpen || behindPicture;
+    material.depthTest = behindHead || behindPicture;
   };
   if (options.orbit) options.orbit.uOrbitGain.value = orbitGain(size);
   const points = new Points(createGeometry(size), material);
@@ -209,18 +194,13 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
       uniforms.texturePosition.value = simulation.positionTexture;
       uniforms.uPixelRatio.value = pixelRatio;
     },
-    setEye(radius, soft) {
-      uniforms.uEyeRadius.value = Math.max(radius, 0);
-      eyeOpen = radius > 0;
+    setBehindHead(on) {
+      behindHead = on;
       syncDepthTest();
-      uniforms.uEyeSoft.value = Math.min(Math.max(soft, 0.01), 1);
     },
     setBehindPicture(on) {
       behindPicture = on;
       syncDepthTest();
-    },
-    setQuiet(amount) {
-      uniforms.uQuiet.value = Math.min(Math.max(amount, 0), 1);
     },
     dispose() {
       points.geometry.dispose();

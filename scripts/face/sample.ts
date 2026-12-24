@@ -7,9 +7,10 @@
 //   Blender (same lookup as face:prepare) decodes the texture: scripts/face/texture.py.
 // Exit codes: 0 = written, 1 = Blender missing, bad paths, or sampling failed.
 //
-// Density: weight per vertex = floor + 0.6 · darkness + 0.4 · curvature, boosted on front-facing
-// surface. Darkness (inverse texture luminance) puts more points on brows, eyes and lips;
-// curvature on the nose, lips, eye sockets and ears. Surface the camera never sees (the head only
+// Density: weight per vertex = floor + darkness + curvature (SAMPLE_WEIGHTS), boosted on front-facing
+// surface and thinned on the neck and behind the ears (REGION_WEIGHTS, P1.FACE.16). Darkness
+// (inverse texture luminance) puts more points on brows, eyes and lips; curvature on the nose, lips,
+// eye sockets and ears. Surface the camera never sees (the head only
 // turns ±25° yaw, ±12° pitch, P1.FACE.07) is dropped before sampling. Points are drawn in random
 // order from one seeded generator, so every prefix is an unbiased sample: the lower tiers are
 // simply the first N points of the same file. Inside each tier slice (not across them) points are
@@ -61,11 +62,12 @@ export function brotliSize(bytes: Uint8Array): number {
 
 export const SAMPLE_WEIGHTS = {
   /** Every visible surface keeps some points, so smooth bright skin is not left empty. */
-  floor: 0.15,
+  floor: 0.3,
   // Curvature leads since P1.FACE.11 (variant B, Zijad's pick): on the scan, darkness-led density
-  // spread the points evenly and the nose and brows were hard to read.
-  darkness: 0.35,
-  curvature: 0.9,
+  // spread the points evenly and the nose and brows were hard to read. The floor doubled with the
+  // portrait (P1.FACE.16): the lit cheek and forehead must read as skin, not as a gap.
+  darkness: 0.12,
+  curvature: 0.8,
   /** Extra weight for surface facing a camera direction (best n·view = 1 → ×(1 + front)). */
   front: 0.5,
   /** Luminance percentile treated as "bright skin" (darkness 0) and as "fully dark" (darkness 1). */
@@ -74,6 +76,34 @@ export const SAMPLE_WEIGHTS = {
   /** Curvature percentile that maps to 1; noisy spikes above it are clamped. */
   curvaturePercentile: 0.95,
 } as const;
+
+/**
+ * Where the points go (P1.FACE.16): the portrait shows the face large and lit, while behind the ears
+ * the head is dust and the neck fades out in the shadow. So the face gets most of the points. The
+ * neck and shoulders keep a few, because the Lab page shows the whole scan. Model units: the head's height is 1.0, the nose is at the
+ * origin in x and y, and z grows from the back of the head (about -0.45) to the nose (0.49).
+ */
+export const REGION_WEIGHTS = {
+  /** Below the chin: the weight falls from 1 at the upper height to `neck` at the lower one. */
+  neckFade: [-0.44, -0.26],
+  neck: 0.12,
+  /** Behind the ears: the weight falls from 1 at the nearer depth to `back` at the farther one. */
+  backFade: [-0.12, 0.1],
+  back: 0.45,
+} as const;
+
+function smoothstep(low: number, high: number, value: number): number {
+  const t = Math.min(1, Math.max(0, (value - low) / (high - low)));
+  return t * t * (3 - 2 * t);
+}
+
+/** Weight factor (0..1) of the surface at height `y` and depth `z` (model units). */
+export function regionWeight(y: number, z: number): number {
+  const { neckFade, neck, backFade, back } = REGION_WEIGHTS;
+  const face = smoothstep(neckFade[0], neckFade[1], y);
+  const front = smoothstep(backFade[0], backFade[1], z);
+  return (neck + (1 - neck) * face) * (back + (1 - back) * front);
+}
 
 /**
  * Normal smoothing (P1.FACE.14): passes of neighbour averaging over the welded mesh before the
@@ -439,7 +469,8 @@ export function sampleFace(
       (SAMPLE_WEIGHTS.floor +
         SAMPLE_WEIGHTS.darkness * darkness +
         SAMPLE_WEIGHTS.curvature * (curvature[w] ?? 0)) *
-      (1 + SAMPLE_WEIGHTS.front * front);
+      (1 + SAMPLE_WEIGHTS.front * front) *
+      regionWeight(mesh.positions[v * 3 + 1] ?? 0, mesh.positions[v * 3 + 2] ?? 0);
   }
 
   // Keep only triangles some camera direction can see.

@@ -115,16 +115,12 @@ describe('face scan renderer', () => {
   const alphaAt = (out: Uint8ClampedArray, width: number, x: number, y: number): number =>
     out[(y * width + x) * 4 + 3] ?? 0;
 
-  it('mirrors the hero shader constants without importing three.js', () => {
-    expect(LIGHT).toEqual({
-      ...FACE_LIGHT,
-      DIRECTION: [...FACE_LIGHT.DIRECTION],
-      RIM_DIRECTION: [...FACE_LIGHT.RIM_DIRECTION],
-    });
+  it('uses the levels of the hero and lights the head from the same side', () => {
     expect(LOOK.LUMA_LOW_PERCENTILE).toBe(FACE_LOOK.LUMA_LOW_PERCENTILE);
     expect(LOOK.LUMA_HIGH_PERCENTILE).toBe(FACE_LOOK.LUMA_HIGH_PERCENTILE);
-    expect(LOOK.DEPTH_RANGE).toBe(FACE_LOOK.DEPTH_RANGE);
-    expect(LOOK.DEPTH_ALPHA_MIN).toBe(FACE_LOOK.DEPTH_ALPHA_MIN);
+    // Same signs on every axis: the copy describes the hero's light, a softer one is drawn here.
+    expect(LIGHT.DIRECTION.map(Math.sign)).toEqual(FACE_LIGHT.DIRECTION.map(Math.sign));
+    expect(LIGHT.RIM_DIRECTION.map(Math.sign)).toEqual(FACE_LIGHT.RIM_DIRECTION.map(Math.sign));
   });
 
   it('fits the whole model inside the canvas', () => {

@@ -8,10 +8,7 @@
 //           1 = black), uDepthRef (view depth that gets full alpha; nearer stays at full alpha,
 //           farther fades), uDepthMinAlpha (alpha floor of the depth fade), uAccentRatio (share of
 //           accent particles), uAccentScale (their size factor), uMoteRatio (share of dust motes),
-//           uMoteScale (their size factor), uMoteAlpha (their alpha factor), uEyeRadius (radius
-//           of the clear eye around the disk's axis, disk units; 0 = none, P1.FACE.12), uEyeSoft
-//           (share of the eye radius over which particles fade back in), uQuiet (0..1, how much
-//           the whole vortex recedes while the phone's hero head leads; 0 = none, P1.FACE.13).
+//           uMoteScale (their size factor), uMoteAlpha (their alpha factor).
 // Varyings: vAlpha (life × depth × dim × sub-pixel energy), vColorMix (0 = grey, 1 = white),
 //           vAccent (1 for accent particles), vSoft and vTint (declared in home-orbit.glsl; 0 =
 //           crisp dot, 0 = no colour of its own).
@@ -28,9 +25,6 @@ uniform float uAccentScale;
 uniform float uMoteRatio;
 uniform float uMoteScale;
 uniform float uMoteAlpha;
-uniform float uEyeRadius;
-uniform float uEyeSoft;
-uniform float uQuiet;
 
 attribute vec2 reference;
 
@@ -80,11 +74,6 @@ void main() {
   float life = particle.w;
   float lifeFade = smoothstep(0.0, FADE, life) * (1.0 - smoothstep(1.0 - FADE, 1.0, life));
   float depthFade = clamp(pow(uDepthRef / depth, 2.0), uDepthMinAlpha, 1.0);
-  // The eye: particles near the disk's axis fade out, so the hero head sits in a clear centre.
-  float eye = 1.0;
-  if (uEyeRadius > 0.0) {
-    eye = smoothstep(uEyeRadius * (1.0 - uEyeSoft), uEyeRadius, length(particle.xz));
-  }
 
   float scale = mix(1.0, uAccentScale, accent) * mix(1.0, uMoteScale, mote);
   float size = min(uPointSize * scale / depth, uMaxPointSize) * uPixelRatio;
@@ -93,13 +82,12 @@ void main() {
   float energy = clamp(size * size, 0.0, 1.0);
 
   gl_PointSize = max(size, MIN_POINT_PX);
-  vAlpha = lifeFade * depthFade * eye * energy * (1.0 - uDim) * (1.0 - uQuiet) *
-    mix(1.0, uMoteAlpha, mote);
+  vAlpha = lifeFade * depthFade * energy * (1.0 - uDim) * mix(1.0, uMoteAlpha, mote);
   vColorMix = mix(hTint, tintPattern(particle.xyz), TINT_PATTERN_WEIGHT);
   vAccent = accent;
   vSoft = 0.0;
   vTint = vec4(0.0);
   if (uOrbit > 0.0) {
-    applyOrbit(id, lifeFade * (1.0 - uDim), uPixelRatio, uQuiet, vColorMix, vAccent, vAlpha);
+    applyOrbit(id, lifeFade * (1.0 - uDim), uPixelRatio, vColorMix, vAccent, vAlpha);
   }
 }

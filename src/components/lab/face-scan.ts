@@ -32,7 +32,7 @@ export interface FaceScanStep {
 export const FACE_SCAN_POINTS = { high: 35_000, medium: 20_000, low: 10_000 } as const;
 /** face.bin v2 on disk and under Brotli (quality 11); checked against the file in the unit test. */
 export const FACE_BIN_RAW_BYTES = 280_040;
-export const FACE_BIN_BROTLI_BYTES = 183_236;
+export const FACE_BIN_BROTLI_BYTES = 180_438;
 /** Points decoded per slice before the loader yields (FACE_DECODE_SLICE in the loader). */
 export const DECODE_SLICE_POINTS = 8_192;
 
@@ -105,7 +105,7 @@ export const FACE_SCAN_STEPS: readonly FaceScanStep[] = [
     label: 'Draw',
     title: 'Draw it with light',
     paragraphs: [
-      'On the home page a WebGL shader draws every point as a soft dot. Brighter skin gets brighter dots, points further back fade, a fixed light from the top left shades the face and a thin rim lights the right edge.',
+      'On the home page a WebGL shader draws every point as a soft dot. Brighter skin gets brighter dots, points further back drift off and fade, a fixed light from the top left shades the face and a thin rim lights the right edge.',
       'An invisible depth pass hides the far ear and the inside of the neck when the head turns. This page draws a simpler 2D version of the same rules, so you can switch them on and off.',
     ],
     facts: [

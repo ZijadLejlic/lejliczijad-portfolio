@@ -4,7 +4,7 @@
 export const FACE_ANCHOR_ATTRIBUTE = 'data-fx-face';
 /** Value the FX sets on the anchor once the head is formed in it (`data-fx-face="drawn"`). */
 export const FACE_DRAWN = 'drawn';
-/** Value while the head's points fly in from the vortex (the intro, P1.FACE.06). */
+/** Value while the head forms out of the dust (the intro, P1.FACE.06). */
 export const FACE_FORMING = 'forming';
 
 /**
@@ -14,15 +14,3 @@ export const FACE_FORMING = 'forming';
  */
 export const FACE_DIM_PROPERTY = '--fx-face-dim';
 export const FACE_FADE_PROPERTY = '--fx-face-fade';
-/**
- * `--fx-face-vortex` (0..1, P1.FACE.12): how far the vortex disk moves onto the head, so the head
- * sits in the eye of the vortex. 1 on every breakpoint since the phone's head moved above the copy
- * (P1.FACE.13); 0 turns it off.
- */
-export const FACE_VORTEX_PROPERTY = '--fx-face-vortex';
-/**
- * `--fx-face-vortex-quiet` (0..1, P1.FACE.13): how much the whole vortex recedes while the head is
- * in the hero, so the head leads. Set on the phone, 0 on tablet and desktop. It follows the same
- * glide as `--fx-face-vortex`, so the vortex comes back as the head dissolves on scroll.
- */
-export const FACE_VORTEX_QUIET_PROPERTY = '--fx-face-vortex-quiet';

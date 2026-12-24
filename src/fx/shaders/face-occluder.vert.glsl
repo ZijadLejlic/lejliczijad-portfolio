@@ -6,14 +6,12 @@
 // through when the head turns. The fragment stage pushes each splat further back towards its rim
 // (a cone), so on a surface seen nearly edge-on (the side of the head) neighbouring front points
 // are not hidden by each other's splats.
-// Intro (P1.FACE.06): face-intro.glsl is prepended, and a splat is drawn only once its point has
-// landed, so the shell grows with the head instead of hiding points that are still in flight.
-// Scroll dissolve (P1.FACE.09): a splat goes as soon as its point starts to leave, so the shell
-// shrinks with the head and never hides points on their way into the vortex.
+// Stream (P1.FACE.16): face-stream.glsl is prepended, and a splat goes as soon as its point comes
+// loose, so the shell shrinks and grows with the head and never hides the dust that left it.
 //
 // Attributes: position (model units, as face-points.vert.glsl).
-// Uniforms: the intro and dissolve uniforms of face-intro.glsl, uSplatSize (splat diameter, model
-//           units), uDepthBias (push away from the camera at the splat's centre, model units),
+// Uniforms: the uniforms of face-stream.glsl, uSplatSize (splat diameter, model units),
+//           uDepthBias (push away from the camera at the splat's centre, model units),
 //           uViewportHeight (drawing buffer height, device px).
 // Varyings: vViewZ (view-space z of the pushed centre), vRadius (splat radius, view units),
 //           vDepthA, vDepthB (projectionMatrix[2][2] and [3][2], for the fragment depth).
@@ -31,10 +29,7 @@ varying float vDepthB;
 const vec4 CULLED = vec4(2.0, 2.0, 2.0, 1.0);
 
 void main() {
-  float h = hash13(position * 1000.0);
-  bool flying = (uForm < 1.0 && introPointForm(position, h) < 1.0) ||
-    (uDissolve > 0.0 && dissolvePointForm(position, h) > 0.0);
-  if (flying) {
+  if (loosePoint(position, hash13(position * 1000.0)) > uStreamLeft) {
     gl_Position = CULLED;
     gl_PointSize = 0.0;
     vViewZ = 0.0;

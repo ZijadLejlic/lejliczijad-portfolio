@@ -19,6 +19,8 @@ test.describe('Home hero', () => {
   });
 
   test('fills in the live local clock', async ({ page }) => {
+    // The corner labels show from the tablet up (P1.FACE.16).
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.clock.setFixedTime(new Date('2027-01-15T13:05:00Z'));
     await page.goto('/');
     const clock = page.locator('.hero [data-local-clock]');
@@ -51,10 +53,10 @@ test.describe('Home hero', () => {
     }
   });
 
-  // P1.FACE.13: on a phone the head's box is the free row between the corner labels and the H1, so
-  // the head can never overlap the H1; it is not dimmed, sits in the eye of the vortex and quiets
-  // the vortex. Layout only (the FX is off), so it runs everywhere.
-  test('puts the phone head above the H1, undimmed', async ({ page }) => {
+  // P1.FACE.13, P1.FACE.16: on a phone the head's box is the free row between the header and the H1,
+  // so the head can never overlap the logo or the H1, and it is not dimmed. Layout only (the FX is
+  // off), so it runs everywhere.
+  test('puts the phone head between the header and the H1, undimmed', async ({ page }) => {
     for (const [width, height] of [
       [360, 800],
       [375, 812],
@@ -65,49 +67,64 @@ test.describe('Home hero', () => {
       await page.goto('/');
       const layout = await page.evaluate(() => {
         const anchor = document.querySelector('[data-fx-face]');
-        const top = document.querySelector('.hero__top');
+        const header = document.querySelector('body > header, header');
         const title = document.querySelector('#hero-title');
-        if (!anchor || !top || !title) return null;
-        const style = getComputedStyle(anchor);
+        if (!anchor || !header || !title) return null;
         const box = anchor.getBoundingClientRect();
         return {
           anchorTop: box.top,
           anchorBottom: box.bottom,
           anchorHeight: box.height,
-          labelsBottom: top.getBoundingClientRect().bottom,
+          headerBottom: header.getBoundingClientRect().bottom,
           titleTop: title.getBoundingClientRect().top,
           titleBottom: title.getBoundingClientRect().bottom,
-          // Numbers: the CSS may be minified (`.45`).
-          dim: Number(style.getPropertyValue('--fx-face-dim')),
-          vortex: Number(style.getPropertyValue('--fx-face-vortex')),
-          quiet: Number(style.getPropertyValue('--fx-face-vortex-quiet')),
+          dim: Number(getComputedStyle(anchor).getPropertyValue('--fx-face-dim')),
         };
       });
       expect(layout, `${width}px`).not.toBeNull();
       if (!layout) continue;
-      expect(layout.anchorTop, `below the labels at ${width}px`).toBeGreaterThanOrEqual(
-        layout.labelsBottom,
+      expect(layout.anchorTop, `below the header at ${width}px`).toBeGreaterThanOrEqual(
+        layout.headerBottom - 0.5,
       );
       expect(layout.anchorBottom, `above the H1 at ${width}px`).toBeLessThanOrEqual(
         layout.titleTop,
       );
-      // Big enough to read as a face, and the H1 still on the first screen.
-      expect(layout.anchorHeight, `head box at ${width}px`).toBeGreaterThanOrEqual(height * 0.29);
-      expect(layout.titleBottom, `H1 on the first screen at ${width}px`).toBeLessThanOrEqual(
-        height,
-      );
-      expect(layout).toMatchObject({ dim: 0, vortex: 1, quiet: 0.45 });
+      // Big enough to read as a portrait, and the H1 still on the first screen.
+      expect(layout.anchorHeight, `head box at ${width}px`).toBeGreaterThanOrEqual(height * 0.39);
+      expect(
+        layout.titleBottom,
+        `H1 on the first screen at ${width}x${height}`,
+      ).toBeLessThanOrEqual(height);
+      expect(layout.dim).toBe(0);
     }
   });
 
-  test('keeps the vortex at full strength from the tablet up', async ({ page }) => {
-    for (const width of [768, 1280]) {
-      await page.setViewportSize({ width, height: 900 });
+  // P1.FACE.16: from the tablet up the head's box stays below the corner labels; from the desktop
+  // up the badge stands level with the buttons.
+  test('keeps the head clear of the labels and the badge level with the buttons', async ({
+    page,
+  }) => {
+    for (const [width, height] of [
+      [768, 1024],
+      [1024, 768],
+      [1280, 800],
+      [1920, 1080],
+    ] as const) {
+      await page.setViewportSize({ width, height });
       await page.goto('/');
-      const quiet = await page
-        .locator('[data-fx-face]')
-        .evaluate((anchor) => getComputedStyle(anchor).getPropertyValue('--fx-face-vortex-quiet'));
-      expect(Number(quiet), `${width}px`).toBe(0);
+      const layout = await page.evaluate(() => {
+        const box = (selector: string) =>
+          document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
+        const middle = (rect: DOMRect) => rect.top + rect.height / 2;
+        return {
+          labelsBottom: box('.hero__top').bottom,
+          // The head fills 92 % of the box, centred (FACE_ANCHOR_FILL).
+          headTop: box('[data-fx-face]').top + box('[data-fx-face]').height * 0.04,
+          badgeOffset: middle(box('.hero__meta')) - middle(box('.hero__actions')),
+        };
+      });
+      expect(layout.headTop, `${width}px`).toBeGreaterThanOrEqual(layout.labelsBottom);
+      if (width >= 1024) expect(Math.abs(layout.badgeOffset), `${width}px`).toBeLessThanOrEqual(2);
     }
   });
 

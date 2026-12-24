@@ -3,7 +3,7 @@
 // The hero draws face.bin with WebGL (src/fx/face/points.ts). This page must not load three.js, so
 // it projects the same points orthographically and splats them into a float buffer with additive
 // blending, then writes one ImageData. The rules mirror the hero shader in a simpler form: brightness
-// from the scan, a depth fade, the fixed side light and rim (FACE_LIGHT, tested equal) and a coarse
+// from the scan, a depth fade, a fixed side light and rim (softer than the hero's) and a coarse
 // depth buffer standing in for the invisible occluder pass. Pure functions only: the controller owns
 // the canvas, tests cover the math.
 
@@ -68,7 +68,10 @@ export interface Bounds {
   radius: number;
 }
 
-/** Same values as FACE_LIGHT in src/fx/face/points.ts (that module imports three.js). */
+/**
+ * Side light and rim of this page. The hero lit the head the same way until P1.FACE.16 made its key
+ * harder and its shadow deeper; here the whole head stays readable, because the steps explain it.
+ */
 export const LIGHT = {
   DIRECTION: [-0.75, 0.4, 0.5],
   WRAP: 0.25,
@@ -79,7 +82,7 @@ export const LIGHT = {
   RIM_POWER: 3,
 } as const;
 
-/** Same as FACE_LOOK: luminance percentiles, darkest alpha, depth fade range and floor. */
+/** Luminance percentiles (as in FACE_LOOK), darkest alpha, depth fade range and floor. */
 export const LOOK = {
   LUMA_LOW_PERCENTILE: 0.05,
   LUMA_HIGH_PERCENTILE: 0.9,

@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { scrollHero } from '../fixtures/scroll-hero';
 
-// P1.FACE.09: scrolling the hero away flies the head's points back into the vortex, and scrolling
+// P1.FACE.09: scrolling the hero away turns the whole head into the stream of dust, and scrolling
 // up brings them home; at 60 FPS on the high tier. Read from the debug panel (`?fx=debug`,
 // P1.FX.19). Needs hardware WebGL, so it is skipped in CI; the look is judged by eye in a headed
 // browser (PR).
@@ -52,7 +52,7 @@ test('scrolling the hero away dissolves the head, scrolling back re-forms it', a
   await scrollHero(page, heroHeight * 0.3);
   await expect.poll(() => read(page, 'face-dissolve'), { timeout: 3000 }).toBeGreaterThan(0.2);
   expect(await read(page, 'face-dissolve')).toBeLessThan(1);
-  // Past the end of the range (60 % of the hero): every point is back in the vortex.
+  // Past the end of the range (60 % of the hero): every point is in the stream.
   await scrollHero(page, heroHeight * 0.5);
   await expect.poll(() => read(page, 'face-dissolve'), { timeout: 3000 }).toBe(1);
   // Back to the top: the head re-forms completely.

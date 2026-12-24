@@ -1,8 +1,8 @@
 // Home Orbit (P1.FX.22, depth since P1.FX.23). Every particle keeps its identity (two sets of
 // random numbers) across the Home sections. Each section is a pure function of identity and time,
 // in CSS px around the middle of the viewport: x right, y up, z towards the viewer, with the page
-// at z = 0. The FX camera projects them, so a ring passes behind the hero head through the head's
-// own depth shell (face-occluder) and in front of its shoulders.
+// at z = 0. The FX camera projects them, so the hero's stream (P1.FACE.16) starts behind the head,
+// hidden by the head's own depth shell (face-occluder).
 //
 // Between two sections every lane of a ring leaves a little after the previous one, and all of them
 // swing to the same side on the way, so the change reads as one turn of the vortex. Blending the
@@ -51,6 +51,9 @@ varying float vSoft;
 varying vec4 vTint;
 
 const float TURN = 6.2831853;
+// Height of the head's model unit against its place on the page (hero.ts: FACE_ANCHOR_FILL
+// over the head's height down to CHIN_Y).
+const float HEAD_UNIT = 0.82;
 const float LANES = 20.0;
 // Share of the change that the last lane waits, and the extra random wait of single particles.
 const float LANE_DELAY = 0.3;
@@ -134,12 +137,32 @@ Grain diskRing(vec4 a, vec4 b, vec3 center, float r0, float r1, float tilt, floa
   return g;
 }
 
-Grain heroRing(vec4 a, vec4 b) {
+// The dust behind the hero head (P1.FACE.16): particles leave the back of the head and drift to the
+// right, along the same path as the points that come loose from the head (face-points.vert.glsl).
+// Most of them are too faint to see one by one; they are there for the flight that follows.
+Grain heroStream(vec4 a, vec4 b) {
   vec4 head = uFrames[0];
-  // Lengths are shares of the anchor's height: the inner edge clears the ears, and its front half
-  // crosses under the chin.
-  vec3 center = onPage(head.xy) - vec3(0.0, 0.12 * head.w, 0.0);
-  return diskRing(a, b, center, 0.47 * head.w, 0.92 * head.w, 0.42, 0.22, 1.0, 0.42);
+  float unit = HEAD_UNIT * head.w;
+  // Denser towards the crown, sparse below the ear.
+  float y = mix(0.56, -0.42, pow(a.y, 1.6));
+  float way = fract(a.x + uOrbitTime * (0.012 + 0.03 * b.w));
+  float drift = way * (0.3 + 0.7 * way) * (0.75 + 1.1 * b.z);
+  float lift = sin(y * 7.0 + 2.0 * a.w + drift * 1.5 - uOrbitTime * 0.25) + 0.9 * (a.w - 0.5);
+  // The same dust on every breakpoint: a small head gets fewer and smaller grains.
+  float close = clamp(unit / 500.0, 0.6, 1.4);
+  float grain = step(b.x, 0.24 * close * close);
+  Grain g;
+  g.pos = onPage(head.xy) + unit * vec3(
+    0.26 * sqrt(max(1.0 - y * y * 3.2, 0.0)) + 0.06 * (a.z - 0.5) + drift,
+    y - 0.09 + 0.18 * drift * lift,
+    -0.3 * a.z - 0.1 - 0.26 * drift
+  );
+  g.white = 1.0;
+  g.blue = 0.85;
+  g.alpha = mix(0.02, 0.8, grain) * smoothstep(0.0, 0.12, way) * (1.0 - smoothstep(0.45, 1.0, way));
+  g.size = mix(1.2, 2.2 * close, grain);
+  g.tint = vec4(0.0);
+  return g;
 }
 
 // The flight between the hero and the work (P1.FX.24): the lanes run past the viewer as the wall of
@@ -507,7 +530,7 @@ Grain contactRing(vec4 a, vec4 b) {
 
 Grain orbitShape(int section, vec4 a, vec4 b) {
   Grain g;
-  if (section == 0) g = heroRing(a, b);
+  if (section == 0) g = heroStream(a, b);
   else if (section == 1) g = workRing(a, b);
   else if (section == 2) g = serviceSign(a, b);
   else if (section == 3) g = processPath(a, b);
@@ -516,11 +539,10 @@ Grain orbitShape(int section, vec4 a, vec4 b) {
   return g;
 }
 
-void applyOrbit(vec2 id, float life, float pixelRatio, float quiet, inout float white, inout float accent, inout float alpha) {
+void applyOrbit(vec2 id, float life, float pixelRatio, inout float white, inout float accent, inout float alpha) {
   vec4 a = orbitHash(id + 3.7);
   vec4 b = orbitHash(id.yx + 71.9);
   Grain g = orbitShape(uFrom, a, b);
-  g.alpha *= uFrom == 0 ? 1.0 - quiet : 1.0;
   if (uMix > 0.0) {
     Grain next = orbitShape(uTo, a, b);
     float wait = LANE_DELAY * a.y + GRAIN_DELAY * b.w * b.w;
