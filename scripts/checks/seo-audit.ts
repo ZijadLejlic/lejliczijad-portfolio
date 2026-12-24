@@ -79,32 +79,58 @@ export function internalPath(href: string, from: string, base: string): string |
   return url.pathname;
 }
 
+/** Comments and raw blocks: matched so that nothing inside them is read as markup. */
+const SKIPPED = ['script', 'style', 'template']
+  .map((name) => `<${name}\\b[\\s\\S]*?</${name}\\s*>`)
+  .concat('<!--[\\s\\S]*?-->')
+  .join('|');
+/** A skipped block, a title with its text, or a tag. The page is only read, never rewritten. */
+const TOKEN = new RegExp(
+  `(${SKIPPED})|<title\\b[^>]*>([\\s\\S]*?)</title\\s*>|<(/?[a-z][a-z0-9-]*)\\b[^>]*>`,
+  'gi',
+);
+const MARKUP = new RegExp(`(?:${SKIPPED}|<[^>]*>)`, 'i');
+
 export function parsePage(html: string, path: string, base: string): Omit<Page, 'status'> {
-  const clean = html.replace(/<!--[\s\S]*?-->|<(script|style|template)\b[\s\S]*?<\/\1\s*>/gi, '');
-  const head = /<head\b[\s\S]*?<\/head>/i.exec(clean)?.[0] ?? '';
-  const metas = head.match(/<meta\b[^>]*>/gi) ?? [];
-  const meta = (name: string): string[] =>
-    metas
-      .filter((tag) => attribute(tag, 'name')?.toLowerCase() === name)
-      .map((tag) => attribute(tag, 'content') ?? '');
-  const links = (clean.match(/<a\b[^>]*>/gi) ?? [])
-    .map((tag) => internalPath(attribute(tag, 'href') ?? '', path, base))
-    .filter((target): target is string => target !== undefined && !SKIP_PATH.test(target));
-  const main = /<main\b[\s\S]*?<\/main>/i.exec(clean)?.[0];
-  const text = main
-    ?.replace(/<[^>]+>/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const titles: string[] = [];
+  const descriptions: string[] = [];
+  const canonicals: string[] = [];
+  const links = new Set<string>();
+  let noindex = false;
+  let inHead = false;
+  let mainStart: number | undefined;
+  let text = '';
+  for (const match of html.matchAll(TOKEN)) {
+    const [tag, skipped, title, rawName] = match;
+    if (skipped) continue;
+    if (title !== undefined) {
+      // An <svg><title> in the body is not the page title.
+      if (inHead) titles.push(decode(title).trim());
+      continue;
+    }
+    const name = rawName?.toLowerCase();
+    if (name === 'head' || name === '/head') inHead = name === 'head';
+    else if (name === 'main') mainStart = match.index + tag.length;
+    else if (name === '/main' && mainStart !== undefined) {
+      text = html.slice(mainStart, match.index).split(MARKUP).join(' ').replace(/\s+/g, ' ').trim();
+    } else if (name === 'a') {
+      const target = internalPath(attribute(tag, 'href') ?? '', path, base);
+      if (target !== undefined && !SKIP_PATH.test(target)) links.add(target);
+    } else if (inHead && name === 'meta') {
+      const key = attribute(tag, 'name')?.toLowerCase();
+      const value = attribute(tag, 'content') ?? '';
+      if (key === 'description') descriptions.push(value);
+      if (key === 'robots' && value.includes('noindex')) noindex = true;
+    } else if (inHead && name === 'link' && attribute(tag, 'rel') === 'canonical') {
+      canonicals.push(attribute(tag, 'href') ?? '');
+    }
+  }
   return {
-    noindex: meta('robots').some((value) => value.includes('noindex')),
-    titles: [...head.matchAll(/<title[^>]*>([\s\S]*?)<\/title>/gi)].map((m) =>
-      decode(m[1] ?? '').trim(),
-    ),
-    descriptions: meta('description'),
-    canonicals: (head.match(/<link\b[^>]*>/gi) ?? [])
-      .filter((tag) => attribute(tag, 'rel') === 'canonical')
-      .map((tag) => attribute(tag, 'href') ?? ''),
-    links: [...new Set(links)],
+    noindex,
+    titles,
+    descriptions,
+    canonicals,
+    links: [...links],
     content: text ? createHash('sha256').update(text).digest('hex') : undefined,
   };
 }
