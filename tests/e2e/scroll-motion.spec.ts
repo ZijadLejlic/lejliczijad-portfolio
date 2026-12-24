@@ -79,8 +79,8 @@ test.describe('scroll motion with motion allowed', () => {
   test('moves the hero copy up as the hero scrolls away, and back', async ({ page }) => {
     await page.goto(withFxOff('/'));
     const copy = page.locator('.hero__copy');
-    // Wait until GSAP is running on the page (the footer CTA is a pending reveal).
-    await expect(page.locator('#footer-cta-title')).toHaveAttribute(STATE, 'pending');
+    // Wait until GSAP is running on the page (the final CTA is a pending reveal).
+    await expect(page.locator('#final-cta-title')).toHaveAttribute(STATE, 'pending');
 
     const shift = () =>
       copy.evaluate((element) => new DOMMatrixReadOnly(getComputedStyle(element).transform).m42);

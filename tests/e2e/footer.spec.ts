@@ -7,7 +7,7 @@ const WIDTHS = [375, 768, 1280, 1920] as const;
 test.describe('Footer', () => {
   test('is the page contentinfo with the CTA, navigation and legal links', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/');
+    await page.goto('/privacy');
 
     const bar = page.getByRole('contentinfo');
     await expect(bar).toBeVisible();
@@ -36,6 +36,15 @@ test.describe('Footer', () => {
       'Terms',
     ]);
     await expect(bar.getByText('Available for new projects')).toBeVisible();
+  });
+
+  test('Home closes with one call to action, its own', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Let’s build something' })).toHaveCount(1);
+    const bar = page.getByRole('contentinfo');
+    await expect(bar.getByRole('navigation', { name: 'Footer' })).toBeVisible();
+    await expect(bar.getByRole('heading')).toHaveCount(0);
+    await expect(bar.getByRole('link', { name: 'Book a call' })).toHaveCount(0);
   });
 
   test('shows the Sarajevo time with the right zone, and keeps it current', async ({ page }) => {
@@ -72,7 +81,7 @@ test.describe('Footer', () => {
   for (const width of WIDTHS) {
     test(`stays inside the margins at ${width} px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto('/');
+      await page.goto('/privacy');
 
       const overflow = await page.evaluate(() => {
         const root = document.documentElement;
@@ -93,7 +102,7 @@ test.describe('Footer', () => {
 
   test('footer links reach every target size of 24 px or more', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
-    await page.goto('/');
+    await page.goto('/privacy');
     const small = await page.evaluate(() =>
       [...document.querySelectorAll('.site-footer a')]
         .map((a) => ({ text: a.textContent?.trim(), ...a.getBoundingClientRect().toJSON() }))
