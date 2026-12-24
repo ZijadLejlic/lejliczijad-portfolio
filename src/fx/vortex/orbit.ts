@@ -187,5 +187,11 @@ export function createOrbit(
     const selected = page.projects.findIndex((a) => a.hasAttribute('data-active'));
     uniforms.uProject.value += (selected - uniforms.uProject.value) * blend;
   }
-  return { uniforms, update };
+  /** How much of the vortex is at the work section: 1 = all of it, 0 = none. */
+  function workShare(): number {
+    const { uFrom, uTo, uMix } = uniforms;
+    if (uFrom.value === WORK) return uTo.value === WORK ? 1 : 1 - uMix.value;
+    return uTo.value === WORK ? uMix.value : 0;
+  }
+  return { uniforms, update, workShare };
 }

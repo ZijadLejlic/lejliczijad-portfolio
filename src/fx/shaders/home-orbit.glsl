@@ -14,7 +14,9 @@
 //           CSS px), uFrom, uTo, uMix (the two sections on screen and the way between them),
 //           uNodes (process markers, CSS px), uProgress (0..4, where the light is), uSymbols (open
 //           service), uProject (selected project), uFlight (screens scrolled since the hero, moves
-//           the tunnel of the flight).
+//           the tunnel of the flight). The project pictures (P1.FX.25, src/fx/pictures): uPictures
+//           (1 = drawn on the canvas), uPictureA, uPictureB, uPictureChange, uPictureShown (see
+//           project-picture.frag.glsl), uPicturePanel (plane px → page px), uPictureSize (px).
 uniform float uOrbit;
 uniform float uOrbitTime;
 uniform vec2 uOrbitSize;
@@ -29,8 +31,17 @@ uniform float uProgress;
 uniform float uSymbols[6];
 uniform float uProject;
 uniform float uFlight;
+uniform float uPictures;
+uniform float uPictureShown;
+uniform float uPictureChange;
+uniform vec2 uPictureSize;
+uniform mat4 uPicturePanel;
+uniform sampler2D uPictureA;
+uniform sampler2D uPictureB;
 
 varying float vSoft;
+// A colour of its own instead of white, grey and blue: rgb premultiplied by a.
+varying vec4 vTint;
 
 const float TURN = 6.2831853;
 const float LANES = 20.0;
@@ -39,6 +50,10 @@ const float LANE_DELAY = 0.3;
 const float GRAIN_DELAY = 0.1;
 // Most a particle may grow on its way past the viewer (only the flight comes that close).
 const float NEAREST = 5.0;
+// Share of the particles that build the project picture; the others stay in the ring around it.
+const float PICTURE_SHARE = 0.5;
+// The points are a few px wide, so they read a smaller copy of the picture (its third mip level).
+const float PICTURE_LOD = 2.0;
 
 struct Grain {
   vec3 pos;
@@ -46,6 +61,7 @@ struct Grain {
   float blue; // 0 = neutral, 1 = accent
   float alpha;
   float size; // px at the page's depth, before DPR
+  vec4 tint; // premultiplied, see vTint
 };
 
 vec4 orbitHash(vec2 p) {
@@ -101,6 +117,7 @@ Grain diskRing(vec4 a, vec4 b, vec3 center, float r0, float r1, float tilt, floa
   g.blue = mix(max(inner * 0.95, 0.1), 0.35, glint);
   g.alpha = mix(0.95 * filament, 0.27, dust) * edge + 0.55 * glint;
   g.size = mix(1.55, 1.35, dust) + 1.2 * glint;
+  g.tint = vec4(0.0);
   return g;
 }
 
@@ -151,14 +168,62 @@ Grain flightTunnel(vec4 a, vec4 b) {
   g.alpha = mix(2.8, 1.5, loose) * mix(2.4, 1.0, smoothstep(-1500.0, 200.0, z)) *
     smoothstep(-2800.0, -900.0, z) * (1.0 - smoothstep(620.0, 880.0, z));
   g.size = 1.7;
+  g.tint = vec4(0.0);
+  return g;
+}
+
+// One point of the project picture (P1.FX.25). A front from left to right (the same one as in
+// project-picture.frag.glsl) lifts the points off the old picture, lets them swirl and sets them down
+// in the colours of the next one. Where the sharp picture stands, its points are dark.
+Grain pictureGrain(vec4 a, vec4 b) {
+  vec2 uv = a.xy;
+  float front = 0.62 * uv.x + 0.38 * b.z;
+  float e = smoothstep(0.0, 1.0, clamp((uPictureChange - 0.5 * front) / 0.5, 0.0, 1.0));
+  float burst = sin(0.5 * TURN * e);
+  float unit = uPictureSize.x / 608.0;
+  vec3 q = vec3((uv - 0.5) * uPictureSize, 3.0);
+  q.xy = orbitTurn(burst * (0.35 + 0.75 * b.w)) * q.xy * (1.0 + 0.22 * burst * a.w);
+  q.z += burst * unit * (40.0 + 330.0 * a.z * a.z +
+    70.0 * sin((q.x * 0.016 + q.y * 0.012) / unit + 2.0 * uOrbitTime));
+  q.xy += 30.0 * unit * burst * vec2(sin(q.y * 0.022 / unit + 2.0 * uOrbitTime),
+    cos(q.x * 0.018 / unit + uOrbitTime));
+  float covered = smoothstep(0.05, 0.2, 1.1 * uPictureShown - 0.9 * front) *
+    (1.0 - smoothstep(0.0, 0.25, burst));
+  vec3 color = mix(textureLod(uPictureA, uv, PICTURE_LOD).rgb,
+    textureLod(uPictureB, uv, PICTURE_LOD).rgb, step(0.5, e));
+  Grain g;
+  g.pos = (uPicturePanel * vec4(q, 1.0)).xyz;
+  g.white = 1.0;
+  g.blue = step(0.6, b.w);
+  g.alpha = 1.6 * (1.0 - covered);
+  g.size = (2.5 - 0.35 * burst) * sqrt(uPictureSize.x * uPictureSize.y / 231000.0);
+  g.tint = vec4(color, 1.0) * (1.0 - 0.55 * burst);
   return g;
 }
 
 Grain workRing(vec4 a, vec4 b) {
   vec4 box = uFrames[1];
-  float roll = 0.39 - 0.8 * sin(uProject * 1.8);
-  Grain g = diskRing(a, b, onPage(box.xy), 0.52 * box.z, 0.76 * box.z, 0.9, roll, 1.0, 0.5);
-  g.alpha *= 0.75;
+  Grain g;
+  if (uPictures > 0.5) {
+    if (b.y < PICTURE_SHARE) g = pictureGrain(a, b);
+    else {
+      // Flatter than below: it runs behind the picture and in front of its lower edge.
+      vec4 seat = vec4(a.x + 0.41 * uProject, a.yzw);
+      vec4 kind = vec4(b.x, (b.y - PICTURE_SHARE) / (1.0 - PICTURE_SHARE), b.zw);
+      vec3 center = onPage(box.xy) - vec3(0.0, 0.02 * box.z, 0.0);
+      // The camera sees a ring above the middle of the screen from below, which would lift its front
+      // onto the middle of the picture; the tilt grows by that angle, so it looks the same anywhere.
+      float cameraPx = 0.5 * uOrbitSize.y * projectionMatrix[1][1];
+      float tilt = 0.34 + atan(center.y, cameraPx);
+      g = diskRing(seat, kind, center, 0.58 * box.z, 0.855 * box.z, tilt, -0.13, 1.0, 0.5);
+      // Fewer particles, the same light.
+      g.alpha *= 0.75 / (1.0 - PICTURE_SHARE);
+    }
+  } else {
+    float roll = 0.39 - 0.8 * sin(uProject * 1.8);
+    g = diskRing(a, b, onPage(box.xy), 0.52 * box.z, 0.76 * box.z, 0.9, roll, 1.0, 0.5);
+    g.alpha *= 0.75;
+  }
   return g;
 }
 
@@ -176,6 +241,7 @@ Grain serviceSymbol(vec4 a, vec4 b) {
   g.blue = float(strand < -1.0);
   g.alpha = 0.12 * (0.38 + 0.56 * wave * wave);
   g.size = 1.3 + 0.65 * b.y;
+  g.tint = vec4(0.0);
   return g;
 }
 
@@ -194,6 +260,7 @@ Grain processPath(vec4 a, vec4 b) {
   // The rope is thinner next to the phone's narrow column.
   float girth = clamp(uFrames[3].z / 620.0, 0.5, 1.0);
   Grain g;
+  g.tint = vec4(0.0);
   if (b.y < 0.1) {
     // The light: a comet whose head rests exactly on the active step.
     float back = a.x;
@@ -277,6 +344,7 @@ void applyOrbit(vec2 id, float life, float pixelRatio, float quiet, inout float 
     g.blue = mix(g.blue, next.blue, e);
     g.alpha = mix(g.alpha, next.alpha, e) * (1.0 + 0.8 * mid);
     g.size = mix(g.size, next.size, e);
+    g.tint = mix(g.tint, next.tint, e);
   }
 
   // CSS px → world: the camera looks down −z at the page's plane through the origin.
@@ -310,4 +378,5 @@ void applyOrbit(vec2 id, float life, float pixelRatio, float quiet, inout float 
   accent = mix(accent, g.blue, uOrbit);
   alpha = mix(alpha, life * glow * uOrbitGain, uOrbit);
   vSoft = clamp(blur, 0.0, 1.0) * uOrbit;
+  vTint = g.tint * uOrbit;
 }

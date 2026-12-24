@@ -6,7 +6,8 @@
 // Uniforms: uOpacity (peak alpha of one dot), uColorWhite, uColorGrey, uColorAccent (sRGB, 0..1),
 //           uAccentBoost (alpha factor for accent dots, so blue reads against white).
 // Varyings: vAlpha, vColorMix, vAccent, vSoft (0 = the crisp dot, 1 = an out-of-focus disc for the
-//           Home Orbit's near particles, P1.FX.23; see the vertex stage).
+//           Home Orbit's near particles, P1.FX.23; see the vertex stage), vTint (premultiplied colour
+//           that replaces white, grey and blue: the points of a project picture, P1.FX.25).
 
 uniform float uOpacity;
 uniform vec3 uColorWhite;
@@ -18,6 +19,7 @@ varying float vAlpha;
 varying float vColorMix;
 varying float vAccent;
 varying float vSoft;
+varying vec4 vTint;
 
 // Gaussian falloff: exp(-d * FALLOFF) is ~0.02 at the edge, so the disc fades out before the
 // discard and never shows a hard rim.
@@ -39,7 +41,7 @@ void main() {
   float shape = mix(crisp, disc, vSoft);
 
   vec3 neutral = mix(uColorGrey, uColorWhite, vColorMix);
-  vec3 color = mix(neutral, uColorAccent, vAccent);
+  vec3 color = mix(neutral, uColorAccent, vAccent) * (1.0 - vTint.a) + vTint.rgb;
   float alpha = shape * vAlpha * uOpacity * mix(1.0, uAccentBoost, vAccent);
   gl_FragColor = vec4(color, alpha);
 }

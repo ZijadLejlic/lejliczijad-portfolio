@@ -44,6 +44,7 @@ import { attachHeroFace } from './face/hero';
 import { browserIntroStorage, parseIntroOverride } from './face/intro';
 import { attachGlyphs } from './glyphs/glyphs';
 import { attachMouseField } from './vortex/mouse';
+import { createProjectPictures } from './pictures/pictures';
 import { createOrbit } from './vortex/orbit';
 import { createVortexParticles } from './vortex/particles';
 import { attachScrollReaction } from './vortex/scroll';
@@ -56,8 +57,9 @@ import { createVortexCamera, fitVortexCamera, poseVortex } from './vortex/view';
 const STATE_UPDATE_ORDER = -200;
 
 /**
- * Tiers with the particle page transition (P1.FX.14) and the flight to the projects (P1.FX.24);
- * `low` keeps Astro's fade and the plain change of sections.
+ * Tiers with the particle page transition (P1.FX.14), the flight to the projects (P1.FX.24) and the
+ * project pictures from particles (P1.FX.25); `low` keeps Astro's fade, the plain change of sections
+ * and the HTML pictures.
  */
 const FULL_TIERS: ReadonlySet<Quality> = new Set<Quality>(['high', 'medium']);
 
@@ -171,7 +173,19 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   const pointer = createPointerInput();
   const flight = createFlightStage();
   const orbit = createOrbit(pointer, flight.box);
-  const particles = createVortexParticles({ simulation, state, orbit: orbit.uniforms });
+  const pictures = createProjectPictures({
+    three: renderer.three,
+    camera,
+    orbit,
+    onError: report,
+  });
+  scene.add(pictures.mesh);
+  const particles = createVortexParticles({
+    simulation,
+    state,
+    orbit: orbit.uniforms,
+    pictures: pictures.uniforms,
+  });
   poseVortex(particles.points);
   scene.add(particles.points);
   // Text shields (P1.FX.12): drawn after the particles, they cap the vortex behind text.
@@ -231,19 +245,25 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   const setStatus = (next: FxStatus): void => {
     status = next;
     setFxStatus(canvas, next);
-    syncFlight();
+    syncFullTier();
   };
-  const syncFlight = (): void =>
-    flight.setLive(!stopped && status === 'running' && FULL_TIERS.has(renderer.quality));
+  const isFull = (): boolean =>
+    !stopped && status === 'running' && FULL_TIERS.has(renderer.quality);
+  const syncFullTier = (): void => {
+    flight.setLive(isFull());
+    pictures.setLive(isFull());
+  };
 
   // The particle page transition (P1.FX.14); it also applies the page state from <main>.
   const transitions = browserPageTransitions({
     setState: (next, options) => state.setState(next, options),
-    live: () => !stopped && status === 'running' && FULL_TIERS.has(renderer.quality),
+    live: isFull,
   });
 
   const stopDrawing = loop.subscribe((frame) => {
     orbit.update(frame, renderer.size, scroll.tracker.value, state.values.uAttract);
+    pictures.update(frame, renderer.size);
+    particles.setBehindPicture(pictures.mesh.visible);
     particles.update(renderer.size.pixelRatio);
     heroFace.update({
       pixelRatio: renderer.size.pixelRatio,
@@ -272,7 +292,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
       tierChanges.push(change.to);
       if (change.to === 'static') stop('static');
       else simulation.setQuality(change.to);
-      syncFlight();
+      syncFullTier();
     },
   });
 
@@ -309,6 +329,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     for (const off of offRenderer) off();
     transitions.dispose();
     flight.dispose();
+    pictures.dispose();
     stopDrawing();
     stopState();
     adaptive.dispose();

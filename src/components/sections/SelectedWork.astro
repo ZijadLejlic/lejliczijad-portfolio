@@ -12,6 +12,7 @@ import Text from '@/components/ui/Text.astro';
 import { caseStudyPath } from '@/layouts/case-study';
 import { WORK_PATH } from '@/layouts/work';
 import { FLIGHT_ATTRIBUTE, FLIGHT_TITLE_ATTRIBUTE } from '@/fx/flight/anchor';
+import { PICTURE_ATTRIBUTE } from '@/fx/pictures/anchor';
 import { revealAttributes } from '@/lib/motion';
 
 import { SELECTED_WORK_COPY, selectWork } from './selected-work';
@@ -24,6 +25,7 @@ interface Props {
 const selected = selectWork(Astro.props.projects);
 const flight = { [FLIGHT_ATTRIBUTE]: '' };
 const flightTitle = { [FLIGHT_TITLE_ATTRIBUTE]: '' };
+const picture = { [PICTURE_ATTRIBUTE]: '' };
 ---
 
 {selected.length > 0 && (
@@ -65,7 +67,7 @@ const flightTitle = { [FLIGHT_TITLE_ATTRIBUTE]: '' };
             </li>
           ))}
         </Stack>
-        <div data-orbit="work" class="work-preview">
+        <div data-orbit="work" class="work-preview" {...picture}>
           {selected.map((project, i) => (
             <Picture
               src={project.thumb}
@@ -171,5 +173,13 @@ const flightTitle = { [FLIGHT_TITLE_ATTRIBUTE]: '' };
   .work-preview :global(img.current) {
     opacity: 1;
     transform: none;
+  }
+
+  /* The canvas draws the picture (P1.FX.25, src/fx/pictures). The frame goes, not the images, and
+     without a transition: when the FX stops, the HTML picture is back at once. */
+  @media screen {
+    .work-preview[data-picture='webgl'] {
+      opacity: 0;
+    }
   }
 </style>
