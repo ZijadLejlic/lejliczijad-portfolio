@@ -1,0 +1,93 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+// The route itself, not handleContact(): how it reads the Worker env decides what a missing secret
+// looks like to the visitor (P1.QA.10). Forced to production, whatever the local `.env` says.
+vi.mock('@/lib/deploy-env', () => ({ isProduction: true }));
+
+const worker = vi.hoisted(() => ({ env: {} as Record<string, unknown> }));
+vi.mock('cloudflare:workers', () => ({
+  get env() {
+    return worker.env;
+  },
+}));
+
+const SITE = 'https://lejliczijad.com';
+
+const VARS = {
+  TURNSTILE_SECRET: '0x4AAAAAAAtestRealLookingSecret',
+  RESEND_API_KEY: 're_test_key',
+  IP_HASH_SALT: 's'.repeat(32),
+  CONTACT_TO: 'support@lejliczijad.com',
+  MAIL_FROM: 'Zijad Lejlić <support@lejliczijad.com>',
+  RL_FORMS: { limit: () => Promise.resolve({ success: true }) },
+};
+
+const VALID = {
+  name: 'Ada Lovelace',
+  email: 'ada@example.com',
+  projectType: 'web-app',
+  budget: '10-25k',
+  message: 'I need a booking system for our clinic.',
+  consent: true,
+  website: '',
+  elapsedMs: 12_000,
+  turnstileToken: 'XXXX.DUMMY.TOKEN',
+};
+
+async function post(env: Record<string, unknown>, init: RequestInit = {}): Promise<Response> {
+  worker.env = env;
+  const { ALL } = await import('@/pages/api/contact');
+  const request = new Request(`${SITE}/api/contact`, {
+    method: 'POST',
+    body: JSON.stringify(VALID),
+    headers: { 'Content-Type': 'application/json', Origin: SITE },
+    ...init,
+  });
+  const context = { request, locals: {} } as unknown as Parameters<typeof ALL>[0];
+  return ALL(context) as Promise<Response>;
+}
+
+// Siteverify says yes and Resend accepts; anything else would be a request the test did not expect.
+function stubNetwork() {
+  const urls: string[] = [];
+  vi.stubGlobal('fetch', (url: string) => {
+    urls.push(url);
+    const body = url.includes('siteverify')
+      ? { success: true, hostname: 'lejliczijad.com', action: 'contact', 'error-codes': [] }
+      : { id: 'email-1' };
+    return Promise.resolve(new Response(JSON.stringify(body)));
+  });
+  return urls;
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+describe('/api/contact route with an incomplete Worker env', () => {
+  it('delivers when every value is set', async () => {
+    const urls = stubNetwork();
+    const response = await post(VARS);
+    expect(response.status).toBe(200);
+    expect(urls.filter((url) => url.includes('resend'))).toHaveLength(2);
+  });
+
+  it.each(['TURNSTILE_SECRET', 'RESEND_API_KEY', 'IP_HASH_SALT', 'CONTACT_TO', 'MAIL_FROM'])(
+    'answers 503 internal_error as JSON and sends nothing without %s',
+    async (name) => {
+      const urls = stubNetwork();
+      const response = await post({ ...VARS, [name]: undefined });
+      expect(response.status).toBe(503);
+      expect(await response.json()).toMatchObject({ ok: false, error: { code: 'internal_error' } });
+      expect(urls.filter((url) => url.includes('resend'))).toStrictEqual([]);
+    },
+  );
+
+  it('refuses a salt shorter than 32 characters', async () => {
+    stubNetwork();
+    expect((await post({ ...VARS, IP_HASH_SALT: 'short' })).status).toBe(503);
+  });
+
+  it('still runs the transport guards without any secret', async () => {
+    const response = await post({}, { method: 'PUT' });
+    expect(response.status).toBe(405);
+  });
+});

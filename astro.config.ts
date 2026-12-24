@@ -110,8 +110,9 @@ export default defineConfig({
   },
   // Env contract from tech.md §9.7. Public vars are validated when `astro:env/client` is first
   // imported during dev/build (src/lib/deploy-env.ts), so a missing required var fails the build.
-  // Secrets are read at runtime from the Worker env (`wrangler secret put` / `.dev.vars`), are
-  // validated on first access and are never inlined into the bundle.
+  // Secrets are declared here for reference only. API routes read them from the Worker env with
+  // envString() (src/server/env.ts), because importing `astro:env/server` throws when any one of
+  // them is missing. They are never inlined into the bundle.
   env: {
     schema: {
       PUBLIC_SITE_URL: envField.string({ context: 'client', access: 'public', url: true }),
