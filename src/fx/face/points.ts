@@ -85,6 +85,13 @@ export const FACE_LOOK = {
    */
   OCCLUDER_SLOPE: 6,
   /**
+   * Splats shrink towards the silhouette (P1.FACE.15), so the shell does not stick out past the
+   * cheek and hide the ear behind it: the size factor of a splat seen edge-on, and the n·view
+   * range over which it grows back to full size.
+   */
+  OCCLUDER_EDGE_SIZE: 0.12,
+  OCCLUDER_EDGE_FACING: [0.05, 0.7] as const,
+  /**
    * Hover scatter (P1.FACE.08): each point's push varies by ± this share, so the edge of the hole
    * is ragged dust. Strength and springs are in scatter.ts.
    */
@@ -169,6 +176,17 @@ export function luminanceLevels(
 export function occluderDensityScale(count: number): number {
   if (count <= 0) return 1;
   return Math.max(Math.sqrt(FACE_REFERENCE_POINTS / count), 1);
+}
+
+/**
+ * Splat size factor for a surface at n·view = `facing` (1 = towards the camera, 0 = edge-on). The
+ * same curve as in face-occluder.vert.glsl, for tests.
+ */
+export function occluderEdgeScale(facing: number): number {
+  const [low, high] = FACE_LOOK.OCCLUDER_EDGE_FACING;
+  const t = Math.min(Math.max((facing - low) / (high - low), 0), 1);
+  const share = t * t * (3 - 2 * t);
+  return FACE_LOOK.OCCLUDER_EDGE_SIZE + (1 - FACE_LOOK.OCCLUDER_EDGE_SIZE) * share;
 }
 
 export interface FacePointsOptions {
@@ -333,6 +351,8 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
     uSplatSize: { value: FACE_LOOK.OCCLUDER_SPLAT * occluderDensityScale(face.count) },
     uDepthBias: { value: FACE_LOOK.OCCLUDER_BIAS },
     uSlope: { value: FACE_LOOK.OCCLUDER_SLOPE },
+    uEdgeSize: { value: FACE_LOOK.OCCLUDER_EDGE_SIZE },
+    uEdgeFacing: { value: new Vector2(...FACE_LOOK.OCCLUDER_EDGE_FACING) },
     uViewportHeight: { value: 1 },
   };
   const occluderMaterial = new ShaderMaterial({

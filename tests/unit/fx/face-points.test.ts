@@ -18,6 +18,7 @@ import {
   faceDensityScale,
   luminanceLevels,
   occluderDensityScale,
+  occluderEdgeScale,
   type FacePoints,
 } from '@/fx/face/points';
 import introGlsl from '@/fx/shaders/face-intro.glsl?raw';
@@ -116,6 +117,21 @@ describe('createFacePoints', () => {
     expect(occluder.material.depthWrite).toBe(true);
     expect(occluder.material.blending).toBe(NoBlending);
     expect(occluder.material.uniforms.uDepthBias?.value).toBe(FACE_LOOK.OCCLUDER_BIAS);
+  });
+
+  it('keeps the shell inside the silhouette, so it hides no ear behind the cheek (P1.FACE.15)', () => {
+    // A round head: a splat at n·view = facing sits radius × (1 − sin) inside the silhouette.
+    const headRadius = 0.25;
+    for (const count of [FACE_REFERENCE_POINTS, 12_000]) {
+      const splatRadius = (FACE_LOOK.OCCLUDER_SPLAT * occluderDensityScale(count)) / 2;
+      for (let facing = 0; facing <= 1; facing += 0.01) {
+        const inside = headRadius * (1 - Math.sqrt(1 - facing * facing));
+        // Model units; the old full-size splats stuck out by 0.015 to 0.026.
+        expect(splatRadius * occluderEdgeScale(facing) - inside).toBeLessThan(0.0035);
+      }
+    }
+    expect(occluderEdgeScale(1)).toBe(1);
+    expect(occluderEdgeScale(0)).toBe(FACE_LOOK.OCCLUDER_EDGE_SIZE);
   });
 
   it('grows the occluder splats for tiers with fewer points, without a cap', () => {
