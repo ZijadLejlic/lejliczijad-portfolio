@@ -801,7 +801,7 @@ Svaka stranica usluge:
 - [ ] **P3.QA.06** Offline ili mrežne greške (forma pokazuje jasnu poruku) · Ko: A
 
 #### P3.SEO: SEO audit
-- [~] **P3.SEO.01** Kompletan tehnički SEO audit (crawl cijelog sajta: statusni kodovi, canonical, duplikati, dubina, orphan stranice, meta dužine) · Ko: A (agent: claude, 2026-12-24)
+- [x] **P3.SEO.01** Kompletan tehnički SEO audit (crawl cijelog sajta: statusni kodovi, canonical, duplikati, dubina, orphan stranice, meta dužine) · Ko: A · **Bilješka (2026-12-24):** `pnpm check:seo` + `docs/seo/audit.md`. Produkcija: 14 URL-ova, 0 grešaka, 1 upozorenje (`/lab/face-scan-explained` ima 1 interni link, ide u P2.SEO.04). **Nije provjereno:** stranice koje još nisu objavljene; audit ponoviti prije lansiranja v2.
 - [ ] **P3.SEO.02** Schema validator za sve stranice · Ko: A
 - [ ] **P3.SEO.03** OG preview (LinkedIn Post Inspector, X, Facebook, Slack, WhatsApp) · Ko: A+Z
 - [ ] **P3.SEO.04** Search Console: Coverage, Enhancements, CWV, bez grešaka · Ko: Z (A analizira)
