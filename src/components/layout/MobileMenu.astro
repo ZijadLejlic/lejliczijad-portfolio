@@ -18,6 +18,7 @@ import { HEADER_CTA, MOBILE_NAV_LABEL, PRIMARY_NAV } from '@/data/nav';
 import { trackAttributes } from '@/lib/analytics';
 import { site } from '@/data/site';
 
+import { builtLinks } from './built-links';
 import { navCurrent } from './header';
 import {
   MOBILE_MENU_CLOSE_LABEL,
@@ -71,7 +72,7 @@ const { path } = Astro.props;
       <nav aria-label={MOBILE_NAV_LABEL}>
         {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list" (see Stack). */}
         <ul class="mobile-menu__list" role="list">
-          {PRIMARY_NAV.map((item) => (
+          {builtLinks(PRIMARY_NAV).map((item) => (
             <li class="mobile-menu__item">
               <Link variant="quiet" href={item.href} aria-current={navCurrent(path, item.href)}>
                 {item.label}

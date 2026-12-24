@@ -23,6 +23,7 @@ import { pageExists } from '@/lib/seo/llms-txt';
 
 const routeFiles = Object.keys(import.meta.glob('/src/pages/**/*.astro'));
 const hasEstimate = pageExists('/estimate', routeFiles);
+const hasImpressum = pageExists(IMPRESSUM_PATH, routeFiles);
 const hasGuide = pageExists('/guide/web-app-cost', routeFiles);
 const mail = `mailto:${site.email}`;
 ---
@@ -48,11 +49,17 @@ const mail = `mailto:${site.email}`;
     <Link href={mail} variant="inline">
       {site.email}
     </Link>
-    . My postal address is in the{' '}
-    <Link href={IMPRESSUM_PATH} variant="inline">
-      Impressum
-    </Link>
     .
+    {hasImpressum && (
+      <Fragment>
+        {' '}
+        My postal address is in the{' '}
+        <Link href={IMPRESSUM_PATH} variant="inline">
+          Impressum
+        </Link>
+        .
+      </Fragment>
+    )}
   </p>
 
   <h2 id="short-version">The short version</h2>

@@ -1,3 +1,4 @@
+import { builtLinks } from '@/components/layout/built-links';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -114,7 +115,7 @@ describe('Footer markup', () => {
 
   beforeAll(async () => {
     container = await AstroContainer.create();
-    html = await container.renderToString(Footer, { props: { path: '/about' } });
+    html = await container.renderToString(Footer, { props: { path: '/process' } });
   });
 
   const anchor = (href: string): string =>
@@ -137,13 +138,13 @@ describe('Footer markup', () => {
   });
 
   it('links every primary, secondary and legal page', () => {
-    for (const item of [...PRIMARY_NAV, ...FOOTER_NAV, ...LEGAL_NAV]) {
+    for (const item of builtLinks([...PRIMARY_NAV, ...FOOTER_NAV, ...LEGAL_NAV])) {
       expect(anchor(item.href), item.href).toBeTruthy();
     }
   });
 
   it('marks the current page', () => {
-    expect(anchor('/about')).toContain('aria-current="page"');
+    expect(anchor('/process')).toContain('aria-current="page"');
     expect(anchor('/work')).not.toContain('aria-current');
   });
 

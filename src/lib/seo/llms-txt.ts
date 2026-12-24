@@ -69,10 +69,13 @@ export interface LlmsTxtInput {
   routeFiles: readonly string[];
 }
 
-/** True when a static page file serves `path`; `/work` matches `work.astro` and `work/index.astro`. */
+/**
+ * True when a page file serves `path`; `/work` matches `work.astro` and `work/index.astro`, and
+ * `/blog` also matches the paginated `blog/[...page].astro`.
+ */
 export function pageExists(path: string, routeFiles: readonly string[]): boolean {
   const base = path === '/' ? '/src/pages/index' : `/src/pages${path}`;
-  const candidates = path === '/' ? [base] : [base, `${base}/index`];
+  const candidates = path === '/' ? [base] : [base, `${base}/index`, `${base}/[...page]`];
   return routeFiles.some((file) => candidates.some((c) => file === `${c}.astro`));
 }
 

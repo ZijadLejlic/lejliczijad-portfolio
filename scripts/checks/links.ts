@@ -36,13 +36,7 @@ const INTERNAL_HOSTS = new Set(['localhost', '127.0.0.1', new URL(site.url).host
  * Routes that are linked but not built yet. Remove each one when its page lands; the list must be
  * empty at launch (`pnpm check:links:strict`).
  */
-export const PENDING_ROUTES: readonly string[] = [
-  '/about',
-  '/estimate',
-  '/guide/web-app-cost',
-  '/impressum',
-  '/resume',
-];
+export const PENDING_ROUTES: readonly string[] = [];
 const REQUEST_TIMEOUT_MS = 20_000;
 /** Pages and files that answer bots with these codes are alive; a human gets through. */
 const BOT_WALL_STATUS = { '403': 'warn', '429': 'warn', '999': 'warn' } as const;

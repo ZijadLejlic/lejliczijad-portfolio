@@ -32,7 +32,7 @@ test.describe('Mobile menu', () => {
     await expect(page.locator('html')).toHaveAttribute('data-scroll-lock', /.+/);
     await expect(
       menu(page).getByRole('navigation', { name: 'Mobile' }).getByRole('link'),
-    ).toHaveText(['Work', 'Services', 'About', 'Process', 'Blog']);
+    ).toHaveText(['Work', 'Services', 'Process', 'Blog']);
     await expect(menu(page).getByRole('link', { name: 'Book a call' })).toBeVisible();
   });
 
@@ -122,7 +122,6 @@ test.describe('Mobile menu, keyboard', () => {
       'Close menu',
       'Work',
       'Services',
-      'About',
       'Process',
       'Blog',
       'Book a call',

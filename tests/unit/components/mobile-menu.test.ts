@@ -1,3 +1,4 @@
+import { builtLinks } from '@/components/layout/built-links';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import { beforeAll, describe, expect, it } from 'vitest';
 
@@ -70,16 +71,20 @@ describe('MobileMenu', () => {
     expect(html).toContain(`aria-label="${MOBILE_MENU_CLOSE_LABEL}"`);
     expect(html).toContain(`<nav aria-label="${MOBILE_NAV_LABEL}"`);
     const hrefs = [...html.matchAll(/<a[^>]*href="(\/[a-z]*)"/g)].map((m) => m[1]);
-    expect(hrefs).toEqual(['/', ...PRIMARY_NAV.map((item) => item.href), HEADER_CTA.href]);
+    expect(hrefs).toEqual([
+      '/',
+      ...builtLinks(PRIMARY_NAV).map((item) => item.href),
+      HEADER_CTA.href,
+    ]);
     expect(html).toContain(`${site.name}, home`);
   });
 
   it('marks the current page like the header does', async () => {
-    const html = await render('/about');
+    const html = await render('/process');
     expect(html.match(/aria-current="page"/g)).toHaveLength(1);
-    expect(navCurrent('/about', '/about')).toBe('page');
+    expect(navCurrent('/process', '/process')).toBe('page');
     expect(html).toMatch(
-      /<a[^>]*href="\/about"[^>]*aria-current="page"|<a[^>]*aria-current="page"[^>]*href="\/about"/,
+      /<a[^>]*href="\/process"[^>]*aria-current="page"|<a[^>]*aria-current="page"[^>]*href="\/process"/,
     );
   });
 });

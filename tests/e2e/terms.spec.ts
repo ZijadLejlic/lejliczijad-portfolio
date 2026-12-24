@@ -22,10 +22,8 @@ test.describe('terms of service', () => {
       'href',
       '/privacy',
     );
-    await expect(main.getByRole('link', { name: 'Impressum' })).toHaveAttribute(
-      'href',
-      '/impressum',
-    );
+    // No Impressum page yet (P1.LEGAL.02), so nothing may link to it.
+    await expect(main.getByRole('link', { name: 'Impressum' })).toHaveCount(0);
     await expect(main.getByRole('link', { name: site.email }).first()).toHaveAttribute(
       'href',
       `mailto:${site.email}`,

@@ -23,6 +23,7 @@ import { site } from '@/data/site';
 import { trackAttributes } from '@/lib/analytics';
 import { fxShieldAttributes } from '@/lib/fx-shield';
 
+import { builtLinks } from './built-links';
 import { HEADER_ATTR, HEADER_STATE_ATTR, navCurrent } from './header';
 import MobileMenu from './MobileMenu.astro';
 
@@ -52,7 +53,7 @@ const scrollAttributes = { [HEADER_ATTR]: '', [HEADER_STATE_ATTR]: 'top' };
     <nav class="site-header__nav" aria-label={PRIMARY_NAV_LABEL}>
       {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list" (see Stack). */}
       <ul class="site-header__list" role="list">
-        {PRIMARY_NAV.map((item) => (
+        {builtLinks(PRIMARY_NAV).map((item) => (
           <li>
             <Link variant="quiet" href={item.href} aria-current={navCurrent(path, item.href)}>
               {item.label}
