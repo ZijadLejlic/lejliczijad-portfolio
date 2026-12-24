@@ -35,6 +35,9 @@ const IDLE_MS = Number(process.env.FX_MEMORY_IDLE_MS ?? 10 * 60_000);
 const SAMPLE_EVERY_MS = 60_000;
 /** "Gotovo kad" in prd.md P1.FX.21: no growth over 10 %. */
 const MAX_GROWTH = 0.1;
+/** Visits to the project pictures (P1.FX.25), and those before the first sample. */
+const PICTURE_VISITS = 15;
+const PICTURE_WARM_UP = 5;
 /** Time for a page to settle after a navigation: transition `in` (350 ms), idle callbacks, GC. */
 const SETTLE_MS = 1500;
 
@@ -336,4 +339,36 @@ test('50 navigations and idle keep JS and GPU memory flat', async ({ page }, inf
       );
     }
   }
+});
+
+// The test above stays at the top of Home, so it never gets to the project pictures (P1.FX.25).
+// Their textures are made near the work section and have to go with the page.
+test('visits to the project pictures leave no textures behind', async ({ page }) => {
+  test.setTimeout(3 * 60_000);
+  await page.addInitScript(instrumentWebGl);
+  await page.goto('/?fx=high&intro=off');
+  const canvas = page.locator('#fx');
+  await expect(canvas).toHaveAttribute('data-fx-status', /^(running|static|failed)$/, {
+    timeout: 20_000,
+  });
+  test.skip((await canvas.getAttribute('data-fx-status')) !== 'running', 'No hardware WebGL2');
+
+  const visit = async (): Promise<void> => {
+    await page.locator('[data-picture]').scrollIntoViewIfNeeded();
+    await expect(page.locator('[data-picture]')).toHaveAttribute('data-picture', 'webgl', {
+      timeout: 10_000,
+    });
+    await navigate(page, 2);
+  };
+  for (let i = 0; i < PICTURE_WARM_UP; i += 1) await visit();
+  const before = await sample(page, 'before');
+  for (let i = 0; i < PICTURE_VISITS; i += 1) await visit();
+  const after = await sample(page, 'after');
+  console.log(
+    `\nProject pictures, ${PICTURE_VISITS} visits: heap ${mb(before.heapBytes)} → ${mb(after.heapBytes)}, ` +
+      `gpu ${mb(before.gpu.bytes)} → ${mb(after.gpu.bytes)}, textures ${before.gpu.counts['texture']} → ${after.gpu.counts['texture']}\n`,
+  );
+  expect(after.gpu.counts['texture']).toBe(before.gpu.counts['texture']);
+  expect(growth(before.gpu.bytes, after.gpu.bytes)).toBeLessThanOrEqual(0.01);
+  expect(growth(before.heapBytes, after.heapBytes)).toBeLessThanOrEqual(MAX_GROWTH);
 });

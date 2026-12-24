@@ -20,6 +20,7 @@ import type { StateController } from '../core/state';
 import fragmentShader from '../shaders/vortex-points.frag.glsl?raw';
 import orbitShader from '../shaders/home-orbit.glsl?raw';
 import vertexShader from '../shaders/vortex-points.vert.glsl?raw';
+import type { ProjectPictures } from '../pictures/pictures';
 import type { createOrbit } from './orbit';
 import { SIMULATION_SIZE, type SimulationSize, type VortexSimulation } from './simulation';
 
@@ -102,6 +103,8 @@ function createGeometry(size: SimulationSize): BufferGeometry {
 
 export interface VortexParticlesOptions {
   orbit?: ReturnType<typeof createOrbit>['uniforms'];
+  /** The project pictures the Home Orbit builds (P1.FX.25). */
+  pictures?: ProjectPictures['uniforms'];
   simulation: Pick<VortexSimulation, 'size' | 'generation' | 'positionTexture'>;
   /** FX state, for `uDim`. Without one the vortex is not dimmed. */
   state?: Pick<StateController, 'writeUniforms'>;
@@ -120,6 +123,11 @@ export interface VortexParticles {
    */
   setEye: (radius: number, soft: number) => void;
   /**
+   * Depth tests the particles against a project picture on the canvas (P1.FX.25), as setEye() does
+   * against the hero head.
+   */
+  setBehindPicture: (on: boolean) => void;
+  /**
    * Quiets the whole vortex (0 = full strength, 1 = gone) while the phone's hero head leads
    * (P1.FACE.13). Independent of the FX state's `uDim`; the two multiply.
    */
@@ -131,6 +139,7 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
   const { simulation, state } = options;
   const uniforms = {
     ...options.orbit,
+    ...options.pictures,
     texturePosition: { value: null } as IUniform<Texture | null>,
     uPointSize: { value: PARTICLE_LOOK.POINT_SIZE },
     uMaxPointSize: { value: PARTICLE_LOOK.MAX_POINT_SIZE },
@@ -161,8 +170,8 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
     fragmentShader,
     transparent: true,
     depthWrite: false,
-    // Off until the hero head's eye is set (setEye): then the head's occluder hides the particles
-    // that pass behind it.
+    // Off until something in the scene writes depth: the hero head's occluder (setEye) or a project
+    // picture (setBehindPicture).
     depthTest: false,
     blending: AdditiveBlending,
   });
@@ -172,6 +181,11 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
 
   let generation = simulation.generation;
   let size = simulation.size;
+  let eyeOpen = false;
+  let behindPicture = false;
+  const syncDepthTest = (): void => {
+    material.depthTest = eyeOpen || behindPicture;
+  };
   if (options.orbit) options.orbit.uOrbitGain.value = orbitGain(size);
   const points = new Points(createGeometry(size), material);
   // Positions come from a texture, so three's bounding sphere (all zeros) means nothing.
@@ -197,8 +211,13 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
     },
     setEye(radius, soft) {
       uniforms.uEyeRadius.value = Math.max(radius, 0);
-      material.depthTest = radius > 0;
+      eyeOpen = radius > 0;
+      syncDepthTest();
       uniforms.uEyeSoft.value = Math.min(Math.max(soft, 0.01), 1);
+    },
+    setBehindPicture(on) {
+      behindPicture = on;
+      syncDepthTest();
     },
     setQuiet(amount) {
       uniforms.uQuiet.value = Math.min(Math.max(amount, 0), 1);

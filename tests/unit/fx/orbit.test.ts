@@ -111,8 +111,9 @@ describe('Home orbit', () => {
         at(Object.entries(tops).find(([id]) => selector.includes(id))?.[1] ?? 4000),
       querySelectorAll: () => [],
     });
-    const { uniforms, update } = createOrbit(pointer, () => stage);
+    const { uniforms, update, workShare } = createOrbit(pointer, () => stage);
     update(frame, viewport, 0, 0);
+    expect(workShare()).toBe(0);
     // Section 5 is the tunnel; the page has scrolled 1.5 screens since the hero.
     expect([uniforms.uFrom.value, uniforms.uTo.value, uniforms.uMix.value]).toEqual([5, 1, 0]);
     expect(uniforms.uFlight.value).toBe(1.5);
@@ -120,6 +121,7 @@ describe('Home orbit', () => {
     stage = { top: -1500, bottom: 0 };
     for (let i = 0; i < 10; i += 1) update(frame, viewport, 0, 0);
     expect([uniforms.uFrom.value, uniforms.uMix.value]).toEqual([1, 0]);
+    expect(workShare()).toBe(1);
     // The stage goes away above the viewport: the work ring stays where it is, with no jump.
     stage = null;
     update({ ...frame, delta: 1 / 60 }, viewport, 0, 0);

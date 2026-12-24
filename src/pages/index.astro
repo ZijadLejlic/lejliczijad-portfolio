@@ -27,22 +27,14 @@ const projects = (
 </BaseLayout>
 
 <script>
+  import { followWorkPreview } from '@/components/sections/work-preview';
   import { onPage } from '@/lib/lifecycle';
   onPage(() => {
     const steps = [...document.querySelectorAll<HTMLButtonElement>('[data-process-steps] button')];
     if (!steps.length) return;
     const controller = new AbortController();
     const { signal } = controller;
-    const images = document.querySelectorAll('[data-orbit="work"] img');
-    const links = document.querySelectorAll('[data-selected-work] a');
-    links.forEach((link, i) => {
-      const select = () => {
-        links.forEach((row, j) => row.toggleAttribute('data-active', i === j));
-        images.forEach((img, j) => img.classList.toggle('current', i === j));
-      };
-      link.addEventListener('pointerenter', select, { signal });
-      link.addEventListener('focus', select, { signal });
-    });
+    followWorkPreview(signal);
     const summary = document.querySelector<HTMLElement>('.step-summary');
     const name = summary?.querySelector('b');
     const text = summary?.querySelector('p');
