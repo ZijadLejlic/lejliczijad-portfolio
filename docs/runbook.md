@@ -28,7 +28,7 @@
 |---|---|---|
 | development | `localhost:4321` | `pnpm dev` |
 | preview | `https://pr-<broj>-lejliczijad.<subdomain>.workers.dev` (`noindex`) | svaki PR, `deploy.yml` → `wrangler preview`; briše se kad se PR zatvori |
-| production | `https://lejliczijad.com` (do P1.LAUNCH.01 workers.dev URL) | push na `main` → `deploy.yml` → `build:prod` → `wrangler deploy` |
+| production | `https://lejliczijad.com` (custom domain i `www` redirect su podešeni u Cloudflare dashboardu, ne u `wrangler.jsonc`) | push na `main` → `deploy.yml` → `build:prod` → `wrangler deploy` |
 
 | Šta | Gdje |
 |---|---|
@@ -277,7 +277,7 @@ Uživo: `pnpm exec wrangler tail lejliczijad --format pretty`. Historija: Cloudf
 Dokument je pisan iz koda, workflowa i tech.md; nijedan korak nije izvršen na produkciji.
 - **Rollback:** ponašanje `wrangler rollback` (zastavice, potvrda, tretman secreta i bindinga pri vraćanju) nije izvršeno ni provjereno u Cloudflare dokumentaciji u ovom tasku. Prije prvog stvarnog rollbacka pročitati `pnpm exec wrangler rollback --help` i [Cloudflare Workers rollbacks](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/), te po potrebi ispraviti §3.
 - **Dashboard putanje** (nazivi menija u Cloudflareu, Resendu, Hostingeru) mogu se promijeniti.
-- **Stanje produkcije:** domena (P1.LAUNCH.01), pravi Turnstile widget (P1.LAUNCH.02), verifikovana Resend domena (P0.DNS.06), dnevni KV limit (P1.CONT.14) i uptime alarm (P1.LAUNCH.05) su zasebni taskovi; runbook ne tvrdi da su gotovi.
+- **Stanje produkcije:** domena i produkcijske tajne su postavljene 2026-12-24 (P1.LAUNCH.01 i .02); dnevni KV limit (P1.CONT.14) i uptime alarm (P1.LAUNCH.05) su zasebni taskovi; runbook ne tvrdi da su gotovi.
 - **Rollback i forma su vježbani samo kroz kod i testove**, ne kroz stvarni incident. Poslije prvog stvarnog incidenta ažurirati ovaj dokument.
 
 ### Pretpostavke (potvrditi ili promijeniti)
