@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createOrbit, orbitLeg, sectionProgress } from '@/fx/vortex/orbit';
+import { createOrbit, flightProgress, orbitLeg, sectionProgress } from '@/fx/vortex/orbit';
 
 const viewport = { width: 1280, height: 800 };
 const frame = { delta: 1, time: 1, frame: 1 };
@@ -82,6 +82,48 @@ describe('Home orbit', () => {
     }
     expect([...seen]).toEqual([0, 1, 2, 3, 4]);
     expect(uniforms.uMix.value).toBe(0);
+  });
+
+  it('opens the tunnel as the hero leaves and closes it as the projects arrive', () => {
+    // Section top and stage bottom as the page scrolls one way; the way back reads the same values.
+    const stops = [
+      [800, 2000],
+      [520, 1720],
+      [320, 1520],
+      [-400, 800],
+      [-620, 580],
+      [-840, 360],
+    ] as const;
+    const progress = stops.map(([top, bottom]) => flightProgress(top, bottom, 800));
+    [0, 0.5, 1, 1, 1.5, 2].forEach((expected, i) => expect(progress[i]).toBeCloseTo(expected, 12));
+  });
+
+  it('flies through the tunnel between the hero and the work, and keeps its place without it', () => {
+    let stage: { top: number; bottom: number } | null = { top: -500, bottom: 900 };
+    const at = (top: number) => {
+      const rect = () => ({ left: 0, top, width: 10, height: 10 });
+      return { getBoundingClientRect: rect, closest: () => ({ getBoundingClientRect: rect }) };
+    };
+    const tops: Record<string, number> = { hero: -1200, work: -400 };
+    vi.stubGlobal('document', {
+      body: {},
+      querySelector: (selector: string) =>
+        at(Object.entries(tops).find(([id]) => selector.includes(id))?.[1] ?? 4000),
+      querySelectorAll: () => [],
+    });
+    const { uniforms, update } = createOrbit(pointer, () => stage);
+    update(frame, viewport, 0, 0);
+    // Section 5 is the tunnel; the page has scrolled 1.5 screens since the hero.
+    expect([uniforms.uFrom.value, uniforms.uTo.value, uniforms.uMix.value]).toEqual([5, 1, 0]);
+    expect(uniforms.uFlight.value).toBe(1.5);
+
+    stage = { top: -1500, bottom: 0 };
+    for (let i = 0; i < 10; i += 1) update(frame, viewport, 0, 0);
+    expect([uniforms.uFrom.value, uniforms.uMix.value]).toEqual([1, 0]);
+    // The stage goes away above the viewport: the work ring stays where it is, with no jump.
+    stage = null;
+    update({ ...frame, delta: 1 / 60 }, viewport, 0, 0);
+    expect([uniforms.uFrom.value, uniforms.uMix.value]).toEqual([1, 0]);
   });
 
   it('skips absent projects, follows open services and releases the disk after a swap', () => {
