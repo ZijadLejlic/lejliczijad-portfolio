@@ -13,21 +13,30 @@ const SAMPLE_VIEWPORTS = [MIN_VIEWPORT, 375, 768, 1024, 1280, 1920, MAX_VIEWPORT
 const MIN_BODY_PX = 16;
 const HIERARCHY = ['display', 'h1', 'h2', 'h3', 'lead', 'body'] as const;
 
-type Clamp = { min: number; rem: number; vw: number; max: number };
+type Clamp = { min: number; rem: number; vw: number; max: number; cap: number };
 
 const CLAMP = /^clamp\(\s*([\d.]+)rem\s*,\s*([\d.]+)rem\s*\+\s*([\d.]+)vw\s*,\s*([\d.]+)rem\s*\)$/;
+// Headings: `min(clamp(…), <n>vw)`, the cap for large user fonts.
+const CAPPED = /^min\(\s*(clamp\(.+\))\s*,\s*([\d.]+)vw\s*\)$/;
 
 function readFluidSize(name: string): Clamp {
   const declaration = new RegExp(`--text-${name}:\\s*([^;]+);`).exec(tokensCss);
-  const match = declaration?.[1] ? CLAMP.exec(declaration[1].trim()) : null;
+  const value = declaration?.[1]?.trim() ?? '';
+  const capped = CAPPED.exec(value);
+  const match = CLAMP.exec(capped?.[1] ?? value);
   if (!match) throw new Error(`--text-${name} must be clamp(<rem>, <rem> + <vw>, <rem>)`);
   const [min, rem, vw, max] = match.slice(1).map(Number) as [number, number, number, number];
-  return { min, rem, vw, max };
+  return { min, rem, vw, max, cap: capped ? Number(capped[2]) : Infinity };
 }
 
-const fluidPx = ({ rem, vw }: Clamp, viewport: number) => rem * ROOT_PX + (vw * viewport) / 100;
-const resolvedPx = (c: Clamp, viewport: number) =>
-  Math.min(c.max * ROOT_PX, Math.max(c.min * ROOT_PX, fluidPx(c, viewport)));
+const fluidPx = ({ rem, vw }: Clamp, viewport: number, root = ROOT_PX) =>
+  rem * root + (vw * viewport) / 100;
+const resolvedPx = (c: Clamp, viewport: number, root = ROOT_PX) =>
+  Math.min(
+    c.max * root,
+    Math.max(c.min * root, fluidPx(c, viewport, root)),
+    (c.cap * viewport) / 100,
+  );
 
 const sizes = Object.fromEntries(HIERARCHY.map((name) => [name, readFluidSize(name)])) as Record<
   (typeof HIERARCHY)[number],
@@ -55,6 +64,24 @@ describe('fluid type scale', () => {
     expect(display).toBeGreaterThanOrEqual(h1);
     [h1, ...rest].forEach((value, i, steps) => {
       if (i > 0) expect(steps[i - 1]).toBeGreaterThan(value);
+    });
+  });
+
+  it.each(['display', 'h1', 'h2', 'h3'] as const)(
+    '--text-%s is not capped at the default font from 320 px up',
+    (name) => {
+      for (const viewport of SAMPLE_VIEWPORTS) {
+        const uncapped = { ...sizes[name], cap: Infinity };
+        expect(resolvedPx(sizes[name], viewport)).toBe(resolvedPx(uncapped, viewport));
+      }
+    },
+  );
+
+  it('keeps the hierarchy on a phone with a 32 px browser font', () => {
+    const [display = 0, ...rest] = HIERARCHY.map((name) => resolvedPx(sizes[name], 375, 32));
+    expect(display).toBeGreaterThanOrEqual(rest[0] ?? Infinity);
+    rest.forEach((value, i) => {
+      if (i > 0) expect(rest[i - 1]).toBeGreaterThan(value);
     });
   });
 

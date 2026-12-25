@@ -38,6 +38,9 @@ h3 {
   font-family: var(--font-display);
   font-weight: var(--weight-medium);
   text-wrap: balance;
+
+  /* Last resort for a word longer than its column (large user fonts, P3.QA.03). */
+  overflow-wrap: anywhere;
 }
 
 h1 {

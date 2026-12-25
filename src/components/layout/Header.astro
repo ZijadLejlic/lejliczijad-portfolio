@@ -127,7 +127,7 @@ const scrollAttributes = { [HEADER_ATTR]: '', [HEADER_STATE_ATTR]: 'top' };
   .site-header :global(.site-header__bar) {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
-    column-gap: var(--space-5);
+    column-gap: min(var(--space-5), 4vw);
     align-items: center;
     padding-block: var(--space-4);
   }
@@ -138,7 +138,9 @@ const scrollAttributes = { [HEADER_ATTR]: '', [HEADER_STATE_ATTR]: 'top' };
     align-items: center;
     min-block-size: var(--control-height-sm);
     font-family: var(--font-display);
-    font-size: var(--text-lead);
+
+    /* The vw caps here and in the menu only bite with a large browser font (P3.QA.03). */
+    font-size: min(var(--text-lead), 7vw);
     font-weight: var(--weight-semibold);
     line-height: 1;
     color: var(--color-text);
