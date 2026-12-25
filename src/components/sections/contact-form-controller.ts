@@ -17,6 +17,7 @@ import {
   SEND_TIMEOUT_MS,
   VISIBLE_FIELDS,
   buildPayload,
+  failureMessage,
   firstInvalidField,
   interpretResponse,
   validateContact,
@@ -164,6 +165,8 @@ function setBusy(form: HTMLFormElement, button: HTMLButtonElement | null, busy: 
   }
 }
 
+const isOffline = (): boolean => navigator.onLine === false;
+
 async function send(payload: Record<string, unknown>, signal: AbortSignal): Promise<SendOutcome> {
   try {
     const response = await fetch(CONTACT_ENDPOINT, {
@@ -181,7 +184,9 @@ async function send(payload: Record<string, unknown>, signal: AbortSignal): Prom
     }
     return interpretResponse(response.status, body);
   } catch {
-    return { kind: 'error', message: CONTACT_FORM_COPY.networkError };
+    // The only abort that reaches the visitor is the send timeout; dispose() ignores the outcome.
+    const message = failureMessage({ offline: isOffline(), timedOut: signal.aborted });
+    return { kind: 'error', message };
   }
 }
 
@@ -203,10 +208,21 @@ function setupForm(form: HTMLFormElement): () => void {
   const turnstile = slot
     ? attachTurnstile(form, slot, {
         onUnavailable: () => {
-          if (!sending) setStatus(status, 'error', CONTACT_FORM_COPY.securityCheckUnavailable);
+          if (!sending) setStatus(status, 'error', unavailableMessage());
         },
       })
     : null;
+
+  // Reloading an offline page would lose it, so offline never asks for a reload.
+  const unavailableMessage = (): string =>
+    isOffline() ? CONTACT_FORM_COPY.offlineError : CONTACT_FORM_COPY.securityCheckUnavailable;
+
+  // A check that failed to load while the network was down gets another try once it is back.
+  const onOnline = (): void => {
+    turnstile?.retry();
+    const label = status?.querySelector('[data-status-text]');
+    if (label?.textContent === CONTACT_FORM_COPY.offlineError) setStatus(status, 'idle');
+  };
 
   const showProblems = (problems: FormProblems): void => {
     for (const field of VISIBLE_FIELDS) {
@@ -232,14 +248,13 @@ function setupForm(form: HTMLFormElement): () => void {
     const problems = validateContact(payload);
     if (problems) {
       // Without a token because the check cannot run, asking to "complete" it would be a dead end.
-      if (
-        problems.form !== undefined &&
-        payload['turnstileToken'] === '' &&
-        turnstile?.unavailable()
-      ) {
-        problems.form = CONTACT_FORM_COPY.securityCheckUnavailable;
+      const noToken = problems.form !== undefined && payload['turnstileToken'] === '';
+      if (noToken && (isOffline() || turnstile?.unavailable())) {
+        problems.form = unavailableMessage();
       }
       showProblems(problems);
+      // Field errors keep the status; otherwise a failed check is loaded again for the next try.
+      if (noToken && !isOffline() && !firstInvalidField(problems)) turnstile?.retry();
       return;
     }
 
@@ -291,6 +306,7 @@ function setupForm(form: HTMLFormElement): () => void {
   form.addEventListener('submit', submitListener);
   form.addEventListener('input', onEdit);
   form.addEventListener('change', onEdit);
+  window.addEventListener('online', onOnline);
 
   return () => {
     disposed = true;
@@ -300,6 +316,7 @@ function setupForm(form: HTMLFormElement): () => void {
     form.removeEventListener('submit', submitListener);
     form.removeEventListener('input', onEdit);
     form.removeEventListener('change', onEdit);
+    window.removeEventListener('online', onOnline);
   };
 }
 

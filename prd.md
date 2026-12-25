@@ -804,7 +804,7 @@ Svaka stranica usluge:
 - [ ] **P3.QA.03** Edge slučajevi: zoom na 200 % i 400 % (WCAG reflow), veliki font u OS-u, landscape na telefonu, uski prozori 280 px, visoki ekrani 2560×1440, ultrawide · Ko: A
 - [ ] **P3.QA.04** Prevođenje u browseru (Google Translate) ne lomi layout · Ko: A
 - [ ] **P3.QA.05** Print stilovi (case study, resume) · Ko: A
-- [ ] **P3.QA.06** Offline ili mrežne greške (forma pokazuje jasnu poruku) · Ko: A
+- [x] **P3.QA.06** Offline ili mrežne greške (forma pokazuje jasnu poruku) · Ko: A (agent: claude, 2026-12-25) · **Bilješka (2026-12-25):** kontakt forma (jedina forma na sajtu) ima posebne poruke za offline i za timeout, a Turnstile koji se nije učitao bez mreže pokušava se ponovo kad se veza vrati (bez reloada).
 
 #### P3.SEO: SEO audit
 - [x] **P3.SEO.01** Kompletan tehnički SEO audit (crawl cijelog sajta: statusni kodovi, canonical, duplikati, dubina, orphan stranice, meta dužine) · Ko: A · **Bilješka (2026-12-24):** `pnpm check:seo` + `docs/seo/audit.md`. Produkcija: 14 URL-ova, 0 grešaka, 1 upozorenje (`/lab/face-scan-explained` ima 1 interni link, ide u P2.SEO.04). **Nije provjereno:** stranice koje još nisu objavljene; audit ponoviti prije lansiranja v2.

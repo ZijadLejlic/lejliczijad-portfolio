@@ -5,12 +5,14 @@ import {
   CONTACT_FORM_COPY,
   VISIBLE_FIELDS,
   buildPayload,
+  failureMessage,
   firstInvalidField,
   interpretResponse,
   problemsFromFields,
   validateContact,
   type ContactFormValues,
 } from '@/components/sections/contact-form';
+import { site } from '@/data/site';
 import { contactSchema } from '@/server/schemas/contact';
 
 // P1.CONT.03: the form builds the same payload the API expects, validates it with the server's
@@ -105,6 +107,24 @@ describe('problemsFromFields', () => {
       fields: {},
       form: 'Reload.',
     });
+  });
+});
+
+describe('failureMessage', () => {
+  it('says the visitor is offline, whether or not the send also timed out', () => {
+    for (const timedOut of [false, true]) {
+      expect(failureMessage({ offline: true, timedOut })).toBe(CONTACT_FORM_COPY.offlineError);
+    }
+  });
+
+  it('tells a timeout from a failed connection, and always offers email', () => {
+    const timedOut = failureMessage({ offline: false, timedOut: true });
+    const failed = failureMessage({ offline: false, timedOut: false });
+    expect(timedOut).toBe(CONTACT_FORM_COPY.timeoutError);
+    expect(failed).toBe(CONTACT_FORM_COPY.networkError);
+    for (const message of [timedOut, failed, CONTACT_FORM_COPY.offlineError]) {
+      expect(message).toContain(site.email);
+    }
   });
 });
 
