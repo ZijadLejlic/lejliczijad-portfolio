@@ -57,11 +57,15 @@
 
      tech.md started at clamp(3rem, 1.2rem + 7.5vw, 10rem); at 320-360 px a 14-letter word did
      not fit (329 px in 288 px). Zijad approved this curve on 2026-11-26: 40 px on small phones,
-     near-identical from ~600 px up, 160 px from ~1790 px. */
-  --text-display: clamp(2.5rem, 0.6rem + 8.4vw, 10rem);
-  --text-h1: clamp(2.5rem, 1.4rem + 4.6vw, 6rem);
-  --text-h2: clamp(2rem, 1.3rem + 2.8vw, 4rem);
-  --text-h3: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem);
+     near-identical from ~600 px up, 160 px from ~1790 px.
+
+     Headings are also capped to a share of the viewport (P3.QA.03): with a 32 px browser font a
+     phone would get 80 px headings that do not fit. At the default font the caps do nothing from
+     320 px up. */
+  --text-display: min(clamp(2.5rem, 0.6rem + 8.4vw, 10rem), 12.5vw);
+  --text-h1: min(clamp(2.5rem, 1.4rem + 4.6vw, 6rem), 12.5vw);
+  --text-h2: min(clamp(2rem, 1.3rem + 2.8vw, 4rem), 11vw);
+  --text-h3: min(clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem), 10vw);
   --text-lead: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
   --text-body: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
   --text-small: 0.875rem;

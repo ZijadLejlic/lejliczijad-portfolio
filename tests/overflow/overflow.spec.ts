@@ -18,7 +18,8 @@ const PAGES = [
   { name: '404', path: '/this-page-does-not-exist' },
 ] as const;
 
-const WIDTHS = [320, 360, 375, 390, 414, 768, 1024, 1280, 1440, 1920, 2560] as const;
+// 280 px (folded phones) and 3440 px (ultrawide) are the P3.QA.03 extremes.
+const WIDTHS = [280, 320, 360, 375, 390, 414, 768, 1024, 1280, 1440, 1920, 2560, 3440] as const;
 const HEIGHT = 900;
 // Touch emulation (Pixel 7, iPhone 15) only makes sense at phone widths; wider sizes are covered by
 // the desktop projects, where resizing the window is what a real visitor does.
@@ -115,6 +116,45 @@ for (const { name, path } of PAGES) {
           TOLERANCE_PX,
         );
         expect(report.bodyOverflow, 'body scrolls sideways').toBeLessThanOrEqual(TOLERANCE_PX);
+        expect(report.offenders, 'elements outside the viewport').toEqual([]);
+      });
+    }
+  });
+}
+
+// P3.QA.03: zoom (WCAG 1.4.10 reflow), a phone in landscape and a large browser font. Zoom is the
+// same as a smaller viewport: 1280 x 1024 at 200 % and 400 %.
+const EDGE_CASES = [
+  { name: '200 % zoom', width: 640, height: 512, font: 16 },
+  { name: '400 % zoom', width: 320, height: 256, font: 16 },
+  { name: 'phone in landscape', width: 844, height: 390, font: 16 },
+  { name: '32 px browser font on a phone', width: 375, height: 812, font: 32 },
+] as const;
+
+for (const { name, path } of PAGES) {
+  test.describe(`${name} (${path}) edge cases`, () => {
+    for (const edge of EDGE_CASES) {
+      test(`no horizontal overflow: ${edge.name}`, async ({ page, browserName, isMobile }) => {
+        // The font size is set over CDP, which only desktop Chromium takes the way a user setting
+        // does; the other sizes are covered by the same CSS in every engine.
+        test.skip(browserName !== 'chromium' || isMobile, 'Desktop Chromium only.');
+
+        const session = await page.context().newCDPSession(page);
+        await session.send('Page.enable');
+        await session.send('Page.setFontSizes', { fontSizes: { standard: edge.font } });
+        await page.setViewportSize({ width: edge.width, height: edge.height });
+        await page.goto(path);
+        await page.waitForLoadState('load');
+        await page.evaluate(() => document.fonts.ready);
+
+        const report = await page.evaluate(measureOverflow, {
+          tolerance: TOLERANCE_PX,
+          ignore: INTENTIONALLY_OFFSCREEN,
+        });
+
+        expect(report.documentOverflow, 'document scrolls sideways').toBeLessThanOrEqual(
+          TOLERANCE_PX,
+        );
         expect(report.offenders, 'elements outside the viewport').toEqual([]);
       });
     }

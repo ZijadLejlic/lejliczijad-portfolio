@@ -59,6 +59,9 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   /* Keeps the message on the first screen between header and footer without a fixed height. */
   .not-found {
     display: grid;
+
+    /* Without it the column takes the width of the big digits and widens the page. */
+    grid-template-columns: minmax(0, 1fr);
     align-content: center;
     min-block-size: 70svh;
   }
@@ -74,7 +77,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
   /* Fallback in the same face; it fades out once the particles take over. */
   .not-found__digits-text {
     font-family: var(--font-display);
-    font-size: calc(clamp(6rem, 2.5rem + 18vw, 18rem) * 1.28);
+    font-size: min(calc(clamp(6rem, 2.5rem + 18vw, 18rem) * 1.28), 38vw);
     font-weight: var(--weight-semibold);
     line-height: 1;
     color: var(--color-surface-2);

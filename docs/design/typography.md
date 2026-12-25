@@ -7,16 +7,17 @@
 
 | Korak | Token | Font | 320 px | 768 px | 1280 px | 1920 px | 2560 px | Line-height | Tracking |
 |---|---|---|---|---|---|---|---|---|---|
-| Display | `clamp(2.5rem, 0.6rem + 8.4vw, 10rem)` | Clash Display 600 | 40 | 74 | 117 | 160 | 160 | 0.92 | −0.03em |
-| H1 | `clamp(2.5rem, 1.4rem + 4.6vw, 6rem)` | Clash Display 600 (hero: 500) | 40 | 58 | 81 | 96 | 96 | 0.98 | −0.025em |
-| H2 | `clamp(2rem, 1.3rem + 2.8vw, 4rem)` | Clash Display 500 | 32 | 43 | 57 | 64 | 64 | 1.05 | −0.02em |
-| H3 | `clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem)` | Clash Display 500 | 24 | 28 | 35 | 36 | 36 | 1.15 | −0.01em |
+| Display | `min(clamp(2.5rem, 0.6rem + 8.4vw, 10rem), 12.5vw)` | Clash Display 600 | 40 | 74 | 117 | 160 | 160 | 0.92 | −0.03em |
+| H1 | `min(clamp(2.5rem, 1.4rem + 4.6vw, 6rem), 12.5vw)` | Clash Display 600 (hero: 500) | 40 | 58 | 81 | 96 | 96 | 0.98 | −0.025em |
+| H2 | `min(clamp(2rem, 1.3rem + 2.8vw, 4rem), 11vw)` | Clash Display 500 | 32 | 43 | 57 | 64 | 64 | 1.05 | −0.02em |
+| H3 | `min(clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem), 10vw)` | Clash Display 500 | 24 | 28 | 35 | 36 | 36 | 1.15 | −0.01em |
 | Lead | `clamp(1.125rem, 1rem + 0.5vw, 1.5rem)` | Satoshi 400 | 18 | 20 | 22 | 24 | 24 | 1.5 | 0 |
 | Body | `clamp(1rem, 0.96rem + 0.2vw, 1.125rem)` | Satoshi 400 | 16 | 17 | 18 | 18 | 18 | 1.65 | 0 |
 | Small | `0.875rem` | Satoshi 500 | 14 | 14 | 14 | 14 | 14 | 1.5 | 0 |
 | Mono | `clamp(0.75rem, 0.71rem + 0.2vw, 0.875rem)` | JetBrains Mono 500, uppercase | 12 | 13 | 14 | 14 | 14 | 1.4 | 0.08em |
 
 - Svaka fluidna veličina ima `rem` dio, pa raste sa zoomom browsera (WCAG 1.4.4); `vw` dio daje fluidnost.
+- Naslovi imaju i gornju granicu u `vw` (P3.QA.03): uz font browsera od 32 px telefon bi dobio naslove od 80 px koji ne staju. Uz zadani font (16 px) granica ne djeluje od 320 px naviše; `overflow-wrap: anywhere` na h1–h3 ostaje kao zadnja mjera.
 - Mono (12–14 px) je samo za kratke labele velikim slovima. Tekst koji se čita je uvijek ≥ 16 px.
 - Proza: `max-width: var(--measure-prose)` (46,444 em = 68ch Satoshija 400, oko 60–75 znakova; u `em` da rezervni font prelama isto, P3.PERF.02).
 

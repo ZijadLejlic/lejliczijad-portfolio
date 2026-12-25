@@ -801,7 +801,7 @@ Svaka stranica usluge:
 #### P3.QA: Puni QA
 - [ ] **P3.QA.01** Kompletna regresija: svi E2E, vizuelni, a11y, overflow i link testovi · Ko: A
 - [ ] **P3.QA.02** Cross-browser matrica (NFR-06) na BrowserStacku ili pravim uređajima · Ko: A+Z
-- [ ] **P3.QA.03** Edge slučajevi: zoom na 200 % i 400 % (WCAG reflow), veliki font u OS-u, landscape na telefonu, uski prozori 280 px, visoki ekrani 2560×1440, ultrawide · Ko: A
+- [x] **P3.QA.03** Edge slučajevi: zoom na 200 % i 400 % (WCAG reflow), veliki font u OS-u, landscape na telefonu, uski prozori 280 px, visoki ekrani 2560×1440, ultrawide · Ko: A (agent: claude, 2026-12-25) · **Bilješka (2026-12-25):** popravljen horizontalni skrol uz font browsera od 32 px (header, naslovi, 404) i na 404 pri 280 px; naslovi imaju gornju granicu u `vw`, koja uz zadani font ne djeluje od 320 px. Rubni slučajevi su u `tests/overflow`. Mjereno u desktop Chromiumu s `?fx=off`; pravi telefoni i Safari su u P3.QA.02.
 - [ ] **P3.QA.04** Prevođenje u browseru (Google Translate) ne lomi layout · Ko: A
 - [ ] **P3.QA.05** Print stilovi (case study, resume) · Ko: A
 - [x] **P3.QA.06** Offline ili mrežne greške (forma pokazuje jasnu poruku) · Ko: A (agent: claude, 2026-12-25) · **Bilješka (2026-12-25):** kontakt forma (jedina forma na sajtu) ima posebne poruke za offline i za timeout, a Turnstile koji se nije učitao bez mreže pokušava se ponovo kad se veza vrati (bez reloada).
