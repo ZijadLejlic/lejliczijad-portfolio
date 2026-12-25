@@ -15,7 +15,7 @@
 | `/api/csp-report` | POST | **implementiran** | Prima CSP izvještaje browsera, samo ih loguje (204) |
 | `/api/health` | GET | **implementiran** | `{ ok: true, version }` za smoke test i uptime |
 | `/api/estimate` | POST | **PLAN** (tech.md §9.3) | Server ponovo računa procjenu i šalje je emailom |
-| `/api/lead` | POST | **PLAN** (tech.md §9.4) | Šalje link za vodič emailom |
+| `/api/lead` | POST | **implementiran** (P2.LEAD.04), vraća 503 dok `GUIDES` bucket nije vezan (P2.LEAD.05) | Šalje link za vodič emailom |
 | `/api/guide/download` | GET | **PLAN** (tech.md §9.5) | Vraća PDF iz R2 uz HMAC token |
 
 Van obima: statične stranice (CSP i headeri: P3.SEC.01/02), treće strane (Turnstile, Resend, Umami, Cal.com), Cloudflare nalog i DNS, build lanac. Spominju se samo kao zavisnosti ili rizici koji utiču na endpoint.
@@ -49,7 +49,7 @@ Granice povjerenja:
 |---|---|---|
 | A1 | Zijadov inbox i pažnja | Napadač kontroliše sadržaj; spam i phishing troše vrijeme i povjerenje |
 | A2 | Resend ugovor (domena, kvota, reputacija pošiljaoca) | Zloupotreba može zaustaviti slanje ili staviti domenu na crnu listu |
-| A3 | Tajne: `TURNSTILE_SECRET`, `RESEND_API_KEY`, `IP_HASH_SALT`, (plan) `LEAD_TOKEN_SECRET` | Kompromitacija znači lažiranje ili zloupotrebu servisa |
+| A3 | Tajne: `TURNSTILE_SECRET`, `RESEND_API_KEY`, `IP_HASH_SALT`, `LEAD_TOKEN_SECRET` | Kompromitacija znači lažiranje ili zloupotrebu servisa |
 | A4 | Lični podaci posjetilaca (ime, email, poruka, IP) | GDPR; ne smiju u logove ni treće strane mimo potrebe |
 | A5 | Dostupnost forme (jedini kanal za upite) | Gubitak upita je direktan poslovni gubitak |
 | A6 | Workers Logs kao izvor istine | Zagađeni ili lažni logovi kvare detekciju |
@@ -149,7 +149,7 @@ Spoofing, Repudiation i Elevation of privilege nisu primjenjivi: nema ulaza, sta
 
 ## 7. Planirani endpointi (iz specifikacije)
 
-Analiza prije implementacije, da se zahtjevi ugrade od početka. **Ništa od ovoga još ne postoji u kodu.**
+Analiza prije implementacije, da se zahtjevi ugrade od početka. U kodu postoji samo `/api/lead` (P2.LEAD.04), zajedno s izdavanjem tokena; `estimate` i `guide/download` su i dalje plan.
 
 ### 7.1 `POST /api/estimate` i `POST /api/lead`
 Nasljeđuju C1–C14 i imaju isti profil prijetnji kao `/api/contact`. Dodatno:
@@ -161,6 +161,8 @@ Nasljeđuju C1–C14 i imaju isti profil prijetnji kao `/api/contact`. Dodatno:
 | EST-D1 | Denial of service | Turnstile `action` se dijeli između endpointa pa token iz jedne forme važi za drugu | Poseban `action` po endpointu (`estimate`, `lead`) i provjera u `verifyTurnstile` |
 | LEAD-D1 | Denial of service / abuse | Lead forma šalje email s linkom na bilo koju adresu (email bombing) | Isto kao CON-S1/CON-D2; uključiti dnevni KV limit prije lansiranja ovih ruta; razmotriti double opt-in |
 | LEAD-I1 | Information disclosure | Token ili email u URL-u završi u logovima | Logovi ne smiju sadržavati query string; `Referrer-Policy` je već `strict-origin-when-cross-origin` |
+
+**Stanje za `/api/lead` (2026-12-25):** EST-D1 je riješen (`action: 'lead'`, test odbija token kontakt forme). LEAD-I1: token nosi samo skraćeni hash emaila, a `/api/lead` ne loguje ni link ni adresu. LEAD-D1 je djelimično ublažen: email je fiksni tekst bez ičega što je posjetilac upisao (ni ime), uz Turnstile i 5 zahtjeva/60 s po IP-u. **Dnevni limit (P1.CONT.14) treba uključiti prije nego što P2.LEAD.05 veže `GUIDES`**, jer tek tada ruta počinje slati.
 
 ### 7.2 `GET /api/guide/download?token=`
 Prvi endpoint s tajnom za potpis (`LEAD_TOKEN_SECRET`) i čitanjem iz R2.
@@ -189,7 +191,7 @@ Sortirano po prioritetu. Ovo su stvarne praznine, ne teorija.
 | 4 | Email adresa se ne verifikuje (potvrda ide na neprovjerenu adresu) | CON-S1, CON-E2, LEAD-D1 | Agent | Odluka: prihvatiti za contact; za `lead` razmotriti double opt-in | OTVORENO (odluka Zijadova) |
 | 5 | XSS/HTML injection u emailu zavisi od discipline u svakom novom šablonu | CON-T1 | Agent | Unit testovi šablona (postoje za contact) + P3.SEC.11 | PRAĆENO |
 | 6 | `/api/health` otkriva git SHA | HLT-I1 | Agent | Odluka: ostaviti (smoke test ga koristi) ili ukloniti `version` iz javnog odgovora | OTVORENO (nizak prioritet) |
-| 7 | Planirani endpointi nemaju kod ni testove | §7 | Agent | P2.EST, P2.LEAD, uz ažuriranje ovog dokumenta | PLAN |
+| 7 | `estimate` i `guide/download` nemaju kod ni testove | §7 | Agent | P2.EST, P2.LEAD.05, uz ažuriranje ovog dokumenta | PLAN |
 | 8 | Zavisnost od Turnstilea i Resenda (jedan pružalac po funkciji) | CON-D3 | – | Prihvaćeno; kontakt email je vidljiv kao rezervni kanal | PRIHVAĆENO |
 | 9 | Produkcija je dostupna i na `workers.dev` adresi, mimo budućih WAF i rate limit pravila domene | [P1.QA.10](p1-qa-10-review.md) | Zijad (odluka), agent | `workers_dev: false` (PR #219); neobjavljeni URL-ovi pojedinačnih verzija ostaju, jer dijele `preview_urls` s PR previewima | RIJEŠENO |
 | 10 | Kad fali obavezna tajna, `/api/contact` vraća goli 500 bez JSON-a i headera umjesto 503 | [P1.QA.10](p1-qa-10-review.md) | Agent | `envString()` i log `misconfigured` (PR #219) | RIJEŠENO |

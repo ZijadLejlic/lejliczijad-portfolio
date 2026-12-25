@@ -989,8 +989,14 @@ Server **ponovo računa** `estimate(input)` istom funkcijom iz `src/data/pricing
 ### 9.4 `POST /api/lead`
 Ulaz: `name`, `email`, `consent`, `website`, `elapsedMs`, `turnstileToken`. Izlaz: email s linkom `https://lejliczijad.com/api/guide/download?token=…` + obavijest Zijadu. Turnstile `action: 'lead'`.
 
+**Implementacija (P2.LEAD.04):** `handleLead()` u `src/server/lead.ts`, ruta `src/pages/api/lead.ts`. Koraci 1–9 iz §9.1 su u `checkForm()` (`src/server/form-checks.ts`), istim redom kao u `handleContact`, koji još ima vlastitu kopiju tih koraka. Shema `src/server/schemas/lead.ts` je `contactSchema.pick(…)`, pa oba endpointa isto normalizuju i odbijaju nepoznate ključeve. Zatim `createGuideToken()` potpisuje link (§9.5), a `lead-guide` ide samo na adresu posjetioca. Link se ne vraća u odgovoru i ne loguje.
+- **Fail closed:** dok `GUIDES` bucket nije vezan (P2.LEAD.05) ili `LEAD_TOKEN_SECRET` fali ili je kraći od 44 znaka, odgovor je **503** `internal_error`, log `misconfigured` s `step: 'guide_link'`, i ništa se ne šalje. Zato ruta može biti u produkciji prije nego što link radi.
+- **Šta fali:** obavijest Zijadu (P2.LEAD.06) i dnevni limit (`daily: 'disabled'`, P1.CONT.14).
+- Testovi: `tests/api/lead.test.ts`, `tests/api/lead-route.test.ts`, `tests/unit/server/guide-token.test.ts`, `tests/unit/server/email/lead-guide.test.ts`.
+
 ### 9.5 `GET /api/guide/download?token=`
 - Token: `base64url(JSON{ v:1, e: sha256(email)[0..16], exp: unix }) + "." + base64url(HMAC-SHA256(LEAD_TOKEN_SECRET, payload))`.
+  - **Izdavanje (P2.LEAD.04):** `src/server/guide-token.ts`. Potpisuje se base64url tekst prvog dijela (ne JSON), pa se potpis provjerava prije parsiranja. `e` je prvih 16 hex znakova `sha256(email)`, `exp` je u sekundama, ključ su UTF-8 bajtovi tajne, base64url je bez `=`. Provjera je P2.LEAD.05.
 - Provjera: format, potpis (`crypto.subtle.verify` je constant-time), `exp > now`, a `exp - now` ≤ 7 dana.
 - Uspjeh: stream iz R2 (`GUIDES` bucket, ključ hardkodiran, **nikad iz parametra**), `Content-Disposition: attachment; filename="web-app-cost-guide-2027.pdf"`, `Cache-Control: private, no-store`.
 - **PDF (P2.LEAD.02):** `pnpm pdf:guide` (`scripts/pdf/guide.ts`) čita odobreni tekst iz privatnog repoa (`content/intake/guide/web-app-cost-2027.md`) i preko Playwright Chromiuma piše dvije A4 verzije u `.output/guide/` (van gita): tamnu `web-app-cost-guide-2027.pdf` i svijetlu za štampu `web-app-cost-guide-2027-print.pdf`. Boje i fontovi su iz `tokens.css`; svijetla paleta je `PRINT_COLORS` u `guide-html.ts` (AA provjerava test). Skripta pada ako tekst nije odobren, font se ne učita ili sadržaj ne stane na svoju stranicu. PDF nikad ne ide u `public/`, `dist/` ni git: `.gitignore` ga preskače, a `check:dist-leaks` ruši build koji ga sadrži.
