@@ -35,19 +35,29 @@ describe('links', () => {
     expect(servicesPageExists(['/src/pages/services.astro'])).toBe(true);
   });
 
-  it('points at the anchor on /services, or nowhere', () => {
-    expect(serviceHref('seo', true)).toBe('/services#seo');
-    expect(serviceHref('seo', false)).toBeNull();
+  it('points at the own page, else the anchor on /services, or nowhere', () => {
+    const published = new Set(['seo']);
+    expect(serviceHref('seo', true, published)).toBe('/services/seo');
+    expect(serviceHref('promo-videos', true, published)).toBe('/services#promo-videos');
+    expect(serviceHref('seo', false, published)).toBeNull();
   });
 });
 
 describe('Services', () => {
-  it('renders an h2, six disclosures with h3 names, each linking to its card on /services', async () => {
+  it('renders an h2, six disclosures with h3 names, each with a link', async () => {
     const html = await container.renderToString(Services);
     expect(html.match(/<h2/g)).toHaveLength(1);
     expect(html.match(/<h3/g)).toHaveLength(6);
     expect(html.match(/data-service=/g)).toHaveLength(6);
-    expect(html.match(/href="\/services#/g)).toHaveLength(6);
+    const hrefs = [...html.matchAll(/href="(\/services[^"]*)"/g)].map(([, href]) => href);
+    expect(hrefs).toEqual([
+      '/services/web-app-development',
+      '/services/website-development',
+      '/services#promo-videos',
+      '/services#educational-videos',
+      '/services/seo',
+      '/services#ai-integration',
+    ]);
     expect(html.match(/<details/g)).toHaveLength(6);
     expect(html.slice(html.indexOf('<ul'), html.indexOf('</ul>'))).toContain('data-fx-shield');
   });
@@ -62,7 +72,7 @@ describe('Services', () => {
 
   it('names the service in the text of each link, not only in an aria-label', async () => {
     const html = await container.renderToString(Services);
-    const links = [...html.matchAll(/<a[^>]*href="\/services#[^>]*>([\s\S]*?)<\/a>/g)];
+    const links = [...html.matchAll(/<a[^>]*href="\/services[#/][^>]*>([\s\S]*?)<\/a>/g)];
     expect(links).toHaveLength(HOME_SERVICES.length);
     HOME_SERVICES.forEach((service, i) => {
       const [tag, inner] = links[i] ?? [];

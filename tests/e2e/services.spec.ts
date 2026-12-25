@@ -1,10 +1,10 @@
 import { expect, test } from '../fixtures/stable';
 
-// Home Services section (P1.HOME.06): six rows, one h2, each linking to its card on /services.
+// Home Services section (P1.HOME.06): six rows, one h2, linking to its page or its card on /services.
 const WIDTHS = [320, 375, 768, 1280, 1920] as const;
 
 test.describe('Home services', () => {
-  test('shows six services under one h2 and links each row to its anchor on /services', async ({
+  test('shows six services under one h2 and links each row to its page or card', async ({
     page,
   }) => {
     await page.goto('/');
@@ -24,7 +24,11 @@ test.describe('Home services', () => {
     await expect(section.locator('[data-service="seo"] a')).toBeVisible();
     await expect(section.locator('[data-service="seo"] a')).toHaveAttribute(
       'href',
-      '/services#seo',
+      '/services/seo',
+    );
+    await expect(section.locator('[data-service="promo-videos"] a')).toHaveAttribute(
+      'href',
+      '/services#promo-videos',
     );
   });
 
