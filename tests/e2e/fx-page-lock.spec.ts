@@ -16,18 +16,24 @@ test('the canvas stays on the screen and the page keeps its height', async ({ pa
     (await canvas.getAttribute('data-fx-status')) !== 'running',
     'No hardware WebGL2 in this browser',
   );
-  await expect(canvas).toHaveAttribute('data-fx-page-lock', '');
+  await expect(canvas).toHaveAttribute('data-fx-page-lock', 'page');
 
   const read = () =>
     page.evaluate(() => ({
-      top: document.querySelector('#fx')?.getBoundingClientRect().top ?? Number.NaN,
+      // The canvas reaches as far past the top of the screen as past its bottom.
+      off: (() => {
+        const box = document.querySelector('#fx')?.getBoundingClientRect();
+        return box ? box.top + box.bottom - innerHeight : Number.NaN;
+      })(),
+      above: -(document.querySelector('#fx')?.getBoundingClientRect().top ?? 0) / innerHeight,
       height: document.documentElement.scrollHeight,
       body: document.body.getBoundingClientRect().height,
       y: scrollY,
     }));
   for (const target of [900, 1e6, 0]) {
     await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), target);
-    await expect.poll(async () => Math.abs((await read()).top)).toBeLessThan(1);
+    await expect.poll(async () => Math.abs((await read()).off)).toBeLessThan(1);
+    expect((await read()).above).toBeCloseTo(0.25, 2);
     // A canvas that reaches past the end of the page would make it longer with every frame.
     await page.waitForTimeout(300);
     const { height, body } = await read();

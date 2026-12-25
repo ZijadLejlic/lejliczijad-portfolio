@@ -27,16 +27,16 @@ export const PIXEL_RATIO_CAP: Readonly<Record<RenderQuality, number>> = {
 
 /**
  * Phones and tablets have a dense but small screen: the caps above would draw it at half its
- * sharpness while using a fraction of a laptop's pixels. They get as many pixels as a laptop of the
- * same tier (P1.FACE.16), up to a ratio past which nobody sees the difference. A device that cannot
- * keep up goes back to the caps above (soften()).
+ * sharpness (P1.FACE.16). They draw at the screen's own ratio, because anything in between is
+ * stretched to the screen and looks soft, as long as the whole canvas, margins included, stays
+ * within this many pixels. A device that cannot keep up goes back to the caps above (soften()).
  */
 export const TOUCH_PIXELS: Readonly<Record<RenderQuality, number>> = {
-  high: 3_200_000,
-  medium: 3_200_000,
-  low: 800_000,
+  high: 5_800_000,
+  medium: 5_800_000,
+  low: 1_200_000,
 };
-export const TOUCH_PIXEL_RATIO_MAX = 2.5;
+export const TOUCH_PIXEL_RATIO_MAX = 3;
 
 /** How many times a lost context may come back before the FX gives up (tech.md §7.6: "1×"). */
 export const MAX_CONTEXT_RESTORES = 1;
@@ -54,7 +54,7 @@ export function cappedPixelRatio(devicePixelRatio: number, quality: RenderQualit
   return Math.min(ratio, PIXEL_RATIO_CAP[quality]);
 }
 
-/** The ratio for a touch screen of this size (CSS px); never below the tier's usual one. */
+/** The ratio for a touch screen with a canvas of this size (CSS px); never below the tier's usual one. */
 export function touchPixelRatio(
   devicePixelRatio: number,
   quality: RenderQuality,
@@ -98,9 +98,11 @@ export function nextContextState(state: ContextState, event: ContextEvent): Cont
 // --- Renderer --------------------------------------------------------------------------------------
 
 export interface RendererSize {
-  /** CSS pixels. */
+  /** CSS pixels of the screen. */
   width: number;
   height: number;
+  /** How far the canvas reaches past the screen, up and down (page-lock.ts). */
+  margin: number;
   pixelRatio: number;
 }
 
@@ -157,6 +159,8 @@ export interface CreateRendererOptions<R extends WebGLRendererLike = WebGLRender
   quality: RenderQuality;
   /** A phone or tablet: its small screen gets a higher pixel ratio (touchPixelRatio). */
   touch?: boolean;
+  /** Share of the screen's height the canvas has above and below it (page-lock.ts). */
+  margin?: number;
   deps?: RendererDeps<R>;
 }
 
@@ -229,7 +233,8 @@ export function createRenderer<R extends WebGLRendererLike = WebGLRenderer>(
   let quality = options.quality;
   let sharp = options.touch ?? false;
   let state: ContextState = { status: 'ready', restores: 0 };
-  let size: RendererSize = { width: 0, height: 0, pixelRatio: 1 };
+  let size: RendererSize = { width: 0, height: 0, margin: 0, pixelRatio: 1 };
+  const margin = options.margin ?? 0;
   let restoreTimer: ReturnType<typeof setTimeout> | undefined;
   const listeners: { [K in keyof RendererEventMap]: Set<Listener<RendererEventMap[K]>> } = {
     resize: new Set(),
@@ -243,19 +248,20 @@ export function createRenderer<R extends WebGLRendererLike = WebGLRenderer>(
   }
 
   /** Pushes size and pixel ratio to three. Zero sizes (hidden canvas) keep the last real size. */
-  function apply(width: number, height: number, force = false): void {
-    if (width <= 0 || height <= 0) return;
+  function apply(width: number, canvasHeight: number, force = false): void {
+    if (width <= 0 || canvasHeight <= 0) return;
+    const height = canvasHeight / (1 + 2 * margin);
     const pixelRatio = sharp
-      ? touchPixelRatio(deps.devicePixelRatio(), quality, width, height)
+      ? touchPixelRatio(deps.devicePixelRatio(), quality, width, canvasHeight)
       : cappedPixelRatio(deps.devicePixelRatio(), quality);
     const changed =
       width !== size.width || height !== size.height || pixelRatio !== size.pixelRatio;
     if (!changed && !force) return;
 
-    size = { width, height, pixelRatio };
+    size = { width, height, margin: margin * height, pixelRatio };
     three.setPixelRatio(pixelRatio);
     // `false`: CSS owns the canvas' layout size; three only sets the drawing buffer.
-    three.setSize(width, height, false);
+    three.setSize(width, canvasHeight, false);
     if (changed) emit('resize', size);
   }
 
@@ -273,7 +279,7 @@ export function createRenderer<R extends WebGLRendererLike = WebGLRenderer>(
     } else if (state.status === 'ready') {
       // three re-initialized its GL state in its own restore handler, which runs first because it
       // was registered in the WebGLRenderer constructor. Re-apply the drawing buffer on top.
-      apply(size.width, size.height, true);
+      apply(size.width, size.height + 2 * size.margin, true);
       emit('restored', undefined);
     } else if (state.status === 'failed') {
       stopObserving();
@@ -288,7 +294,9 @@ export function createRenderer<R extends WebGLRendererLike = WebGLRenderer>(
   canvas.addEventListener('webglcontextrestored', onRestored);
 
   const stopSize = deps.observeSize(canvas, (width, height) => apply(width, height));
-  const stopPixelRatio = deps.watchPixelRatio(() => apply(size.width, size.height));
+  const stopPixelRatio = deps.watchPixelRatio(() =>
+    apply(size.width, size.height + 2 * size.margin),
+  );
   function stopObserving(): void {
     stopSize();
     stopPixelRatio();
@@ -314,7 +322,7 @@ export function createRenderer<R extends WebGLRendererLike = WebGLRenderer>(
     setQuality(next) {
       if (next === quality) return;
       quality = next;
-      apply(size.width, size.height);
+      apply(size.width, size.height + 2 * size.margin);
     },
     get sharp() {
       return sharp;
@@ -322,7 +330,7 @@ export function createRenderer<R extends WebGLRendererLike = WebGLRenderer>(
     soften() {
       if (!sharp) return;
       sharp = false;
-      apply(size.width, size.height);
+      apply(size.width, size.height + 2 * size.margin);
     },
     on(type, listener) {
       listeners[type].add(listener);

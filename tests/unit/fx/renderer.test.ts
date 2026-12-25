@@ -42,7 +42,9 @@ describe('cappedPixelRatio', () => {
 
 describe('touchPixelRatio', () => {
   it("draws a phone sharper than the cap of its tier, within a laptop's pixels", () => {
-    expect(touchPixelRatio(3, 'medium', 440, 956)).toBe(2.5);
+    // The canvas is 1.5 screens tall (page-lock.ts).
+    expect(touchPixelRatio(3, 'medium', 440, 1.5 * 836)).toBe(3);
+    expect(touchPixelRatio(3, 'medium', 440, 1.5 * 956)).toBe(3);
     expect(touchPixelRatio(2, 'medium', 375, 667)).toBe(2);
     for (const [width, height] of [
       [440, 956],
@@ -197,10 +199,27 @@ describe('createRenderer', () => {
     const h = harness(3);
     const fx = createRenderer({ canvas: fakeCanvas(1280, 720), quality: 'medium', deps: h.deps });
 
-    expect(fx.size).toEqual({ width: 1280, height: 720, pixelRatio: 1.5 });
+    expect(fx.size).toEqual({ width: 1280, height: 720, margin: 0, pixelRatio: 1.5 });
     expect(h.three.pixelRatio).toBe(1.5);
     // updateStyle = false: CSS keeps owning the canvas layout.
     expect(h.three.calls).toContain('size:1280x720:false');
+  });
+
+  it('reports the screen, not the taller canvas of a touch screen', () => {
+    const h = harness(3);
+    const fx = createRenderer({
+      canvas: fakeCanvas(400, 1200),
+      quality: 'medium',
+      touch: true,
+      margin: 0.25,
+      deps: h.deps,
+    });
+    expect(fx.size).toEqual({ width: 400, height: 800, margin: 200, pixelRatio: 3 });
+    expect(h.three.calls).toContain('size:400x1200:false');
+    // A slower device keeps the size and loses only the extra pixels.
+    fx.soften();
+    expect(fx.size).toEqual({ width: 400, height: 800, margin: 200, pixelRatio: 1.5 });
+    expect(h.three.calls).toContain('size:400x1200:false');
   });
 
   it('follows resizes and skips no-op or zero sizes', () => {
@@ -213,7 +232,7 @@ describe('createRenderer', () => {
     h.resizeTo(1024, 768);
     h.resizeTo(0, 0);
 
-    expect(sizes).toEqual([{ width: 1024, height: 768, pixelRatio: 1 }]);
+    expect(sizes).toEqual([{ width: 1024, height: 768, margin: 0, pixelRatio: 1 }]);
     expect(fx.size.width).toBe(1024);
   });
 

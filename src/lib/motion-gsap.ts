@@ -252,8 +252,11 @@ export function startScrollMotion(): () => void {
       if (!kind || !startsBelowFold(element.getBoundingClientRect().top, viewport)) continue;
       marked.set(element, reveal(element, kind, tweens));
     }
-    for (const element of document.querySelectorAll<HTMLElement>(`[${SCROLL_OUT_ATTRIBUTE}]`)) {
-      scrollOut(element);
+    // A finger scrolls the page ahead of our frames, so copy that is moved by hand would shake.
+    if (window.matchMedia('(pointer: fine)').matches) {
+      for (const element of document.querySelectorAll<HTMLElement>(`[${SCROLL_OUT_ATTRIBUTE}]`)) {
+        scrollOut(element);
+      }
     }
     const stage = document.querySelector<HTMLElement>(`[${FLIGHT_ATTRIBUTE}]`);
     const stopFlight = stage ? followFlight(stage, tweens, marked) : null;

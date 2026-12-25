@@ -29,7 +29,7 @@ import {
 } from './core/capabilities';
 import { createPointerInput } from './core/input';
 import { disposeLoop, initLoop } from './core/loop';
-import { attachPageLock } from './core/page-lock';
+import { attachPageLock, drawPastScreen, PAGE_LOCK_MARGIN } from './core/page-lock';
 import { attachAdaptiveQuality, type QualityChange } from './core/quality';
 import { disposeRenderer, initRenderer, type RenderQuality } from './core/renderer';
 import {
@@ -166,11 +166,18 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   const isMobile = matchMedia('(pointer: coarse)').matches;
 
   setFxStatus(canvas, 'loading');
-  const renderer = initRenderer({ canvas, quality, touch: isMobile });
+  // Before the renderer, which reads the size of the canvas.
   const pageLock = attachPageLock(canvas, isMobile);
+  const renderer = initRenderer({
+    canvas,
+    quality,
+    touch: isMobile,
+    margin: isMobile ? PAGE_LOCK_MARGIN : 0,
+  });
   const loop = initLoop({ canvas });
   const state = createStateController();
   const scene = new Scene();
+  if (isMobile) drawPastScreen(scene);
   const camera = createVortexCamera();
 
   const simulation = createVortexSimulation({ renderer, loop, quality, floatRenderTarget, state });
@@ -262,8 +269,8 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   });
 
   const stopDrawing = loop.subscribe((frame) => {
-    pageLock.update();
     orbit.update(frame, renderer.size, scroll.tracker.value, state.values.uAttract);
+    pageLock.update(orbit.inFlight());
     pictures.update(frame, renderer.size);
     particles.setBehindPicture(pictures.mesh.visible);
     particles.update(renderer.size.pixelRatio);

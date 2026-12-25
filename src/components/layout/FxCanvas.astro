@@ -63,8 +63,14 @@ const attributes = manual ? { [FX_MANUAL_ATTRIBUTE]: '' } : {};
     user-select: none;
   }
 
-  /* Touch screens: the canvas scrolls with the page (src/fx/core/page-lock.ts). */
+  /* Touch screens: the canvas scrolls with the page and reaches a quarter of a screen past its top
+     and bottom (PAGE_LOCK_MARGIN in src/fx/core/page-lock.ts). */
   .fx-canvas:global([data-fx-page-lock]) {
+    inset-block-start: -25lvh;
+    block-size: 150lvh;
+  }
+
+  .fx-canvas:global([data-fx-page-lock='page']) {
     position: absolute;
   }
 

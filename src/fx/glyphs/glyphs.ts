@@ -85,7 +85,7 @@ export interface GlyphsOptions {
   camera: PerspectiveCamera;
   quality: Exclude<Quality, 'static'>;
   mobile: boolean;
-  viewport: () => { width: number; height: number };
+  viewport: () => { width: number; height: number; margin?: number };
   /** The posed vortex particles: every flight starts in this disk. */
   vortex?: Object3D;
   /** `?intro=on|off` (dev and tests); `off` shows the text formed at once. */

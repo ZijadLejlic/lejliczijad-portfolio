@@ -34,7 +34,7 @@ const full: DebugSources = {
   renderer: {
     status: 'ready',
     quality: 'medium',
-    size: { width: 1280, height: 800, pixelRatio: 1.5 },
+    size: { width: 1280, height: 800, margin: 0, pixelRatio: 1.5 },
     restores: 1,
   },
   loop: { running: false, frame: 12_345, pauseReasons: new Set(['offscreen', 'hidden']) },
