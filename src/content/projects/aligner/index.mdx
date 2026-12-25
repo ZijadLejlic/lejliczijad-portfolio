@@ -1,0 +1,80 @@
+---
+title: 'Avicena Aligner: a landing page for clear aligners'
+slug: aligner
+client:
+  name: Avicena Aligner
+  country: Bosnia and Herzegovina
+  industry: Clear aligners
+type: website
+format: short
+featured: false
+order: 30
+year: 2026
+role: Design and development
+services:
+  - website-development
+stack:
+  - HTML
+  - CSS
+  - JavaScript
+  - PHP
+summary: 'A landing page for a clear aligner maker in Bosnia and Herzegovina: how treatment works, answers to common questions and an inquiry form.'
+outcome: A live landing page that explains how clear aligners work and gives patients and dental practices one place to send an inquiry.
+liveUrl: https://aligner.ba
+cover: ./cover.webp
+coverAlt: Home page of the Avicena Aligner website on desktop, with the brand name on a light blue background next to a dental model and a clear aligner.
+thumb: ./thumb.webp
+thumbAlt: Avicena Aligner home page with the brand name next to a dental model wearing a clear aligner.
+seo:
+  title: 'Avicena Aligner: Clear Aligner Website and Landing Page'
+  description: 'Case study: I designed and built the landing page for Avicena Aligner, with a step-by-step guide to clear aligner treatment and a form for inquiries.'
+  keywords:
+    - clear aligner website
+    - clear aligner landing page
+    - orthodontic landing page design
+    - Avicena Aligner
+publishedAt: 2026-12-25
+draft: false
+---
+
+import BeforeAfter from '@/components/case-study/BeforeAfter.astro';
+import Gallery from '@/components/case-study/Gallery.astro';
+
+import guideDesktop from './guide-desktop.webp';
+import homeAfter from './home-after.webp';
+import homeBefore from './home-before.webp';
+import homeMobile from './home-mobile.webp';
+
+Avicena Aligner makes clear aligners, custom-made trays that straighten teeth. The company needed a page that explains how aligners work, shows people how to get them and makes it easy to ask for a consultation.
+
+I designed and built the new landing page. A guide in five chapters follows the process from the first exam to the finished aligners. Below it are answers to common questions, a section for dentists, and one inquiry form for both patients and dental practices. The copy is in Bosnian. The page went live in December 2026 at [aligner.ba](https://aligner.ba).
+
+<BeforeAfter
+  caption="The client's previous site and the new landing page"
+  beforeLabel="Previous site"
+  afterLabel="New site"
+  before={{
+    src: homeBefore,
+    alt: 'Previous Avicena Aligner home page: white headline over a dark photo of two hands holding clear aligners in the shape of a heart.',
+  }}
+  after={{
+    src: homeAfter,
+    alt: 'New Avicena Aligner home page: large headline, short description and two buttons on light blue, next to a dental model wearing a clear aligner.',
+  }}
+/>
+
+<Gallery
+  label="Avicena Aligner website screens"
+  images={[
+    {
+      src: guideDesktop,
+      alt: 'Guide on the Avicena Aligner page, open at the chapter "3D plan": a blue 3D model of teeth, a play button, a timeline and five chapter tabs.',
+      caption: 'The guide, open at the 3D plan chapter',
+    },
+    {
+      src: homeMobile,
+      alt: 'Avicena Aligner home page on a phone: headline, short description, dental model with a clear aligner, and two buttons.',
+      caption: 'Home page on a 390 px phone screen',
+    },
+  ]}
+/>

@@ -64,6 +64,12 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
     secondary: ['website with product catalog', 'Webflow product catalog website', 'Promax Home'],
   },
   {
+    path: '/work/aligner',
+    kind: 'case-study',
+    primary: 'clear aligner website',
+    secondary: ['clear aligner landing page', 'orthodontic landing page design', 'Avicena Aligner'],
+  },
+  {
     path: '/work/karamujic-petrol',
     kind: 'case-study',
     primary: 'gas station management software',

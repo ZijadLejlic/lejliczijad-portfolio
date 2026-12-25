@@ -698,7 +698,7 @@ Svaka stranica usluge:
 #### P2.WORK: Kratki projekti i videa
 - [~] **P2.WORK.01** APS Aluminium (kratki CS + live link + reel) · Ko: A · Zavisi: P0.CNT.08 (agent: claude, 2026-12-17) · bilješka: case study + live link gotovi (PR otvoren); reel nije dostavljen, ostaje [~] do odluke
 - [x] **P2.WORK.02** Promax Home (kratki CS) · Ko: A (agent: claude, 2026-12-16)
-- [ ] **P2.WORK.03** Aligner (kratki CS) · Ko: A
+- [x] **P2.WORK.03** Aligner (kratki CS) · Ko: A (agent: claude, 2026-12-25) · **Bilješka (2026-12-25):** `src/content/projects/aligner/index.mdx`, copy i slike odobrio Zijad. Stack je HTML, CSS, JavaScript i PHP (Zijad potvrdio; ranija bilješka "Astro + Tailwind" ne odgovara živom sajtu). Aligner je dodan u `relatedProjects` usluge website-development.
 - [ ] **P2.WORK.04** Limont reels (video CS) · Ko: A
 - [ ] **P2.WORK.05** Ostala videa (po jedan kratki unos po videu ili grupa) · Ko: A · Zavisi: P0.CNT.14
 - [ ] **P2.WORK.06** `VideoObject` JSON-LD za sve video unose (thumbnail, uploadDate, duration) · Ko: A
