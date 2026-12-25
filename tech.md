@@ -1372,7 +1372,7 @@ Privacy Policy mora navesti svaki red iz ove tabele. Dodavanje reda zahtijeva AD
 
 ## 19. Monitoring i operacije
 
-- **Uptime:** UptimeRobot (besplatno) ili Cloudflare Health Checks za `/` i `/api/health` svakih 5 min; alarm na `support@`.
+- **Uptime:** UptimeRobot (besplatni plan) za `/` i `/api/health` svakih 5 min; alarm na email UptimeRobot naloga (runbook §7.2). Cloudflare Health Checks traže Pro plan.
 - **Greške:** Workers Logs (observability uključen, sampling 100 % za `/api`); sedmični pregled.
 - **CSP izvještaji:** `/api/csp-report` u Workers Logs; sedmični pregled.
 - **Analitika:** Umami ciljevi + CF Web Analytics (Core Web Vitals RUM).

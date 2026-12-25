@@ -242,7 +242,7 @@ Uživo: `pnpm exec wrangler tail lejliczijad --format pretty`. Historija: Cloudf
 ### 7.2 Uptime
 - `GET /api/health` → `{ ok: true, version }` (`Cache-Control: no-store`). Ako ne odgovara: sajt statika i dalje radi (ne ide kroz Worker), ali forme ne rade. Provjeri zadnji deploy (§2.3), pa rollback (§3).
 - Statika (`/`) pada samo kad Cloudflare ima problem ili DNS nije u redu: Cloudflare status stranica, DNS zapisi (Worker custom domain `lejliczijad.com`, `www` → 301 na apex).
-- Uptime alarm (UptimeRobot ili Cloudflare Health Checks za `/` i `/api/health`, alarm na `support@`) je zadatak **P1.LAUNCH.05**. Dok nije otvoren i potvrđen, **nema automatskog alarma**; provjere su ručne.
+- Uptime alarm (P1.LAUNCH.05): UptimeRobot, besplatni plan, provjera svakih 5 min, alarm na email UptimeRobot naloga. Dva monitora: `lejliczijad.com` (HTTP) i `/api/health` (Keyword: incident kad `"ok":true` **ne** postoji). Za probni alarm privremeno upisati nepostojeću ključnu riječ u drugi monitor, sačekati Down email, pa vratiti `"ok":true`. Prije namjernog gašenja sajta ili API-ja monitore pauzirati (**Pause**).
 
 ---
 
@@ -278,9 +278,9 @@ Uživo: `pnpm exec wrangler tail lejliczijad --format pretty`. Historija: Cloudf
 Dokument je pisan iz koda, workflowa i tech.md; nijedan korak nije izvršen na produkciji.
 - **Rollback:** ponašanje `wrangler rollback` (zastavice, potvrda, tretman secreta i bindinga pri vraćanju) nije izvršeno ni provjereno u Cloudflare dokumentaciji u ovom tasku. Prije prvog stvarnog rollbacka pročitati `pnpm exec wrangler rollback --help` i [Cloudflare Workers rollbacks](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/), te po potrebi ispraviti §3.
 - **Dashboard putanje** (nazivi menija u Cloudflareu, Resendu, Hostingeru) mogu se promijeniti.
-- **Stanje produkcije:** domena i produkcijske tajne su postavljene 2026-12-24 (P1.LAUNCH.01 i .02); dnevni KV limit (P1.CONT.14) i uptime alarm (P1.LAUNCH.05) su zasebni taskovi; runbook ne tvrdi da su gotovi.
+- **Stanje produkcije:** domena i produkcijske tajne su postavljene 2026-12-24 (P1.LAUNCH.01 i .02), uptime alarm 2026-12-25 (P1.LAUNCH.05); dnevni KV limit (P1.CONT.14) je zaseban task; runbook ne tvrdi da je gotov.
 - **Rollback i forma su vježbani samo kroz kod i testove**, ne kroz stvarni incident. Poslije prvog stvarnog incidenta ažurirati ovaj dokument.
 
 ### Pretpostavke (potvrditi ili promijeniti)
-- Uptime alarm ide na `support@lejliczijad.com` (tech.md §19) kad se monitoring uključi (P1.LAUNCH.05).
+- Uptime alarm ide na email UptimeRobot naloga (§7.2).
 - Agent ne pokreće `wrangler rollback` sam: samo uz Zijadovo odobrenje u chatu (AGENTS.md §17).
