@@ -25,6 +25,7 @@ Preuzeto i provjereno: **2026-11-26** (licenca u ZIP-u: `License/FFL.txt`, "ITF 
 - **Posljedica za repo:** ITF fajlovi se ne commituju ([ADR-017](adr/017-fonts-fetched-not-committed.md)). `pnpm install` ih preuzima iz Fontshare ZIP-ova i provjerava puni SHA-256 (`scripts/fonts/fetch.ts`, gdje su i puni hashevi). Javni repo dobija historiju bez njih (P1.ENV.20).
 
 - **OG slike (P1.SEO.03):** TTF fajlovi se čitaju samo pri buildu i nikad ne idu u `dist/`; na sajt idu samo PNG slike napravljene fontom, što FFL §01 izričito dozvoljava ("Digital Images", "images"), i nisu Derivative Work (definicije u licenci). TTF fajlovi iz ZIP-a su originalni, bez konverzije.
+- **PDF vodiča (P2.LEAD.02):** FFL §03 izričito dozvoljava ugradnju fonta u PDF i distribuciju takvog PDF-a bez ograničenja broja primalaca, uz uslov da se font ne može izvući ni koristiti odvojeno. Chromium u PDF ugrađuje samo korištene glifove; fajlovi fontova se ne mijenjaju i ne šalju.
 
 ### SIL OFL 1.1 (JetBrains Mono)
 - Dozvoljeno korištenje, izmjena (uključujući subset) i redistribucija, uz tekst licence uz fajl (`src/assets/fonts/JetBrainsMono-OFL.txt`).

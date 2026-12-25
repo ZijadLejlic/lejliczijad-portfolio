@@ -33,6 +33,13 @@ describe('findDistLeaks', () => {
     expect(findDistLeaks(dir)).toEqual([]);
   });
 
+  it('flags the private guide PDF anywhere in the output', () => {
+    const dir = dist({ 'client/guide/web-app-cost-guide-2027-print.pdf': '%PDF-1.4' });
+    expect(findDistLeaks(dir)).toEqual([
+      'private guide PDF in build output: client/guide/web-app-cost-guide-2027-print.pdf',
+    ]);
+  });
+
   it('flags a server .dev.vars that holds anything but PUBLIC_ values', () => {
     const dir = dist({ 'server/.dev.vars': 'PUBLIC_SITE_URL=x\nRESEND_API_KEY=abc\n' });
     expect(findDistLeaks(dir)).toContain('env file in build output: server/.dev.vars');
