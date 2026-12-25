@@ -8,16 +8,23 @@
 // are not hidden by each other's splats.
 // Stream (P1.FACE.16): face-stream.glsl is prepended, and a splat goes as soon as its point comes
 // loose, so the shell shrinks and grows with the head and never hides the dust that left it.
+// Silhouette (P1.FACE.15): a splat is a disc facing the camera, so one at the edge of the cheek stuck
+// out past it and hid the ear behind it, a dark line down the side of the face. Splats shrink as the
+// surface turns edge-on (occluderEdgeScale in points.ts), where the points sit closer on screen.
 //
-// Attributes: position (model units, as face-points.vert.glsl).
+// Attributes: position (model units, as face-points.vert.glsl), normal (unit, model space).
 // Uniforms: the uniforms of face-stream.glsl, uSplatSize (splat diameter, model units),
 //           uDepthBias (push away from the camera at the splat's centre, model units),
+//           uEdgeSize (size factor of a splat seen edge-on), uEdgeFacing (n·view below which it is
+//           that small, and above which it has its full size),
 //           uViewportHeight (drawing buffer height, device px).
 // Varyings: vViewZ (view-space z of the pushed centre), vRadius (splat radius, view units),
 //           vDepthA, vDepthB (projectionMatrix[2][2] and [3][2], for the fragment depth).
 
 uniform float uSplatSize;
 uniform float uDepthBias;
+uniform float uEdgeSize;
+uniform vec2 uEdgeFacing;
 uniform float uViewportHeight;
 
 varying float vViewZ;
@@ -41,15 +48,18 @@ void main() {
   vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
   // Model units → view units, so the shell keeps its shape when the head is scaled per breakpoint.
   float scale = length(modelViewMatrix[0].xyz);
+  float facing = dot(normalize(normalMatrix * normal), normalize(-mvPosition.xyz));
+  float splat = uSplatSize * scale *
+    mix(uEdgeSize, 1.0, smoothstep(uEdgeFacing.x, uEdgeFacing.y, facing));
   mvPosition.z -= uDepthBias * scale;
   gl_Position = projectionMatrix * mvPosition;
   float depth = max(-mvPosition.z, 0.001);
   // Device px per view unit at this depth: projectionMatrix[1][1] is 1 / tan(fov / 2).
   float pxPerUnit = projectionMatrix[1][1] * 0.5 * uViewportHeight / depth;
-  gl_PointSize = max(uSplatSize * scale * pxPerUnit, 1.0);
+  gl_PointSize = max(splat * pxPerUnit, 1.0);
 
   vViewZ = mvPosition.z;
-  vRadius = 0.5 * uSplatSize * scale;
+  vRadius = 0.5 * splat;
   vDepthA = projectionMatrix[2][2];
   vDepthB = projectionMatrix[3][2];
 }
