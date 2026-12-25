@@ -12,7 +12,7 @@
     "assert": {
       "assertMatrix": [
         {
-          "matchingUrlPattern": "^(?!.*/work).*$",
+          "matchingUrlPattern": "^(?!.*/work)(?!.*/blog/(?!tag/|page/)).*$",
           "assertions": {
             "categories:performance": [
               "error",
@@ -53,7 +53,7 @@
           }
         },
         {
-          "matchingUrlPattern": ".*/work(/.*)?$",
+          "matchingUrlPattern": ".*/(work(/.*)?|blog/(?!tag/|page/)[^/]+)$",
           "assertions": {
             "categories:performance": [
               "error",
