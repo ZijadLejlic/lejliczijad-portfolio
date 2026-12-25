@@ -1,6 +1,8 @@
 // FX spec: imports `test` from Playwright directly, because the stable fixture forces `?fx=off`
 // and reduced motion (tech.md §16), and this test measures the live site.
-import { devices, expect, test, type CDPSession, type Page } from '@playwright/test';
+import { devices, expect, test as base, type CDPSession, type Page } from '@playwright/test';
+
+import { startHttp2Proxy } from '../fixtures/http2-proxy';
 
 // P3.PERF.02: weak device test. Chromium's DevTools throttles the CPU 6× and the network to
 // "Slow 4G", and the test measures on every page that exists:
@@ -16,12 +18,27 @@ import { devices, expect, test, type CDPSession, type Page } from '@playwright/t
 // CLS < 0.05, INP < 200 ms (prd.md §2.2); FX ≥ 30 FPS on a phone and ≥ the governor floor on a
 // laptop, or the tier falls back to `static` (NFR-03).
 //
+// A local server is measured through an HTTP/2 proxy, because production serves HTTP/2: over the
+// HTTP/1.1 of `astro preview` LCP mostly counts how many files queue for 6 connections.
+//
 // Needs hardware WebGL, so it is skipped in CI and runs locally, headed, one worker (throttled
 // tests in parallel would share the host CPU):
 //   pnpm exec playwright test tests/e2e/perf-slow-device.spec.ts --project=chromium --headed --workers=1
 // The report goes to the console and is attached to each test as JSON.
 
 declare const process: { env: Record<string, string | undefined> };
+
+const test = base.extend({
+  baseURL: async ({ baseURL }, use) => {
+    // A deployed site (https) already speaks HTTP/2.
+    if (!baseURL?.startsWith('http://')) return use(baseURL);
+    const proxy = await startHttp2Proxy(baseURL);
+    await use(proxy.origin);
+    proxy.close();
+  },
+  // The proxy's certificate is self-signed.
+  ignoreHTTPSErrors: true,
+});
 
 test.skip(Boolean(process.env.CI), 'Needs a hardware GPU; checked locally');
 // File-level, so WebKit is never launched with the Chromium flags below.
@@ -87,6 +104,7 @@ interface LoadMetrics {
   cls: number;
   shifts: Shift[];
   fcpMs: number;
+  protocol: string;
   fxStatus: string | null;
   fxImportMs: number | null;
 }
@@ -190,12 +208,16 @@ async function loadMetrics(page: Page): Promise<LoadMetrics> {
     const lcp = perf?.lcp.at(-1);
     const fcp = performance.getEntriesByName('first-contentful-paint')[0];
     const ready = performance.getEntriesByName('fx:import')[0];
+    const [navigation] = performance.getEntriesByType(
+      'navigation',
+    ) as PerformanceNavigationTiming[];
     return {
       lcpMs: lcp?.at ?? Number.NaN,
       lcpElement: lcp?.element ?? '?',
       cls: perf?.cls ?? Number.NaN,
       shifts: perf?.shifts ?? [],
       fcpMs: fcp?.startTime ?? Number.NaN,
+      protocol: navigation?.nextHopProtocol ?? '?',
       fxStatus: document.querySelector('#fx')?.getAttribute('data-fx-status') ?? null,
       fxImportMs: ready?.startTime ?? null,
     };
@@ -315,6 +337,7 @@ for (const profile of Object.keys(PROFILES) as ProfileName[]) {
           contentType: 'application/json',
         });
 
+        expect.soft(load.protocol, 'protocol (as in production)').toMatch(/^h[23]$/);
         expect.soft(load.lcpMs, 'LCP (ms)').toBeLessThan(LCP_MAX_MS);
         expect.soft(load.cls, 'CLS').toBeLessThan(CLS_MAX);
         expect.soft(inpMs, 'INP (ms)').toBeLessThan(INP_MAX_MS);
