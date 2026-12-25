@@ -1,0 +1,76 @@
+---
+title: 'How I Digitized a Polyclinic: Building Avicena'
+slug: digitizing-a-dental-clinic
+description: How a conversation with a clinic owner turned paper notebooks into one system for records, appointments and lab orders.
+publishedAt: 2027-01-05
+tags:
+  - case-study
+  - web-apps
+cover: ../../projects/avicena/cover.webp
+coverAlt: Avicena appointment schedule on a desktop screen next to a patient record open on a phone, filled with demo data.
+draft: false
+seo:
+  title: 'Digitizing a Dental Clinic: How I Built Avicena'
+  description: 'Digitizing a dental clinic, first hand: how I moved PZU Avicena from paper to one system, agreed on who sees what and got the team to use it.'
+  keywords:
+    - digitizing a dental clinic
+    - dental clinic software
+    - paperless dental clinic
+relatedProjects:
+  - avicena
+---
+
+PZU Avicena is a dental clinic with two locations in Brčko, Bosnia and Herzegovina. Today its records, appointments and lab orders live in one system that I built. It started with a conversation.
+
+## It started with a conversation
+
+I know the owner. While we were talking, I heard how the clinic worked: paper notebooks, an older program that only ran inside the building, and a few other tools side by side.
+
+The problems were concrete. Finding a patient's record or an earlier finding took too long. The owner had no reports. Billing was added up by hand. There was no website either.
+
+Nobody had asked me for software. I offered a solution, and we took it from there. The goal was to get rid of the paper and to reach everything from a phone or a laptop.
+
+## Replacing the notebook first
+
+I wrote down the requirements before the code: who does what, what each role may see, and what stays out of scope. Then I built the system in three phases, the same way I [work on other projects](/process):
+
+1. **Website, treatment log and reports.** This replaced the notebook and gave the owner numbers to look at.
+2. **Shared history, lab orders, appointments and occupancy.** The work that doctors, reception and the dental lab do together.
+3. **Full patient records and administration.** Notes by category, x-rays, user accounts and an audit log.
+
+The clinic moved over the same way, step by step. It did not have to drop every old habit on a single day.
+
+Some ideas waited on purpose. Online booking was one of them. Patients cannot know how long a treatment takes, so reception still sets the start and end of each appointment.
+
+## The hard part was agreeing on who sees what
+
+Doctors need each other's clinical notes, or a patient who sees a second doctor starts from zero. That does not mean everyone should see everything. Who may see the amounts? Who may open an x-ray?
+
+These are not questions a developer can answer alone. It took more than one conversation to settle the rules. This is where we landed:
+
+- Doctors share the full treatment history, but the app shows a doctor amounts only on their own entries.
+- The owner sees all amounts and the reports.
+- X-rays sit in private storage that only doctors can open.
+- Every change to a treatment entry goes into an audit log.
+
+![Visit history signed in as Dr. Ana Demo: her own three entries show amounts, while entries by two other doctors show a dash instead. All data is invented.](../../projects/avicena/images/visit-history.webp)
+
+The database checks the role itself, with row-level security, so the rules do not depend on which buttons a screen shows. If you write software for a business, settle these rules early and in plain language. The code is easier once everyone agrees what it has to enforce.
+
+## Getting the team to use it
+
+A system that people avoid changes nothing. Three things mattered at Avicena.
+
+**I showed it in person.** I went through the system with the team at the clinic.
+
+**I changed screens after hearing them.** Their comments led me to simplify how things get entered.
+
+**I allowed for different speeds.** Younger colleagues picked it up faster. Others needed more time, and that is normal when a notebook has been the tool for years.
+
+## What changed
+
+Treatments, appointments and lab orders are now in one system instead of on paper. Records and earlier findings are quick to open, and the owner has reports and a clear view of what is going on.
+
+The clinic also got its first website, in Bosnian and English. It brought in about 50 inquiries in the first three months after launch, through a channel that did not exist before.
+
+I still maintain the system. The [Avicena case study](/work/avicena) shows the screens, the features and the architecture. If your business runs on notebooks and spreadsheets, [tell me how you work today](/contact).
