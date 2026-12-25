@@ -7,7 +7,7 @@
 
 import type { Quality } from '../core/capabilities';
 
-/** Points per tier (tech.md §7.2) and the cap on phones, like the face (FACE_MOBILE_MAX_POINTS). */
+/** Points per tier (tech.md §7.2) and the cap on phones. */
 export const GLYPH_TIER_POINTS: Readonly<Record<Exclude<Quality, 'static'>, number>> = {
   high: 9000,
   medium: 6000,

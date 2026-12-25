@@ -2,9 +2,10 @@
 // Home hero (P1.HOME.02, prd.md §7.1, hero direction C · Off-axis from P1.DS.01): the H1 and lead
 // from P1.HOME.01 (variant B, used verbatim), the Book a call and View work CTAs, the availability
 // badge and mono corner labels (role, live local time). The copy is anchored bottom-left; the head
-// of points is drawn by the FX canvas inside the face anchor's box, which sits to the right of the copy
-// on desktop (src/fx/face/hero.ts). The anchor is empty and aria-hidden: without WebGL, JS or
-// with reduced motion the static vortex poster shows behind the copy and nothing else changes.
+// of points is drawn by the FX canvas inside the face anchor's box: a portrait, large and to the
+// right of the copy on desktop, above it on a phone (P1.FACE.16; src/fx/face/hero.ts). The anchor
+// is empty and aria-hidden: without WebGL, JS or with reduced motion the static vortex poster shows
+// behind the copy and nothing else changes.
 //
 // The H1 is plain server-rendered text and the LCP element; nothing here waits on JS or fonts
 // beyond the preloaded Clash Display 600. "Meet me" (intro video modal, P1.HOME.03) sits next to the
@@ -66,9 +67,6 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
     </div>
     <div class="hero__meta">
       <AvailabilityBadge {...fxShieldAttributes('muted')} />
-      <Eyebrow as="span" class="hero__scroll" aria-hidden="true">
-        Scroll
-      </Eyebrow>
     </div>
   </div>
 </section>
@@ -98,19 +96,21 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
   /* The renderer reads this box each frame. Keep it in flow above the copy on phones. */
   .hero__face {
     --fx-face-dim: 0;
-    --fx-face-fade: 0.18;
-    --fx-face-vortex: 1;
-    --fx-face-vortex-quiet: 0.45;
+    --fx-face-fade: 0.2;
 
     position: relative;
     z-index: var(--z-fx);
     grid-row: 2;
-    min-block-size: 30svh;
+    min-block-size: 40svh;
+
+    /* Into the gaps of the grid: the head keeps its own distance inside the box. */
+    margin-block: calc(-1 * var(--space-4)) calc(-1 * var(--space-5));
     pointer-events: none;
   }
 
+  /* Phones give the first screen to the head and the copy. */
   .hero__top {
-    display: flex;
+    display: none;
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-4);
     justify-content: space-between;
@@ -160,6 +160,10 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
 
   .hero__row :global(.hero__lead) {
     max-inline-size: 27.32em;
+
+    /* Over the static poster the lead has a dark plate that spreads past its box (fx-shield.css).
+       Nothing of it above the lead: there it would darken the descenders of the H1. */
+    clip-path: inset(0 -100vmax -100vmax);
   }
 
   .hero__actions,
@@ -171,46 +175,38 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
     min-inline-size: 0;
   }
 
-  .hero__meta {
-    justify-content: space-between;
-    inline-size: 100%;
-  }
-
-  .hero__meta :global(.hero__scroll) {
-    display: none;
-  }
-
   @media (width >= 48em) {
-    .hero__face {
-      --fx-face-fade: 0.26;
-      --fx-face-vortex-quiet: 0;
+    .hero__top {
+      display: flex;
+    }
 
+    .hero__face {
       position: absolute;
       inset-block-start: var(--space-7);
-      inset-inline-end: 0;
+      inset-inline-end: 2%;
       grid-row: auto;
-      inline-size: 48%;
-      block-size: min(48svh, 48vw);
+      inline-size: 52%;
+      block-size: min(56svh, 60vw);
       min-block-size: 0;
+      margin-block: 0;
     }
   }
 
   @media (width >= 64em) {
     .hero__face {
-      block-size: min(54svh, 42vw);
+      block-size: min(74svh, 48vw);
     }
 
-    .hero__row {
-      flex-direction: row;
-      gap: var(--space-7);
-      align-items: flex-end;
-      justify-content: space-between;
-      padding-block-start: var(--space-5);
-      border-block-start: var(--border-width) solid var(--color-border);
+    /* The badge stands level with the buttons, on the other side. */
+    .hero__copy {
+      position: relative;
     }
 
-    .hero__meta :global(.hero__scroll) {
-      display: inline-flex;
+    .hero__meta {
+      position: absolute;
+      inset-block-end: 0;
+      inset-inline-end: 0;
+      min-block-size: var(--control-height-md);
     }
   }
 

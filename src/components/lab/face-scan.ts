@@ -7,7 +7,7 @@
 // (docs/face-scan-guide.md §10): the viewer only draws the quantized point cloud the hero already
 // shows.
 
-import { FACE_MOBILE_MAX_POINTS, FACE_NORMAL_CODES, type FaceTier } from '@/fx/face/format';
+import { FACE_NORMAL_CODES, type FaceTier } from '@/fx/face/format';
 
 export const FACE_SCAN_STEP_IDS = ['scan', 'prepare', 'sample', 'pack', 'draw'] as const;
 export type FaceScanStepId = (typeof FACE_SCAN_STEP_IDS)[number];
@@ -32,7 +32,7 @@ export interface FaceScanStep {
 export const FACE_SCAN_POINTS = { high: 35_000, medium: 20_000, low: 10_000 } as const;
 /** face.bin v2 on disk and under Brotli (quality 11); checked against the file in the unit test. */
 export const FACE_BIN_RAW_BYTES = 280_040;
-export const FACE_BIN_BROTLI_BYTES = 183_236;
+export const FACE_BIN_BROTLI_BYTES = 180_438;
 /** Points decoded per slice before the loader yields (FACE_DECODE_SLICE in the loader). */
 export const DECODE_SLICE_POINTS = 8_192;
 
@@ -77,7 +77,7 @@ export const FACE_SCAN_STEPS: readonly FaceScanStep[] = [
     ],
     facts: [
       { term: 'Points', value: '35,000 on fast devices, 20,000 or 10,000 on slower ones' },
-      { term: 'Phones', value: `At most ${FACE_MOBILE_MAX_POINTS.toLocaleString('en-US')} points` },
+      { term: 'Phones', value: '35,000 too, or 10,000 on slower ones' },
       { term: 'Dropped', value: 'Surfaces the camera never faces (about 18% of the mesh)' },
     ],
     view: 'The point cloud at the selected number of points.',
@@ -105,7 +105,7 @@ export const FACE_SCAN_STEPS: readonly FaceScanStep[] = [
     label: 'Draw',
     title: 'Draw it with light',
     paragraphs: [
-      'On the home page a WebGL shader draws every point as a soft dot. Brighter skin gets brighter dots, points further back fade, a fixed light from the top left shades the face and a thin rim lights the right edge.',
+      'On the home page a WebGL shader draws every point as a soft dot. Brighter skin gets brighter dots, points further back drift off and fade, a fixed light from the top left shades the face and a thin rim lights the right edge.',
       'An invisible depth pass hides the far ear and the inside of the neck when the head turns. This page draws a simpler 2D version of the same rules, so you can switch them on and off.',
     ],
     facts: [
@@ -119,14 +119,13 @@ export const FACE_SCAN_STEPS: readonly FaceScanStep[] = [
 
 /** Point budgets the sample step lets the visitor pick, smallest first. */
 export interface TierOption {
-  id: FaceTier | 'phone';
+  id: FaceTier;
   label: string;
   points: number;
 }
 
 export const TIER_OPTIONS: readonly TierOption[] = [
   { id: 'low', label: 'Low', points: FACE_SCAN_POINTS.low },
-  { id: 'phone', label: 'Phone', points: FACE_MOBILE_MAX_POINTS },
   { id: 'medium', label: 'Medium', points: FACE_SCAN_POINTS.medium },
   { id: 'high', label: 'High', points: FACE_SCAN_POINTS.high },
 ];

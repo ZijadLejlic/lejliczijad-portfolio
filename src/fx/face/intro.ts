@@ -1,31 +1,17 @@
 // Intro of the hero head (P1.FACE.06, tech.md §7.4). Pure, without three.js or the DOM: hero.ts
 // asks it once, when the head is first on screen, whether to play, steps it every frame and hands
-// its progress (uForm) to the face shaders.
+// its progress to the stream (stream.ts).
 //
-// Every point starts at a random spot in the vortex disk and flies to its place on the face. The
-// shaders (face-intro.glsl) give each point its own window inside the intro: the top of the head
-// leaves first and the neck last (stagger by height, with a little per-point jitter so the front
-// is not a hard line), and every point lands by the end. The whole intro is INTRO_DURATION_S, under
-// the 2.5 s of prd.md. It plays once per browser session: a sessionStorage flag is set when it
-// starts, so a reload or a later visit to Home in the same tab shows the head already formed.
+// The head forms out of the dust behind it (P1.FACE.16): the edge of the stream moves from in front
+// of the nose back to the ears, so the nose stands first and the ears last. The whole intro is
+// DURATION_S, under the 2.5 s of prd.md. It plays once per browser session: a sessionStorage flag is
+// set when it starts, so a reload or a later visit to Home in the same tab shows the head already
+// formed.
 
-/** Tuning of the intro. The shader reads the same values as uniforms. */
+/** Tuning of the intro. */
 export const FACE_INTRO = {
   /** Seconds from the first frame on screen until the last point lands (prd.md: ≤ 2.5 s). */
   DURATION_S: 2.4,
-  /** Share of the intro over which point start times spread; each point flies 1 − STAGGER of it. */
-  STAGGER: 0.5,
-  /** Share of a point's start time that is random instead of set by its height. */
-  JITTER: 0.15,
-  /** How far the vortex keeps turning the start spots during the intro (radians, as the swirl). */
-  SPIN: 1.2,
-  /** Pull towards the camera at the middle of a flight (model units), so points arc over the disk. */
-  ARC: 0.25,
-  /** Alpha and size of a point at the start of its flight, like a vortex grain; 1 once landed. */
-  FLIGHT_ALPHA: 0.15,
-  FLIGHT_SIZE: 0.45,
-  /** Share of the intro over which the flying points fade in, so nothing pops up at the start. */
-  FADE_IN: 0.15,
 } as const;
 
 /** sessionStorage key; any value means the intro has played in this session. */
@@ -75,21 +61,13 @@ function markIntroSeen(storage: IntroStorage | null): void {
 
 const clamp01 = (value: number): number => Math.min(Math.max(value, 0), 1);
 
-/** Smooth start and end (cubic), the same curve as face-intro.glsl. */
-export function easeInOutCubic(t: number): number {
-  const x = clamp01(t);
-  return x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
-}
-
 /**
- * A point's own progress (0..1, not eased) at intro progress `form`. `top` is 0 at the top of the
- * head and 1 at the bottom of its visible part; `random` is the point's hash (0..1). Mirrors
- * introPointForm() in face-intro.glsl.
+ * Quick start, soft end (quadratic): nothing is on screen at the start, so a slow one would only
+ * delay the face, while the last points settle gently.
  */
-export function introPointForm(form: number, top: number, random: number): number {
-  const { STAGGER, JITTER } = FACE_INTRO;
-  const delay = (clamp01(top) * (1 - JITTER) + clamp01(random) * JITTER) * STAGGER;
-  return clamp01((form - delay) / (1 - STAGGER));
+export function easeOutQuad(t: number): number {
+  const x = clamp01(t);
+  return 1 - (1 - x) * (1 - x);
 }
 
 export type IntroPhase = 'pending' | 'playing' | 'done';

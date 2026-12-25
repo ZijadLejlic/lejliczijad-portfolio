@@ -157,7 +157,7 @@ describe('project pictures', () => {
       for (let i = 0; i < count; i += 1) {
         pictures.update(
           { delta: STEP, time: i * STEP, frame: i },
-          { width: 1280, height: 800, pixelRatio: 2 },
+          { width: 1280, height: 800, margin: 0, pixelRatio: 2 },
         );
         await Promise.resolve();
         await Promise.resolve();

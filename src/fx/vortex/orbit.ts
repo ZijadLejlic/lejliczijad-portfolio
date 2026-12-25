@@ -233,5 +233,10 @@ export function createOrbit(
     if (uFrom.value === WORK) return uTo.value === WORK ? 1 : 1 - uMix.value;
     return uTo.value === WORK ? uMix.value : 0;
   }
-  return { uniforms, update, workShare };
+  /** True while most of the vortex is the tunnel, which stands still on the screen. */
+  function inFlight(): boolean {
+    const { uOrbit, uFrom, uTo, uMix } = uniforms;
+    return uOrbit.value > 0 && (uMix.value < 0.5 ? uFrom : uTo).value === FLIGHT;
+  }
+  return { uniforms, update, workShare, inFlight };
 }

@@ -69,7 +69,7 @@ test('without a mouse the head sways on its own', async ({ page }) => {
   expect(Math.abs(later.yaw - first.yaw) + Math.abs(later.pitch - first.pitch)).toBeGreaterThan(
     0.1,
   );
-  // The sway's own range (±8°) is checked in face-turn.test.ts: in a headed run the real cursor
+  // The sway's own range (±4° around −15°) is checked in face-turn.test.ts: in a headed run the real cursor
   // may cross this window and briefly take over, so only the hard limits are checked here.
   expect(Math.abs(later.yaw)).toBeLessThanOrEqual(25.5);
   expect(Math.abs(later.pitch)).toBeLessThanOrEqual(12.5);

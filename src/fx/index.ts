@@ -29,6 +29,7 @@ import {
 } from './core/capabilities';
 import { createPointerInput } from './core/input';
 import { disposeLoop, initLoop } from './core/loop';
+import { attachPageLock, drawPastScreen, PAGE_LOCK_MARGIN } from './core/page-lock';
 import { attachAdaptiveQuality, type QualityChange } from './core/quality';
 import { disposeRenderer, initRenderer, type RenderQuality } from './core/renderer';
 import {
@@ -162,11 +163,21 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   // A forced `?fx=high|medium|low` measures FPS but never changes the tier (tech.md §7.2).
   const adaptiveOn = capability.reason !== 'override';
 
+  const isMobile = matchMedia('(pointer: coarse)').matches;
+
   setFxStatus(canvas, 'loading');
-  const renderer = initRenderer({ canvas, quality });
+  // Before the renderer, which reads the size of the canvas.
+  const pageLock = attachPageLock(canvas, isMobile);
+  const renderer = initRenderer({
+    canvas,
+    quality,
+    touch: isMobile,
+    margin: isMobile ? PAGE_LOCK_MARGIN : 0,
+  });
   const loop = initLoop({ canvas });
   const state = createStateController();
   const scene = new Scene();
+  if (isMobile) drawPastScreen(scene);
   const camera = createVortexCamera();
 
   const simulation = createVortexSimulation({ renderer, loop, quality, floatRenderTarget, state });
@@ -194,7 +205,6 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   scene.add(shields.mesh);
 
   // The hero head (P1.HOME.02): loads once a page with a face anchor is shown (only Home).
-  const isMobile = matchMedia('(pointer: coarse)').matches;
   const heroFace = attachHeroFace({
     loop,
     scene,
@@ -204,9 +214,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     url: faceUrl,
     viewport: () => renderer.size,
     pointer,
-    vortex: particles.points,
-    vortexEye: (radius, soft) => particles.setEye(radius, soft),
-    vortexQuiet: (amount) => particles.setQuiet(amount),
+    onShow: (shown) => particles.setBehindHead(shown),
     introStorage: browserIntroStorage(),
     introOverride: parseIntroOverride(location.search),
     onError: report,
@@ -262,6 +270,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
 
   const stopDrawing = loop.subscribe((frame) => {
     orbit.update(frame, renderer.size, scroll.tracker.value, state.values.uAttract);
+    pageLock.update(orbit.inFlight());
     pictures.update(frame, renderer.size);
     particles.setBehindPicture(pictures.mesh.visible);
     particles.update(renderer.size.pixelRatio);
@@ -331,6 +340,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     flight.dispose();
     pictures.dispose();
     stopDrawing();
+    pageLock.dispose();
     stopState();
     adaptive.dispose();
     scroll.dispose();

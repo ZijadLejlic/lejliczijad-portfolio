@@ -13,8 +13,8 @@ import {
   type Clip,
 } from '../fixtures/contrast';
 
-// P1.FACE.10, P1.FACE.13: wherever the head is placed (above the copy on a phone, behind it on a
-// tablet, right of it on a desktop), every shielded text block in the hero keeps its WCAG contrast. The glyphs are made
+// P1.FACE.10, P1.FACE.16: wherever the head is placed (above the copy on a phone, right of it from
+// the tablet up), every shielded text block in the hero keeps its WCAG contrast. The glyphs are made
 // transparent and the brightest pixel behind each block's text is checked over several frames,
 // as in fx-shield.spec.ts. Needs hardware WebGL, so it is skipped in CI. Results:
 // docs/design/p1-face-10.

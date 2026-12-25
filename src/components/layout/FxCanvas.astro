@@ -19,13 +19,15 @@ const { manual = false } = Astro.props;
 const attributes = manual ? { [FX_MANUAL_ATTRIBUTE]: '' } : {};
 ---
 
-<canvas
-  id={FX_CANVAS_ID}
-  class="fx-canvas"
-  aria-hidden="true"
-  {...attributes}
-  transition:persist={FX_CANVAS_PERSIST}
-></canvas>
+<div class="fx-layer" aria-hidden="true">
+  <canvas
+    id={FX_CANVAS_ID}
+    class="fx-canvas"
+    aria-hidden="true"
+    {...attributes}
+    transition:persist={FX_CANVAS_PERSIST}
+  ></canvas>
+</div>
 
 <script>
   import { bootFx } from '@/fx/boot';
@@ -34,6 +36,15 @@ const attributes = manual ? { [FX_MANUAL_ATTRIBUTE]: '' } : {};
 </script>
 
 <style>
+  /* As tall as the page (body is its containing block). It clips the canvas only while that is
+     locked to the page (below); a fixed canvas ignores it. */
+  .fx-layer {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    pointer-events: none;
+  }
+
   .fx-canvas {
     /* Fixed to the viewport, under in-flow content: --z-fx is negative, so the canvas paints above
        the root background and below everything else. That works only because body has no
@@ -50,6 +61,17 @@ const attributes = manual ? { [FX_MANUAL_ATTRIBUTE]: '' } : {};
     block-size: 100lvh;
     pointer-events: none;
     user-select: none;
+  }
+
+  /* Touch screens: the canvas scrolls with the page and reaches a quarter of a screen past its top
+     and bottom (PAGE_LOCK_MARGIN in src/fx/core/page-lock.ts). */
+  .fx-canvas:global([data-fx-page-lock]) {
+    inset-block-start: -25lvh;
+    block-size: 150lvh;
+  }
+
+  .fx-canvas:global([data-fx-page-lock='page']) {
+    position: absolute;
   }
 
   /* FX stopped (static tier, adapted down to static, failed): the last drawn frame must not cover

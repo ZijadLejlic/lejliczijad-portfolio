@@ -19,6 +19,9 @@ export function getFxCanvas(root: ParentNode = document): HTMLCanvasElement | nu
 export const FX_STATUS_ATTRIBUTE = 'data-fx-status';
 export type FxStatus = 'loading' | 'running' | 'static' | 'failed';
 
+/** Set while the canvas scrolls with the page (touch screens, src/fx/core/page-lock.ts). */
+export const FX_PAGE_LOCK_ATTRIBUTE = 'data-fx-page-lock';
+
 /** Set by `<FxCanvas manual />`: the page runs its own renderer, so the site FX never boots. */
 export const FX_MANUAL_ATTRIBUTE = 'data-fx-manual';
 

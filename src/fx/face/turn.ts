@@ -22,9 +22,13 @@ export const FACE_TURN = {
   /** Spring per axis: stiffness and damping for unit mass (tech.md §7.4). */
   STIFFNESS: 120,
   DAMPING: 18,
-  /** Idle sway when there is no mouse: small, slow and never in step on both axes. */
-  AUTO_YAW_DEG: 8,
-  AUTO_PITCH_DEG: 3,
+  /**
+   * Without a mouse the head looks towards the copy, left of the viewer (P1.FACE.16), and sways
+   * around that: small, slow and never in step on both axes.
+   */
+  REST_YAW_DEG: -15,
+  AUTO_YAW_DEG: 4,
+  AUTO_PITCH_DEG: 2,
   AUTO_YAW_PERIOD: 13,
   AUTO_PITCH_PERIOD: 9,
   /** Longest integration step; a longer frame is split, so the spring stays stable. */
@@ -104,7 +108,10 @@ export function facingCamera(position: { x: number; y: number }, cameraZ: number
 export function autoTarget(time: number): TurnAngles {
   const tau = 2 * Math.PI;
   return {
-    yaw: FACE_TURN.AUTO_YAW_DEG * DEG * Math.sin((tau * time) / FACE_TURN.AUTO_YAW_PERIOD),
+    yaw:
+      DEG *
+      (FACE_TURN.REST_YAW_DEG +
+        FACE_TURN.AUTO_YAW_DEG * Math.sin((tau * time) / FACE_TURN.AUTO_YAW_PERIOD)),
     pitch:
       FACE_TURN.AUTO_PITCH_DEG * DEG * Math.sin((tau * time) / FACE_TURN.AUTO_PITCH_PERIOD + 1),
   };

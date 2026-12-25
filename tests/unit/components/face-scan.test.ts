@@ -36,7 +36,7 @@ import {
   type Palette,
   type RenderRules,
 } from '@/components/lab/face-scan-render';
-import { decodeFaceBin, faceBinSize, FACE_MOBILE_MAX_POINTS } from '@/fx/face/format';
+import { decodeFaceBin, faceBinSize } from '@/fx/face/format';
 import { FACE_DECODE_SLICE } from '@/fx/face/loader';
 import { FACE_LIGHT, FACE_LOOK } from '@/fx/face/points';
 
@@ -53,10 +53,10 @@ describe('face scan copy', () => {
     expect(brotli.byteLength).toBe(FACE_BIN_BROTLI_BYTES);
   });
 
-  it('quotes the real tiers, phone cap and decode slice', () => {
+  it('quotes the real tiers and decode slice', () => {
     const face = decodeFaceBin(new Uint8Array(FACE_BIN));
     expect(face.tiers).toEqual(FACE_SCAN_POINTS);
-    expect(TIER_OPTIONS.find((t) => t.id === 'phone')?.points).toBe(FACE_MOBILE_MAX_POINTS);
+    for (const { id, points } of TIER_OPTIONS) expect(points).toBe(face.tiers[id]);
     expect(DECODE_SLICE_POINTS).toBe(FACE_DECODE_SLICE);
   });
 
@@ -115,16 +115,12 @@ describe('face scan renderer', () => {
   const alphaAt = (out: Uint8ClampedArray, width: number, x: number, y: number): number =>
     out[(y * width + x) * 4 + 3] ?? 0;
 
-  it('mirrors the hero shader constants without importing three.js', () => {
-    expect(LIGHT).toEqual({
-      ...FACE_LIGHT,
-      DIRECTION: [...FACE_LIGHT.DIRECTION],
-      RIM_DIRECTION: [...FACE_LIGHT.RIM_DIRECTION],
-    });
+  it('uses the levels of the hero and lights the head from the same side', () => {
     expect(LOOK.LUMA_LOW_PERCENTILE).toBe(FACE_LOOK.LUMA_LOW_PERCENTILE);
     expect(LOOK.LUMA_HIGH_PERCENTILE).toBe(FACE_LOOK.LUMA_HIGH_PERCENTILE);
-    expect(LOOK.DEPTH_RANGE).toBe(FACE_LOOK.DEPTH_RANGE);
-    expect(LOOK.DEPTH_ALPHA_MIN).toBe(FACE_LOOK.DEPTH_ALPHA_MIN);
+    // Same signs on every axis: the copy describes the hero's light, a softer one is drawn here.
+    expect(LIGHT.DIRECTION.map(Math.sign)).toEqual(FACE_LIGHT.DIRECTION.map(Math.sign));
+    expect(LIGHT.RIM_DIRECTION.map(Math.sign)).toEqual(FACE_LIGHT.RIM_DIRECTION.map(Math.sign));
   });
 
   it('fits the whole model inside the canvas', () => {

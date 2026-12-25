@@ -6,12 +6,14 @@ import {
   MAX_RECOVERIES,
   RECOVER_AFTER_S,
   RECOVER_FPS,
+  SHARP_AFTER_S,
   attachAdaptiveQuality,
   createQualityGovernor,
   type QualityChange,
   type QualityGovernor,
 } from '@/fx/core/quality';
 import type { FrameCallback } from '@/fx/core/loop';
+import type { RenderQuality } from '@/fx/core/renderer';
 
 // The governor is clock-free: these tests feed it made-up frame deltas (seconds), exactly what the
 // render loop hands it. The real throttled browser is covered by tests/e2e/fx-quality.spec.ts.
@@ -212,11 +214,17 @@ describe('attachAdaptiveQuality', () => {
     for (let i = 0; i < Math.round(fps * seconds); i += 1) fake.frame(at(fps));
   };
 
+  const target = (setQuality: (quality: RenderQuality) => void, sharp = false) => ({
+    setQuality,
+    sharp,
+    soften: vi.fn(),
+  });
+
   it('runs after the other frame callbacks', () => {
     const fake = fakeLoop();
     attachAdaptiveQuality({
       loop: fake.loop,
-      renderer: { setQuality: vi.fn() },
+      renderer: target(vi.fn()),
       initial: 'high',
       isMobile: false,
     });
@@ -229,7 +237,7 @@ describe('attachAdaptiveQuality', () => {
     const onChange = vi.fn();
     attachAdaptiveQuality({
       loop: fake.loop,
-      renderer: { setQuality },
+      renderer: target(setQuality),
       initial: 'high',
       isMobile: false,
       onChange,
@@ -245,7 +253,7 @@ describe('attachAdaptiveQuality', () => {
     const onChange = vi.fn();
     attachAdaptiveQuality({
       loop: fake.loop,
-      renderer: { setQuality },
+      renderer: target(setQuality),
       initial: 'low',
       isMobile: false,
       onChange,
@@ -261,7 +269,7 @@ describe('attachAdaptiveQuality', () => {
     const setQuality = vi.fn();
     const adaptive = attachAdaptiveQuality({
       loop: fake.loop,
-      renderer: { setQuality },
+      renderer: target(setQuality),
       initial: 'high',
       isMobile: false,
       adaptive: false,
@@ -271,11 +279,40 @@ describe('attachAdaptiveQuality', () => {
     expect(adaptive.governor.fps).toBeCloseTo(10, 5);
   });
 
+  it('gives up the sharpness of a slow phone before its tier', () => {
+    const run = (fps: number, sharp: boolean, adaptive = true) => {
+      const fake = fakeLoop();
+      const renderer = target(vi.fn(), sharp);
+      attachAdaptiveQuality({
+        loop: fake.loop,
+        renderer,
+        initial: 'medium',
+        isMobile: true,
+        adaptive,
+      });
+      return { fake, renderer };
+    };
+    const slow = run(40, true);
+    feed(slow.fake, 40, SHARP_AFTER_S - 0.5);
+    // The head may still be loading.
+    expect(slow.renderer.soften).not.toHaveBeenCalled();
+    feed(slow.fake, 40, 1);
+    expect(slow.renderer.soften).toHaveBeenCalled();
+    expect(slow.renderer.setQuality).not.toHaveBeenCalled();
+
+    const cases = [run(60, true), run(40, false), run(40, true, false)];
+    const fps = [60, 40, 40];
+    cases.forEach(({ fake, renderer }, i) => {
+      feed(fake, fps[i] ?? 0, SHARP_AFTER_S + 2);
+      expect(renderer.soften).not.toHaveBeenCalled();
+    });
+  });
+
   it('dispose unsubscribes', () => {
     const fake = fakeLoop();
     const adaptive = attachAdaptiveQuality({
       loop: fake.loop,
-      renderer: { setQuality: vi.fn() },
+      renderer: target(vi.fn()),
       initial: 'high',
       isMobile: false,
     });

@@ -6,13 +6,7 @@
 
 import type { Quality } from '@/fx/core/capabilities';
 
-import {
-  FACE_MOBILE_MAX_POINTS,
-  decodeFaceBinRange,
-  readFaceBinHeader,
-  type FaceBinHeader,
-  type FaceTier,
-} from './format';
+import { decodeFaceBinRange, readFaceBinHeader, type FaceBinHeader, type FaceTier } from './format';
 
 /** Points decoded per slice (~0.1–0.3 ms each on a mid phone), then the loader yields. */
 export const FACE_DECODE_SLICE = 8192;
@@ -45,10 +39,14 @@ export interface LoadFaceOptions {
   deps?: Partial<FaceLoaderDeps>;
 }
 
-/** How many points to draw: the tier's prefix, capped at 12k on mobile (Zijad's decision 2026-11-29). */
+/**
+ * How many points to draw: the tier's prefix. A phone gets all of them (Zijad's decision
+ * 2026-12-25), because on a small dense screen fewer points means coarser dots; only the low tier
+ * keeps its short prefix there.
+ */
 export function faceBudget(header: FaceBinHeader, quality: FaceTier, mobile: boolean): number {
-  const tierCount = Math.min(header.tiers[quality], header.count);
-  return mobile ? Math.min(tierCount, FACE_MOBILE_MAX_POINTS) : tierCount;
+  const tier = mobile && quality !== 'low' ? 'high' : quality;
+  return Math.min(header.tiers[tier], header.count);
 }
 
 function yieldTask(): Promise<void> {

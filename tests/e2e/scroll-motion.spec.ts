@@ -76,7 +76,7 @@ test.describe('scroll motion with motion allowed', () => {
     await expect(info).toHaveAttribute(STATE, 'done', { timeout: 3000 });
   });
 
-  test('moves the hero copy up as the hero scrolls away, and back', async ({ page }) => {
+  test('moves the hero copy up as the hero scrolls away, and back', async ({ page, isMobile }) => {
     await page.goto(withFxOff('/'));
     const copy = page.locator('.hero__copy');
     // Wait until GSAP is running on the page (the final CTA is a pending reveal).
@@ -87,6 +87,12 @@ test.describe('scroll motion with motion allowed', () => {
     expect(await shift()).toBe(0);
 
     await page.evaluate(() => window.scrollTo(0, 400));
+    if (isMobile) {
+      // A finger scrolls ahead of our frames, so there the copy just scrolls with the page.
+      await page.waitForTimeout(500);
+      expect(await shift()).toBe(0);
+      return;
+    }
     await expect.poll(shift).toBeLessThan(-10);
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect.poll(shift).toBe(0);

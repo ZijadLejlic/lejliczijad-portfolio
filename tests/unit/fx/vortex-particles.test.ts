@@ -77,32 +77,18 @@ describe('createVortexParticles', () => {
     expect(points.material.index0AttributeName).toBe('reference');
   });
 
-  it('opens a clear eye and depth tests only while it is open (P1.FACE.12)', () => {
+  it('depth tests only while something in the scene can hide it (P1.FACE.16)', () => {
     const particles = createVortexParticles({ simulation: fakeSimulation(SIMULATION_SIZE.low) });
     const { material } = particles.points;
-    expect(material.uniforms.uEyeRadius?.value).toBe(0);
     expect(material.depthTest).toBe(false);
-
-    particles.setEye(0.72, 0.6);
-    expect(material.uniforms.uEyeRadius?.value).toBe(0.72);
-    expect(material.uniforms.uEyeSoft?.value).toBe(0.6);
+    particles.setBehindHead(true);
     expect(material.depthTest).toBe(true);
-
-    particles.setEye(0, 0.6);
-    expect(material.uniforms.uEyeRadius?.value).toBe(0);
+    // A project picture and the head do not switch each other off.
+    particles.setBehindPicture(true);
+    particles.setBehindHead(false);
+    expect(material.depthTest).toBe(true);
+    particles.setBehindPicture(false);
     expect(material.depthTest).toBe(false);
-  });
-
-  it('quiets the whole vortex, clamped to 0..1 (P1.FACE.13)', () => {
-    const particles = createVortexParticles({ simulation: fakeSimulation(SIMULATION_SIZE.low) });
-    const { uniforms } = particles.points.material;
-    expect(uniforms.uQuiet?.value).toBe(0);
-    particles.setQuiet(0.45);
-    expect(uniforms.uQuiet?.value).toBe(0.45);
-    particles.setQuiet(2);
-    expect(uniforms.uQuiet?.value).toBe(1);
-    particles.setQuiet(-1);
-    expect(uniforms.uQuiet?.value).toBe(0);
   });
 
   it('hides itself while the simulation has no positions', () => {

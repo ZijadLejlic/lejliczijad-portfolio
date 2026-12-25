@@ -4,13 +4,11 @@ import {
   FACE_INTRO,
   FACE_INTRO_STORAGE_KEY,
   createFaceIntro,
-  easeInOutCubic,
-  introPointForm,
+  easeOutQuad,
   parseIntroOverride,
   shouldPlayIntro,
   type IntroStorage,
 } from '@/fx/face/intro';
-import introGlsl from '@/fx/shaders/face-intro.glsl?raw';
 
 // Intro of the hero head (P1.FACE.06): timing and the once-per-session rule. The flight itself is
 // in the shaders; tests/e2e/fx-face-intro.spec.ts checks it in a browser.
@@ -42,49 +40,13 @@ describe('timing', () => {
     expect(FACE_INTRO.DURATION_S).toBeLessThanOrEqual(2.5);
   });
 
-  it('lands every point by the end of the intro, wherever it sits and whatever its hash', () => {
-    for (const top of [0, 0.3, 1]) {
-      for (const random of [0, 0.5, 1]) {
-        expect(introPointForm(1, top, random)).toBe(1);
-        expect(introPointForm(0, top, random)).toBe(0);
-      }
-    }
-  });
-
-  it('starts at the top of the head and ends at the bottom', () => {
-    const mid = 0.4;
-    expect(introPointForm(mid, 0, 0.5)).toBeGreaterThan(introPointForm(mid, 1, 0.5));
-    // The very top leaves at once, the bottom only after most of the stagger.
-    expect(introPointForm(0.05, 0, 0)).toBeGreaterThan(0);
-    expect(introPointForm(FACE_INTRO.STAGGER * (1 - FACE_INTRO.JITTER) - 0.01, 1, 0)).toBe(0);
-  });
-
-  it('gives every point a flight long enough to see (over a second)', () => {
-    expect((1 - FACE_INTRO.STAGGER) * FACE_INTRO.DURATION_S).toBeGreaterThan(1);
-  });
-
-  it('never moves a point backwards', () => {
-    let last = 0;
-    for (let form = 0; form <= 1; form += 0.01) {
-      const value = introPointForm(form, 0.6, 0.3);
-      expect(value).toBeGreaterThanOrEqual(last);
-      last = value;
-    }
-  });
-
-  it('eases in and out, from 0 to 1', () => {
-    expect(easeInOutCubic(0)).toBe(0);
-    expect(easeInOutCubic(1)).toBe(1);
-    expect(easeInOutCubic(0.5)).toBeCloseTo(0.5);
-    expect(easeInOutCubic(0.1)).toBeLessThan(0.1);
-    expect(easeInOutCubic(0.9)).toBeGreaterThan(0.9);
-  });
-
-  it('uses the same formula in the shader', () => {
-    expect(introGlsl).toContain(
-      'float delay = (headHeightShare(p) * (1.0 - uIntroJitter) + random * uIntroJitter) * uIntroStagger;',
-    );
-    expect(introGlsl).toContain('clamp((uForm - delay) / (1.0 - uIntroStagger), 0.0, 1.0)');
+  it('starts quickly and ends softly, from 0 to 1', () => {
+    expect(easeOutQuad(0)).toBe(0);
+    expect(easeOutQuad(1)).toBe(1);
+    expect(easeOutQuad(0.1)).toBeGreaterThan(0.15);
+    expect(1 - easeOutQuad(0.9)).toBeLessThan(0.02);
+    expect(easeOutQuad(-1)).toBe(0);
+    expect(easeOutQuad(2)).toBe(1);
   });
 });
 

@@ -29,12 +29,6 @@ export const FACE_BIN_VERSION = 2;
 export const FACE_TIERS = ['high', 'medium', 'low'] as const;
 export type FaceTier = (typeof FACE_TIERS)[number];
 
-/**
- * Most points a mobile device draws, whatever its tier (prd.md P1.FACE.03; Zijad's decision
- * 2026-11-29). A tier-3 phone gets `medium` (20k), so the loader (P1.FACE.04) takes this prefix.
- */
-export const FACE_MOBILE_MAX_POINTS = 12_000;
-
 const INT16_MAX = 32767;
 /** Encoder rounding of the i16 positions (see the layout notes above). */
 export const FACE_BIN_POSITION_STEP = 4;

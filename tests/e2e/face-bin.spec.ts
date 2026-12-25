@@ -36,9 +36,9 @@ test('face.bin loads and draws, and site.ts no longer flags a placeholder', asyn
   expect(problems).toEqual([]);
 });
 
-test('the loader gives a phone the 12k cap and the low tier 10k points', async ({ page }) => {
+test('the loader gives a phone every point and the low tier 10k', async ({ page }) => {
   await page.goto('/_dev/face?tier=medium&mobile=1');
-  await expect(page.locator('[data-face="points"]')).toHaveText('12000');
+  await expect(page.locator('[data-face="points"]')).toHaveText('35000');
   await page.goto('/_dev/face?tier=low');
   await expect(page.locator('[data-face="points"]')).toHaveText('10000');
 });

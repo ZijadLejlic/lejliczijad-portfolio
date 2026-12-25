@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  CHIN_Y,
   FACE_ANCHOR_FILL,
   boxOnScreen,
   faceBounds,
-  headFrame,
-  introRange,
   parseUnitShare,
   placeFace,
   placementLook,
-  vortexEyeWeight,
 } from '@/fx/face/hero';
 
 // Hero head placement (P1.HOME.02): the head fills the face anchor's box on the z = 0 plane.
@@ -22,6 +20,17 @@ describe('faceBounds', () => {
   it('measures only the first `count` points', () => {
     const positions = new Float32Array([-1, -2, 0, 3, 4, 0, 100, 100, 0]);
     expect(faceBounds(positions, 2)).toEqual({ centerX: 1, centerY: 1, width: 4, height: 6 });
+  });
+
+  it('leaves out what is below the floor (the neck under the portrait, P1.FACE.16)', () => {
+    const positions = new Float32Array([-1, 0, 0, 1, 2, 0, 5, CHIN_Y - 0.1, 0]);
+    expect(faceBounds(positions, 3, CHIN_Y)).toEqual({
+      centerX: 0,
+      centerY: 1,
+      width: 2,
+      height: 2,
+    });
+    expect(faceBounds(positions, 3, 10).height).toBe(0);
   });
 
   it('is empty for no points', () => {
@@ -77,6 +86,12 @@ describe('placeFace', () => {
 });
 
 describe('boxOnScreen', () => {
+  it('counts the canvas past the screen as well', () => {
+    const above = { left: 0, top: -150, width: 100, height: 100 };
+    expect(boxOnScreen(above, VIEWPORT)).toBe(false);
+    expect(boxOnScreen(above, { ...VIEWPORT, margin: 100 })).toBe(true);
+  });
+
   it.each([
     [{ left: 900, top: 0, width: 500, height: 500 }, true],
     [{ left: 0, top: -499, width: 100, height: 500 }, true],
@@ -124,70 +139,5 @@ describe('placementLook', () => {
   it('turns the fade off for a zero share', () => {
     const look = placementLook(bounds, { dim: 0.3, fade: 0 });
     expect(look).toEqual({ dim: 0.3, fadeLow: 0, fadeHigh: 0 });
-  });
-});
-
-describe('introRange (P1.FACE.06)', () => {
-  const bounds = { centerX: 0, centerY: 0.1, width: 0.8, height: 1.2 };
-
-  it('runs from the top of the head to its bottom without a fade', () => {
-    expect(introRange(bounds, null)).toEqual({ top: 0.7, bottom: -0.5 });
-    expect(introRange(bounds, { dim: 0, fadeLow: 0, fadeHigh: 0 })).toEqual({
-      top: 0.7,
-      bottom: -0.5,
-    });
-  });
-
-  it('ends at the middle of the bottom fade, so the faded neck lands last and quickly', () => {
-    const range = introRange(bounds, { dim: 0, fadeLow: -0.6, fadeHigh: -0.2 });
-    expect(range.top).toBeCloseTo(0.7);
-    expect(range.bottom).toBeCloseTo(-0.4);
-  });
-
-  it('never puts the bottom above the top', () => {
-    const range = introRange(bounds, { dim: 0, fadeLow: 0.8, fadeHigh: 1.2 });
-    expect(range.bottom).toBeLessThanOrEqual(range.top);
-  });
-});
-
-describe('headFrame (P1.FACE.12)', () => {
-  it('is the centre of the bounds on screen and their height, in world units', () => {
-    const bounds = { centerX: 0.1, centerY: -0.2, width: 0.8, height: 1.3 };
-    const frame = headFrame({ x: 2, y: 0.5, scale: 3 }, bounds);
-    expect(frame.x).toBeCloseTo(2.3);
-    expect(frame.y).toBeCloseTo(-0.1);
-    expect(frame.height).toBeCloseTo(3.9);
-  });
-});
-
-describe('vortexEyeWeight (P1.FACE.12)', () => {
-  it('is the glide while the head is whole', () => {
-    expect(vortexEyeWeight(0, 0)).toBe(0);
-    expect(vortexEyeWeight(0.4, 0)).toBeCloseTo(0.4);
-    expect(vortexEyeWeight(1, 0)).toBe(1);
-  });
-
-  it('lets go of the head as it dissolves, and is home once it is gone', () => {
-    expect(vortexEyeWeight(1, 0.5)).toBeCloseTo(0.5);
-    expect(vortexEyeWeight(1, 1)).toBe(0);
-  });
-
-  it('starts and ends the scroll part softly (no jump at either end)', () => {
-    expect(1 - vortexEyeWeight(1, 0.02)).toBeLessThan(0.002);
-    expect(vortexEyeWeight(1, 0.98)).toBeLessThan(0.002);
-  });
-
-  it('goes the same way up as down: a pure function of the dissolve', () => {
-    let previous = 1;
-    for (let d = 0; d <= 1.0001; d += 0.01) {
-      const weight = vortexEyeWeight(1, d);
-      expect(weight).toBeLessThanOrEqual(previous + 1e-12);
-      previous = weight;
-    }
-  });
-
-  it('clamps out-of-range inputs', () => {
-    expect(vortexEyeWeight(1.5, -0.5)).toBe(1);
-    expect(vortexEyeWeight(-0.2, 0)).toBe(0);
   });
 });

@@ -1,11 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import {
-  FACE_MOBILE_MAX_POINTS,
-  decodeFaceBin,
-  encodeFaceBin,
-  readFaceBinHeader,
-} from '@/fx/face/format';
+import { decodeFaceBin, encodeFaceBin, readFaceBinHeader } from '@/fx/face/format';
 import {
   FACE_BIN_MAX_BYTES,
   FACE_DECODE_SLICE,
@@ -59,9 +54,9 @@ describe('faceBudget', () => {
     expect(faceBudget(header, 'low', false)).toBe(6_000);
   });
 
-  it('caps mobile at 12k whatever the tier', () => {
-    expect(faceBudget(header, 'high', true)).toBe(FACE_MOBILE_MAX_POINTS);
-    expect(faceBudget(header, 'medium', true)).toBe(12_000);
+  it('gives a phone every point, except on the low tier', () => {
+    expect(faceBudget(header, 'high', true)).toBe(COUNT);
+    expect(faceBudget(header, 'medium', true)).toBe(COUNT);
     expect(faceBudget(header, 'low', true)).toBe(6_000);
   });
 });
@@ -90,9 +85,9 @@ describe('loadFace', () => {
     expect(face.normals).toEqual(full.normals.slice(0, 6_000 * 3));
   });
 
-  it('caps mobile at 12k', async () => {
-    const face = await loadFace(options({ fetch: respond(bin), mobile: true }));
-    expect(face.count).toBe(FACE_MOBILE_MAX_POINTS);
+  it('decodes every point on a medium phone', async () => {
+    const face = await loadFace(options({ fetch: respond(bin), quality: 'medium', mobile: true }));
+    expect(face.count).toBe(COUNT);
   });
 
   it('yields between slices so no task decodes everything', async () => {

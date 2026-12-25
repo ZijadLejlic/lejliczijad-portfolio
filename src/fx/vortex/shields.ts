@@ -49,6 +49,8 @@ export interface ShieldRect {
 export interface ViewportSize {
   width: number;
   height: number;
+  /** How far the canvas reaches past the viewport, up and down (page-lock.ts). */
+  margin?: number;
 }
 
 /** Drawn after the particles (renderOrder 0), so MIN applies to the finished vortex. */
@@ -92,7 +94,8 @@ export function selectShieldRects(
   for (const { box, tone } of blocks) {
     if (isEmptyBox(box)) continue;
     if (box.right < -SHIELD_REACH_PX || box.left > viewport.width + SHIELD_REACH_PX) continue;
-    if (box.bottom < -SHIELD_REACH_PX || box.top > viewport.height + SHIELD_REACH_PX) continue;
+    const reach = SHIELD_REACH_PX + (viewport.margin ?? 0);
+    if (box.bottom < -reach || box.top > viewport.height + reach) continue;
     // Copied field by field: a DOMRect keeps them as prototype getters, which a spread drops.
     rects.push({
       left: box.left,

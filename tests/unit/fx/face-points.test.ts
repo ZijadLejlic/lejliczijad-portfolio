@@ -1,16 +1,9 @@
-import {
-  AdditiveBlending,
-  Matrix4,
-  NoBlending,
-  Points,
-  type ShaderMaterial,
-  type Vector3,
-} from 'three';
+import { AdditiveBlending, NoBlending, Points, type ShaderMaterial, type Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
-import { FACE_DISSOLVE } from '@/fx/face/dissolve';
 import {
   FACE_COLORS,
+  FACE_FINE,
   FACE_LIGHT,
   FACE_LOOK,
   FACE_REFERENCE_POINTS,
@@ -18,15 +11,16 @@ import {
   faceDensityScale,
   luminanceLevels,
   occluderDensityScale,
+  occluderEdgeScale,
   type FacePoints,
 } from '@/fx/face/points';
-import introGlsl from '@/fx/shaders/face-intro.glsl?raw';
+import { FACE_STREAM, streamEdge } from '@/fx/face/stream';
 import occluderFragmentShader from '@/fx/shaders/face-occluder.frag.glsl?raw';
 import occluderVertexShader from '@/fx/shaders/face-occluder.vert.glsl?raw';
 import fragmentShader from '@/fx/shaders/face-points.frag.glsl?raw';
 import vertexShader from '@/fx/shaders/face-points.vert.glsl?raw';
+import streamGlsl from '@/fx/shaders/face-stream.glsl?raw';
 import { PARTICLE_COLORS, hexToRgb } from '@/fx/vortex/particles';
-import { VORTEX } from '@/fx/vortex/simulation';
 
 // The face drawer needs no WebGL to build: geometry and material are plain three.js objects.
 // Drawing is covered by tests/e2e/fx-face.spec.ts.
@@ -62,7 +56,7 @@ describe('faceDensityScale', () => {
   it('grows dots with the square root of the lost density, up to the cap', () => {
     expect(faceDensityScale(20_000)).toBeCloseTo(Math.sqrt(35_000 / 20_000));
     expect(faceDensityScale(15_000)).toBeCloseTo(Math.sqrt(35_000 / 15_000));
-    // A phone (12k) is already at the cap.
+    // 12k points are already at the cap.
     expect(faceDensityScale(12_000)).toBe(FACE_LOOK.MAX_DENSITY_SCALE);
     expect(faceDensityScale(1_000)).toBe(FACE_LOOK.MAX_DENSITY_SCALE);
     expect(faceDensityScale(0)).toBe(1);
@@ -94,6 +88,25 @@ describe('luminanceLevels', () => {
 });
 
 describe('createFacePoints', () => {
+  it('draws finer dots with more light on a phone', () => {
+    const look = (fine: boolean) => {
+      const { uniforms } = createFacePoints({ face: fakeFace(10), fine }).points.material;
+      return ['uDotSize', 'uDotSizeLuma', 'uLightGain', 'uAmbient'].map((u) => uniforms[u]?.value);
+    };
+    expect(look(false)).toEqual([
+      FACE_LOOK.DOT_SIZE,
+      FACE_LOOK.DOT_SIZE_LUMA,
+      FACE_LIGHT.GAIN,
+      FACE_LIGHT.AMBIENT,
+    ]);
+    expect(look(true)).toEqual([
+      FACE_FINE.DOT_SIZE,
+      FACE_FINE.DOT_SIZE_LUMA,
+      FACE_FINE.GAIN,
+      FACE_FINE.AMBIENT,
+    ]);
+  });
+
   it('draws one additive point per decoded face point, tested against the occluder', () => {
     const { points } = createFacePoints({ face: fakeFace(500) });
     expect(points.geometry.getAttribute('position').count).toBe(500);
@@ -116,6 +129,21 @@ describe('createFacePoints', () => {
     expect(occluder.material.depthWrite).toBe(true);
     expect(occluder.material.blending).toBe(NoBlending);
     expect(occluder.material.uniforms.uDepthBias?.value).toBe(FACE_LOOK.OCCLUDER_BIAS);
+  });
+
+  it('keeps the shell inside the silhouette, so it hides no ear behind the cheek (P1.FACE.15)', () => {
+    // A round head: a splat at n·view = facing sits radius × (1 − sin) inside the silhouette.
+    const headRadius = 0.25;
+    for (const count of [FACE_REFERENCE_POINTS, 12_000]) {
+      const splatRadius = (FACE_LOOK.OCCLUDER_SPLAT * occluderDensityScale(count)) / 2;
+      for (let facing = 0; facing <= 1; facing += 0.01) {
+        const inside = headRadius * (1 - Math.sqrt(1 - facing * facing));
+        // Model units; the old full-size splats stuck out by 0.015 to 0.026.
+        expect(splatRadius * occluderEdgeScale(facing) - inside).toBeLessThan(0.0035);
+      }
+    }
+    expect(occluderEdgeScale(1)).toBe(1);
+    expect(occluderEdgeScale(0)).toBe(FACE_LOOK.OCCLUDER_EDGE_SIZE);
   });
 
   it('grows the occluder splats for tiers with fewer points, without a cap', () => {
@@ -168,19 +196,18 @@ describe('createFacePoints', () => {
     expect(key.y).toBeGreaterThan(0);
     expect(key.z).toBeGreaterThan(0);
     expect(rim.x).toBeGreaterThan(0);
-    expect(uniforms.uShadow?.value).toBe(FACE_LIGHT.SHADOW);
+    expect(uniforms.uAmbient?.value).toBe(FACE_LIGHT.AMBIENT);
     expect(uniforms.uLightGain?.value).toBe(FACE_LIGHT.GAIN);
     expect(uniforms.uRimStrength?.value).toBe(FACE_LIGHT.RIM_STRENGTH);
   });
 
-  it('keeps the dark side visible and the lit side near the old brightness', () => {
-    expect(FACE_LIGHT.SHADOW).toBeGreaterThanOrEqual(0.1);
-    expect(FACE_LIGHT.SHADOW).toBeLessThan(1);
-    expect(FACE_LIGHT.GAIN).toBeGreaterThanOrEqual(1);
-    expect(FACE_LIGHT.GAIN).toBeLessThanOrEqual(1.6);
-    expect(FACE_LIGHT.WRAP).toBeGreaterThan(0);
-    // A thin rim: at 60° from the viewer it is already under a sixth of its peak.
-    expect(Math.pow(1 - Math.cos(Math.PI / 3), FACE_LIGHT.RIM_POWER)).toBeLessThan(1 / 6);
+  it('leaves the side away from the key in the dark, but not black (P1.FACE.16)', () => {
+    expect(FACE_LIGHT.AMBIENT).toBeGreaterThan(0);
+    expect(FACE_LIGHT.AMBIENT).toBeLessThan(0.15);
+    // Skin turned straight to the key is at least ten times brighter than the dark side.
+    expect(FACE_LIGHT.GAIN / FACE_LIGHT.AMBIENT).toBeGreaterThan(10);
+    // A thin rim: at 60° from the viewer it is already under a fifth of its peak.
+    expect(Math.pow(1 - Math.cos(Math.PI / 3), FACE_LIGHT.RIM_POWER)).toBeLessThan(1 / 5);
   });
 
   it('sets the density scale and luminance levels from the data', () => {
@@ -245,9 +272,9 @@ describe('createFacePoints', () => {
 });
 
 describe('face look (P1.FACE.05)', () => {
-  it('uses the vortex white and grey, written as sRGB', () => {
+  it('uses the vortex white and accent, written as sRGB', () => {
     expect(FACE_COLORS.white).toBe(PARTICLE_COLORS.white);
-    expect(FACE_COLORS.grey).toBe(PARTICLE_COLORS.grey);
+    expect(FACE_COLORS.accent).toBe(PARTICLE_COLORS.accent);
     const { points } = createFacePoints({ face: fakeFace(10) });
     const white = points.material.uniforms.uColorWhite?.value as Vector3;
     expect(white.toArray()).toEqual(hexToRgb(FACE_COLORS.white));
@@ -266,16 +293,16 @@ describe('face look (P1.FACE.05)', () => {
   });
 
   it('makes dark points smaller and fainter than bright ones', () => {
-    expect(FACE_LOOK.LUMA_SIZE_MIN).toBeLessThan(1);
-    expect(FACE_LOOK.LUMA_ALPHA_MIN).toBeLessThan(FACE_LOOK.LUMA_SIZE_MIN);
+    expect(FACE_LOOK.DOT_SIZE_LUMA).toBeGreaterThan(0);
+    expect(FACE_LOOK.LUMA_MIN).toBeLessThan(0.5);
   });
 
   it('declares every material uniform in a shader, and every shader uniform in the material', () => {
     const { points } = createFacePoints({ face: fakeFace(10) });
     const declared = new Set(
-      [...`${introGlsl}\n${vertexShader}\n${fragmentShader}`.matchAll(/^uniform \w+ (\w+);/gm)].map(
-        (m) => m[1],
-      ),
+      [
+        ...`${streamGlsl}\n${vertexShader}\n${fragmentShader}`.matchAll(/^uniform \w+ (\w+);/gm),
+      ].map((m) => m[1]),
     );
     expect(new Set(Object.keys(points.material.uniforms))).toEqual(declared);
   });
@@ -284,7 +311,7 @@ describe('face look (P1.FACE.05)', () => {
     const occluder = occluderOf(createFacePoints({ face: fakeFace(10) }));
     const declared = new Set(
       [
-        ...`${introGlsl}\n${occluderVertexShader}\n${occluderFragmentShader}`.matchAll(
+        ...`${streamGlsl}\n${occluderVertexShader}\n${occluderFragmentShader}`.matchAll(
           /^uniform \w+ (\w+);/gm,
         ),
       ].map((m) => m[1]),
@@ -293,70 +320,41 @@ describe('face look (P1.FACE.05)', () => {
   });
 });
 
-describe('intro uniforms (P1.FACE.06)', () => {
-  it('starts formed, so a head without an intro is drawn in place', () => {
-    const face = createFacePoints({ face: fakeFace(10) });
-    expect(face.points.material.uniforms.uForm?.value).toBe(1);
+describe('stream uniforms (P1.FACE.16)', () => {
+  it('starts as the portrait at rest, so a head without an intro is drawn in place', () => {
+    const { uniforms } = createFacePoints({ face: fakeFace(10) }).points.material;
+    expect(uniforms.uGone?.value).toBe(0);
+    expect(uniforms.uStreamEdge?.value).toBe(FACE_STREAM.EDGE_REST);
   });
 
-  it('prepends the shared intro chunk to both vertex stages', () => {
+  it('prepends the shared stream chunk to both vertex stages', () => {
     const face = createFacePoints({ face: fakeFace(10) });
-    expect(face.points.material.vertexShader.startsWith(introGlsl)).toBe(true);
-    expect(occluderOf(face).material.vertexShader.startsWith(introGlsl)).toBe(true);
-  });
-
-  it('moves the points and their depth shell with one write', () => {
-    const face = createFacePoints({ face: fakeFace(10) });
-    face.setIntro({ form: 0.25, top: 0.6, bottom: -0.2 });
-    const occluder = occluderOf(face).material.uniforms;
-    for (const uniforms of [face.points.material.uniforms, occluder]) {
-      expect(uniforms.uForm?.value).toBe(0.25);
-      expect(uniforms.uIntroTop?.value).toBe(0.6);
-      expect(uniforms.uIntroBottom?.value).toBe(-0.2);
-    }
-    face.setIntro({ form: 4, top: 0.6, bottom: -0.2 });
-    expect(face.points.material.uniforms.uForm?.value).toBe(1);
-  });
-
-  it('starts the flights in the vortex disk it is given', () => {
-    const face = createFacePoints({ face: fakeFace(10) });
-    const matrix = new Matrix4().makeTranslation(1, 2, 3);
-    face.setVortexFrame(matrix);
-    const value = face.points.material.uniforms.uVortexMatrix?.value as Matrix4;
-    expect(value.equals(matrix)).toBe(true);
-    expect(value).not.toBe(matrix);
-    expect(face.points.material.uniforms.uDiskOuter?.value).toBe(VORTEX.OUTER_RADIUS);
-  });
-
-  it('hides the shell of a point until it has landed', () => {
-    expect(occluderVertexShader).toContain('float h = hash13(position * 1000.0);');
-    expect(occluderVertexShader).toContain('introPointForm(position, h) < 1.0');
-    expect(vertexShader).toContain('introPointForm(position, h)');
-    expect(vertexShader).toContain('float h = hash13(position * 1000.0);');
-  });
-});
-
-describe('dissolve uniforms (P1.FACE.09)', () => {
-  it('starts whole, so a head that is not scrolled away is drawn in place', () => {
-    const face = createFacePoints({ face: fakeFace(10) });
-    expect(face.points.material.uniforms.uDissolve?.value).toBe(0);
-    expect(face.points.material.uniforms.uDissolveStagger?.value).toBe(FACE_DISSOLVE.STAGGER);
-    expect(face.points.material.uniforms.uDissolveSpin?.value).toBe(FACE_DISSOLVE.SPIN);
+    expect(face.points.material.vertexShader.startsWith(streamGlsl)).toBe(true);
+    expect(occluderOf(face).material.vertexShader.startsWith(streamGlsl)).toBe(true);
   });
 
   it('moves the points and their depth shell with one write, clamped to 0..1', () => {
     const face = createFacePoints({ face: fakeFace(10) });
-    face.setDissolve(0.4);
-    expect(face.points.material.uniforms.uDissolve?.value).toBe(0.4);
-    expect(occluderOf(face).material.uniforms.uDissolve?.value).toBe(0.4);
-    face.setDissolve(-1);
-    expect(face.points.material.uniforms.uDissolve?.value).toBe(0);
-    face.setDissolve(3);
-    expect(face.points.material.uniforms.uDissolve?.value).toBe(1);
+    const { uniforms } = face.points.material;
+    const occluder = occluderOf(face).material.uniforms;
+    face.setGone(0.4);
+    expect(uniforms.uGone?.value).toBe(0.4);
+    for (const edge of [uniforms.uStreamEdge, occluder.uStreamEdge]) {
+      expect(edge?.value).toBeCloseTo(streamEdge(0.4));
+    }
+    face.setGone(-1);
+    expect(uniforms.uGone?.value).toBe(0);
+    face.setGone(3);
+    expect(uniforms.uGone?.value).toBe(1);
+    expect(occluder.uStreamEdge?.value).toBeCloseTo(FACE_STREAM.EDGE_GONE);
   });
 
-  it('runs the same per-point window in the visible pass and in the depth shell', () => {
-    expect(vertexShader).toContain('dissolvePointForm(position, h)');
-    expect(occluderVertexShader).toContain('dissolvePointForm(position, h) > 0.0');
+  it('drops the shell of a point as soon as the same point comes loose', () => {
+    // Same hash in both stages, or the shell would leave holes or walls in front of the dust.
+    expect(vertexShader).toContain('float h = hash13(position * 1000.0);');
+    expect(vertexShader).toContain('loosePoint(position, h)');
+    expect(occluderVertexShader).toContain(
+      'loosePoint(position, hash13(position * 1000.0)) > uStreamLeft',
+    );
   });
 });

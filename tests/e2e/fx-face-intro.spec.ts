@@ -4,8 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { FACE_INTRO, FACE_INTRO_STORAGE_KEY } from '@/fx/face/intro';
 
-// P1.FACE.06: the first time in a session the hero head is on screen, its points fly in from the
-// vortex and form the face within 2.5 s; the anchor reads `forming` meanwhile and `drawn` after.
+// P1.FACE.06: the first time in a session the hero head is on screen, its points gather from the
+// dust behind it and form the face within 2.5 s; the anchor reads `forming` meanwhile and `drawn` after.
 // The intro never moves the layout and never becomes the LCP (the H1 stays the LCP). A reload in
 // the same session shows the head formed at once. Needs hardware WebGL, so it is skipped in CI;
 // the look is judged by eye (PR).
@@ -67,7 +67,7 @@ async function open(page: Page, path: string): Promise<void> {
 
 const statesOf = (timeline: Timeline): (string | null)[] => timeline.states.map((s) => s.state);
 
-test('forms the head from the vortex within 2.5 s, without moving the layout', async ({ page }) => {
+test('forms the head from the dust within 2.5 s, without moving the layout', async ({ page }) => {
   await open(page, '/');
   const timeline = await watch(page);
   expect(statesOf(timeline)).toContain('forming');

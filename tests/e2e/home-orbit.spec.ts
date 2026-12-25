@@ -1,14 +1,21 @@
 import { expect, test } from '../fixtures/stable';
 
-test('keeps the desktop orbit clear of the header and the copy', async ({ page }) => {
+test('keeps the desktop portrait clear of the header and the headline', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  const face = await page.locator('.hero__face').boundingBox();
+  const face = await page.locator('[data-orbit="hero"]').boundingBox();
   const header = await page.locator('header').first().boundingBox();
-  const row = await page.locator('.hero__row').boundingBox();
-  if (!face || !header || !row) throw new Error('Missing hero layout');
+  // The H1's own box is as wide as its measure; its lines are what the head must not reach.
+  const linesRight = await page.locator('#hero-title').evaluate((title) => {
+    const range = document.createRange();
+    range.selectNodeContents(title);
+    return Math.max(...[...range.getClientRects()].map((line) => line.right));
+  });
+  if (!face || !header) throw new Error('Missing hero layout');
   expect(face.y).toBeGreaterThanOrEqual(header.y + header.height);
-  expect(face.y + face.height).toBeLessThanOrEqual(row.y);
+  // The head is centred in its box and about 0.74 as wide as the box is high.
+  const headLeft = face.x + face.width / 2 - (face.height * 0.74) / 2;
+  expect(headLeft).toBeGreaterThanOrEqual(linesRight);
 });
 
 test('changes the preview and progress on keyboard activation', async ({ page }) => {

@@ -120,12 +120,15 @@ describe('facingCamera', () => {
 });
 
 describe('autoTarget', () => {
-  it('stays within the idle sway and moves slowly', () => {
+  it('sways around looking at the copy, left of the viewer, and moves slowly (P1.FACE.16)', () => {
+    expect(FACE_TURN.REST_YAW_DEG).toBeLessThan(0);
     let maxStep = 0;
     let previous = autoTarget(0);
     for (let t = FRAME; t < 30; t += FRAME) {
       const next = autoTarget(t);
-      expect(Math.abs(next.yaw)).toBeLessThanOrEqual(FACE_TURN.AUTO_YAW_DEG * DEG + 1e-9);
+      const sway = Math.abs(next.yaw - FACE_TURN.REST_YAW_DEG * DEG);
+      expect(sway).toBeLessThanOrEqual(FACE_TURN.AUTO_YAW_DEG * DEG + 1e-9);
+      expect(Math.abs(next.yaw)).toBeLessThan(FACE_TURN.MAX_YAW_DEG * DEG);
       expect(Math.abs(next.pitch)).toBeLessThanOrEqual(FACE_TURN.AUTO_PITCH_DEG * DEG + 1e-9);
       maxStep = Math.max(maxStep, Math.abs(next.yaw - previous.yaw));
       previous = next;
@@ -147,7 +150,8 @@ describe('createFaceTurn', () => {
       { width: 1000, height: 800 },
     );
     const after = turn.step(far, FRAME);
-    expect(Math.abs(after.yaw - before.yaw)).toBeLessThan(0.5 * DEG);
+    // The turn is up to 40° (from the copy to the far right), so its first frame may move a degree.
+    expect(Math.abs(after.yaw - before.yaw)).toBeLessThan(1 * DEG);
     expect(Math.abs(after.pitch - before.pitch)).toBeLessThan(0.5 * DEG);
     for (let t = 0; t < 2; t += FRAME) turn.step(far, FRAME);
     expect(turn.yaw).toBeCloseTo(far.yaw, 3);

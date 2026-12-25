@@ -15,6 +15,8 @@
 //   the owner stops the vortex and shows the poster, and nothing is measured any more.
 // - Recovery is one level up, at most once per governor, after 10 s of an uninterrupted > 58 FPS,
 //   and never above the starting tier.
+// - A touch screen starts sharper than its tier (renderer.ts). Below 50 FPS it gives that up first,
+//   once it has run for 4 s (loading the head is over by then); the tier follows its own rule.
 // - Frames with delta 0 (the first frame after a start or pause) carry no timing and are ignored.
 
 import type { Quality } from './capabilities';
@@ -28,6 +30,9 @@ export const DROP_FPS = { desktop: 50, mobile: 28 } as const;
 /** Above this averaged FPS, held without a break for RECOVER_AFTER_S, the tier may go up once. */
 export const RECOVER_FPS = 58;
 export const RECOVER_AFTER_S = 10;
+/** Below this averaged FPS, once the loop has run this long, a touch screen gets fewer pixels. */
+export const SHARP_FPS = 50;
+export const SHARP_AFTER_S = 4;
 /** How many times the tier may go back up. */
 export const MAX_RECOVERIES = 1;
 
@@ -148,6 +153,8 @@ export function createQualityGovernor(options: GovernorOptions): QualityGovernor
 /** The part of the renderer the wiring needs (keeps tests free of three.js). */
 export interface QualityTarget {
   setQuality: (quality: RenderQuality) => void;
+  readonly sharp: boolean;
+  soften: () => void;
 }
 
 export interface AdaptiveQualityOptions extends GovernorOptions {
@@ -171,6 +178,7 @@ export interface AdaptiveQuality {
 export function attachAdaptiveQuality(options: AdaptiveQualityOptions): AdaptiveQuality {
   const governor = createQualityGovernor(options);
   let stop: (() => void) | null = null;
+  let ran = 0;
 
   const dispose = (): void => {
     stop?.();
@@ -181,6 +189,15 @@ export function attachAdaptiveQuality(options: AdaptiveQualityOptions): Adaptive
   stop = options.loop.subscribe(
     ({ delta }) => {
       const result = governor.sample(delta);
+      ran += delta;
+      if (
+        options.adaptive !== false &&
+        options.renderer.sharp &&
+        ran >= SHARP_AFTER_S &&
+        (governor.fps ?? SHARP_FPS) < SHARP_FPS
+      ) {
+        options.renderer.soften();
+      }
       if (!result) return;
       if (result.to === 'static') dispose();
       else options.renderer.setQuality(result.to);

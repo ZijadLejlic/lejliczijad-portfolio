@@ -15,6 +15,8 @@ import {
   MAX_FILE_BYTES,
   parsePgm,
   percentile,
+  REGION_WEIGHTS,
+  regionWeight,
   sampleFace,
   SAMPLE_WEIGHTS,
   sampleLuminance,
@@ -345,6 +347,22 @@ describe('geometry helpers', () => {
   });
 });
 
+describe('regionWeight (P1.FACE.16)', () => {
+  it('gives the face full weight and thins the neck and the back of the head', () => {
+    expect(regionWeight(0, 0.4)).toBe(1);
+    expect(regionWeight(-0.6, 0.4)).toBeCloseTo(REGION_WEIGHTS.neck);
+    expect(regionWeight(0, -0.4)).toBeCloseTo(REGION_WEIGHTS.back);
+    expect(regionWeight(-0.6, -0.4)).toBeCloseTo(REGION_WEIGHTS.neck * REGION_WEIGHTS.back);
+  });
+
+  it('changes gradually, so no edge shows in the scan', () => {
+    for (let v = -0.7; v < 0.6; v += 0.01) {
+      expect(Math.abs(regionWeight(v + 0.01, 0.4) - regionWeight(v, 0.4))).toBeLessThan(0.1);
+      expect(Math.abs(regionWeight(0, v + 0.01) - regionWeight(0, v))).toBeLessThan(0.1);
+    }
+  });
+});
+
 describe('sampleFace', () => {
   const sphere = meshFrom(new SphereGeometry(1, 48, 24));
 
@@ -398,7 +416,7 @@ describe('sampleFace', () => {
       }
     }
     // Flat plane, so only darkness differs: (floor + darkness) / floor times the density on the
-    // dark half (about 3.3× with 0.15 and 0.35); blending at the seam takes some of it back.
+    // dark half (1.4× with 0.3 and 0.12); blending at the seam takes some of it back.
     const ideal = (SAMPLE_WEIGHTS.floor + SAMPLE_WEIGHTS.darkness) / SAMPLE_WEIGHTS.floor;
     expect(darkSide / (SMALL.high - darkSide)).toBeGreaterThan(ideal * 0.6);
   });
