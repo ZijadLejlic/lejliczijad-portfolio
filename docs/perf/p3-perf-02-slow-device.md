@@ -13,7 +13,7 @@
 - **INP:** najsporija interakcija (Event Timing, prag 16 ms): telefon otvori i zatvori meni (tap, `Esc`, tap na X); Contact tap/klik u polje Name, kucanje, slanje prazne forme (zod validacija, greške, fokus); Home i 404 tap/klik na H1 i 4 × Tab.
 - **FPS:** rAF intervali u dva prozora od 8 s (prvi uključuje eventualne padove tiera), drugi load s `?fx=debug` da se pročitaju detektovani tier i promjene tiera.
 
-## Rezultati (nakon popravke CLS-a, ispod)
+## Rezultati 2026-12-12 (HTTP/1.1, nakon popravke CLS-a, ispod)
 
 | Profil | Stranica | LCP | LCP element | CLS | INP | FX FPS (prvih / stabilnih 8 s) | p95 frame | Tier |
 |---|---|---|---|---|---|---|---|---|
@@ -25,6 +25,39 @@
 | Laptop | 404 | 1484 ms | `span` | 0 | 72 ms | 60 / 60 | 18,6 ms | high, bez promjena |
 
 Ciljevi (prd.md §2.2, NFR-03): LCP < 2,0 s, CLS < 0,05, INP < 200 ms, FX ≥ 30 FPS na telefonu (ili pad na `static`). Svih 6 prolazi. Nijedan frame duži od 50 ms. FX chunk se importuje na ~3,7–4,6 s (poslije `load` i idle), dakle dugo poslije LCP-a.
+
+## Ponovno mjerenje 2026-12-25 (P3.PERF.09)
+
+Spec je na `main`-u javljao LCP ~2,1–2,4 s umjesto ~1,5 s. **Regresija je lokalna, ne na sajtu:** `wrangler dev` i `astro preview` znaju samo HTTP/1.1, a Chromium tada otvara najviše 6 konekcija po hostu. Od 12. 12. Home ima više CSS fajlova (2 → 5 u produkcijskom buildu, 7 u `development` buildu, gdje `_dev` stranice dodatno dijele CSS), pa uz 2 fonta i skripte zadnji CSS fajlovi čekaju još jedan RTT od 562 ms. Preko HTTP/2, kao na produkciji, svi zahtjevi kreću odmah.
+
+LCP u ms, isti server i isto usporavanje, po 2 učitavanja (raspon telefona i laptopa):
+
+| Build | Stranica | HTTP/1.1 | HTTP/2 |
+|---|---|---|---|
+| 12. 12. (`d178eae`), produkcijski | Home | 1496–1520 | 1572–1604 |
+| | Contact | 1520–1552 | 1588–1608 |
+| | 404 | 1516–1544 | 1560–1572 |
+| `main` 25. 12., produkcijski | Home | 1940–1972 | 1624–1644 |
+| | Contact | 1520–1864 | 1608–1640 |
+| | 404 | 1516–1524 | 1588–1612 |
+| `main` 25. 12., `development` | Home | 1988–2116 | 1604–1668 |
+| | Contact | 1972–1988 | 1588–1624 |
+| | 404 | 1840–1872 | 1580–1584 |
+
+Stvarna razlika od 12. 12. je do ~50 ms. Kompresija nije uzrok (gzip radi i tada i sada).
+
+**Živi sajt** (`https://lejliczijad.com`, HTTP/2 i HTTP/3, isto usporavanje, analitika blokirana, po 3 učitavanja po stranici i jedno dodatno Home na telefonu): telefon 1764–2004 ms, laptop 1636–2072 ms. Od 18 učitavanja s izmjerenim LCP-om (jedno ga nije zabilježilo) dva su bila malo iznad 2,0 s, oba na Home. Ove brojke uključuju i pravu mrežu do Cloudflarea povrh usporavanja: HTML počinje stizati na ~690–820 ms umjesto na ~565 ms lokalno.
+
+**Popravka:** spec sada mjeri lokalni server kroz HTTP/2 proxy (`tests/fixtures/http2-proxy.ts`) i provjerava protokol. Sajt nije mijenjan. Rezultat na `development` buildu (najgori slučaj), svih 6 prolazi:
+
+| Profil | Stranica | LCP | LCP element | CLS | INP | FX FPS | p95 frame | Tier |
+|---|---|---|---|---|---|---|---|---|
+| Telefon | Home | 1640 ms | `p` | 0 | 104 ms | 60 / 60 | 18,5 ms | medium |
+| Telefon | Contact | 1596 ms | `p` | 0,0011 | 104 ms | 60 / 60 | 18,4 ms | medium |
+| Telefon | 404 | 1596 ms | `span` | 0 | 104 ms | 60 / 60 | 18,5 ms | medium |
+| Laptop | Home | 1628 ms | `h1#hero-title` | 0 | 72 ms | 60 / 60 | 18,5 ms | high |
+| Laptop | Contact | 1600 ms | `h1` | 0,0004 | 72 ms | 60 / 60 | 18,4 ms | high |
+| Laptop | 404 | 1592 ms | `span` | 0 | 72 ms | 60 / 60 | 18,4 ms | high |
 
 ## Nalaz i popravka: CLS na Home (desktop)
 
@@ -49,4 +82,4 @@ pnpm build
 pnpm exec playwright test tests/e2e/perf-slow-device.spec.ts --project=chromium --headed --workers=1
 ```
 
-Jedan worker je namjeran: paralelni testovi bi dijelili CPU domaćina i iskrivili brojke. Ako na portu 4322 već radi stari `astro preview`, test će ga ponovo iskoristiti; tada pokrenuti svjež server (npr. `pnpm exec wrangler dev -c dist/server/wrangler.json --port 4331`) i dodati `PLAYWRIGHT_BASE_URL=http://localhost:4331`.
+Spec sam pokreće HTTP/2 proxy ispred lokalnog servera (treba `openssl` u PATH-u). Jedan worker je namjeran: paralelni testovi bi dijelili CPU domaćina i iskrivili brojke. Ako na portu 4322 već radi stari `astro preview`, test će ga ponovo iskoristiti; tada pokrenuti svjež server (npr. `pnpm exec wrangler dev -c dist/server/wrangler.json --port 4331`) i dodati `PLAYWRIGHT_BASE_URL=http://localhost:4331`.
