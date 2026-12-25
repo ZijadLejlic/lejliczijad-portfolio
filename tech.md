@@ -120,7 +120,7 @@ lejliczijad-portfolio/
 │  ├─ face/ prepare.py  sample.ts  placeholder.ts
 │  ├─ og/ generate.ts
 │  ├─ lab/ face-scan-cover.ts
-│  ├─ pdf/ resume.ts  guide.ts
+│  ├─ pdf/ resume.ts  guide.ts  guide-html.ts  guide-markdown.ts  guide.css
 │  └─ checks/ content-guard.ts  content-references.ts  initial-js.ts  headings.ts  dist-leaks.ts  overflow-report.ts
 ├─ public/
 │  ├─ _headers                # security i cache headeri
@@ -208,7 +208,7 @@ lejliczijad-portfolio/
 - **Worker (P1.ENV.13):** `wrangler.jsonc` (ime `lejliczijad`, `main: "@astrojs/cloudflare/entrypoints/server"`, pinovan `compatibility_date`, `vars` `CONTACT_TO` i `MAIL_FROM`, Workers Logs 100 %, bez source mapa). `astro build` piše konfiguraciju za deploy u `dist/server/wrangler.json` (statika u `dist/client`), a `wrangler deploy` je nalazi preko `.wrangler/deploy/config.json`. Adapter: `imageService: 'compile'` (Sharp pri buildu, Worker ne transformiše slike, nema Images bindinga) i `session: false` (bez toga adapter dodaje i na deployu kreira `SESSION` KV). `compatibility_date` ne smije biti noviji od workerd-a u `@cloudflare/vitest-plugin`, jer ga `vitest.config.ts` čita za projekat `api`. Wrangler odbija `run_worker_first` bez Worker skripte, a adapter je pravi tek kad postoji ruta s `prerender = false`; zato `GET /api/health` (§9.6) postoji od P1.ENV.13. `version` je git SHA (`GITHUB_SHA` u CI-u, inače `git rev-parse`) preko `vite.define` (`__APP_VERSION__`).
 - Redirecti su u `public/_redirects` (npr. `www` rješava Cloudflare Redirect Rule, a ne Worker). Trailing slash (P1.SEO.06): assets handler za `/x/` sam daje samo privremeni 307, pa pravilo `/*/ /:splat 301` u `_redirects` to pretvara u trajni 301 (query ostaje). `/index.html` i `/x.html` i dalje dobijaju 307 od assets handlera; canonical ih ionako normalizuje (§12.1). Provjera: `tests/e2e/trailing-slash.spec.ts` (samo nad buildom, ne `astro dev`).
 - `PUBLIC_DEPLOY_ENV = production | preview | development`. Kad nije `production`: `<meta name="robots" content="noindex,nofollow">` na svim stranicama, `robots.txt` → `Disallow: /`, a analitika je isključena.
-- Build koraci (`pnpm build`): `content-guard` (samo prod) → `astro check` → `astro build` → generisanje OG slika (integracija) → PDF resume/guide → `dist-leaks` provjera.
+- Build koraci (`pnpm build`): `content-guard` (samo prod) → `astro check` → `astro build` → generisanje OG slika (integracija) → PDF resume → `dist-leaks` provjera. PDF vodiča **nije** build korak (§9.5).
 - **Content guard (P1.ENV.18):** `pnpm build:prod` = `scripts/checks/content-guard.ts` → `astro build`. Guard skenira `src/` i `public/` (tekstualni fajlovi; bez `src/pages/_dev/`) i ruši build (exit 1, lista `fajl:linija:kolona`) ako nađe `TODO(content)`, `lorem` (bilo koja veličina slova) ili `PLACEHOLDER` (samo velikim slovima, da HTML atribut `placeholder` i imena poput `facePlaceholder` prođu). Samostalno: `pnpm check:content`. `pnpm build` i CI (preview) ga ne pokreću, da content-pending taskovi mogu na preview; produkcijski deploy (P1.ENV.14) mora koristiti `build:prod`.
 
 ---
@@ -993,6 +993,7 @@ Ulaz: `name`, `email`, `consent`, `website`, `elapsedMs`, `turnstileToken`. Izla
 - Token: `base64url(JSON{ v:1, e: sha256(email)[0..16], exp: unix }) + "." + base64url(HMAC-SHA256(LEAD_TOKEN_SECRET, payload))`.
 - Provjera: format, potpis (`crypto.subtle.verify` je constant-time), `exp > now`, a `exp - now` ≤ 7 dana.
 - Uspjeh: stream iz R2 (`GUIDES` bucket, ključ hardkodiran, **nikad iz parametra**), `Content-Disposition: attachment; filename="web-app-cost-guide-2027.pdf"`, `Cache-Control: private, no-store`.
+- **PDF (P2.LEAD.02):** `pnpm pdf:guide` (`scripts/pdf/guide.ts`) čita odobreni tekst iz privatnog repoa (`content/intake/guide/web-app-cost-2027.md`) i preko Playwright Chromiuma piše dvije A4 verzije u `.output/guide/` (van gita): tamnu `web-app-cost-guide-2027.pdf` i svijetlu za štampu `web-app-cost-guide-2027-print.pdf`. Boje i fontovi su iz `tokens.css`; svijetla paleta je `PRINT_COLORS` u `guide-html.ts` (AA provjerava test). Skripta pada ako tekst nije odobren, font se ne učita ili sadržaj ne stane na svoju stranicu. PDF nikad ne ide u `public/`, `dist/` ni git: `.gitignore` ga preskače, a `check:dist-leaks` ruši build koji ga sadrži.
 - Greška: redirect 303 na `/guide/web-app-cost?expired=1`.
 - Rate limit: 10/60 s po IP-u.
 

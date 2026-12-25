@@ -28,6 +28,7 @@
     "face:placeholder": "node scripts/face/placeholder.ts",
     "favicons": "node scripts/favicon/generate.ts",
     "fonts": "node scripts/fonts/fetch.ts",
+    "pdf:guide": "node scripts/pdf/guide.ts",
     "preview": "astro preview",
     "typecheck": "astro check",
     "lint": "eslint . --max-warnings=0",

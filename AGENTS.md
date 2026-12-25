@@ -321,6 +321,7 @@ Bez uljepšavanja: ako testovi padaju, napiši koji i zašto.
 | `pnpm lhci` | Lighthouse CI lokalno |
 | `pnpm face:prepare` / `face:sample` | Pipeline za sken lica |
 | `pnpm og` | Generisanje OG slika (dio builda) |
+| `pnpm pdf:guide` | PDF vodiča (tamni i za štampu) u `.output/guide/`; traži klon privatnog repoa u `content/intake/` |
 | `pnpm format` | Prettier |
 
 ---

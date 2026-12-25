@@ -40,6 +40,10 @@ playwright/.cache/
 # both repos (see that repo's .gitignore).
 content/intake/
 
+# --- Guide PDF (P2.LEAD.02) ---------------------------------------------------
+# Sent only through a signed link, so it never lands in this public repo, wherever it is copied.
+web-app-cost*.pdf
+
 # --- Licensed fonts (ITF FFL v2.0, ADR-017) ---------------------------------
 # Clash Display and Satoshi may not be redistributed via public repositories;
 # `pnpm install` downloads and verifies them (scripts/fonts/fetch.ts).

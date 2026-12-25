@@ -1,6 +1,7 @@
 // Production dist check (P3.SEC.12): the build output that gets deployed must not carry anything
 // internal. It scans the whole output (client assets and the Worker bundle) for source maps,
-// env and secret files, /_dev pages and private intake notes (content/intake, AGENTS.md §11).
+// env and secret files, /_dev pages, private intake notes (content/intake, AGENTS.md §11) and the
+// guide PDF, which people get only through a signed link (P2.LEAD).
 // Run on the build made with PUBLIC_DEPLOY_ENV=production, like check:dev-pages.
 //
 // Usage: node scripts/checks/dist-leaks.ts [dir]   (dir = the build's outDir, not only client/)
@@ -18,6 +19,8 @@ const SOURCE_MAP_FILE = /\.(js|mjs|cjs|css)\.map$|\.map$/i;
 const ENV_FILE = /(^|\/)(\.env(\.[^/]*)?|\.dev\.vars(\.[^/]*)?)$/i;
 const KEY_FILE = /\.(pem|key|p12|pfx)$/i;
 const INTAKE_SEGMENT = /(^|\/)(intake|lejliczijad-private)(\/|$)/i;
+/** Both versions written by scripts/pdf/guide.ts. */
+const GUIDE_PDF = /web-app-cost[^/]*\.pdf$/i;
 /** Text we can search for references; binaries (fonts, images) are skipped. */
 const TEXT_FILE = /\.(html|xml|txt|json|webmanifest|js|mjs|cjs|css|svg|md|map)$/i;
 const SOURCE_MAP_REFERENCE = /[#@]\s*sourceMappingURL\s*=/;
@@ -59,6 +62,7 @@ export function findDistLeaks(dir: string): string[] {
     if (ENV_FILE.test(path) && !isPublicOnlyDevVars(dir, path))
       problems.push(`env file in build output: ${path}`);
     if (KEY_FILE.test(path)) problems.push(`key file in build output: ${path}`);
+    if (GUIDE_PDF.test(path)) problems.push(`private guide PDF in build output: ${path}`);
     if (INTAKE_SEGMENT.test(path)) problems.push(`intake file in build output: ${path}`);
     if (!TEXT_FILE.test(path)) continue;
 
@@ -83,7 +87,9 @@ function main(): number {
   }
   const problems = findDistLeaks(dir);
   if (problems.length === 0) {
-    console.log('Dist leaks check: no source maps, env files, /_dev pages or intake notes.');
+    console.log(
+      'Dist leaks check: no source maps, env files, /_dev pages, intake notes or guide PDF.',
+    );
     return 0;
   }
   console.error(`Dist leaks check failed (${problems.length}):`);
