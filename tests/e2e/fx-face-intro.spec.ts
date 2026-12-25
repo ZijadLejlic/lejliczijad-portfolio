@@ -2,12 +2,12 @@
 // (tech.md §16).
 import { expect, test, type Page } from '@playwright/test';
 
-import { FACE_INTRO, FACE_INTRO_STORAGE_KEY } from '@/fx/face/intro';
+import { FACE_INTRO } from '@/fx/face/intro';
 
-// P1.FACE.06: the first time in a session the hero head is on screen, its points gather from the
+// P1.FACE.06: on every page load, when the hero head is first on screen, its points gather from the
 // dust behind it and form the face within 2.5 s; the anchor reads `forming` meanwhile and `drawn` after.
-// The intro never moves the layout and never becomes the LCP (the H1 stays the LCP). A reload in
-// the same session shows the head formed at once. Needs hardware WebGL, so it is skipped in CI;
+// The intro never moves the layout and never becomes the LCP (the H1 stays the LCP). A reload plays
+// it again. Needs hardware WebGL, so it is skipped in CI;
 // the look is judged by eye (PR).
 
 // The config emulates reduced motion, which keeps FX static; the intro needs the live vortex.
@@ -82,20 +82,13 @@ test('forms the head from the dust within 2.5 s, without moving the layout', asy
   expect(timeline.shift).toBe(0);
   expect(timeline.lcp?.tag).toBe('H1');
   if (forming && timeline.lcp) expect(timeline.lcp.at).toBeLessThan(forming.at);
-
-  expect(await page.evaluate((key) => sessionStorage.getItem(key), FACE_INTRO_STORAGE_KEY)).toBe(
-    '1',
-  );
 });
 
-test('plays only once per session', async ({ page }) => {
+test('plays again after a reload', async ({ page }) => {
   await open(page, '/');
   await expect(page.locator(ANCHOR)).toHaveAttribute('data-fx-face', 'drawn', { timeout: 15_000 });
-  // Same tab, same sessionStorage.
   await open(page, '/');
-  const timeline = await watch(page);
-  expect(statesOf(timeline)).not.toContain('forming');
-  expect(statesOf(timeline).at(-1)).toBe('drawn');
+  expect(statesOf(await watch(page))).toContain('forming');
 });
 
 test('can be skipped and replayed with ?intro=off|on', async ({ page }) => {

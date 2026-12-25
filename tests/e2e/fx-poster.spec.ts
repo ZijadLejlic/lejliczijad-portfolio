@@ -51,6 +51,8 @@ test('the poster paints a vortex AVIF over a CSS gradient, so the screen is neve
     if (response.url().includes('vortex-poster')) images.push(response.url());
   });
   await page.goto('/_dev/ui');
+  // The still is added once the FX is known not to run.
+  await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'static');
   await page.waitForLoadState('networkidle');
 
   const background = await page.locator('[data-fx-poster]').evaluate((el) => {
@@ -68,6 +70,23 @@ test('the poster paints a vortex AVIF over a CSS gradient, so the screen is neve
   const orientation = (viewport?.height ?? 0) > (viewport?.width ?? 0) ? 'portrait' : 'landscape';
   expect(images).toHaveLength(1);
   expect(images[0]).toContain(orientation);
+});
+
+test('Home shows the still of the head, not of the vortex', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'static');
+  await expect(page.locator('[data-fx-face]')).toHaveCSS('background-image', /head-poster/);
+  await expect(page.locator('[data-fx-poster]')).not.toHaveCSS('background-image', /vortex-poster/);
+});
+
+test('no still flashes while the FX loads', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/_dev/ui');
+  await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'static');
+  await page.evaluate(() =>
+    document.querySelector('#fx')?.setAttribute('data-fx-status', 'loading'),
+  );
+  await expect(page.locator('[data-fx-poster]')).not.toHaveCSS('background-image', /vortex-poster/);
 });
 
 test('the poster covers the viewport without horizontal overflow', async ({ page }) => {
