@@ -1,5 +1,7 @@
 # Draft: `/services/seo` (P2.SRV.07)
 
+> **Objavljeno (2026-12-25):** važeći tekst je `src/content/services/seo.mdx`; ovaj nacrt je samo historija odluka.
+
 > **Status: nacrt za Zijadovo odobrenje.** Ne ide u build. Kad stranica bude odobrena i kad `src/content/projects` ima dovoljno referenci, sadržaj se prebacuje u `src/content/services/seo.mdx` (frontmatter prati `src/content/schemas/services.ts`).
 > Copy je US English. Činjenice dolaze iz `content/intake/limont-notes.md` i iz koda ovog sajta; **nijedna brojka ni rezultat nisu izmišljeni** (nema "ranked #1", nema postotaka rasta prometa).
 > Ključne riječi: `docs/seo/keywords.md` §3.5. Primarna: `technical SEO services`. Kut: tehnički SEO (Core Web Vitals, structured data, migracije), ne opći "SEO services" (keywords.md §3.5).

@@ -127,7 +127,7 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
     primary: 'book a call with Zijad Lejlić',
     secondary: ['web developer consultation call'],
   },
-  // Services (docs/seo/keywords.md §3). Pages arrive with P2.SRV.*; rows reserve the keywords now.
+  // Services (docs/seo/keywords.md §3). A row stays reserved until its page exists (P2.SRV.*).
   {
     path: '/services/web-app-development',
     kind: 'service',
@@ -138,7 +138,6 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
       'custom business software development',
       'web app development for startups',
     ],
-    reserved: true,
   },
   {
     path: '/services/website-development',
@@ -151,7 +150,6 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
       'english speaking web developer Germany',
       'freelance web developer UK',
     ],
-    reserved: true,
   },
   {
     path: '/services/promo-videos',
@@ -190,7 +188,6 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
       'Core Web Vitals optimization',
       'structured data schema markup service',
     ],
-    reserved: true,
   },
   {
     path: '/services/ai-integration',

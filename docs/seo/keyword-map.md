@@ -26,7 +26,7 @@ Jedna ključna riječ = jedna stranica. Svaka stranica ima 1 primarnu i do 5 sek
 | `/lab` | postoji | `WebGL experiments` | `interactive WebGL demos` |
 | `/lab/face-scan-explained` | postoji | `face scan to point cloud` | `three.js point cloud shader`, `Polycam scan to WebGL` |
 | `/contact` | postoji | `book a call with Zijad Lejlić` | `web developer consultation call` |
-| `/services/*` (6) | nema stranica (P2.SRV.*), rezervisano | vidi keywords.md §3 | vidi keywords.md §3 |
+| `/services/*` (6) | web-app-development, website-development i seo postoje; ostale 3 rezervisane (P2.SRV.*) | vidi keywords.md §3 | vidi keywords.md §3 |
 
 Bez ključnih riječi: `/privacy`, `/terms`, `/404` (pravne i tehničke stranice, ne ciljaju upite).
 
