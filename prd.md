@@ -730,7 +730,7 @@ Svaka stranica usluge:
 - [ ] **P2.EST.13** `<noscript>` fallback + link na kontakt · Ko: A
 
 #### P2.LEAD: Lead magnet
-- [ ] **P2.LEAD.01** Sadržaj vodiča "How Much Does a Custom Web App Cost in 2027?" (12–20 stranica, struktura → tekst) · Ko: A · Gotovo kad: Zijad je odobrio tekst.
+- [~] **P2.LEAD.01** Sadržaj vodiča "How Much Does a Custom Web App Cost in 2027?" (12–20 stranica, struktura → tekst) · Ko: A · Gotovo kad: Zijad je odobrio tekst. (agent: claude, 2026-12-25)
 - [ ] **P2.LEAD.02** Dizajn PDF-a (HTML šablon u brendu → PDF preko Playwrighta; tamna i svjetla verzija za štampu) · Ko: A
 - [ ] **P2.LEAD.03** Landing `/guide/web-app-cost` · Ko: A
 - [ ] **P2.LEAD.04** API `POST /api/lead` (zaštita kao kod P1.CONT) + email s potpisanim linkom (HMAC, ističe za 7 dana) · Ko: A
