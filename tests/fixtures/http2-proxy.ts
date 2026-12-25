@@ -59,8 +59,10 @@ export async function startHttp2Proxy(target: string): Promise<Http2Proxy> {
       Object.entries(req.headers).filter(([name]) => !name.startsWith(':')),
     );
     const upstream = httpRequest(
-      new URL(req.url, target),
-      { method: req.method, headers },
+      target,
+      // Only the path comes from the request. Resolving `req.url` against `target` instead would let
+      // a path such as `//other.host/` pick the host.
+      { method: req.method, headers, path: req.url },
       (answer) => {
         for (const [name, value] of Object.entries(answer.headers)) {
           if (value !== undefined && !CONNECTION_HEADERS.has(name)) res.setHeader(name, value);
