@@ -42,7 +42,7 @@ import { createFlightStage } from './flight/stage';
 import { isDebugRequested, mountDebugPanel } from './debug/mount';
 import type { DebugPanel, DebugSources } from './debug/panel';
 import { attachHeroFace } from './face/hero';
-import { browserIntroStorage, parseIntroOverride } from './face/intro';
+import { parseIntroOverride } from './face/intro';
 import { attachGlyphs } from './glyphs/glyphs';
 import { attachMouseField } from './vortex/mouse';
 import { createProjectPictures } from './pictures/pictures';
@@ -215,7 +215,6 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     viewport: () => renderer.size,
     pointer,
     onShow: (shown) => particles.setBehindHead(shown),
-    introStorage: browserIntroStorage(),
     introOverride: parseIntroOverride(location.search),
     onError: report,
   });
