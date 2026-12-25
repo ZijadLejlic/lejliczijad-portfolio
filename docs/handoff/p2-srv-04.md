@@ -1,5 +1,7 @@
 # Handoff: P2.SRV.04 Website development (nacrt copyja)
 
+> **Objavljeno (2026-12-25):** važeći tekst je `src/content/services/website-development.mdx`; ovaj nacrt je samo historija odluka.
+
 > Status: **nacrt za Zijadov pregled**, nije u build-u. Stranica `src/content/services/website-development.mdx` se pravi tek kad postoje projekti (vidi "Blokada").
 > Copy je na US English (AGENTS.md §2, §7). Ostatak dokumenta je na bosanskom.
 
