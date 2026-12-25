@@ -21,7 +21,7 @@ Izgrađeni sajt, headless Chromium s Metalom na Apple M4, high tier:
 | FPS u mirovanju i pri skrolu (1280 × 800, 1920 × 1080, 390 × 844) | 60 |
 | Kontrast teksta preko glave (360, 375, 414, 768, 1280, 1920 px) | AA |
 | `face.bin` | 280.040 B sirovo (limit 300 KB), 180.438 B Brotli (limit 200 KB) |
-| FX kod (gzip) | 177,7 KB (limit 180 KB) |
+| FX kod (gzip) | 178,0 KB (limit 180 KB) |
 | Memorija grafičke kartice nakon povrataka na Home | 15,34 MB, ne raste |
 
-Slika i video s telefona su od 2026-12-25: 35.000 tačaka, veća oštrina i platno koje se skrola sa stranicom (tech.md §7.2 i §7.6). Na pravom telefonu ovu verziju još niko nije probao.
+Slika s telefona je od 2026-12-25: 35.000 sitnijih tačaka i puna oštrina ekrana (tech.md §7.2 i §7.6). Video s telefona je snimljen prije toga, s krupnijim tačkama. Na pravom telefonu ovu verziju još niko nije probao.
