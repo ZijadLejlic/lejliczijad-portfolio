@@ -1,5 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 
+import { SEND_TIMEOUT_MS } from '@/components/sections/contact-form';
 import { site } from '@/data/site';
 
 import { expect, test } from '../fixtures/stable';
@@ -212,6 +213,73 @@ test.describe('contact form', () => {
     await page.route(ENDPOINT, (route) => route.abort('failed'));
     await page.getByRole('button', { name: 'Send message' }).click();
     await expect(status).toContainText(`email me at ${site.email}`);
+  });
+
+  test('offline says so, keeps the text and sends once the network is back', async ({
+    page,
+    context,
+  }) => {
+    await fillValid(page);
+    await waitForToken(page);
+    await page.route(ENDPOINT, (route) => route.abort('internetdisconnected'));
+    await context.setOffline(true);
+    const status = page.locator('[data-contact-status]');
+    const button = page.getByRole('button', { name: /Send message/ });
+    await button.click();
+    await expect(status).toContainText("You're offline, so your message was not sent.");
+    await expect(status).toContainText(site.email);
+    await expect(status).toHaveAttribute('data-state', 'error');
+    await expect(page.locator('#contact-name')).toHaveValue('Ada Lovelace');
+    await expect(button).not.toHaveAttribute('aria-disabled', /.*/);
+
+    await page.unroute(ENDPOINT);
+    await page.route(ENDPOINT, (route) => json(route, 200, { ok: true }));
+    await context.setOffline(false);
+    await expect(status).toHaveAttribute('data-state', 'idle');
+    await waitForToken(page);
+    await button.click();
+    await expect(status).toContainText('on its way');
+  });
+
+  test('a check that could not load offline loads again once the network is back', async ({
+    page,
+    context,
+  }) => {
+    await page.route(TURNSTILE_HOST, (route) => route.abort('internetdisconnected'));
+    await page.goto('/contact');
+    await context.setOffline(true);
+    await fillValid(page);
+    const slot = page.locator('[data-turnstile-slot]');
+    await expect(slot).toHaveAttribute('data-turnstile-state', 'failed');
+    const status = page.locator('[data-contact-status]');
+    const button = page.getByRole('button', { name: /Send message/ });
+    await button.click();
+    await expect(status).toContainText("You're offline");
+    await expect(status).not.toContainText('Reload');
+
+    await stubTurnstile(page);
+    await page.route(ENDPOINT, (route) => json(route, 200, { ok: true }));
+    await context.setOffline(false);
+    await waitForToken(page);
+    await button.click();
+    await expect(status).toContainText('on its way');
+  });
+
+  test('a server that never answers ends in a clear message, not an endless spinner', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.goto('/contact');
+    await page.route(ENDPOINT, () => undefined);
+    await fillValid(page);
+    await waitForToken(page);
+    const status = page.locator('[data-contact-status]');
+    await page.getByRole('button', { name: /Send message/ }).click();
+    await expect(status).toContainText('Sending your message');
+    await page.clock.fastForward(SEND_TIMEOUT_MS);
+    await expect(status).toContainText('The server took too long to answer');
+    await expect(status).toHaveAttribute('data-state', 'error');
+    await expect(page.locator('#contact-name')).toHaveValue('Ada Lovelace');
   });
 
   test('stays inside a 320 px viewport', async ({ page }) => {

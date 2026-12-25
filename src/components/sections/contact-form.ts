@@ -76,6 +76,8 @@ export const CONTACT_FORM_COPY = {
   unexpectedError: `Something went wrong. Please email me directly at ${site.email}.`,
   securityCheckUnavailable: `The security check could not load. Reload the page, or email me at ${site.email}.`,
   networkError: `Your message could not be sent. Check your connection, or email me at ${site.email}.`,
+  offlineError: `You're offline, so your message was not sent. Your text is still here: reconnect and send it again, or email me at ${site.email}.`,
+  timeoutError: `The server took too long to answer, so your message may not have been sent. Try again, or email me at ${site.email}.`,
   noscriptBefore: 'This form needs JavaScript for its spam check. You can email me at',
 } as const;
 
@@ -185,6 +187,15 @@ export type SendOutcome =
   | { kind: 'success' }
   | { kind: 'invalid'; problems: FormProblems }
   | { kind: 'error'; message: string };
+
+/**
+ * What to say when no answer came back. `offline` is `navigator.onLine === false`, which is only
+ * trustworthy in that direction, so it picks the wording and never blocks a send.
+ */
+export function failureMessage({ offline, timedOut }: { offline: boolean; timedOut: boolean }) {
+  if (offline) return CONTACT_FORM_COPY.offlineError;
+  return timedOut ? CONTACT_FORM_COPY.timeoutError : CONTACT_FORM_COPY.networkError;
+}
 
 const MAX_SERVER_MESSAGE = 200;
 

@@ -12,11 +12,13 @@ export interface TurnstileWidget {
   unavailable(): boolean;
   /** Asks for a fresh token; tokens are single use, so call it after every request that used one. */
   reset(): void;
+  /** Loads the script again after a failed load; does nothing otherwise. */
+  retry(): void;
   dispose(): void;
 }
 
 export interface TurnstileWidgetOptions {
-  /** Called once when the script cannot load, so the form can offer email instead. */
+  /** Called each time a load of the script fails, so the form can offer email instead. */
   onUnavailable: () => void;
 }
 
@@ -95,6 +97,11 @@ export function attachTurnstile(
     unavailable: () => state === 'failed' || widgetError,
     reset: () => {
       if (api && widgetId !== null) api.reset(widgetId);
+    },
+    retry: () => {
+      if (state !== 'failed') return;
+      setState('idle');
+      start();
     },
     dispose: () => {
       disposed = true;
