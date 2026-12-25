@@ -53,10 +53,9 @@ describe('services schema', () => {
     expect(pathsOf(schema, { ...valid(), faq: faq(SERVICE_FAQ_MAX) })).toEqual([]);
   });
 
-  it('needs 2–3 distinct related projects', () => {
-    expect(pathsOf(schema, { ...valid(), relatedProjects: ['avicena'] })).toEqual([
-      'relatedProjects',
-    ]);
+  it('needs 1–3 distinct related projects', () => {
+    expect(pathsOf(schema, { ...valid(), relatedProjects: ['avicena'] })).toEqual([]);
+    expect(pathsOf(schema, { ...valid(), relatedProjects: [] })).toEqual(['relatedProjects']);
     expect(pathsOf(schema, { ...valid(), relatedProjects: ['avicena', 'avicena'] })).toEqual([
       'relatedProjects',
     ]);

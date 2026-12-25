@@ -7,10 +7,10 @@ import { seoSchema, strictObject, text, uniqueList } from './shared';
 
 const FILE = 'services.ts';
 
-// prd.md §7.4: "FAQ (4–6 questions)" and "relevant projects (2–3 cards)".
+// prd.md §7.4: "FAQ (4–6 questions)" and "relevant projects (1–3 cards)".
 export const SERVICE_FAQ_MIN = 4;
 export const SERVICE_FAQ_MAX = 6;
-export const RELATED_PROJECTS_MIN = 2;
+export const RELATED_PROJECTS_MIN = 1;
 export const RELATED_PROJECTS_MAX = 3;
 
 export interface ServiceSchemaDeps<ProjectRef extends z.ZodType> {
