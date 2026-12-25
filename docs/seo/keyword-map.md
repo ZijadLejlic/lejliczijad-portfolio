@@ -18,6 +18,7 @@ Jedna ključna riječ = jedna stranica. Svaka stranica ima 1 primarnu i do 5 sek
 | `/work/avicena` | nacrt (`draft: true`, P1.WORK.09) | `dental clinic management software` | `clinic management software developer`, `patient records web app`, `dental clinic website`, `PZU Avicena` |
 | `/work/aps-aluminium` | postoji | `aluminum manufacturer website` | `PVC windows and doors company website`, `fence and gate manufacturer website`, `APS Aluminium` |
 | `/work/promax-home` | postoji | `chair manufacturer website` | `website with product catalog`, `Webflow product catalog website`, `Promax Home` |
+| `/work/aligner` | postoji | `clear aligner website` | `clear aligner landing page`, `orthodontic landing page design`, `Avicena Aligner` |
 | `/work/karamujic-petrol` | nema stranice (P1.WORK.*), rezervisano | `gas station management software` | `fuel station management system`, `fuel stock and debt tracking software`, `Karamujić Petrol` |
 | `/work/limont` | nema stranice (P1.WORK.*), rezervisano | `sheet metal company website` | `invoicing system for small business`, `delivery note and invoice PDF generator`, `Limont` |
 | `/work/kp-bau` | nema stranice (P1.WORK.*), rezervisano | `construction company management software` | `construction company website`, `fleet and material stock tracking app`, `KP Bau` |

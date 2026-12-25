@@ -20,6 +20,7 @@ const PAGES = [
   '/work/avicena',
   '/work/aps-aluminium',
   '/work/promax-home',
+  '/work/aligner',
   '/lab',
   '/lab/face-scan-explained',
   '/blog',
