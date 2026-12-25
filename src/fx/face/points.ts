@@ -98,6 +98,18 @@ export const FACE_LIGHT = {
   RIM_POWER: 2.6,
 } as const;
 
+/**
+ * The head on a phone (P1.FACE.16): it is half as large as on a laptop, so finer dots, and more
+ * light to make up for their area, keep the nose and the brows apart. Only with all the points: the
+ * low tier needs its dots large.
+ */
+export const FACE_FINE = {
+  DOT_SIZE: 0.0023,
+  DOT_SIZE_LUMA: 0.0014,
+  GAIN: 1.9,
+  AMBIENT: 0.1,
+} as const;
+
 /** Unit vector of a light direction. */
 export function lightDirection(direction: readonly [number, number, number]): Vector3 {
   return new Vector3(...direction).normalize();
@@ -160,6 +172,8 @@ export function occluderDensityScale(count: number): number {
 
 export interface FacePointsOptions {
   face: Pick<LoadedFace, 'positions' | 'luminance' | 'normals' | 'count'>;
+  /** Finer dots for a small, dense screen (FACE_FINE). */
+  fine?: boolean;
 }
 
 export interface FacePoints {
@@ -209,6 +223,7 @@ export interface FacePlacementLook {
 
 export function createFacePoints(options: FacePointsOptions): FacePoints {
   const { face } = options;
+  const look = { ...FACE_LOOK, ...FACE_LIGHT, ...(options.fine && FACE_FINE) };
   const geometry = new BufferGeometry();
   geometry.setAttribute(
     'position',
@@ -233,8 +248,8 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
   };
   const uniforms = {
     uTime: { value: 0 },
-    uDotSize: { value: FACE_LOOK.DOT_SIZE },
-    uDotSizeLuma: { value: FACE_LOOK.DOT_SIZE_LUMA },
+    uDotSize: { value: look.DOT_SIZE },
+    uDotSizeLuma: { value: look.DOT_SIZE_LUMA },
     uMinDotSize: { value: FACE_LOOK.MIN_DOT_PX },
     uMaxDotSize: { value: FACE_LOOK.MAX_DOT_PX },
     uPixelRatio: { value: 1 },
@@ -267,9 +282,9 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
     uStreamSpeed: { value: FACE_STREAM.SPEED },
     // Light (P1.FACE.14).
     uLightDir: { value: lightDirection(FACE_LIGHT.DIRECTION) },
-    uLightGain: { value: FACE_LIGHT.GAIN },
+    uLightGain: { value: look.GAIN },
     uLightPower: { value: FACE_LIGHT.POWER },
-    uAmbient: { value: FACE_LIGHT.AMBIENT },
+    uAmbient: { value: look.AMBIENT },
     uRimDir: { value: lightDirection(FACE_LIGHT.RIM_DIRECTION) },
     uRimStrength: { value: FACE_LIGHT.RIM_STRENGTH },
     uRimPower: { value: FACE_LIGHT.RIM_POWER },

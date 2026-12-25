@@ -86,6 +86,12 @@ describe('placeFace', () => {
 });
 
 describe('boxOnScreen', () => {
+  it('counts the canvas past the screen as well', () => {
+    const above = { left: 0, top: -150, width: 100, height: 100 };
+    expect(boxOnScreen(above, VIEWPORT)).toBe(false);
+    expect(boxOnScreen(above, { ...VIEWPORT, margin: 100 })).toBe(true);
+  });
+
   it.each([
     [{ left: 900, top: 0, width: 500, height: 500 }, true],
     [{ left: 0, top: -499, width: 100, height: 500 }, true],

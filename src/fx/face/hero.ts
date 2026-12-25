@@ -152,13 +152,17 @@ export function placementLook(
   return { dim: style.dim, fadeLow: bottom, fadeHigh: bottom + style.fade * anchorHeight };
 }
 
-/** True when the box overlaps the viewport at all. */
-export function boxOnScreen(box: AnchorBox, viewport: { width: number; height: number }): boolean {
+/** True when the box overlaps the viewport, or the canvas around it, at all. */
+export function boxOnScreen(
+  box: AnchorBox,
+  viewport: { width: number; height: number; margin?: number },
+): boolean {
+  const margin = viewport.margin ?? 0;
   return (
     box.left < viewport.width &&
     box.left + box.width > 0 &&
-    box.top < viewport.height &&
-    box.top + box.height > 0
+    box.top < viewport.height + margin &&
+    box.top + box.height > -margin
   );
 }
 
@@ -177,7 +181,7 @@ export interface HeroFaceOptions {
   quality: Exclude<Quality, 'static'>;
   mobile: boolean;
   url: string;
-  viewport: () => { width: number; height: number };
+  viewport: () => { width: number; height: number; margin?: number };
   /** Mouse or pen position (touch is never present); without one the head sways on its own. */
   pointer?: Pick<PointerSnapshot, 'present' | 'ndcX' | 'ndcY'>;
   /**
@@ -285,7 +289,7 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
     loadFace({ url, quality, mobile }).then(
       (loaded: LoadedFace) => {
         if (disposed) return;
-        face = createFacePoints({ face: loaded });
+        face = createFacePoints({ face: loaded, fine: mobile && quality !== 'low' });
         bounds = faceBounds(loaded.positions, loaded.count, CHIN_Y);
         face.points.renderOrder = FACE_RENDER_ORDER;
         // Yaw around the head's own vertical axis, then pitch: a head turns, then nods.

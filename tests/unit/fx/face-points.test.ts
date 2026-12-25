@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   FACE_COLORS,
+  FACE_FINE,
   FACE_LIGHT,
   FACE_LOOK,
   FACE_REFERENCE_POINTS,
@@ -86,6 +87,25 @@ describe('luminanceLevels', () => {
 });
 
 describe('createFacePoints', () => {
+  it('draws finer dots with more light on a phone', () => {
+    const look = (fine: boolean) => {
+      const { uniforms } = createFacePoints({ face: fakeFace(10), fine }).points.material;
+      return ['uDotSize', 'uDotSizeLuma', 'uLightGain', 'uAmbient'].map((u) => uniforms[u]?.value);
+    };
+    expect(look(false)).toEqual([
+      FACE_LOOK.DOT_SIZE,
+      FACE_LOOK.DOT_SIZE_LUMA,
+      FACE_LIGHT.GAIN,
+      FACE_LIGHT.AMBIENT,
+    ]);
+    expect(look(true)).toEqual([
+      FACE_FINE.DOT_SIZE,
+      FACE_FINE.DOT_SIZE_LUMA,
+      FACE_FINE.GAIN,
+      FACE_FINE.AMBIENT,
+    ]);
+  });
+
   it('draws one additive point per decoded face point, tested against the occluder', () => {
     const { points } = createFacePoints({ face: fakeFace(500) });
     expect(points.geometry.getAttribute('position').count).toBe(500);
