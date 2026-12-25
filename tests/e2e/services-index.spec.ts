@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures/stable';
 
-// Services overview (P2.SRV.01): six cards with anchors, the Home links land on them, no overflow.
+// Services overview (P2.SRV.01): six cards with anchors, Home links without a page land on them, no overflow.
 test.describe('services overview', () => {
   test('shows h1, six service cards and the CTA', async ({ page }) => {
     await page.goto('/services');
@@ -13,8 +13,8 @@ test.describe('services overview', () => {
 
   test('Home card links jump to the matching card', async ({ page }) => {
     await page.goto('/');
-    const link = page.locator('[data-service="seo"] a');
-    await expect(link).toHaveAttribute('href', '/services#seo');
+    const link = page.locator('[data-service="promo-videos"] a');
+    await expect(link).toHaveAttribute('href', '/services#promo-videos');
   });
 
   for (const width of [320, 375, 1280]) {

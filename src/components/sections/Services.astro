@@ -12,6 +12,12 @@ import { DRAW_ICON_ATTRIBUTE } from './service-icons';
 import { HOME_SERVICES, SERVICES_COPY, serviceHref, servicesPageExists } from './services';
 
 const linked = servicesPageExists(Object.keys(import.meta.glob('/src/pages/**/*.astro')));
+// File names only (the glob stays lazy): an entry's file name is its slug and its page.
+const publishedSlugs = new Set(
+  Object.keys(import.meta.glob('/src/content/services/*.mdx')).map((file) =>
+    file.slice(file.lastIndexOf('/') + 1, -'.mdx'.length),
+  ),
+);
 ---
 
 <Section aria-labelledby="services-title">
@@ -25,7 +31,7 @@ const linked = servicesPageExists(Object.keys(import.meta.glob('/src/pages/**/*.
     </Stack>
     <Stack as="ul" gap={1} data-services {...revealAttributes('stagger')}>
       {HOME_SERVICES.map((service, i) => {
-        const href = serviceHref(service.slug, linked);
+        const href = serviceHref(service.slug, linked, publishedSlugs);
         return (
           <li class="orbit-row" data-service={service.slug}>
             <details name="home-service" open={i === 0}>

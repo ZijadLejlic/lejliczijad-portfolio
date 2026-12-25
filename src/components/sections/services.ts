@@ -1,11 +1,13 @@
 // Home Services section data and rules (P1.HOME.06, prd.md §7.1 and §7.4): four main services and
 // two additional ones. The names match KNOWS_ABOUT in the Home JSON-LD (a test keeps them equal).
 //
-// Links: in v1 each card points at `/services#<slug>`, in v2 at `/services/<slug>` (P2.SRV.10). The
-// /services page does not exist yet, and a link to a missing page is a dead link, so cards only link
-// once the page file is in `src/pages` (`servicesPageExists()`); until then they are plain cards.
+// Links: a card points at the service's own page, `/services/<slug>`, once that service has an entry
+// in the `services` collection (P2.SRV.10), and at its card on the overview, `/services#<slug>`,
+// until then. A link to a missing page is a dead link, so without the /services page file in
+// `src/pages` (`servicesPageExists()`) the cards are plain.
 
 import type { IconName } from '@/components/ui/icons';
+import { servicePath } from '@/layouts/service';
 import { pageExists } from '@/lib/seo/llms-txt';
 
 export type ServiceSlug =
@@ -74,7 +76,8 @@ export const HOME_SERVICES: readonly HomeService[] = [
   {
     slug: 'seo',
     name: 'Search engine optimization',
-    description: 'Technical and content SEO so the right people find your site through search.',
+    description:
+      'Technical SEO for speed, structure and redirects, so search engines can find your pages.',
     tier: 'additional',
     icon: 'search-check',
   },
@@ -93,7 +96,15 @@ export function servicesPageExists(routeFiles: readonly string[]): boolean {
   return pageExists(SERVICES_PATH, routeFiles);
 }
 
-/** v1 anchor link on the overview page, or `null` while that page does not exist. */
-export function serviceHref(slug: ServiceSlug, linked: boolean): string | null {
-  return linked ? `${SERVICES_PATH}#${slug}` : null;
+/**
+ * The service's own page if it is published, else its anchor on the overview page, or `null` while
+ * the overview does not exist.
+ */
+export function serviceHref(
+  slug: ServiceSlug,
+  linked: boolean,
+  publishedSlugs: ReadonlySet<string>,
+): string | null {
+  if (!linked) return null;
+  return publishedSlugs.has(slug) ? servicePath(slug) : `${SERVICES_PATH}#${slug}`;
 }
