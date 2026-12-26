@@ -61,6 +61,7 @@ function setup(patch: Partial<LeadOptions> = {}, captcha: object = {}, resendSta
       },
     },
     log: (entry) => events.push(entry),
+    notifyTo: 'support@lejliczijad.com',
     now: () => NOW,
     ...patch,
   };
@@ -90,7 +91,7 @@ describe('POST /api/lead: signed link', () => {
     const response = await send();
     expect(response.status).toBe(200);
     expect(await response.json()).toStrictEqual({ ok: true }); // no link in the response
-    expect(mails).toHaveLength(1);
+    expect(mails).toHaveLength(2);
     expect(mails[0]?.to).toEqual(['ada@example.com']);
     expect(mails[0]?.reply_to).toBeUndefined();
 
@@ -120,10 +121,38 @@ describe('POST /api/lead: signed link', () => {
     expect(events).toEqual([]);
   });
 
-  it('puts nothing the visitor typed into the email', async () => {
+  it('tells Zijad who asked, with Reply-To and no link', async () => {
+    const { send, mails } = setup();
+    await send();
+    expect(mails[1]?.to).toEqual(['support@lejliczijad.com']);
+    expect(mails[1]?.reply_to).toBe('ada@example.com');
+    expect(mails[1]?.subject).toBe('New guide request from Ada Lovelace');
+    expect(JSON.stringify(mails[1])).not.toContain('token=');
+  });
+
+  it('still succeeds when only the notification fails', async () => {
+    const { send, mails, events } = setup({ notifyTo: '' });
+    const response = await send();
+    expect(response.status).toBe(200);
+    expect(mails).toHaveLength(1);
+    expect(events).toEqual([
+      expect.objectContaining({ event: 'email_failed', template: 'lead-notify' }),
+    ]);
+  });
+
+  it('does not make the visitor wait for the notification', async () => {
+    const background: Promise<unknown>[] = [];
+    const { send, mails } = setup({ waitUntil: (promise) => background.push(promise) });
+    expect((await send()).status).toBe(200);
+    await Promise.all(background);
+    expect(background).toHaveLength(1);
+    expect(mails).toHaveLength(2);
+  });
+
+  it('puts nothing the visitor typed into the email to the visitor', async () => {
     const { send, mails } = setup();
     await send({ ...VALID, name: 'Visit spam.example <b>now</b>' });
-    expect(JSON.stringify(mails)).not.toContain('spam.example');
+    expect(JSON.stringify(mails[0])).not.toContain('spam.example');
   });
 });
 
@@ -187,7 +216,7 @@ describe('POST /api/lead: protection', () => {
     expect(response.status).toBe(429);
     expect(response.headers.get('Retry-After')).toBe('60');
     expect(verified).toHaveLength(5);
-    expect(mails).toHaveLength(5);
+    expect(mails).toHaveLength(10);
   });
 
   it.each([

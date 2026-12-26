@@ -1,0 +1,204 @@
+---
+// Lead magnet landing (P2.LEAD.03, prd.md §7.13). NOT PUBLISHED YET: the underscore folder keeps it
+// out of production; astro.config.ts serves it at /guide/web-app-cost in dev and PR previews only
+// (src/lib/dev-pages.ts), because /api/lead cannot send the guide yet. To publish (tech.md §9.5):
+// move this file to src/pages/guide/web-app-cost.astro and remove its DEV_PAGES entry. The footer
+// link, the blog block and the privacy section then appear on their own.
+import pageContents from '@/assets/images/guide/page-3.png';
+import pageCost from '@/assets/images/guide/page-5.png';
+import pageCover from '@/assets/images/guide/page-1.png';
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import Picture from '@/components/media/Picture.astro';
+import GuideForm from '@/components/sections/GuideForm.astro';
+import {
+  GUIDE_BREADCRUMBS,
+  GUIDE_CONTENTS,
+  GUIDE_COPY as COPY,
+  GUIDE_META,
+  GUIDE_PATH,
+  guideGraph,
+} from '@/components/sections/guide-form';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { fxShieldAttributes } from '@/lib/fx-shield';
+
+const previews = [
+  { src: pageCover, alt: `Cover of the guide: ${COPY.title}` },
+  { src: pageContents, alt: 'Contents page of the guide, with its four parts' },
+  { src: pageCost, alt: 'Guide page titled "What you are really paying for"' },
+];
+---
+
+<BaseLayout
+  title={GUIDE_META.title}
+  description={GUIDE_META.description}
+  path={GUIDE_PATH}
+  jsonLd={guideGraph()}
+>
+  <Section spacing="compact">
+    <Stack gap={7}>
+      <Breadcrumbs items={GUIDE_BREADCRUMBS} />
+      <div class="guide">
+        <Stack gap={5} align="start" class="guide__intro">
+          <Eyebrow tone="accent">{COPY.eyebrow}</Eyebrow>
+          <Heading level={1}>{COPY.title}</Heading>
+          <Text size="lead" tone="muted" shield="muted" measure>
+            {COPY.lead}
+          </Text>
+        </Stack>
+
+        <Stack gap={5} class="guide__request">
+          <Heading level={2} size="h3" id="guide-form-title">
+            {COPY.formTitle}
+          </Heading>
+          <p class="guide__expired" data-guide-expired hidden {...fxShieldAttributes('accent')}>
+            {COPY.expired}
+          </p>
+          <Text tone="muted" shield="muted" measure>
+            {COPY.formLead}
+          </Text>
+          <GuideForm labelledBy="guide-form-title" />
+        </Stack>
+
+        <Stack gap={5} class="guide__inside">
+          <Heading level={2} size="h2">
+            {COPY.insideTitle}
+          </Heading>
+          <div class="guide__parts">
+            {GUIDE_CONTENTS.map((part) => (
+              <div {...fxShieldAttributes('muted')}>
+                <h3 class="guide__part">{part.title}</h3>
+                <ul class="guide__list">
+                  {part.items.map((item) => (
+                    <li>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </Stack>
+      </div>
+    </Stack>
+  </Section>
+
+  <Section aria-labelledby="guide-preview-title">
+    <Stack gap={6}>
+      <Heading level={2} size="h2" id="guide-preview-title">
+        {COPY.previewTitle}
+      </Heading>
+      <ul class="guide__previews">
+        {previews.map((preview) => (
+          <li>
+            <Picture
+              src={preview.src}
+              alt={preview.alt}
+              widths={[360, 540, 800]}
+              sizes="(min-width: 48em) 30vw, 90vw"
+              class="guide__page"
+            />
+          </li>
+        ))}
+      </ul>
+    </Stack>
+  </Section>
+</BaseLayout>
+
+<style>
+  /* One column on phones, with the form before the contents; from 64em the form sits beside both. */
+  .guide {
+    display: grid;
+    gap: var(--space-8);
+  }
+
+  .guide > :global(*) {
+    min-inline-size: 0;
+  }
+
+  .guide__parts {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .guide__part {
+    margin: 0 0 var(--space-3);
+    font-size: var(--text-body);
+    font-weight: var(--weight-medium);
+    color: var(--color-text);
+  }
+
+  .guide__list {
+    display: grid;
+    gap: var(--space-2);
+    padding: 0;
+    margin: 0;
+    color: var(--color-text-muted);
+    list-style: none;
+  }
+
+  .guide__expired {
+    padding: var(--space-4);
+    margin: 0;
+    color: var(--color-text);
+    border: var(--border-width) solid var(--color-border-strong);
+  }
+
+  .guide__expired[hidden] {
+    display: none;
+  }
+
+  .guide__previews {
+    display: grid;
+    gap: var(--space-5);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .guide__previews li {
+    min-inline-size: 0;
+    border: var(--border-width) solid var(--color-border);
+  }
+
+  .guide__previews :global(img) {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+
+  @media (width >= 48em) {
+    .guide__parts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .guide__previews {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (width >= 64em) {
+    .guide {
+      grid-template-areas:
+        'intro request'
+        'inside request';
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      column-gap: var(--space-8);
+      align-items: start;
+    }
+
+    .guide > :global(.guide__intro) {
+      grid-area: intro;
+    }
+
+    .guide > :global(.guide__request) {
+      grid-area: request;
+    }
+
+    .guide > :global(.guide__inside) {
+      grid-area: inside;
+    }
+  }
+</style>
