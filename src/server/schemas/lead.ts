@@ -1,6 +1,6 @@
 // Input schema of POST /api/lead (tech.md §9.4), shared by the server and the guide form.
 
-import type { z } from 'zod';
+import type { z } from 'astro/zod';
 
 import { contactSchema } from './contact';
 
