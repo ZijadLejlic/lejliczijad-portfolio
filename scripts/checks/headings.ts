@@ -2,7 +2,9 @@
 // must have exactly one h1, a heading outline that starts at h1 and never skips a level when it
 // goes deeper, and at least one internal link pointing at it from another page (no orphans, so
 // crawlers and visitors can reach it). The 404 page and /_dev pages are outside the audit: they
-// are not content, and links from them do not count as inbound.
+// are not content, and links from them do not count as inbound. A page that is not published yet
+// (served in previews only, src/lib/dev-pages.ts) is audited, but may be an orphan: the site links
+// to it only once it is published.
 //
 // Usage: node scripts/checks/headings.ts [dist/client]   (run after `pnpm build`)
 // Exit codes: 0 = clean, 1 = problems found, 2 = no build output.
@@ -12,11 +14,17 @@ import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { site } from '../../src/data/site.ts';
+import { DEV_PAGES } from '../../src/lib/dev-pages.ts';
 
 const DEFAULT_DIR = join('dist', 'client');
 
 /** Pages that are not content: no audit, and their links are not inbound links. */
 const EXCLUDED_PAGE = /^(404|_dev\/.*)$/;
+
+/** Preview-only routes of pages that are not published yet. */
+const UNPUBLISHED = new Set(
+  DEV_PAGES.map((page) => page.pattern).filter((pattern) => !pattern.startsWith('/_dev/')),
+);
 
 /**
  * Every heading and link in one pass. Comments, scripts, styles and templates are matched as
@@ -111,7 +119,7 @@ export function auditBuild(dir: string): string[] {
     }
   }
   for (const [route, count] of inbound) {
-    if (route !== '/' && count === 0)
+    if (route !== '/' && count === 0 && !UNPUBLISHED.has(route))
       problems.push(`${route}: orphan page, no internal link from another page`);
   }
   return problems;
