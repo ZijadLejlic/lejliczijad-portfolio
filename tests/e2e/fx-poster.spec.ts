@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+
 import { expect, test } from '../fixtures/stable';
 
 // FxPoster (P1.FX.03). "Gotovo kad": no empty screen and no layout shift when the live canvas takes
@@ -77,6 +79,36 @@ test('Home shows the still of the head, not of the vortex', async ({ page }) => 
   await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'static');
   await expect(page.locator('[data-fx-face]')).toHaveCSS('background-image', /head-poster/);
   await expect(page.locator('[data-fx-poster]')).not.toHaveCSS('background-image', /vortex-poster/);
+});
+
+/** Requests for the still of the head during one fresh visit to Home. */
+async function headStillRequests(page: Page): Promise<string[]> {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('head-poster')) requests.push(request.url());
+  });
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  return requests;
+}
+
+// Two tests, one visit each: switching reduced motion on while Home is open makes that page
+// request the image too, and the count would include it.
+test('with reduced motion Home preloads the still of the head once', async ({ page }) => {
+  // A URL that differs from the one in the CSS would download the image twice.
+  expect(await headStillRequests(page)).toHaveLength(1);
+  const preload = page.locator('link[rel="preload"][as="image"][href*="head-poster"]');
+  const href = await preload.getAttribute('href');
+  expect(href).toBeTruthy();
+  const background = await page
+    .locator('[data-fx-face]')
+    .evaluate((el) => getComputedStyle(el).backgroundImage);
+  expect(background).toContain(href);
+});
+
+test('with full motion Home never downloads the still of the head', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  expect(await headStillRequests(page)).toEqual([]);
 });
 
 test('Home without the FX but with full motion shows the vortex, not the head', async ({

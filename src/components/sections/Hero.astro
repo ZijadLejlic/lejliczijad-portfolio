@@ -109,7 +109,7 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
   }
 
   /* A still of the head where motion is reduced or there is no JavaScript. Both are known from CSS,
-     so the image is requested early. A device that turns out to have no WebGL gets the vortex still
+     so the image is requested early (src/pages/index.astro preloads it with the same query). A device that turns out to have no WebGL gets the vortex still
      instead (FxPoster.astro): the head would arrive too late for the LCP budget there. It scrolls
      with the hero like the live head; its edges are masked into the page color. */
   @media (scripting: none), (prefers-reduced-motion: reduce) {
