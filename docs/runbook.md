@@ -278,7 +278,7 @@ Uživo: `pnpm exec wrangler tail lejliczijad --format pretty`. Historija: Cloudf
 Dokument je pisan iz koda, workflowa i tech.md; nijedan korak nije izvršen na produkciji.
 - **Rollback:** ponašanje `wrangler rollback` (zastavice, potvrda, tretman secreta i bindinga pri vraćanju) nije izvršeno ni provjereno u Cloudflare dokumentaciji u ovom tasku. Prije prvog stvarnog rollbacka pročitati `pnpm exec wrangler rollback --help` i [Cloudflare Workers rollbacks](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/), te po potrebi ispraviti §3.
 - **Dashboard putanje** (nazivi menija u Cloudflareu, Resendu, Hostingeru) mogu se promijeniti.
-- **Stanje produkcije:** domena i produkcijske tajne su postavljene 2026-12-24 (P1.LAUNCH.01 i .02), uptime alarm 2026-12-25 (P1.LAUNCH.05); dnevni KV limit (P1.CONT.14) je zaseban task; runbook ne tvrdi da je gotov.
+- **Stanje produkcije:** domena i produkcijske tajne su postavljene 2026-12-24 (P1.LAUNCH.01 i .02), uptime alarm 2026-12-25 (P1.LAUNCH.05); dnevni KV limit po IP-u je uključen 2026-12-26 (P1.CONT.14).
 - **Rollback i forma su vježbani samo kroz kod i testove**, ne kroz stvarni incident. Poslije prvog stvarnog incidenta ažurirati ovaj dokument.
 
 ### Pretpostavke (potvrditi ili promijeniti)

@@ -8,7 +8,7 @@ import { withErrorBoundary } from '@/server/errors';
 import { MIN_TOKEN_SECRET_LENGTH } from '@/server/guide-token';
 import { allowedOrigins } from '@/server/http';
 import { handleLead, LEAD_ACTION } from '@/server/lead';
-import { isRateLimiter } from '@/server/ratelimit';
+import { isCounterStore, isRateLimiter } from '@/server/ratelimit';
 
 export const prerender = false;
 
@@ -25,8 +25,7 @@ export const ALL: APIRoute = ({ request, locals }) =>
       },
       rateLimit: {
         perMinute: isRateLimiter(env.RL_FORMS) ? env.RL_FORMS : undefined,
-        // Off until Zijad creates the RL_DAILY namespaces (P1.CONT.14), like in contact.ts.
-        daily: 'disabled',
+        daily: isCounterStore(env.RL_DAILY) ? env.RL_DAILY : undefined,
         salt: envString(env, 'IP_HASH_SALT', MIN_SALT_LENGTH),
       },
       guide: {

@@ -18,6 +18,7 @@ const VARS = {
   IP_HASH_SALT: 's'.repeat(32),
   MAIL_FROM: 'Zijad Lejlić <support@lejliczijad.com>',
   RL_FORMS: { limit: () => Promise.resolve({ success: true }) },
+  RL_DAILY: { get: () => Promise.resolve(null), put: () => Promise.resolve() },
   GUIDES: { get: () => Promise.resolve(null) },
 };
 const CONTACT_TO = 'support@lejliczijad.com';
@@ -65,6 +66,13 @@ describe('/api/lead route', () => {
     const { response, sent } = await post(VARS);
     expect(response.status).toBe(200);
     expect(sent).toHaveLength(1);
+  });
+
+  it('answers 429 to the 21st request of the day', async () => {
+    const RL_DAILY = { get: () => Promise.resolve('20'), put: () => Promise.resolve() };
+    const { response, sent } = await post({ ...VARS, RL_DAILY });
+    expect(response.status).toBe(429);
+    expect(sent).toEqual([]);
   });
 
   it.each(Object.keys(VARS))('answers 503 and sends nothing without %s', async (name) => {
