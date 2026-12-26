@@ -716,7 +716,7 @@ Svaka stranica usluge:
 
 #### P2.EST: Kalkulator procjene
 - [x] **P2.EST.01** Zijad pregleda i potvrdi tabelu sati i množioce iz privatnog `content/intake/pricing.md` (model u [tech.md §11](tech.md#11-kalkulator-procjene)) · Ko: Z · Gotovo kad: tabela ima oznaku "approved". · **Bilješka (2026-12-26):** Zijad je odobrio brojke bez izmjena i razjasnio popust za seriju videa, uključene stranice, dodatke za video i zaokruživanje fast-track sedmica.
-- [ ] **P2.EST.02** Čista funkcija `estimate(input): Result` + konfiguracija `src/data/pricing.ts` · Ko: A · Zavisi: P2.EST.01 · Gotovo kad: 100 % pokrivenost unit testovima, uključujući granične slučajeve.
+- [~] **P2.EST.02** Čista funkcija `estimate(input): Result` + konfiguracija `src/data/pricing.ts` · Ko: A · Zavisi: P2.EST.01 · Gotovo kad: 100 % pokrivenost unit testovima, uključujući granične slučajeve. (agent: claude, 2026-12-26)
 - [ ] **P2.EST.03** UI korak 1: tip projekta (radio kartice) · Ko: A
 - [ ] **P2.EST.04** UI korak 2: obim (dinamična polja po tipu) · Ko: A
 - [ ] **P2.EST.05** UI korak 3: funkcionalnosti · Ko: A
