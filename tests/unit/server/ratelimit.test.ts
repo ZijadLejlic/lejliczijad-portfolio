@@ -4,8 +4,8 @@ import type { LogEvent } from '@/server/log';
 import {
   checkRateLimit,
   DAILY_LIMIT,
-  DAILY_TTL_S,
   hashIp,
+  MIN_KV_TTL_S,
   MINUTE_PERIOD_S,
   secondsUntilUtcMidnight,
   utcDate,
@@ -160,12 +160,19 @@ describe('checkRateLimit: per day', () => {
     expect(events.at(-1)).toMatchObject({ event: 'rate_limited', scope: 'daily' });
   });
 
-  it('stores a dated, hashed key with a one-day TTL', async () => {
+  it('stores a dated, hashed key that expires at UTC midnight', async () => {
     const { kv, data, ttls } = store();
     await checkRateLimit('203.0.113.7', config({ daily: kv }).config);
     const hash = await hashIp('203.0.113.7', SALT, '2027-03-10');
     expect([...data.entries()]).toEqual([[`daily:2027-03-10:${hash}`, '1']]);
-    expect(ttls).toEqual([DAILY_TTL_S]);
+    expect(ttls).toEqual([12 * 60 * 60]);
+  });
+
+  it('never asks KV for a TTL below its minimum', async () => {
+    const { kv, ttls } = store();
+    const now = () => new Date('2027-03-10T23:59:50Z');
+    await checkRateLimit('203.0.113.7', config({ daily: kv, now }).config);
+    expect(ttls).toEqual([MIN_KV_TTL_S]);
   });
 
   it('starts over on a new UTC day', async () => {

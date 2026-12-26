@@ -23,8 +23,8 @@ export const MINUTE_PERIOD_S = 60;
 /** Requests per IP per UTC day across all form endpoints (tech.md §9.1). */
 export const DAILY_LIMIT = 20;
 
-/** Counter keys include the date, so a day is enough; KV deletes them afterwards. */
-export const DAILY_TTL_S = 24 * 60 * 60;
+/** The shortest `expirationTtl` KV accepts. */
+export const MIN_KV_TTL_S = 60;
 
 export function isRateLimiter(value: unknown): value is RateLimiter {
   return typeof value === 'object' && value !== null && 'limit' in value;
@@ -40,7 +40,7 @@ export interface RateLimitConfig {
   perMinute: RateLimiter | undefined;
   /**
    * `undefined` means the binding is missing (a deploy mistake, fails closed). `'disabled'` is a
-   * deliberate choice: the daily counter is off until its KV namespaces exist (P1.CONT.14).
+   * deliberate choice, for endpoints that only need the per-minute limit.
    */
   daily: CounterStore | 'disabled' | undefined;
   /** `IP_HASH_SALT` secret. */
@@ -114,7 +114,10 @@ export async function checkRateLimit(
       log({ event: 'rate_limited', endpoint, scope: 'daily', ipHash });
       return { ok: false, reason: 'daily', retryAfter: secondsUntilUtcMidnight(now) };
     }
-    await daily.put(key, String(count + 1), { expirationTtl: DAILY_TTL_S });
+    // The counter is useless after midnight. Expiring it then also keeps the Privacy Policy's
+    // "at most 24 hours", which a fixed TTL restarted by every write would not.
+    const expirationTtl = Math.max(MIN_KV_TTL_S, secondsUntilUtcMidnight(now));
+    await daily.put(key, String(count + 1), { expirationTtl });
   } catch {
     log({ event: 'rate_limit_error', endpoint, scope: 'daily' });
   }

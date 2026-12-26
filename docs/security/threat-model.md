@@ -35,7 +35,7 @@ Planirani endpointi su analizirani **iz specifikacije**, ne iz koda. Kad se impl
     ├─► Turnstile siteverify   (challenges.cloudflare.com)   [treća strana]
     ├─► Resend API             (api.resend.com)              [treća strana]
     ├─► Rate Limiting binding  (RL_FORMS, RL_CSP)
-    ├─► KV RL_DAILY            (kod postoji, isključen u ruti)
+    ├─► KV RL_DAILY            (dnevni brojač za forme)
     └─► Workers Logs           (JSON događaji, bez PII)
 ```
 
@@ -77,7 +77,7 @@ Koriste ih svi POST endpointi (`src/server/http.ts`, redoslijed iz tech.md §9.1
 | C5 | `JSON.parse` s reviverom; odbija `__proto__`, `constructor`, `prototype` na svakoj dubini | `parseJson` | 400 `invalid_json` |
 | C6 | Zod `.strict()`, normalizacija (NFC, zero-width, kontrolni i bidi znakovi), 422 bez eha ulaza | `validate`, `schemas/*` | Ključevi i poruke dolaze iz sheme |
 | C7 | Honeypot + minimalno vrijeme popunjavanja (3 s) → tihi lažni 200 | `spamReason` | Bot ne vidi šta ga je odalo |
-| C8 | Rate limit `RL_FORMS` 5/60 s po `<endpoint>:<hash(ip+salt+dan)>`; dnevni KV 20/dan (isključen) | `checkRateLimit` | IP samo iz `CF-Connecting-IP` |
+| C8 | Rate limit `RL_FORMS` 5/60 s po `<endpoint>:<hash(ip+salt+dan)>`; dnevni KV 20/dan | `checkRateLimit` | IP samo iz `CF-Connecting-IP` |
 | C9 | Turnstile siteverify (`success`, `hostname`, `action`, `idempotency_key`), fail closed | `verifyTurnstile` | Padom daje 400 ili 503 |
 | C10 | Izlazno kodiranje emaila: `escapeHtml`, `escapeMultiline`, `headerText`, `safeReplyTo` | `email/escape.ts` | Posjetilac ne može dodati header, primaoca ni markup |
 | C11 | Generičke greške `{ ok:false, error:{code,message} }`, bez stack tracea | `errorResponse` | Kodovi iz tech.md §9.1 |
@@ -109,7 +109,7 @@ Najveća površina: prima slobodan tekst, zove dvije treće strane i šalje emai
 | CON-I2 | Information disclosure | Lični podaci u logovima ili kod trećih strana | N5 | C13; Turnstile prima `remoteip` samo iz `CF-Connecting-IP`; Resend prima samo ono što je nužno | Resend i Cloudflare su obrađivači podataka; mora biti u Privacy Policyju (tech.md §15) | Nizak |
 | CON-I3 | Information disclosure | Razlika u odgovoru otkriva koja provjera je uhvatila bota (honeypot vs. rate limit) | N1 | C7 vraća isti 200 kao uspjeh; 429 je ipak vidljiv | Rate limit je vidljiv po dizajnu (legitimni korisnik mora znati) | Nizak |
 | CON-D1 | **D**enial of service | Flood zahtjeva troši Worker i Turnstile pozive | N1 | C8 prije siteverify; C4 limit tijela; Cloudflare edge | Edge pravilo za `/api/*` još nije uključeno (**OTVORENO: P3.SEC.15**). Brojač `RL_FORMS` je po dokumentaciji Cloudflarea lokalan za lokaciju i "permissive" (**provjeriti u P3.SEC.09**) | Srednji |
-| CON-D2 | Denial of service | Iscrpljivanje Resend kvote ili reputacije slanjem spama kroz formu | N1, N4 | C7–C9 ograničavaju stopu; `Idempotency-Key` sprječava dupli email kod retryja | Dnevni limit 20/IP **isključen** dok Zijad ne napravi KV `RL_DAILY` (P1.CONT.14). Jedan prolaz formu troši **dva** emaila (notify + potvrda). Bez alarma na kvotu | **Srednji, najvažniji otvoreni rizik** |
+| CON-D2 | Denial of service | Iscrpljivanje Resend kvote ili reputacije slanjem spama kroz formu | N1, N4 | C7–C9 ograničavaju stopu; `Idempotency-Key` sprječava dupli email kod retryja | Dnevni limit 20/IP (KV `RL_DAILY`, P1.CONT.14). Jedan prolaz formu troši **dva** emaila (notify + potvrda). Bez alarma na kvotu | Nizak |
 | CON-D3 | Denial of service | Otkaz Turnstilea ili Resenda blokira formu | N5 | Fail closed: 503/502 s porukom "Please email me directly"; Resend retry jednom | Forma ne radi dok traje otkaz; kontakt email je vidljiv na stranici | Nizak |
 | CON-D4 | Denial of service | KV `RL_DAILY` nije atomičan; paralelni zahtjevi prelaze 20 | N1 | Minutni limit drži burstove | Dokumentovano (tech.md §9.1, koraci 7–8) | Nizak |
 | CON-E1 | **E**levation of privilege | Prelazak sa slanja forme na izvršavanje koda ili čitanje tajni | N2 | Nema `eval`/`innerHTML`; ulaz je zod-validiran; tajne nisu u bundleu (C14) | Rizik je u zavisnostima (P3.SEC.13) | Nizak |
@@ -162,7 +162,7 @@ Nasljeđuju C1–C14 i imaju isti profil prijetnji kao `/api/contact`. Dodatno:
 | LEAD-D1 | Denial of service / abuse | Lead forma šalje email s linkom na bilo koju adresu (email bombing) | Isto kao CON-S1/CON-D2; uključiti dnevni KV limit prije lansiranja ovih ruta; razmotriti double opt-in |
 | LEAD-I1 | Information disclosure | Token ili email u URL-u završi u logovima | Logovi ne smiju sadržavati query string; `Referrer-Policy` je već `strict-origin-when-cross-origin` |
 
-**Stanje za `/api/lead` (2026-12-25):** EST-D1 je riješen (`action: 'lead'`, test odbija token kontakt forme). LEAD-I1: token nosi samo skraćeni hash emaila, a `/api/lead` ne loguje ni link ni adresu. LEAD-D1 je djelimično ublažen: email je fiksni tekst bez ičega što je posjetilac upisao (ni ime), uz Turnstile i 5 zahtjeva/60 s po IP-u. **Dnevni limit (P1.CONT.14) treba uključiti prije vezanja `GUIDES` bucketa**, jer tek tada ruta počinje slati.
+**Stanje za `/api/lead` (2026-12-25):** EST-D1 je riješen (`action: 'lead'`, test odbija token kontakt forme). LEAD-I1: token nosi samo skraćeni hash emaila, a `/api/lead` ne loguje ni link ni adresu. LEAD-D1 je djelimično ublažen: email je fiksni tekst bez ičega što je posjetilac upisao (ni ime), uz Turnstile i 5 zahtjeva/60 s po IP-u. Dnevni limit (P1.CONT.14) je uključen.
 
 ### 7.2 `GET /api/guide/download?token=`
 Prvi endpoint s tajnom za potpis (`LEAD_TOKEN_SECRET`) i čitanjem iz R2.
@@ -187,7 +187,7 @@ Sortirano po prioritetu. Ovo su stvarne praznine, ne teorija.
 
 | # | Rizik | Ref. | Vlasnik | Šta zatvara | Status |
 |---|---|---|---|---|---|
-| 1 | Dnevni limit po IP-u je isključen, a jedan prolaz formu troši dva emaila | CON-D2, CON-D4 | Zijad (kreira KV), agent (uključuje) | P1.CONT.14 (KV `RL_DAILY`) | OTVORENO |
+| 1 | Dnevni limit po IP-u je bio isključen, a jedan prolaz formu troši dva emaila | CON-D2, CON-D4 | Zijad (kreira KV), agent (uključuje) | P1.CONT.14 (KV `RL_DAILY`) | RIJEŠENO (P1.CONT.14) |
 | 2 | Nema edge rate limita ni WAF-a za `/api/*`; ponašanje `RL_FORMS` na više lokacija nije provjereno | CON-D1, CSP-D1, HLT-D1, CON-S3 | Zijad (Cloudflare), agent vodi | P3.SEC.15, provjera u P3.SEC.09 | OTVORENO |
 | 3 | Nema alarma na Resend kvotu/bounce stopu ni na nagli rast `rate_limited` / `spam_dropped` | CON-D2, CSP-R1 | Zijad | Uptime/alerting (P1.LAUNCH.05) i Resend dashboard upozorenje | OTVORENO |
 | 4 | Email adresa se ne verifikuje (potvrda ide na neprovjerenu adresu) | CON-S1, CON-E2, LEAD-D1 | Agent | Odluka: prihvatiti za contact; za `lead` razmotriti double opt-in | OTVORENO (odluka Zijadova) |
