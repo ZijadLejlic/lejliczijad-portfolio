@@ -79,6 +79,16 @@ test('Home shows the still of the head, not of the vortex', async ({ page }) => 
   await expect(page.locator('[data-fx-poster]')).not.toHaveCSS('background-image', /vortex-poster/);
 });
 
+test('Home without the FX but with full motion shows the vortex, not the head', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'static');
+  await expect(page.locator('[data-fx-face]')).toHaveCSS('background-image', 'none');
+  await expect(page.locator('[data-fx-poster]')).toHaveCSS('background-image', /vortex-poster/);
+});
+
 test('no still flashes while the FX loads', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/_dev/ui');

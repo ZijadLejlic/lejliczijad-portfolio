@@ -3,8 +3,8 @@
 // canvas and one step under it. While the FX loads it is a plain CSS gradient, so no old still
 // flashes before the live scene. A still of the vortex (AVIF, ~35-40 KB) is added only where the FX
 // will not run: the `static` tier (reduced motion, no WebGL, save-data, `?fx=off`), a failed start
-// and no JavaScript. Home shows its own still of the head instead (Hero.astro), so it keeps the
-// gradient here. FX code fades it out with setFxPosterVisible(false)
+// and no JavaScript. With reduced motion or no JavaScript, Home shows its own still of the head
+// instead (Hero.astro), so it keeps the gradient here. FX code fades it out with setFxPosterVisible(false)
 // (fx-poster.ts) once the canvas draws; because both fill the same viewport box, the swap moves
 // nothing (no layout shift).
 //
@@ -54,7 +54,7 @@ const attributes = { [FX_POSTER_ATTRIBUTE]: '' };
       visibility 0s linear var(--dur-base);
   }
 
-  /* The still, only where nothing live will replace it. The same three cases are in Hero.astro. */
+  /* The still, only where nothing live will replace it. */
   @media (scripting: none), (prefers-reduced-motion: reduce) {
     :global(html:not(:has([data-fx-face]))) .fx-poster {
       background-image:
@@ -115,6 +115,29 @@ const attributes = { [FX_POSTER_ATTRIBUTE]: '' };
   @media print, (forced-colors: active) {
     .fx-poster {
       display: none;
+    }
+  }
+
+  /* Home with no WebGL (or `?fx=off`) but full motion: no head still there, so the vortex. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(
+        html:has(#fx:is([data-fx-status='static'], [data-fx-status='failed'])):has([data-fx-face])
+      )
+      .fx-poster {
+      background-image:
+        url('../../assets/fx/vortex-poster-landscape.avif'),
+        radial-gradient(ellipse 70% 55% at 50% 55%, var(--color-surface-1), var(--color-bg) 75%);
+    }
+  }
+
+  @media (orientation: portrait) and (prefers-reduced-motion: no-preference) {
+    :global(
+        html:has(#fx:is([data-fx-status='static'], [data-fx-status='failed'])):has([data-fx-face])
+      )
+      .fx-poster {
+      background-image:
+        url('../../assets/fx/vortex-poster-portrait.avif'),
+        radial-gradient(ellipse 70% 55% at 50% 55%, var(--color-surface-1), var(--color-bg) 75%);
     }
   }
 </style>

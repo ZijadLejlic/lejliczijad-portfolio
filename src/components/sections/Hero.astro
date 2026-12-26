@@ -4,8 +4,8 @@
 // badge and mono corner labels (role, live local time). The copy is anchored bottom-left; the head
 // of points is drawn by the FX canvas inside the face anchor's box: a portrait, large and to the
 // right of the copy on desktop, above it on a phone (P1.FACE.16; src/fx/face/hero.ts). The anchor
-// is empty and aria-hidden: without WebGL, JS or with reduced motion it shows a
-// still of the head instead.
+// is empty and aria-hidden: without JS or with reduced motion it shows a still of
+// the head instead.
 //
 // The H1 is plain server-rendered text and the LCP element; nothing here waits on JS or fonts
 // beyond the preloaded Clash Display 600. "Meet me" (intro video modal, P1.HOME.03) sits next to the
@@ -108,18 +108,15 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
     pointer-events: none;
   }
 
-  /* A still of the head, only where the FX will not draw it (the same cases as FxPoster.astro). It
-     scrolls with the hero like the live head; its edges are masked into the page color. */
+  /* A still of the head where motion is reduced or there is no JavaScript. Both are known from CSS,
+     so the image is requested early. A device that turns out to have no WebGL gets the vortex still
+     instead (FxPoster.astro): the head would arrive too late for the LCP budget there. It scrolls
+     with the hero like the live head; its edges are masked into the page color. */
   @media (scripting: none), (prefers-reduced-motion: reduce) {
     .hero__face {
-      background: url('../../assets/fx/head-poster.webp') center / contain no-repeat;
+      background: url('../../assets/fx/head-poster.avif') center / contain no-repeat;
       mask-image: radial-gradient(closest-side, var(--color-text) 75%, transparent);
     }
-  }
-
-  :global(html:has(#fx:is([data-fx-status='static'], [data-fx-status='failed']))) .hero__face {
-    background: url('../../assets/fx/head-poster.webp') center / contain no-repeat;
-    mask-image: radial-gradient(closest-side, var(--color-text) 75%, transparent);
   }
 
   /* Phones give the first screen to the head and the copy. */
