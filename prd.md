@@ -735,7 +735,7 @@ Svaka stranica usluge:
 - [ ] **P2.LEAD.03** Landing `/guide/web-app-cost` · Ko: A
 - [x] **P2.LEAD.04** API `POST /api/lead` (zaštita kao kod P1.CONT) + email s potpisanim linkom (HMAC, ističe za 7 dana) · Ko: A (agent: Claude, 2026-12-25) · **Bilješka (2026-12-25):** tehnika je u tech.md §9.4–9.5. Email ide samo posjetiocu i ne sadrži ništa što je upisao. Ruta vraća 503 i ništa ne šalje dok P2.LEAD.05 ne veže `GUIDES` bucket, da niko ne dobije link koji ne radi. **Prije P2.LEAD.05:** dnevni limit (P1.CONT.14), `LEAD_TOKEN_SECRET` postavljen u produkciji i stranica `/estimate` na koju vodič vodi. **Nije provjereno:** pravo slanje i izgled u Gmailu i Outlooku (testovi koriste stub Resenda).
 - [~] **P2.LEAD.05** `GET /api/guide/download?token=` (provjera potpisa i isteka, stream PDF-a; PDF nije javno dostupan na statičnoj putanji) · Ko: A (agent: Claude, 2026-12-26) · **Bilješka (2026-12-26):** ruta, provjera tokena, `RL_DOWNLOAD` i testovi su gotovi; tehnika je u tech.md §9.5. **Ostaje, zato je task `[~]`:** vezati privatni `GUIDES` bucket i uploadovati PDF. Tim bindingom `/api/lead` počinje slati emailove, pa prvo moraju biti gotovi P1.CONT.14, `LEAD_TOKEN_SECRET` u produkciji, P2.LEAD.03 i `/estimate` (P2.EST). Do tada obje rute vraćaju 503. **Nije provjereno:** pravo preuzimanje iz R2 na produkciji.
-- [ ] **P2.LEAD.06** Obavijest Zijadu o novom leadu · Ko: A
+- [~] **P2.LEAD.06** Obavijest Zijadu o novom leadu · Ko: A (agent: Claude, 2026-12-26)
 - [ ] **P2.LEAD.07** Lead magnet blokovi na blogu i u rezultatu kalkulatora · Ko: A
 
 #### P2.PAGES: Ostale stranice
