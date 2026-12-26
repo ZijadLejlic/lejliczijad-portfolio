@@ -20,6 +20,7 @@ const VARS = {
   RL_FORMS: { limit: () => Promise.resolve({ success: true }) },
   GUIDES: { get: () => Promise.resolve(null) },
 };
+const CONTACT_TO = 'support@lejliczijad.com';
 
 async function post(env: Record<string, unknown>) {
   worker.env = env;
@@ -54,7 +55,13 @@ afterEach(() => {
 });
 
 describe('/api/lead route', () => {
-  it('sends one email when every value is set', async () => {
+  it('sends the guide and the notification when every value is set', async () => {
+    const { response, sent } = await post({ ...VARS, CONTACT_TO });
+    expect(response.status).toBe(200);
+    expect(sent).toHaveLength(2);
+  });
+
+  it('still sends the guide without CONTACT_TO', async () => {
     const { response, sent } = await post(VARS);
     expect(response.status).toBe(200);
     expect(sent).toHaveLength(1);

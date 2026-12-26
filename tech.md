@@ -991,8 +991,9 @@ Ulaz: `name`, `email`, `consent`, `website`, `elapsedMs`, `turnstileToken`. Izla
 
 **Implementacija (P2.LEAD.04):** `handleLead()` u `src/server/lead.ts`, ruta `src/pages/api/lead.ts`. Koraci 1–9 iz §9.1 su u `checkForm()` (`src/server/form-checks.ts`), istim redom kao u `handleContact`, koji još ima vlastitu kopiju tih koraka. Shema `src/server/schemas/lead.ts` je `contactSchema.pick(…)`, pa oba endpointa isto normalizuju i odbijaju nepoznate ključeve. Zatim `createGuideToken()` potpisuje link (§9.5), a `lead-guide` ide samo na adresu posjetioca. Link se ne vraća u odgovoru i ne loguje.
 - **Fail closed:** dok `GUIDES` bucket nije vezan (uključivanje: §9.5) ili `LEAD_TOKEN_SECRET` fali ili je kraći od 44 znaka, odgovor je **503** `internal_error`, log `misconfigured` s `step: 'guide_link'`, i ništa se ne šalje. Zato ruta može biti u produkciji prije nego što link radi.
-- **Šta fali:** obavijest Zijadu (P2.LEAD.06) i dnevni limit (`daily: 'disabled'`, P1.CONT.14).
-- Testovi: `tests/api/lead.test.ts`, `tests/api/lead-route.test.ts`, `tests/unit/server/guide-token.test.ts`, `tests/unit/server/email/lead-guide.test.ts`.
+- **Obavijest (P2.LEAD.06):** tek kad je `lead-guide` prihvaćen, `lead-notify` (`templates/lead-notify.ts`: ime, email, vrijeme; `Reply-To` je posjetiočeva adresa, bez linka) ide na `CONTACT_TO` kroz `waitUntil`. Ako ne uspije, loguje se `email_failed` (`template: 'lead-notify'`), a posjetilac i dalje dobija `ok`.
+- **Šta fali:** dnevni limit (`daily: 'disabled'`, P1.CONT.14).
+- Testovi: `tests/api/lead.test.ts`, `tests/api/lead-route.test.ts`, `tests/unit/server/guide-token.test.ts`, `tests/unit/server/email/lead-guide.test.ts`, `tests/unit/server/email/lead-notify.test.ts`.
 
 ### 9.5 `GET /api/guide/download?token=`
 - Token: `base64url(JSON{ v:1, e: sha256(email)[0..16], exp: unix }) + "." + base64url(HMAC-SHA256(LEAD_TOKEN_SECRET, payload))`.

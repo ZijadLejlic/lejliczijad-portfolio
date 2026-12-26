@@ -1,5 +1,7 @@
 // Input schema of POST /api/lead (tech.md §9.4), shared by the server and the guide form.
 
+import type { z } from 'zod';
+
 import { contactSchema } from './contact';
 
 /** Turnstile `action` of the guide form's widget; a contact token is refused here (EST-D1). */
@@ -15,3 +17,5 @@ export const leadSchema = contactSchema.pick({
   elapsedMs: true,
   turnstileToken: true,
 });
+
+export type LeadData = z.infer<typeof leadSchema>;
