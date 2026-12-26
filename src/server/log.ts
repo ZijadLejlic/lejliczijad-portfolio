@@ -29,7 +29,7 @@ export type LogEvent =
       code: string | null;
     }
   // A missing secret or binding, i.e. a deploy mistake: the step says where to look, never a value.
-  | { event: 'misconfigured'; endpoint: string; step: 'rate_limit' | 'turnstile' }
+  | { event: 'misconfigured'; endpoint: string; step: 'rate_limit' | 'turnstile' | 'guide_link' }
   // Only the error's class name, never `message` or `stack`: both can echo visitor input.
   | { event: 'unhandled_error'; endpoint: string; name: string }
   | CspViolationLog;

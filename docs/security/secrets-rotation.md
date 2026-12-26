@@ -12,7 +12,7 @@
 |---|---|---|---|---|
 | `TURNSTILE_SECRET` | Worker secret | `siteverify` poziv na `/api/contact` | Cloudflare → Turnstile → widget | Sve forme vraćaju 503 `internal_error` (fail closed) |
 | `RESEND_API_KEY` | Worker secret | Slanje emailova (sending access, jedna domena) | Resend → API Keys | Forma prođe validaciju, a slanje vrati 502 `delivery_failed` |
-| `LEAD_TOKEN_SECRET` | Worker secret (planirano: P2.LEAD) | HMAC potpis download tokena | Zijad, nasumično (§3) | Nevažeći potpis: link za vodič ne radi |
+| `LEAD_TOKEN_SECRET` | Worker secret | HMAC potpis download tokena | Zijad, nasumično (§3) | `/api/lead` vraća 503 (fail closed); poslije zamjene raniji linkovi ne rade |
 | `IP_HASH_SALT` | Worker secret | Hash IP adrese za rate limit i logove | Zijad, nasumično (§3) | Rute koje ga koriste vraćaju 503 (fail closed) |
 | `CLOUDFLARE_API_TOKEN` | GitHub repository secret | `wrangler deploy` iz CI-a | Cloudflare → My Profile → API Tokens | Deploy i preview padaju na koraku "Check Cloudflare secrets" |
 
@@ -84,7 +84,7 @@ Tokeni nemaju oznaku verzije ključa (tech.md §9.5: `payload.HMAC`, istek ≤ 7
 4. Planirana rotacija: zakazati je izvan 7 dana poslije većeg slanja vodiča, ili prihvatiti da primaoci s ranijim linkom traže novi. Kod kompromitacije rotirati odmah.
 5. Ako poništavanje linkova postane problem, rješenje je prihvatanje dva ključa pri provjeri (novi i prethodni, samo ≤ 7 dana). To je promjena koda i zaseban task; ovdje se ne radi (AGENTS.md §0, pravilo 2).
 
-Ovaj korak se izvršava tek kad endpoint (P2.LEAD) postoji; do tada tajna u produkciji ne mora biti postavljena.
+Tajna mora biti postavljena prije nego što P2.LEAD.05 veže `GUIDES` bucket; do tada `/api/lead` ionako vraća 503 i ne šalje linkove.
 
 ### 4.4 `IP_HASH_SALT`
 
