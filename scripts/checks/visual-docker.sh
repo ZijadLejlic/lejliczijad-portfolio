@@ -11,7 +11,7 @@
 set -euo pipefail
 
 # Keep in step with @playwright/test in package.json and the `visual` job in .github/workflows/ci.yml.
-IMAGE="mcr.microsoft.com/playwright:v1.65.2-noble"
+IMAGE="mcr.microsoft.com/playwright:v1.66.1-noble"
 NODE_VERSION="$(tr -d '[:space:]' < .nvmrc)"
 PNPM_VERSION="$(node -p "require('./package.json').packageManager.split('@')[1]")"
 
