@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // The canvas scrolls with the page on touch screens (P1.FACE.16, src/fx/core/page-lock.ts), so what
-// is drawn on it cannot lag behind the text. The tests with running FX need hardware WebGL2, so they
-// skip on CI runners.
+// is drawn on it cannot lag behind the text. `?fx=medium` also starts on CI's software WebGL, but far
+// too slowly to fly through the page, so those tests run only locally.
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'Emulated touch screen: Chromium only.');
@@ -90,6 +90,7 @@ for (const start of [0, 1200]) {
   test(`starting the FX and flying to the projects shifts nothing, from ${start} px`, async ({
     page,
   }) => {
+    test.skip(Boolean(process.env.CI), 'Needs a hardware GPU; checked locally');
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     const shifts = await recordCanvasShifts(page);
     await page.addInitScript((top) => {
