@@ -63,6 +63,17 @@ const attributes = manual ? { [FX_MANUAL_ATTRIBUTE]: '' } : {};
     user-select: none;
   }
 
+  /* Touch screens: the box below, already before the FX starts. Taking it only then would move the
+     canvas by a quarter of a screen, which counts as a layout shift (CLS 0.25) although nothing is
+     drawn yet. Once the FX runs, only its own attribute decides: the primary pointer can change
+     (a tablet with a trackpad), and the renderer keeps the box it started with. */
+  @media (pointer: coarse) {
+    .fx-canvas:not(:global([data-fx-status='running']), :global([data-fx-manual])) {
+      inset-block-start: -25lvh;
+      block-size: 150lvh;
+    }
+  }
+
   /* Touch screens: the canvas scrolls with the page and reaches a quarter of a screen past its top
      and bottom (PAGE_LOCK_MARGIN in src/fx/core/page-lock.ts). */
   .fx-canvas:global([data-fx-page-lock]) {

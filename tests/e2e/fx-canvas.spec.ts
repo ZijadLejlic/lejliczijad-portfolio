@@ -93,13 +93,15 @@ test('the canvas covers the viewport without horizontal overflow', async ({ page
         height: rect?.height,
         viewport: document.documentElement.clientWidth,
         innerHeight,
+        // Touch screens: a quarter of a screen more, above and below (FxCanvas.astro).
+        margin: matchMedia('(pointer: coarse)').matches ? (rect?.height ?? 0) / 6 : 0,
         overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       };
     });
     expect(result.left).toBe(0);
-    expect(result.top).toBe(0);
+    expect(result.top).toBeCloseTo(-result.margin, 0);
     expect(result.width).toBe(result.viewport);
-    expect(result.height).toBeGreaterThanOrEqual(result.innerHeight);
+    expect((result.height ?? 0) - 2 * result.margin).toBeGreaterThanOrEqual(result.innerHeight - 1);
     expect(result.overflow).toBeLessThanOrEqual(0);
   }
 });
