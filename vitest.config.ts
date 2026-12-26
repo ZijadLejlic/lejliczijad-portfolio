@@ -59,8 +59,10 @@ export default getViteConfig({
               ratelimits: {
                 RL_FORMS: { namespace_id: '1001', simple: { limit: 5, period: 60 } },
                 RL_CSP: { namespace_id: '1003', simple: { limit: 30, period: 60 } },
+                RL_DOWNLOAD: { namespace_id: '1005', simple: { limit: 10, period: 60 } },
               },
               kvNamespaces: ['RL_DAILY'],
+              r2Buckets: ['GUIDES'],
             },
           }),
         ],

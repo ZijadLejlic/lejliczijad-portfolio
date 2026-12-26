@@ -31,8 +31,8 @@ export const ALL: APIRoute = ({ request }) =>
       },
       guide: {
         tokenSecret: envString(env, 'LEAD_TOKEN_SECRET', MIN_TOKEN_SECRET_LENGTH),
-        // The GUIDES bucket is bound together with the download route (P2.LEAD.05). Until then
-        // this endpoint answers 503 and sends nothing.
+        // Binding the GUIDES bucket switches this endpoint on (P2.LEAD.05 in prd.md lists what has
+        // to be ready first). Until then it answers 503 and sends nothing.
         available: typeof env.GUIDES === 'object' && env.GUIDES !== null,
       },
       email: {

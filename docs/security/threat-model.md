@@ -15,8 +15,8 @@
 | `/api/csp-report` | POST | **implementiran** | Prima CSP izvještaje browsera, samo ih loguje (204) |
 | `/api/health` | GET | **implementiran** | `{ ok: true, version }` za smoke test i uptime |
 | `/api/estimate` | POST | **PLAN** (tech.md §9.3) | Server ponovo računa procjenu i šalje je emailom |
-| `/api/lead` | POST | **implementiran** (P2.LEAD.04), vraća 503 dok `GUIDES` bucket nije vezan (P2.LEAD.05) | Šalje link za vodič emailom |
-| `/api/guide/download` | GET | **PLAN** (tech.md §9.5) | Vraća PDF iz R2 uz HMAC token |
+| `/api/lead` | POST | **implementiran** (P2.LEAD.04), vraća 503 dok `GUIDES` bucket nije vezan (tech.md §9.5) | Šalje link za vodič emailom |
+| `/api/guide/download` | GET, HEAD | **implementiran** (P2.LEAD.05), vraća 503 dok `GUIDES` bucket nije vezan (tech.md §9.5) | Vraća PDF iz R2 uz HMAC token |
 
 Van obima: statične stranice (CSP i headeri: P3.SEC.01/02), treće strane (Turnstile, Resend, Umami, Cal.com), Cloudflare nalog i DNS, build lanac. Spominju se samo kao zavisnosti ili rizici koji utiču na endpoint.
 
@@ -149,7 +149,7 @@ Spoofing, Repudiation i Elevation of privilege nisu primjenjivi: nema ulaza, sta
 
 ## 7. Planirani endpointi (iz specifikacije)
 
-Analiza prije implementacije, da se zahtjevi ugrade od početka. U kodu postoji samo `/api/lead` (P2.LEAD.04), zajedno s izdavanjem tokena; `estimate` i `guide/download` su i dalje plan.
+Analiza prije implementacije, da se zahtjevi ugrade od početka. U kodu postoje `/api/lead` (P2.LEAD.04) i `/api/guide/download` (P2.LEAD.05); `estimate` je i dalje plan.
 
 ### 7.1 `POST /api/estimate` i `POST /api/lead`
 Nasljeđuju C1–C14 i imaju isti profil prijetnji kao `/api/contact`. Dodatno:
@@ -162,7 +162,7 @@ Nasljeđuju C1–C14 i imaju isti profil prijetnji kao `/api/contact`. Dodatno:
 | LEAD-D1 | Denial of service / abuse | Lead forma šalje email s linkom na bilo koju adresu (email bombing) | Isto kao CON-S1/CON-D2; uključiti dnevni KV limit prije lansiranja ovih ruta; razmotriti double opt-in |
 | LEAD-I1 | Information disclosure | Token ili email u URL-u završi u logovima | Logovi ne smiju sadržavati query string; `Referrer-Policy` je već `strict-origin-when-cross-origin` |
 
-**Stanje za `/api/lead` (2026-12-25):** EST-D1 je riješen (`action: 'lead'`, test odbija token kontakt forme). LEAD-I1: token nosi samo skraćeni hash emaila, a `/api/lead` ne loguje ni link ni adresu. LEAD-D1 je djelimično ublažen: email je fiksni tekst bez ičega što je posjetilac upisao (ni ime), uz Turnstile i 5 zahtjeva/60 s po IP-u. **Dnevni limit (P1.CONT.14) treba uključiti prije nego što P2.LEAD.05 veže `GUIDES`**, jer tek tada ruta počinje slati.
+**Stanje za `/api/lead` (2026-12-25):** EST-D1 je riješen (`action: 'lead'`, test odbija token kontakt forme). LEAD-I1: token nosi samo skraćeni hash emaila, a `/api/lead` ne loguje ni link ni adresu. LEAD-D1 je djelimično ublažen: email je fiksni tekst bez ičega što je posjetilac upisao (ni ime), uz Turnstile i 5 zahtjeva/60 s po IP-u. **Dnevni limit (P1.CONT.14) treba uključiti prije vezanja `GUIDES` bucketa**, jer tek tada ruta počinje slati.
 
 ### 7.2 `GET /api/guide/download?token=`
 Prvi endpoint s tajnom za potpis (`LEAD_TOKEN_SECRET`) i čitanjem iz R2.
@@ -179,6 +179,8 @@ Prvi endpoint s tajnom za potpis (`LEAD_TOKEN_SECRET`) i čitanjem iz R2.
 | DL-E1 | Elevation of privilege | Open redirect preko `expired` ili parametra | Odredište redirecta je fiksno | Nema parametra koji bira odredište |
 | DL-E2 | Elevation of privilege | Rotacija ključa poništava sve tokene ili stari ključ ostaje važiti | Postupak rotacije: P3.SEC.17 (`secrets-rotation.md`) | Planirati prozor važenja (7 dana) |
 
+**Stanje (2026-12-26, P2.LEAD.05):** DL-S1, DL-T1, DL-T2, DL-I2, DL-D1 i DL-E1 pokrivaju testovi u `tests/api/guide-download.test.ts` i `tests/unit/server/guide-token.test.ts`. DL-I1: odgovor i naš log ne sadrže token, a `redact_query_string` u `wrangler.jsonc` ga uklanja iz Cloudflareovog invocation loga; to još nije provjereno na produkciji. DL-D1 važi uz istu ogradu kao CON-D1 (limit je po IP-u i po lokaciji); ako limiter baci grešku, zahtjev ide dalje, ali PDF i tada traži ispravan token. DL-R1 i DL-E2 su prihvaćeni kako je opisano u tabeli.
+
 ## 8. Registar otvorenih rizika
 
 Sortirano po prioritetu. Ovo su stvarne praznine, ne teorija.
@@ -191,7 +193,7 @@ Sortirano po prioritetu. Ovo su stvarne praznine, ne teorija.
 | 4 | Email adresa se ne verifikuje (potvrda ide na neprovjerenu adresu) | CON-S1, CON-E2, LEAD-D1 | Agent | Odluka: prihvatiti za contact; za `lead` razmotriti double opt-in | OTVORENO (odluka Zijadova) |
 | 5 | XSS/HTML injection u emailu zavisi od discipline u svakom novom šablonu | CON-T1 | Agent | Unit testovi šablona (postoje za contact) + P3.SEC.11 | PRAĆENO |
 | 6 | `/api/health` otkriva git SHA | HLT-I1 | Agent | Odluka: ostaviti (smoke test ga koristi) ili ukloniti `version` iz javnog odgovora | OTVORENO (nizak prioritet) |
-| 7 | `estimate` i `guide/download` nemaju kod ni testove | §7 | Agent | P2.EST, P2.LEAD.05, uz ažuriranje ovog dokumenta | PLAN |
+| 7 | `estimate` nema kod ni testove | §7 | Agent | P2.EST, uz ažuriranje ovog dokumenta | PLAN |
 | 8 | Zavisnost od Turnstilea i Resenda (jedan pružalac po funkciji) | CON-D3 | – | Prihvaćeno; kontakt email je vidljiv kao rezervni kanal | PRIHVAĆENO |
 | 9 | Produkcija je dostupna i na `workers.dev` adresi, mimo budućih WAF i rate limit pravila domene | [P1.QA.10](p1-qa-10-review.md) | Zijad (odluka), agent | `workers_dev: false` (PR #219); neobjavljeni URL-ovi pojedinačnih verzija ostaju, jer dijele `preview_urls` s PR previewima | RIJEŠENO |
 | 10 | Kad fali obavezna tajna, `/api/contact` vraća goli 500 bez JSON-a i headera umjesto 503 | [P1.QA.10](p1-qa-10-review.md) | Agent | `envString()` i log `misconfigured` (PR #219) | RIJEŠENO |
