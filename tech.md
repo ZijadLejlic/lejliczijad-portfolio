@@ -1069,12 +1069,12 @@ Lokalno: `.env` (build, `PUBLIC_*`) i `.dev.vars` (Worker runtime), oba u gitign
 
 ## 11. Kalkulator procjene
 
-> Status: **DRAFT, čeka Zijadovo odobrenje (P2.EST.01)**. Satnica, tabela sati, dodaci, množioci i pragovi su poslovni podaci i **nisu u ovom javnom repou** (P1.ENV.21). Nalaze se u privatnom `content/intake/pricing.md` (repo `lejliczijad-private`). Satnica se nikad ne prikazuje.
+> Status: **odobreno** (Zijad, 2026-12-26, P2.EST.01). Satnica, tabela sati, dodaci, množioci i pragovi su poslovni podaci i **nisu u ovom javnom repou** (P1.ENV.21). Nalaze se u privatnom `content/intake/pricing.md` (repo `lejliczijad-private`). Satnica se nikad ne prikazuje.
 
 ### 11.1 Ulazi
 - **Tip projekta** (8 tipova iz [prd.md §7.9](prd.md#79-estimate-estimate-kalkulator)): osnovica u satima, `base_low` – `base_high`.
-- **Obim:** dodatne stranice preko uključenih, broj videa (popust za seriju), dodatne korisničke uloge.
-- **Funkcionalnosti:** fiksni dodatak u satima (`feature_low` – `feature_high`) ili procenat osnovice (`pct_features`).
+- **Obim:** dodatne stranice preko uključenih, broj videa (popust za seriju važi za sve videe u seriji), dodatne korisničke uloge.
+- **Funkcionalnosti:** fiksni dodatak u satima (`feature_low` – `feature_high`) ili procenat osnovice (`pct_features`). Video tipovi nemaju funkcionalnosti.
 - **Rok:** Standard ili Fast-track (množilac cijene i trajanja).
 
 ### 11.2 Formula
@@ -1085,8 +1085,8 @@ mult   = fastTrack ? FAST_TRACK_PRICE_MULT : 1.0
 price_low  = roundDown(H_low  × RATE_LOW  × mult, PRICE_STEP)
 price_high = roundUp(H_high × RATE_HIGH × mult, PRICE_STEP)
 price_low  = max(price_low, MIN_PRICE)
-weeks_low  = ceil(H_low  / HOURS_PER_WEEK_MAX) × (fastTrack ? FAST_TRACK_WEEKS_MULT : 1)
-weeks_high = ceil(H_high / HOURS_PER_WEEK_MIN) × (fastTrack ? FAST_TRACK_WEEKS_MULT : 1)
+weeks_low  = ceil(H_low  / HOURS_PER_WEEK_MAX × (fastTrack ? FAST_TRACK_WEEKS_MULT : 1))
+weeks_high = ceil(H_high / HOURS_PER_WEEK_MIN × (fastTrack ? FAST_TRACK_WEEKS_MULT : 1))
 ```
 - Prikaz: `€4,500 – €7,000` (US format brojeva), `4–7 weeks`.
 - Ako je `price_high > SCOPE_THRESHOLD` ili je tip "Complex web app": umjesto raspona se prikazuje "From €… — let's scope it together" + CTA za konsultaciju.
