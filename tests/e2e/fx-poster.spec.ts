@@ -79,6 +79,30 @@ test('Home shows the still of the head, not of the vortex', async ({ page }) => 
   await expect(page.locator('[data-fx-poster]')).not.toHaveCSS('background-image', /vortex-poster/);
 });
 
+test('Home preloads the still of the head, and only for reduced motion', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('head-poster')) requests.push(request.url());
+  });
+  // Full motion first: afterwards the browser's cache could hide a needless download.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  expect(requests).toEqual([]);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  // One request: a URL that differs from the one in the CSS would download the image twice.
+  expect(requests).toHaveLength(1);
+  const preload = page.locator('link[rel="preload"][as="image"][href*="head-poster"]');
+  const href = await preload.getAttribute('href');
+  const background = await page
+    .locator('[data-fx-face]')
+    .evaluate((el) => getComputedStyle(el).backgroundImage);
+  expect(background).toContain(href);
+});
+
 test('Home without the FX but with full motion shows the vortex, not the head', async ({
   page,
 }) => {
