@@ -716,7 +716,7 @@ Svaka stranica usluge:
 
 #### P2.EST: Kalkulator procjene
 - [x] **P2.EST.01** Zijad pregleda i potvrdi tabelu sati i množioce iz privatnog `content/intake/pricing.md` (model u [tech.md §11](tech.md#11-kalkulator-procjene)) · Ko: Z · Gotovo kad: tabela ima oznaku "approved". · **Bilješka (2026-12-26):** Zijad je odobrio brojke bez izmjena i razjasnio popust za seriju videa, uključene stranice, dodatke za video i zaokruživanje fast-track sedmica.
-- [ ] **P2.EST.02** Čista funkcija `estimate(input): Result` + konfiguracija `src/data/pricing.ts` · Ko: A · Zavisi: P2.EST.01 · Gotovo kad: 100 % pokrivenost unit testovima, uključujući granične slučajeve.
+- [x] **P2.EST.02** Čista funkcija `estimate(input): Result` + konfiguracija `src/data/pricing.ts` · Ko: A · Zavisi: P2.EST.01 · Gotovo kad: 100 % pokrivenost unit testovima, uključujući granične slučajeve. (agent: claude, 2026-12-26) · **Bilješka (2026-12-26):** `estimate()` je u `src/lib/estimate.ts`, `src/data/pricing.ts` drži samo tipove i limite, a brojke idu u Worker tajnu (ADR-025). Pokrivenost 100 % izmjerena jednokratno s `@vitest/coverage-v8` (nije dodat u projekat).
 - [ ] **P2.EST.03** UI korak 1: tip projekta (radio kartice) · Ko: A
 - [ ] **P2.EST.04** UI korak 2: obim (dinamična polja po tipu) · Ko: A
 - [ ] **P2.EST.05** UI korak 3: funkcionalnosti · Ko: A
@@ -863,7 +863,7 @@ Riješiti prije taska koji je naveden.
 | Q5 | Način plaćanja za strane klijente (Wise, PayPal, Payoneer…) za FAQ i Process | P2.PAGES.01–02 | "Bank transfer (SEPA/SWIFT) or Wise" |
 | Q6 | Jezici koje Zijad govori (za About i CV) | P1.ABOUT.01 | English, Bosnian/Croatian/Serbian |
 | Q7 | Koje su godine iskustva i ukupan broj projekata (za Stats) | P1.HOME.07 | Sekcija se ne prikazuje bez potvrde |
-| Q8 | Kako kalkulator računa bez otkrivanja satnice u javnom kodu i JS bundleu (npr. računanje samo na serveru, a brojke kao Worker secret ili privatni modul pri buildu) | P2.EST.02 | Agent predlaže 2–3 varijante prije P2.EST.02 |
+| Q8 | Kako kalkulator računa bez otkrivanja satnice u javnom kodu i JS bundleu (npr. računanje samo na serveru, a brojke kao Worker secret ili privatni modul pri buildu) | P2.EST.02 | **Riješeno 2026-12-26 (Zijad):** računanje samo na serveru, brojke u Worker tajni ([ADR-025](docs/adr/025-estimate-pricing-secret.md)) |
 
 ---
 

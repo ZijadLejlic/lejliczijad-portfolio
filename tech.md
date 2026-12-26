@@ -984,7 +984,7 @@ Efekti: email Zijadu (`to: CONTACT_TO`, `reply_to: email`) + auto-reply klijentu
 
 ### 9.3 `POST /api/estimate`
 Ulaz: `EstimateInput` (tip, obim, funkcionalnosti, rok; sve enumi i ograničeni brojevi) + `name`, `email`, `consent`, `website`, `elapsedMs`, `turnstileToken`.
-Server **ponovo računa** `estimate(input)` istom funkcijom iz `src/data/pricing.ts` i šalje je emailom. Klijentski izračun se ignoriše. Turnstile `action: 'estimate'`.
+Server računa `estimate(input, pricing)` iz `src/lib/estimate.ts` s cjenovnikom iz tajne `ESTIMATE_PRICING` (§11.3) i šalje rezultat emailom. Izračun poslan od klijenta se ignoriše. Turnstile `action: 'estimate'`.
 
 ### 9.4 `POST /api/lead`
 Ulaz: `name`, `email`, `consent`, `website`, `elapsedMs`, `turnstileToken`. Izlaz: email s linkom `https://lejliczijad.com/api/guide/download?token=…` + obavijest Zijadu. Turnstile `action: 'lead'`.
@@ -1092,8 +1092,12 @@ weeks_high = ceil(H_high / HOURS_PER_WEEK_MIN × (fastTrack ? FAST_TRACK_WEEKS_M
 - Ako je `price_high > SCOPE_THRESHOLD` ili je tip "Complex web app": umjesto raspona se prikazuje "From €… — let's scope it together" + CTA za konsultaciju.
 - Funkcija je čista i deterministička, s 100 % pokrivenosti testovima: granice, kombinacije, zaokruživanje i fast-track.
 
-### 11.3 Gdje žive brojevi (odluka prije P2.EST.02)
-Ako tabela sati i satnica uđu u klijentski JS bundle, satnicu može pročitati svako u DevToolsu, a i u javnom repou bi bila u `src/data/pricing.ts`. Prije P2.EST.02 se bira pristup (prd.md, pitanje Q8).
+### 11.3 Gdje žive brojevi i kod (P2.EST.02, [ADR-025](docs/adr/025-estimate-pricing-secret.md))
+Procjena se računa samo na serveru, a brojke su u Worker tajni `ESTIMATE_PRICING` (JSON). Klijent dobija samo rezultat.
+- `src/data/pricing.ts`: tipovi projekata i funkcionalnosti, `EstimateInput`, `PricingConfig`, limiti unosa. Bez brojki iz cjenovnika.
+- `src/lib/estimate.ts`: čista funkcija `estimate(input, pricing)`; vraća `{ kind: 'range', priceLow, priceHigh, weeksLow, weeksHigh }` ili `{ kind: 'scope', priceFrom }`.
+- `src/server/schemas/estimate.ts`: `estimateInputSchema` (strict, po tipu projekta) i `parsePricingConfig()`, koji za praznu ili neispravnu tajnu vraća `null`.
+- Ulaz: stranice samo za Business website i Website + CMS/blog, uloge samo za web aplikacije, pisanje sadržaja kao broj stranica teksta. Trajanje videa se ne unosi, jer je cijena po videu zadata tipom.
 
 ---
 
@@ -1427,5 +1431,6 @@ Format: `ADR-NNN · Naslov · Status (Accepted/Superseded) · Datum · Kontekst 
 | ADR-022 | Orbita i redovi na početnoj stranici ([odluka](docs/adr/022-home-orbit.md)) | Accepted |
 | ADR-023 | Orbita, druga verzija: dubina, let kroz vortex, slike projekata u WebGL-u, ikone koje se crtaju linijom, bez Lottie biblioteke ([docs/adr/023-home-orbit-depth.md](docs/adr/023-home-orbit-depth.md)) | Accepted |
 | ADR-024 | Hero kao portret: velika osvijetljena glava, potiljak se raspada u struju čestica, bez prstena ([docs/adr/024-hero-portrait.md](docs/adr/024-hero-portrait.md)) | Accepted |
+| ADR-025 | Kalkulator računa samo na serveru, cjenovnik je u Worker tajni `ESTIMATE_PRICING` ([docs/adr/025-estimate-pricing-secret.md](docs/adr/025-estimate-pricing-secret.md)) | Accepted |
 
 Nove ADR-ove agent dodaje u `docs/adr/NNN-naslov.md`, a ovu tabelu ažurira u istom PR-u.
