@@ -1,7 +1,8 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 // The canvas scrolls with the page on touch screens (P1.FACE.16, src/fx/core/page-lock.ts), so what
-// is drawn on it cannot lag behind the text. Needs hardware WebGL2, so it skips on CI runners.
+// is drawn on it cannot lag behind the text. The tests with running FX need hardware WebGL2, so they
+// skip on CI runners.
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
 
 test.skip(({ browserName }) => browserName !== 'chromium', 'Emulated touch screen: Chromium only.');
@@ -40,3 +41,86 @@ test('the canvas stays on the screen and the page keeps its height', async ({ pa
     expect(height).toBeLessThanOrEqual(Math.ceil(body));
   }
 });
+
+/** Collects every layout shift of the canvas, also those Chrome leaves out of CLS after an input. */
+async function recordCanvasShifts(page: Page): Promise<() => Promise<number[]>> {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __canvasShifts: number[] };
+    w.__canvasShifts = [];
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        const shift = entry as PerformanceEntry & {
+          value: number;
+          sources: { node: Node | null }[];
+        };
+        if (shift.sources.some(({ node }) => node instanceof Element && node.id === 'fx')) {
+          w.__canvasShifts.push(shift.value);
+        }
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
+  });
+  return () =>
+    page.evaluate(() => (window as unknown as { __canvasShifts: number[] }).__canvasShifts);
+}
+
+// Runs without WebGL, so CI sees it too (P3.PERF.11: taking the box at the start was a CLS of 0.25).
+test('the canvas has the box of the page lock before the FX starts', async ({ page }) => {
+  const shifts = await recordCanvasShifts(page);
+  await page.goto('/?fx=off');
+  const canvas = page.locator('#fx');
+  await expect(canvas).toHaveAttribute('data-fx-status', 'static');
+
+  const readBox = () =>
+    canvas.evaluate((el) => {
+      const { top, height } = el.getBoundingClientRect();
+      return { top, height };
+    });
+  // Back to the state before the FX starts: a static canvas is hidden, and hidden boxes never shift.
+  await canvas.evaluate((el) => el.removeAttribute('data-fx-status'));
+  await page.waitForTimeout(100);
+  const before = await readBox();
+  await canvas.evaluate((el) => el.setAttribute('data-fx-page-lock', 'page'));
+  await page.waitForTimeout(100);
+  expect(await readBox()).toEqual(before);
+  expect(before.top).toBeLessThan(0);
+  expect(await shifts()).toEqual([]);
+});
+
+for (const start of [0, 1200]) {
+  test(`starting the FX and flying to the projects shifts nothing, from ${start} px`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const shifts = await recordCanvasShifts(page);
+    await page.addInitScript((top) => {
+      addEventListener('DOMContentLoaded', () => scrollTo({ top, behavior: 'instant' }));
+    }, start);
+    await page.goto('/?fx=medium&intro=off');
+    const canvas = page.locator('#fx');
+    await expect(canvas).toHaveAttribute('data-fx-status', /running|static|failed/, {
+      timeout: 20_000,
+    });
+    test.skip(
+      (await canvas.getAttribute('data-fx-status')) !== 'running',
+      'No hardware WebGL2 in this browser',
+    );
+
+    // There and back through the flight, where the canvas changes between page and screen.
+    const modes = await page.evaluate(async () => {
+      const seen = new Set<string | undefined>();
+      for (const [from, to] of [
+        [0, 1600],
+        [1600, 0],
+      ] as const) {
+        for (let step = 0; step <= 80; step += 1) {
+          scrollTo({ top: from + ((to - from) * step) / 80, behavior: 'instant' });
+          await new Promise(requestAnimationFrame);
+          seen.add(document.querySelector<HTMLElement>('#fx')?.dataset.fxPageLock);
+        }
+      }
+      return [...seen].sort();
+    });
+    expect(modes).toEqual(['page', 'screen']);
+    expect(await shifts()).toEqual([]);
+  });
+}
