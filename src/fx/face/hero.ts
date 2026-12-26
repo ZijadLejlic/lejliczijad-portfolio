@@ -9,8 +9,8 @@
 // whenever the box changes size. The head turns towards the mouse, or sways slowly without one
 // (P1.FACE.07, turn.ts), and the points around the mouse scatter and spring back (P1.FACE.08,
 // scatter.ts). The back of the head comes apart into a stream of blue dust (P1.FACE.16, stream.ts),
-// which the vortex's own particles join (heroStream in home-orbit.glsl). The first time in a session
-// the head is on screen, it forms out of that dust (P1.FACE.06, intro.ts); the anchor is `forming`
+// which the vortex's own particles join (heroStream in home-orbit.glsl). The first time after a page
+// load the head is on screen, it forms out of that dust (P1.FACE.06, intro.ts); the anchor is `forming`
 // during the intro and `drawn` once the head is formed. While the hero scrolls away the whole head
 // joins the stream, and returns on the way up (P1.FACE.09, dissolve.ts); a fully dissolved head is
 // not drawn. A soft blue glow behind the head (glow.ts) comes and goes with it.
@@ -30,7 +30,7 @@ import {
 } from './hero-anchor';
 import { createFaceDissolve, heroScrollProgress } from './dissolve';
 import { createFaceGlow } from './glow';
-import { createFaceIntro, type IntroOverride, type IntroPhase, type IntroStorage } from './intro';
+import { createFaceIntro, type IntroOverride, type IntroPhase } from './intro';
 import { loadFace, type LoadedFace } from './loader';
 import {
   createFacePoints,
@@ -189,8 +189,6 @@ export interface HeroFaceOptions {
    * against the head (VortexParticles.setBehindHead) while it is there.
    */
   onShow?: (shown: boolean) => void;
-  /** Where the intro remembers it has played (sessionStorage); null plays it every page load. */
-  introStorage?: IntroStorage | null;
   /** `?intro=on|off` (dev and tests). */
   introOverride?: IntroOverride;
   onError?: (error: unknown) => void;
@@ -245,10 +243,7 @@ export interface HeroFace {
 export function attachHeroFace(options: HeroFaceOptions): HeroFace {
   const { loop, scene, camera, quality, mobile, url, viewport, pointer, onShow, onError } = options;
   const root = options.root ?? document;
-  const intro = createFaceIntro({
-    storage: options.introStorage ?? null,
-    override: options.introOverride ?? null,
-  });
+  const intro = createFaceIntro({ override: options.introOverride ?? null });
   const turn = createFaceTurn();
   const scatter = createFaceScatter();
   const dissolve = createFaceDissolve();
@@ -335,7 +330,7 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
       }
       face.points.position.set(placement.x, placement.y, 0);
       face.points.scale.setScalar(placement.scale);
-      // The first frame on screen starts the intro (or skips it, when this session has seen it).
+      // The first frame on screen starts the intro (or `?intro=off` skips it).
       intro.begin();
       const gone = headGone(intro.progress, scrolled);
       face.setGone(gone);
