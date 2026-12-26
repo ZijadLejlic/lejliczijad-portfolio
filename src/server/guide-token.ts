@@ -14,6 +14,11 @@ export const MIN_TOKEN_SECRET_LENGTH = 44;
 /** Hex characters of the email hash kept in the token: enough to tell leads apart, not to read. */
 const EMAIL_HASH_LENGTH = 16;
 
+/** An encoded payload is about 63 characters; anything far longer is refused before any crypto. */
+const TOKEN_FORMAT = /^([\w-]{1,128})\.([\w-]{43})$/u;
+
+const PAYLOAD_EMAIL_HASH = /^[0-9a-f]{16}$/u;
+
 export interface GuideTokenPayload {
   v: typeof GUIDE_TOKEN_VERSION;
   /** First 16 hex characters of `sha256(email)`; the address itself never goes into a URL. */
@@ -29,6 +34,22 @@ function base64Url(bytes: Uint8Array): string {
     .replaceAll('+', '-')
     .replaceAll('/', '_')
     .replace(/=+$/u, '');
+}
+
+/** Throws on anything that is not base64url. */
+function fromBase64Url(value: string): Uint8Array<ArrayBuffer> {
+  const binary = atob(value.replaceAll('-', '+').replaceAll('_', '/'));
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+}
+
+function importKey(secret: string, usage: 'sign' | 'verify'): Promise<CryptoKey> {
+  return crypto.subtle.importKey(
+    'raw',
+    encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    [usage],
+  );
 }
 
 async function emailHash(email: string): Promise<string> {
@@ -49,15 +70,44 @@ export async function createGuideToken(email: string, secret: string, now: Date)
     exp: Math.floor(now.getTime() / 1000) + GUIDE_TOKEN_TTL_S,
   };
   const encoded = base64Url(encoder.encode(JSON.stringify(payload)));
-  const key = await crypto.subtle.importKey(
-    'raw',
-    encoder.encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  );
+  const key = await importKey(secret, 'sign');
   const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(encoded));
   return `${encoded}.${base64Url(new Uint8Array(signature))}`;
+}
+
+function isLivePayload(value: unknown, now: Date): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  const { v, e, exp } = value as Partial<Record<keyof GuideTokenPayload, unknown>>;
+  if (v !== GUIDE_TOKEN_VERSION || typeof e !== 'string' || !PAYLOAD_EMAIL_HASH.test(e)) {
+    return false;
+  }
+  if (typeof exp !== 'number' || !Number.isInteger(exp)) return false;
+  const secondsLeft = exp - Math.floor(now.getTime() / 1000);
+  return secondsLeft > 0 && secondsLeft <= GUIDE_TOKEN_TTL_S;
+}
+
+/**
+ * Whether the token was signed with `secret`, is unexpired and ends within 7 days. The signature
+ * is checked first (`crypto.subtle.verify` compares in constant time), so nothing an attacker wrote
+ * is ever parsed. It gives no reason for a refusal, and callers must not guess one.
+ */
+export async function verifyGuideToken(token: string, secret: string, now: Date): Promise<boolean> {
+  if (secret.length < MIN_TOKEN_SECRET_LENGTH) throw new RangeError('Token secret is too short');
+  const [, encoded, signature] = TOKEN_FORMAT.exec(token) ?? [];
+  if (!encoded || !signature) return false;
+  try {
+    const key = await importKey(secret, 'verify');
+    const signed = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      fromBase64Url(signature),
+      encoder.encode(encoded),
+    );
+    if (!signed) return false;
+    return isLivePayload(JSON.parse(new TextDecoder().decode(fromBase64Url(encoded))), now);
+  } catch {
+    return false;
+  }
 }
 
 /** Always the production host, never one taken from the request. */

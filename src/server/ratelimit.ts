@@ -79,7 +79,8 @@ const UNKNOWN_IP = 'unknown';
 /**
  * Checks the per-minute limit first, then the daily one. A missing binding or salt is a deploy
  * mistake and fails closed (`misconfigured`). A binding that throws at runtime fails open: the
- * request goes on to Turnstile, which still stops bots, and the error is logged.
+ * request goes on to the next check (Turnstile for forms, the signed token for the guide PDF),
+ * and the error is logged.
  */
 export async function checkRateLimit(
   ip: string | null,

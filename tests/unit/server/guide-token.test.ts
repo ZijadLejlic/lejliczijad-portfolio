@@ -2,7 +2,12 @@ import { createHash, createHmac } from 'node:crypto';
 
 import { describe, expect, it } from 'vitest';
 
-import { createGuideToken, GUIDE_TOKEN_TTL_S, guideDownloadUrl } from '@/server/guide-token';
+import {
+  createGuideToken,
+  GUIDE_TOKEN_TTL_S,
+  guideDownloadUrl,
+  verifyGuideToken,
+} from '@/server/guide-token';
 
 const SECRET = 'k'.repeat(44);
 const NOW = new Date('2027-01-10T12:00:00.900Z');
@@ -50,6 +55,61 @@ describe('createGuideToken', () => {
       await expect(createGuideToken('ada@example.com', secret, NOW)).rejects.toThrow(RangeError);
     },
   );
+});
+
+describe('verifyGuideToken', () => {
+  const HASH = 'a'.repeat(16);
+  const NOW_S = Math.floor(NOW.getTime() / 1000);
+  /** Correctly signed token with any payload: only someone with the secret could make one. */
+  const sign = (payload: unknown) => {
+    const text = typeof payload === 'string' ? payload : JSON.stringify(payload);
+    const encoded = Buffer.from(text).toString('base64url');
+    return `${encoded}.${createHmac('sha256', SECRET).update(encoded).digest('base64url')}`;
+  };
+
+  it('accepts a fresh token until the last second of the seventh day', async () => {
+    const token = await createGuideToken('ada@example.com', SECRET, NOW);
+    const after = (seconds: number) => new Date((NOW_S + seconds) * 1000);
+    expect(await verifyGuideToken(token, SECRET, NOW)).toBe(true);
+    expect(await verifyGuideToken(token, SECRET, after(GUIDE_TOKEN_TTL_S - 1))).toBe(true);
+    expect(await verifyGuideToken(token, SECRET, after(GUIDE_TOKEN_TTL_S))).toBe(false);
+  });
+
+  it('refuses a token signed with another secret', async () => {
+    const token = await createGuideToken('ada@example.com', 'x'.repeat(44), NOW);
+    expect(await verifyGuideToken(token, SECRET, NOW)).toBe(false);
+  });
+
+  it('accepts the signed payload that the refusals below vary', async () => {
+    expect(await verifyGuideToken(sign({ v: 1, e: HASH, exp: NOW_S + 60 }), SECRET, NOW)).toBe(
+      true,
+    );
+  });
+
+  it.each([
+    ['an expiry over 7 days ahead', { v: 1, e: HASH, exp: NOW_S + GUIDE_TOKEN_TTL_S + 1 }],
+    ['another version', { v: 2, e: HASH, exp: NOW_S + 60 }],
+    ['no expiry', { v: 1, e: HASH }],
+    ['an expiry that is text', { v: 1, e: HASH, exp: String(NOW_S + 60) }],
+    ['a fractional expiry', { v: 1, e: HASH, exp: NOW_S + 60.5 }],
+    ['no email hash', { v: 1, exp: NOW_S + 60 }],
+    ['a raw email', { v: 1, e: 'ada@example.com', exp: NOW_S + 60 }],
+    ['null', null],
+    ['text that is not JSON', 'not json'],
+  ])('refuses a signed payload with %s', async (_label, payload) => {
+    expect(await verifyGuideToken(sign(payload), SECRET, NOW)).toBe(false);
+  });
+
+  it.each(['', '.', 'a', 'a.b', 'a.b.c', `a.${'A'.repeat(43)}`, `a b.${'A'.repeat(43)}`])(
+    'refuses the malformed token "%s"',
+    async (token) => {
+      expect(await verifyGuideToken(token, SECRET, NOW)).toBe(false);
+    },
+  );
+
+  it('refuses to check with a missing or short secret', async () => {
+    await expect(verifyGuideToken('a.b', '', NOW)).rejects.toThrow(RangeError);
+  });
 });
 
 describe('guideDownloadUrl', () => {

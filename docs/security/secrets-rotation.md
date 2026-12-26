@@ -84,7 +84,7 @@ Tokeni nemaju oznaku verzije ključa (tech.md §9.5: `payload.HMAC`, istek ≤ 7
 4. Planirana rotacija: zakazati je izvan 7 dana poslije većeg slanja vodiča, ili prihvatiti da primaoci s ranijim linkom traže novi. Kod kompromitacije rotirati odmah.
 5. Ako poništavanje linkova postane problem, rješenje je prihvatanje dva ključa pri provjeri (novi i prethodni, samo ≤ 7 dana). To je promjena koda i zaseban task; ovdje se ne radi (AGENTS.md §0, pravilo 2).
 
-Tajna mora biti postavljena prije nego što P2.LEAD.05 veže `GUIDES` bucket; do tada `/api/lead` ionako vraća 503 i ne šalje linkove.
+Tajna mora biti postavljena prije nego što se veže `GUIDES` bucket (tech.md §9.5); do tada `/api/lead` i `/api/guide/download` vraćaju 503, a linkovi se ne šalju.
 
 ### 4.4 `IP_HASH_SALT`
 
