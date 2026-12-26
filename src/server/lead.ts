@@ -1,6 +1,7 @@
 import { safeReplyTo } from '@/server/email/escape';
 import { sendEmail, type SendConfig } from '@/server/email/send';
 import { leadGuide } from '@/server/email/templates/lead-guide';
+import { leadNotify } from '@/server/email/templates/lead-notify';
 import { checkForm, type FormCheckOptions } from '@/server/form-checks';
 import { createGuideToken, guideDownloadUrl, MIN_TOKEN_SECRET_LENGTH } from '@/server/guide-token';
 import { errorResponse, json } from '@/server/http';
@@ -18,13 +19,17 @@ export interface LeadOptions extends Omit<FormCheckOptions, 'action' | 'log'> {
     available: boolean;
   };
   email: SendConfig;
+  /** `CONTACT_TO`: where the notification about a new lead goes. */
+  notifyTo: string;
+  /** Lets the notification finish after the response. Without it the handler waits for it. */
+  waitUntil?: (promise: Promise<unknown>) => void;
   log?: Logger;
   now?: () => Date;
 }
 
 /**
  * POST /api/lead (tech.md §9.4, P2.LEAD.04). After the shared form checks, emails the visitor a
- * signed link to the guide that expires in 7 days. The link never appears in the response or the
+ * signed link to the guide that expires in 7 days, then tells Zijad (P2.LEAD.06). The link never appears in the response or the
  * logs: only someone who can read that inbox gets the PDF.
  */
 export async function handleLead(request: Request, options: LeadOptions): Promise<Response> {
@@ -61,5 +66,24 @@ export async function handleLead(request: Request, options: LeadOptions): Promis
       ? errorResponse('internal_error', 503)
       : errorResponse('delivery_failed', 502);
   }
+
+  // The visitor already has the link, so a failed notification is logged and changes nothing.
+  const notify = sendEmail(
+    { ...leadNotify(checked.data, { receivedAt: now }), to: options.notifyTo },
+    options.email,
+  ).then((result) => {
+    if (result.ok) return;
+    log({
+      event: 'email_failed',
+      endpoint: LEAD_ACTION,
+      template: 'lead-notify',
+      reason: result.reason,
+      status: result.status,
+      code: result.code,
+    });
+  });
+  if (options.waitUntil) options.waitUntil(notify);
+  else await notify;
+
   return json({ ok: true });
 }

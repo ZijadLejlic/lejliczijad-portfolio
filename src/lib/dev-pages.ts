@@ -32,6 +32,9 @@ export const DEV_PAGES: readonly DevPage[] = [
   { pattern: '/_dev/post', entrypoint: './src/pages/_dev/post.astro' },
   { pattern: '/_dev/service', entrypoint: './src/pages/_dev/service.astro' },
   { pattern: '/_dev/work', entrypoint: './src/pages/_dev/work.astro' },
+  // Not published yet (P2.LEAD.03): the real URL, but only in dev and previews until /api/lead can
+  // send the guide. The page says how to publish it.
+  { pattern: '/guide/web-app-cost', entrypoint: './src/pages/_guide/web-app-cost.astro' },
   { pattern: '/_dev/smooth-scroll/[page]', entrypoint: './src/pages/_dev/smooth-scroll.astro' },
 ];
 

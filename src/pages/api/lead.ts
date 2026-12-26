@@ -13,7 +13,7 @@ import { isRateLimiter } from '@/server/ratelimit';
 export const prerender = false;
 
 // `ALL` so every method reaches the shared guard, which answers 405 (or 204 for OPTIONS) itself.
-export const ALL: APIRoute = ({ request }) =>
+export const ALL: APIRoute = ({ request, locals }) =>
   withErrorBoundary(LEAD_ACTION, () => {
     const origins = allowedOrigins(site.url, request.url, isProduction);
     return handleLead(request, {
@@ -39,5 +39,8 @@ export const ALL: APIRoute = ({ request }) =>
         apiKey: envString(env, 'RESEND_API_KEY'),
         from: envString(env, 'MAIL_FROM'),
       },
+      // A missing address only loses the notification (logged), never the visitor's guide.
+      notifyTo: envString(env, 'CONTACT_TO'),
+      waitUntil: locals.cfContext ? (promise) => locals.cfContext?.waitUntil(promise) : undefined,
     });
   });

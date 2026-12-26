@@ -20,6 +20,8 @@ export interface TurnstileWidget {
 export interface TurnstileWidgetOptions {
   /** Called each time a load of the script fails, so the form can offer email instead. */
   onUnavailable: () => void;
+  /** Turnstile `action` the server expects; the contact form's by default. */
+  action?: string;
 }
 
 export function attachTurnstile(
@@ -57,17 +59,21 @@ export function attachTurnstile(
         widgetId =
           loaded.render(
             slot,
-            widgetOptions(sitekey, {
-              onToken: () => {
-                widgetError = false;
+            widgetOptions(
+              sitekey,
+              {
+                onToken: () => {
+                  widgetError = false;
+                },
+                onExpired: () => undefined,
+                // Turnstile retries on its own; until it gets a token, a submit says the check is
+                // unavailable rather than asking the visitor to complete something they cannot.
+                onError: () => {
+                  widgetError = true;
+                },
               },
-              onExpired: () => undefined,
-              // Turnstile retries on its own; until it gets a token, a submit says the check is
-              // unavailable rather than asking the visitor to complete something they cannot.
-              onError: () => {
-                widgetError = true;
-              },
-            }),
+              options.action,
+            ),
           ) ?? null;
         setState('ready');
       },

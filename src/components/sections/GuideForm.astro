@@ -1,0 +1,192 @@
+---
+// Guide request form (P2.LEAD.03, prd.md §7.13): name, email, Privacy consent, honeypot and the
+// Turnstile widget with the `lead` action. Same parts as ContactForm; guide-form-controller.ts
+// validates, sends and reports. `hidden` until it runs, with a <noscript> email link.
+import { PUBLIC_TURNSTILE_SITE_KEY } from 'astro:env/client';
+
+import Checkbox from '@/components/forms/Checkbox.astro';
+import Input from '@/components/forms/Input.astro';
+import Button from '@/components/ui/Button.astro';
+import Icon from '@/components/ui/Icon.astro';
+import Link from '@/components/ui/Link.astro';
+import Text from '@/components/ui/Text.astro';
+import { site } from '@/data/site';
+import { isProduction } from '@/lib/deploy-env';
+import { fxShieldAttributes } from '@/lib/fx-shield';
+import { CONTACT_LIMITS } from '@/server/schemas/contact';
+
+import { GUIDE_COPY as COPY, GUIDE_FIELD_IDS as IDS, LEAD_ENDPOINT } from './guide-form';
+import { checkSiteKey } from './turnstile';
+
+interface Props {
+  /** Id of the heading that names the form. */
+  labelledBy: string;
+}
+
+const { labelledBy } = Astro.props;
+const turnstileSiteKey = checkSiteKey(PUBLIC_TURNSTILE_SITE_KEY, isProduction);
+---
+
+<form
+  class="guide-form"
+  method="post"
+  action={LEAD_ENDPOINT}
+  novalidate
+  hidden
+  data-guide-form
+  aria-labelledby={labelledBy}
+>
+  <Text size="small" tone="muted" shield="muted">
+    {COPY.required}
+  </Text>
+
+  <Input
+    id={IDS.name}
+    name="name"
+    label={COPY.name}
+    required
+    autocomplete="name"
+    maxlength={CONTACT_LIMITS.nameMax}
+  />
+  <Input
+    id={IDS.email}
+    name="email"
+    type="email"
+    label={COPY.email}
+    required
+    autocomplete="email"
+    spellcheck="false"
+    maxlength={CONTACT_LIMITS.emailMax}
+  />
+
+  <Checkbox id={IDS.consent} name="consent" required>
+    {`${COPY.consentBefore} `}
+    <Link href={COPY.privacyHref} variant="inline">
+      {COPY.consentLink}
+    </Link>
+  </Checkbox>
+
+  {/* Honeypot, see ContactForm. */}
+  <div class="guide-form__trap" aria-hidden="true">
+    <label for="guide-website">{COPY.honeypot}</label>
+    <input id="guide-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+  </div>
+
+  <div class="guide-form__turnstile" data-turnstile-slot data-sitekey={turnstileSiteKey}></div>
+
+  <div
+    class="form-status guide-form__status"
+    data-guide-status
+    data-state="idle"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+    {...fxShieldAttributes('accent')}
+  >
+    <p class="form-status__message" data-status-message hidden>
+      <span
+        class="form-status__spinner"
+        aria-hidden="true"
+        data-status-icon="sending"
+        hidden
+      ></span>
+      <span class="guide-form__icon" data-status-icon="success" hidden>
+        <Icon name="check" size="sm" />
+      </span>
+      <span class="guide-form__icon" data-status-icon="error" hidden>
+        <Icon name="circle-alert" size="sm" />
+      </span>
+      <span data-status-text></span>
+    </p>
+  </div>
+
+  <div class="guide-form__actions">
+    <Button type="submit" size="lg">
+      {COPY.submit}
+    </Button>
+  </div>
+
+  <Text size="small" tone="muted" shield="muted">
+    {COPY.noList}
+  </Text>
+
+  <template data-field-error-template>
+    <p class="field__error">
+      <Icon name="circle-alert" size="sm" />
+      <span></span>
+    </p>
+  </template>
+</form>
+
+<noscript>
+  <p class="guide-form__noscript" {...fxShieldAttributes('accent')}>
+    {COPY.noscriptBefore}
+    <a href={`mailto:${site.email}`}>{site.email}</a>.
+  </p>
+</noscript>
+
+<script>
+  import { installGuideForms } from './guide-form-controller';
+
+  installGuideForms(document);
+</script>
+
+<style>
+  .guide-form {
+    display: grid;
+    gap: var(--space-6);
+    min-inline-size: 0;
+    max-inline-size: 32rem;
+  }
+
+  .guide-form[hidden] {
+    display: none;
+  }
+
+  /* Moved off screen rather than display: none, which some bots read as "skip this field". */
+  .guide-form__trap {
+    position: absolute;
+    inset-inline-start: -100vw;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+  }
+
+  /* Reserves the widget's height (Turnstile's flexible size is 65 px tall), so the submit button
+     does not jump when the iframe arrives. A check that could not load takes no space. */
+  .guide-form__turnstile {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: 4.0625rem;
+  }
+
+  .guide-form__turnstile:global([data-turnstile-state='failed']) {
+    display: none;
+  }
+
+  /* .form-status__message is a flex row, which would otherwise override [hidden]. */
+  .guide-form__status :global([hidden]) {
+    display: none;
+  }
+
+  .guide-form__icon {
+    display: inline-flex;
+    flex: none;
+  }
+
+  .guide-form__actions {
+    display: flex;
+  }
+
+  .guide-form__noscript {
+    margin: 0;
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    color: var(--color-text);
+  }
+
+  .guide-form__noscript a {
+    color: var(--color-accent);
+    overflow-wrap: anywhere;
+  }
+</style>
