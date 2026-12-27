@@ -78,7 +78,6 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
       'fuel stock and debt tracking software',
       'Karamujić Petrol',
     ],
-    reserved: true,
   },
   {
     path: '/work/limont',
