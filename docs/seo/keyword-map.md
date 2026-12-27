@@ -20,7 +20,7 @@ Jedna ključna riječ = jedna stranica. Svaka stranica ima 1 primarnu i do 5 sek
 | `/work/promax-home` | postoji | `chair manufacturer website` | `website with product catalog`, `Webflow product catalog website`, `Promax Home` |
 | `/work/aligner` | postoji | `clear aligner website` | `clear aligner landing page`, `orthodontic landing page design`, `Avicena Aligner` |
 | `/work/karamujic-petrol` | postoji | `gas station management software` | `fuel station management system`, `fuel stock and debt tracking software`, `Karamujić Petrol` |
-| `/work/limont` | nema stranice (P1.WORK.*), rezervisano | `sheet metal company website` | `invoicing system for small business`, `delivery note and invoice PDF generator`, `Limont` |
+| `/work/limont` | postoji | `sheet metal company website` | `invoicing system for small business`, `delivery note and invoice PDF generator`, `Limont` |
 | `/work/kp-bau` | postoji | `construction company management software` | `construction company website`, `fleet and material stock tracking app`, `KP Bau` |
 | `/work/rezervacija` | nema stranice (P1.WORK.*), rezervisano | `salon booking web app` | `salon appointment booking platform`, `web version of a mobile booking app`, `Rezervacija` |
 | `/blog` | postoji | `web development blog` | `custom web software costs`, `booking system development` |
