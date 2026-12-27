@@ -1,0 +1,132 @@
+---
+title: 'Rezervacija: a web app and new website for salon booking'
+slug: rezervacija
+client:
+  name: Rezervacija
+  country: Bosnia and Herzegovina
+  industry: Online booking for beauty salons
+type: app
+format: full
+featured: true
+order: 5
+year: 2026
+duration: 1–3 months
+role: Web app and website developer
+services:
+  - web-app-development
+  - website-development
+  - seo
+stack:
+  - React
+  - TypeScript
+  - Vite
+  - TanStack Query
+  - Astro
+summary: A booking platform for salons gets a web app next to its mobile apps, and a new website that presents the product.
+outcome: A web app and a new website, now in preview, let clients book from a browser with the same account they use in the mobile apps.
+liveUrl: https://rezervacija-pregled.vercel.app
+cover: ./cover.webp
+coverAlt: Home page of the new Rezervacija website on desktop, with a large headline about booking without phone calls and buttons for salons and app downloads.
+thumb: ./thumb.webp
+thumbAlt: New Rezervacija website with the app icon surrounded by booking figures.
+testimonial: rezervacija-owner
+seo:
+  title: 'Rezervacija: Salon Booking Web App Case Study'
+  description: 'Case study: Rezervacija, a booking platform for salons. I built the web version of its existing app and a new website, so clients can also book online.'
+  keywords:
+    - salon booking web app
+    - online appointment booking for salons
+    - progressive web app booking
+    - Rezervacija
+publishedAt: 2026-12-27
+draft: false
+---
+
+import BeforeAfter from '@/components/case-study/BeforeAfter.astro';
+import Gallery from '@/components/case-study/Gallery.astro';
+
+import appDesktop from './app-desktop.webp';
+import appMobile from './app-mobile.webp';
+import homeAfter from './cover.webp';
+import homeBefore from './home-before.webp';
+import homeMobile from './home-mobile.webp';
+import offerDesktop from './offer-desktop.webp';
+
+## The challenge
+
+Rezervacija is a booking platform for salons with iOS and Android apps that had been around for a few years. Booking on the web was missing: someone on a computer, or someone who did not want to install an app, had no way to book.
+
+The client's previous website also needed replacing. It was built entirely in the browser, so its HTML arrived empty, it had no sitemap, and there was little for search engines to read.
+
+## Who uses it and how
+
+Clients search for a salon, open its profile, pick services and an employee, choose a free time and get their booking. They can join a waitlist, save favorites and manage their appointments.
+
+The public website speaks mainly to salon owners who want to take bookings online, and sends clients to the app.
+
+## The solution
+
+**Booking in the browser.** Search and filters, salon profiles, several services in one booking, free time slots and a waitlist.
+
+**One account everywhere.** The web app uses the same API as the mobile apps, so bookings, favorites and waitlist entries are shared.
+
+**Installable, with notifications.** It can be added to the home screen and supports web push notifications.
+
+**Four languages and two themes.** Bosnian, Croatian, Serbian and English, in light and dark.
+
+**A new website.** A static site with a partner form, built to load fast and be indexed.
+
+<Gallery
+  label="Rezervacija web app and website screens"
+  images={[
+    {
+      src: appDesktop,
+      alt: 'Rezervacija web app on desktop: a sidebar, a search field and a grid of salons with ratings and cities.',
+      caption: 'Salon search in the web app',
+    },
+    {
+      src: appMobile,
+      alt: 'Rezervacija web app on a phone: tabs, a search field, a list of salons and a bottom navigation bar.',
+      caption: 'The same list on a phone',
+    },
+    {
+      src: offerDesktop,
+      alt: 'Page of the new Rezervacija website that describes what the platform offers.',
+      caption: 'The offer page on the new website',
+    },
+    {
+      src: homeMobile,
+      alt: 'New Rezervacija website on a phone: app icon, headline and buttons for partners and app downloads.',
+      caption: 'Website home page on a 390 px phone screen',
+    },
+  ]}
+/>
+
+## Architecture
+
+Two separate front ends, one existing backend. The web app is a single-page app in React and TypeScript, built with Vite. React Router handles screens and TanStack Query handles server data. The website is a static Astro site with plain CSS and small vanilla JavaScript. The mobile apps and the backend are by others.
+
+The app is full of state (sign-in, booking steps, lists) and needs no search indexing, so a single-page app fits. The website is the opposite: content that must be fast and readable by search engines, so it is static.
+
+The hardest part was building on a backend I could not change. The web app had to share data with the existing mobile apps through their API, so I checked how the real API behaves and developed against a mock of it wherever a call would have created real data.
+
+## Process
+
+The client's mobile apps were the reference. I followed their screens, colors and order of steps, so existing users recognize the web app, and adapted the layout for wider screens.
+
+## Before and after
+
+<BeforeAfter
+  caption="The client's previous site and the new website"
+  beforeLabel="Previous site"
+  afterLabel="New site"
+  before={{ src: homeBefore, alt: 'Previous Rezervacija home page, top of the page.' }}
+  after={{
+    src: homeAfter,
+    alt: 'New Rezervacija home page: dark green background, large headline and buttons for partners and app downloads.',
+  }}
+/>
+
+## Results
+
+The new website and web app are available as a preview and have not launched yet. I will add results after launch.
