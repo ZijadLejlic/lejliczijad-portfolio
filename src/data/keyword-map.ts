@@ -95,7 +95,6 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
     kind: 'case-study',
     primary: 'construction company management software',
     secondary: ['construction company website', 'fleet and material stock tracking app', 'KP Bau'],
-    reserved: true,
   },
   {
     path: '/work/rezervacija',
