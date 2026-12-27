@@ -212,7 +212,7 @@ describe('TestimonialSlider markup', () => {
 
   it('is a labelled carousel region with numbered slides', async () => {
     const html = await render();
-    expect(html).toContain('role="region"');
+    expect(html).toMatch(/^<section /);
     expect(html).toContain('aria-roledescription="carousel"');
     expect(html).toContain('aria-label="Client testimonials"');
     expect(html.match(/aria-roledescription="slide"/g)).toHaveLength(3);
