@@ -88,7 +88,6 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
       'delivery note and invoice PDF generator',
       'Limont',
     ],
-    reserved: true,
   },
   {
     path: '/work/kp-bau',

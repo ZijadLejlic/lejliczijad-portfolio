@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 390" role="img" aria-labelledby="limont-arch-title limont-arch-desc">
+  <title id="limont-arch-title">Limont architecture</title>
+  <desc id="limont-arch-desc">Customers open the public website and the office opens the internal system. Both are parts of one Next.js application on Vercel. The website sends inquiries by email through Resend and stores the attached photos in Vercel Blob. The internal system keeps clients and documents in a PostgreSQL database in Supabase and creates the PDFs itself.</desc>
+  <defs>
+    <marker id="limont-arch-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path class="arch-arrowhead" d="M0 0L10 5L0 10z" />
+    </marker>
+  </defs>
+
+  <rect class="arch-group" x="190" y="30" width="200" height="330" rx="16" />
+  <text class="arch-group-label" x="208" y="60">Next.js app</text>
+
+  <path class="arch-edge" d="M140 125H205" marker-end="url(#limont-arch-arrow)" />
+  <path class="arch-edge" d="M140 285H205" marker-end="url(#limont-arch-arrow)" />
+  <path class="arch-edge" d="M375 105H410V75H455" marker-end="url(#limont-arch-arrow)" />
+  <path class="arch-edge" d="M375 145H410V175H455" marker-end="url(#limont-arch-arrow)" />
+  <path class="arch-edge" d="M375 285H455" marker-end="url(#limont-arch-arrow)" />
+
+  <rect class="arch-node" x="10" y="85" width="130" height="80" rx="10" />
+  <text class="arch-label" x="75" y="121" text-anchor="middle">Customers</text>
+  <text class="arch-sublabel" x="75" y="143" text-anchor="middle">Browser</text>
+
+  <rect class="arch-node" x="10" y="245" width="130" height="80" rx="10" />
+  <text class="arch-label" x="75" y="281" text-anchor="middle">Office</text>
+  <text class="arch-sublabel" x="75" y="303" text-anchor="middle">Signed in</text>
+
+  <rect class="arch-node arch-node--accent" x="205" y="80" width="170" height="90" rx="10" />
+  <text class="arch-label" x="290" y="121" text-anchor="middle">Public website</text>
+  <text class="arch-sublabel" x="290" y="143" text-anchor="middle">Quote requests</text>
+
+  <rect class="arch-node arch-node--accent" x="205" y="240" width="170" height="90" rx="10" />
+  <text class="arch-label" x="290" y="281" text-anchor="middle">Internal system</text>
+  <text class="arch-sublabel" x="290" y="303" text-anchor="middle">Documents, PDFs</text>
+
+  <rect class="arch-node arch-node--external" x="455" y="40" width="165" height="70" rx="10" />
+  <text class="arch-label" x="537" y="71" text-anchor="middle">Resend</text>
+  <text class="arch-sublabel" x="537" y="93" text-anchor="middle">Inquiry emails</text>
+
+  <rect class="arch-node arch-node--external" x="455" y="140" width="165" height="70" rx="10" />
+  <text class="arch-label" x="537" y="171" text-anchor="middle">Vercel Blob</text>
+  <text class="arch-sublabel" x="537" y="193" text-anchor="middle">Inquiry photos</text>
+
+  <rect class="arch-node arch-node--external" x="455" y="250" width="165" height="70" rx="10" />
+  <text class="arch-label" x="537" y="281" text-anchor="middle">Supabase</text>
+  <text class="arch-sublabel" x="537" y="303" text-anchor="middle">PostgreSQL</text>
+</svg>

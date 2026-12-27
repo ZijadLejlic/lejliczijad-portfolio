@@ -1,0 +1,189 @@
+---
+title: 'Limont: a website and an invoicing system for a sheet-metal company'
+slug: limont
+client:
+  name: Limont
+  country: Bosnia and Herzegovina
+  industry: Sheet-metal production, sales and installation
+type: app
+format: full
+featured: true
+order: 4
+year: 2026
+duration: 1–3 months
+role: Solo full-stack developer
+services:
+  - web-app-development
+  - website-development
+  - seo
+stack:
+  - Next.js
+  - React
+  - TypeScript
+  - Tailwind CSS
+  - Supabase
+  - PostgreSQL
+  - Resend
+  - Vercel
+summary: 'A public website with quote requests, and an internal system that issues invoices and delivery notes as PDFs.'
+outcome: Customers can request a quote online, and the office creates and tracks invoices and delivery notes in one system.
+liveUrl: https://limont.ba
+cover: ./cover.webp
+coverAlt: Limont list of invoices and delivery notes on a desktop screen, next to a printed invoice.
+thumb: ./thumb.webp
+thumbAlt: Close view of the Limont document list, with dates, clients and invoice numbers.
+testimonial: limont-owner
+seo:
+  title: 'Limont: Sheet Metal Company Website and Invoicing'
+  description: 'Case study: I built a new website and an internal invoicing system for Limont, a sheet metal company, with quote requests, PDF invoices and delivery notes.'
+  keywords:
+    - sheet metal company website
+    - invoicing system for small business
+    - delivery note and invoice PDF generator
+    - Limont
+publishedAt: 2026-12-27
+draft: false
+---
+
+import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.astro';
+import Feature from '@/components/case-study/Feature.astro';
+import Gallery from '@/components/case-study/Gallery.astro';
+
+import Architecture from './architecture.svg';
+import document from './images/document.webp';
+import documentPhone from './images/document-phone.webp';
+import documents from './images/documents.webp';
+import documentsPhone from './images/documents-phone.webp';
+import pdf from './images/pdf.webp';
+import projects from './images/projects.webp';
+import quoteRequest from './images/quote-request.webp';
+import quoteRequestPhone from './images/quote-request-phone.webp';
+
+## The challenge
+
+Limont is a small company in Brka, near Brčko, that makes, sells and installs sheet metal for roofs and facades. Its old website had one offer page and no inquiry form, so customers had no easy way to ask for a quote online.
+
+In the office there was no system for invoices and delivery notes. They were made by hand with older software, and a lot of time went into creating and tracking them.
+
+## Who uses it and how
+
+The internal system is made for a small office of one to three people:
+
+- **The office** saves clients, creates invoices and delivery notes, finds older ones and sends them out as PDFs.
+- **Customers** use the public website. They look through services, products and finished projects, and send a request for a quote.
+
+## The solution
+
+The screens of the internal system below show invented demo data, not real clients or amounts.
+
+<Feature
+  title="One entry, two documents"
+  image={{
+    src: document,
+    alt: 'Document form with client details on the left, and the total with tax and the invoice and delivery note numbers on the right.',
+  }}
+>
+  The office enters the client and the items once. The invoice and the delivery note both come from
+  that entry, and the total with tax updates while typing.
+</Feature>
+
+<Feature
+  title="PDFs ready to send"
+  image={{
+    src: pdf,
+    alt: 'An invoice and a delivery note as printed pages, both with the company logo, client details and the same three items.',
+  }}
+  reverse
+>
+  Both documents open as finished PDFs with the company details and lines for signatures. They can
+  be downloaded or shared straight from the system.
+</Feature>
+
+<Feature
+  title="Every document easy to find"
+  image={{
+    src: documents,
+    alt: 'List of documents with date, client, invoice number, delivery note number and amount, below a search by number, client or date.',
+  }}
+>
+  Documents are searched by number, client or date. Invoices and delivery notes have separate
+  numbers, and the system assigns the next free one.
+</Feature>
+
+<Feature
+  title="A website that shows the work"
+  image={{
+    src: projects,
+    alt: 'Projects page of the public Limont website, with a filter by type and photos of finished roofs and facades.',
+  }}
+  reverse
+>
+  Services, a product catalog and finished projects each have their own pages, together with answers
+  to common questions.
+</Feature>
+
+<Feature
+  title="Quote requests with a photo"
+  image={{
+    src: quoteRequest,
+    alt: 'Quote request form on the public website, with fields for name, phone, email, type of work and a message.',
+  }}
+>
+  A customer picks what they need, describes it and can add a photo of the building. The request
+  arrives by email.
+</Feature>
+
+<Gallery
+  label="Limont on a phone"
+  images={[
+    {
+      src: documentsPhone,
+      alt: 'Document list on a phone, with the button for a new document and the search above the results.',
+      caption: 'Office: search and new document',
+    },
+    {
+      src: documentPhone,
+      alt: 'Document form on a phone, with a search through saved clients and the client details below it.',
+      caption: 'Office: editing a document',
+    },
+    {
+      src: quoteRequestPhone,
+      alt: 'Quote request form of the public website on a phone.',
+      caption: 'Customers: a quote request',
+    },
+  ]}
+/>
+
+## Architecture
+
+The website and the internal system are one Next.js application, written in TypeScript. Clients and documents are stored in a PostgreSQL database in Supabase. Products and projects are typed files in the code, so the website needs no separate content system. The PDFs are generated on the server, Resend sends the inquiry emails, and the application is deployed on Vercel.
+
+<ArchitectureDiagram caption="The website and the internal system are one application. Dashed boxes are external services.">
+  <Architecture />
+</ArchitectureDiagram>
+
+The database accepts requests only from the server, never directly from a browser. Document numbers are assigned inside the database, so two documents saved at the same moment can't get the same number.
+
+The old addresses redirect to the new pages, and the site has a sitemap and structured data for search engines.
+
+## Process
+
+I started from written requirements and a content plan, and shared a live preview while the website was being built.
+
+The internal system came after the website. I then adjusted it to the way the office works: a client can be saved without a full address, a document can be deleted, and its number can be used again.
+
+## Before and after
+
+| Before                                                     | After                                                                |
+| ---------------------------------------------------------- | -------------------------------------------------------------------- |
+| An old website with one offer page and no inquiry form     | A website with services, products, projects and a quote request form |
+| Invoices and delivery notes made by hand in older software | One system for clients, invoices and delivery notes, with PDFs       |
+
+## Results
+
+The change shows in daily work:
+
+- Invoices are made faster.
+- All documents are in one place.
+- New inquiries come in through the website.
+- The company looks more professional to its customers.
