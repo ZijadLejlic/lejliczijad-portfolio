@@ -18,7 +18,7 @@ export const PRIVACY_PATH = '/privacy';
 export const IMPRESSUM_PATH = '/impressum';
 
 /** Date of the last change to the policy text (prd.md §7.14); bump it with every edit. */
-export const PRIVACY_UPDATED = '2026-12-12';
+export const PRIVACY_UPDATED = '2026-12-28';
 
 const UPDATED_FORMAT = new Intl.DateTimeFormat('en-US', {
   month: 'long',

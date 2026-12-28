@@ -16,6 +16,8 @@ export interface AnalyticsEvents {
   cal_booking_opened: { call: 'intro' | 'consultation' };
   contact_submit_success: Record<never, never>;
   estimate_started: Record<never, never>;
+  /** A calculator step opened with Continue; the step is a fixed label, never an answer. */
+  estimate_step: { step: 'type' | 'scope' | 'features' | 'timeline' | 'result' };
   estimate_completed: Record<never, never>;
   estimate_email_sent: Record<never, never>;
   lead_magnet_submit: Record<never, never>;
@@ -37,6 +39,7 @@ const EVENT_NAMES: ReadonlySet<string> = new Set<EventName>([
   'cal_booking_opened',
   'contact_submit_success',
   'estimate_started',
+  'estimate_step',
   'estimate_completed',
   'estimate_email_sent',
   'lead_magnet_submit',

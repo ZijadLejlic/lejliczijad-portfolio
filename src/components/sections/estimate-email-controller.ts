@@ -4,6 +4,7 @@
 // until the visitor asks for it, so the result alone never loads Turnstile (ADR-028).
 import { setBusy, setFieldError, setStatus } from '@/components/forms/form-dom';
 import type { EstimateInput } from '@/data/pricing';
+import { track } from '@/lib/analytics';
 import { ESTIMATE_TURNSTILE_ACTION } from '@/server/schemas/estimate-email';
 
 import {
@@ -132,6 +133,7 @@ export function attachEstimateEmail(calculator: HTMLFormElement): EstimateEmail 
     if (outcome.kind !== 'invalid') turnstile?.reset();
 
     if (outcome.kind === 'success') {
+      track('estimate_email_sent');
       form.reset();
       attempted = false;
       for (const field of FIELDS) setFieldError(form, template, control(field), undefined);
