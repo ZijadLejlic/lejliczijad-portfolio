@@ -1434,6 +1434,6 @@ Format: `ADR-NNN · Naslov · Status (Accepted/Superseded) · Datum · Kontekst 
 | ADR-023 | Orbita, druga verzija: dubina, let kroz vortex, slike projekata u WebGL-u, ikone koje se crtaju linijom, bez Lottie biblioteke ([docs/adr/023-home-orbit-depth.md](docs/adr/023-home-orbit-depth.md)) | Accepted |
 | ADR-024 | Hero kao portret: velika osvijetljena glava, potiljak se raspada u struju čestica, bez prstena ([docs/adr/024-hero-portrait.md](docs/adr/024-hero-portrait.md)) | Accepted |
 | ADR-025 | Kalkulator računa samo na serveru, cjenovnik je u Worker tajni `ESTIMATE_PRICING` ([docs/adr/025-estimate-pricing-secret.md](docs/adr/025-estimate-pricing-secret.md)) | Accepted |
-| ADR-026 | `cloudflare.config.ts` i `cf` umjesto `wrangler.jsonc` i `wrangler deploy`; `wrangler` ostaje za rollback, tail i secrete ([docs/adr/026-cf-deploy-config.md](docs/adr/026-cf-deploy-config.md)) | Proposed |
+| ADR-026 | `cloudflare.config.ts` i `cf` umjesto `wrangler.jsonc` i `wrangler deploy`; `wrangler` ostaje za rollback, tail i secrete ([docs/adr/026-cf-deploy-config.md](docs/adr/026-cf-deploy-config.md)) | Accepted |
 
 Nove ADR-ove agent dodaje u `docs/adr/NNN-naslov.md`, a ovu tabelu ažurira u istom PR-u.

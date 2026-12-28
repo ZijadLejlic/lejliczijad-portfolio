@@ -1,8 +1,9 @@
 # ADR-026 · `cloudflare.config.ts` i `cf` umjesto `wrangler.jsonc` i `wrangler deploy`
 
-- **Status:** Proposed (postaje Accepted kad Zijad odobri merge PR-a 260)
+- **Status:** Accepted
 - **Datum:** 2026-12-28
 - **Task:** nadogradnja `@astrojs/cloudflare` 14 → 15 (Dependabot PR 260)
+- **Odobrio:** Zijad (chat, 2026-12-28)
 - **Mijenja:** ADR-016 (samo komande i mjesto konfiguracije; pravilo o odvojenim preview resursima ostaje)
 
 ## Kontekst
