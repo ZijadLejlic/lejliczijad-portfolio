@@ -32,7 +32,7 @@ export type LogEvent =
   | {
       event: 'misconfigured';
       endpoint: string;
-      step: 'rate_limit' | 'turnstile' | 'guide_link' | 'guide_file';
+      step: 'rate_limit' | 'turnstile' | 'guide_link' | 'guide_file' | 'pricing';
     }
   // Only the error's class name, never `message` or `stack`: both can echo visitor input.
   | { event: 'unhandled_error'; endpoint: string; name: string }

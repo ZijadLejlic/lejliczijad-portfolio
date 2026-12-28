@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { ESTIMATE_LIMITS, FEATURES } from '@/data/pricing';
 import { estimateInputSchema, parsePricingConfig } from '@/server/schemas/estimate';
 
+import { PRICING } from '../../fixtures/pricing';
+
 const selection = {
   fastTrack: false,
   features: [...FEATURES],
@@ -57,57 +59,18 @@ describe('estimate input schema', () => {
 });
 
 describe('parsePricingConfig', () => {
-  // Made-up numbers; the real price list is private (ADR-025).
-  const range = [1, 2];
-  const config = {
-    rate: range,
-    priceStep: 1,
-    minPrice: 1,
-    hoursPerWeek: range,
-    fastTrack: { priceMultiplier: 2, weeksMultiplier: 0.5 },
-    scoping: { threshold: 10, fromPrice: 5 },
-    baseHours: {
-      landing: range,
-      business: range,
-      cms: range,
-      shop: range,
-      'web-app': range,
-      'complex-app': range,
-      'promo-video': range,
-      'edu-video': range,
-    },
-    includedPages: { business: 1, cms: 1 },
-    extraPageHours: range,
-    includedRoles: 1,
-    extraRoleHours: range,
-    videoSeries: { minVideos: 2, discount: 0.5 },
-    featureHours: {
-      auth: range,
-      payments: range,
-      booking: range,
-      admin: range,
-      ai: range,
-      seo: range,
-      migration: range,
-    },
-    integrationHours: range,
-    contentPageHours: range,
-    customDesignShare: 0.5,
-    extraLanguageShare: 0.5,
-  };
-
   it('reads a complete price list', () => {
-    expect(parsePricingConfig(JSON.stringify(config))).toEqual(config);
+    expect(parsePricingConfig(JSON.stringify(PRICING))).toEqual(PRICING);
   });
 
   it.each([
     ['a missing secret', undefined],
     ['an empty secret', ''],
     ['broken JSON', '{'],
-    ['a missing field', JSON.stringify({ ...config, rate: undefined })],
-    ['an unknown field', JSON.stringify({ ...config, extra: 1 })],
-    ['a reversed range', JSON.stringify({ ...config, rate: [2, 1] })],
-    ['a zero price step', JSON.stringify({ ...config, priceStep: 0 })],
+    ['a missing field', JSON.stringify({ ...PRICING, rate: undefined })],
+    ['an unknown field', JSON.stringify({ ...PRICING, extra: 1 })],
+    ['a reversed range', JSON.stringify({ ...PRICING, rate: [2, 1] })],
+    ['a zero price step', JSON.stringify({ ...PRICING, priceStep: 0 })],
   ])('returns null for %s', (_name, secret) => {
     expect(parsePricingConfig(secret)).toBeNull();
   });

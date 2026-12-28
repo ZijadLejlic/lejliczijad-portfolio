@@ -36,7 +36,13 @@ describe('preview isolation (cloudflare.config.ts)', () => {
 
   it('has the same bindings in both', () => {
     expect(Object.keys(preview)).toEqual(Object.keys(production));
-    expect(Object.keys(production)).toEqual(['RL_DAILY', 'RL_FORMS', 'RL_CSP', 'RL_DOWNLOAD']);
+    expect(Object.keys(production)).toEqual([
+      'RL_DAILY',
+      'RL_FORMS',
+      'RL_CSP',
+      'RL_DOWNLOAD',
+      'RL_ESTIMATE',
+    ]);
   });
 
   it('never shares a resource', () => {
