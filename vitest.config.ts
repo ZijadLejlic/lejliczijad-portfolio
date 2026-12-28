@@ -8,15 +8,15 @@ import { defineProject } from 'vitest/config';
 // satori's own location, to resolve its private dependency from there (pnpm keeps it nested).
 const satoriUrl = import.meta.resolve('satori');
 
-// API tests run with the same compatibility date as production. It is read from wrangler.jsonc
-// instead of passing `wrangler.configPath`, because that config's `main` is the Astro server
+// API tests run with the same compatibility date as production. It is read from
+// cloudflare.config.ts instead of loading that config, because its `entrypoint` is the Astro server
 // entrypoint, which only builds through Astro's Vite plugins.
-const COMPATIBILITY_DATE_PATTERN = /"compatibility_date":\s*"(\d{4}-\d{2}-\d{2})"/;
+const COMPATIBILITY_DATE_PATTERN = /compatibilityDate: '(\d{4}-\d{2}-\d{2})'/;
 const WORKERS_COMPATIBILITY_DATE = COMPATIBILITY_DATE_PATTERN.exec(
-  readFileSync(new URL('./wrangler.jsonc', import.meta.url), 'utf8'),
+  readFileSync(new URL('./cloudflare.config.ts', import.meta.url), 'utf8'),
 )?.[1];
 if (!WORKERS_COMPATIBILITY_DATE) {
-  throw new Error('vitest.config.ts: compatibility_date not found in wrangler.jsonc');
+  throw new Error('vitest.config.ts: compatibilityDate not found in cloudflare.config.ts');
 }
 
 // Two projects (tech.md §16):
@@ -55,7 +55,7 @@ export default getViteConfig({
           cloudflareTest({
             miniflare: {
               compatibilityDate: WORKERS_COMPATIBILITY_DATE,
-              // Same rate-limit bindings as wrangler.jsonc, simulated locally (P1.CONT.08).
+              // Same rate-limit bindings as cloudflare.config.ts, simulated locally (P1.CONT.08).
               ratelimits: {
                 RL_FORMS: { namespace_id: '1001', simple: { limit: 5, period: 60 } },
                 RL_CSP: { namespace_id: '1003', simple: { limit: 30, period: 60 } },

@@ -9,7 +9,7 @@
 /src/pages/api/           @ZijadLejlic
 /public/_headers          @ZijadLejlic
 /.github/                 @ZijadLejlic
-/wrangler.jsonc           @ZijadLejlic
+/cloudflare.config.ts     @ZijadLejlic
 
 # Decisions and rules: changes need Zijad's approval (AGENTS.md §0.3).
 /AGENTS.md                @ZijadLejlic

@@ -1,13 +1,13 @@
 # Deploys to Cloudflare Workers (tech.md §17, P1.ENV.14, ADR-016).
 #
-# - `preview`: every PR from this repo gets a Workers Preview named `pr-<number>` (`wrangler
-#   preview`), with its own vars and bindings from the `previews` block in wrangler.jsonc. Its
+# - `preview`: every PR from this repo gets a Workers Preview named `pr-<number>` (`cf
+#   previews deploy`), with its own bindings from the `isPreview` branch of cloudflare.config.ts. Its
 #   workers.dev URL sends `X-Robots-Tag: noindex` (Cloudflare adds it; the job checks), and the build
 #   uses PUBLIC_DEPLOY_ENV=preview, so pages also carry `noindex,nofollow` and no analytics. The URL
 #   is posted as one PR comment that is edited on every push.
 # - `preview-cleanup`: deletes the Preview when the PR is closed or merged.
 # - `production`: every push to main runs `build:prod` (content guard, P1.ENV.18) and
-#   `wrangler deploy`, then smoke-tests `/` and `/api/health`. While any `TODO(content)` is left,
+#   `cf deploy`, then smoke-tests `/` and `/api/health`. While any `TODO(content)` is left,
 #   `build:prod` fails and nothing is deployed, on purpose.
 #
 # Secrets (Zijad sets them; agents never see the values): CLOUDFLARE_API_TOKEN (Account → Workers
@@ -31,6 +31,7 @@ env:
   # astro:env requires these at build time (tech.md §9.7). Not secrets.
   PUBLIC_SITE_URL: https://lejliczijad.com
   WORKER_NAME: lejliczijad
+  CF_SEND_TELEMETRY: 'false'
 
 jobs:
   preview:
@@ -51,6 +52,9 @@ jobs:
       cancel-in-progress: true
     env:
       PUBLIC_DEPLOY_ENV: preview
+      # Makes `isPreview` true in cloudflare.config.ts, so the build gets the preview bindings. Without
+      # it `cf previews deploy` refuses the build.
+      CLOUDFLARE_PREVIEW_BUILD: 'true'
       # Previews run on changing workers.dev hosts, so they use Cloudflare's public testing site key
       # (always passes); the preview Worker needs the matching testing secret (tech.md §9.7).
       PUBLIC_TURNSTILE_SITE_KEY: 1x00000000000000000000AA
@@ -89,8 +93,7 @@ jobs:
       - name: Build
         run: pnpm build
 
-      # Wrangler reads dist/server/wrangler.json through .wrangler/deploy/config.json. The --json
-      # shape is still beta, so the URL is taken from the output text: the stable Preview URL
+      # Uploads the build above (.cloudflare/output/v1). The URL is the stable Preview URL
       # (pr-<n>-lejliczijad.…workers.dev), not the per-deployment one. The output holds no secrets.
       - name: Upload Preview
         id: preview
@@ -99,19 +102,18 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           status=0
-          output="$(pnpm exec wrangler preview --name "$PREVIEW_NAME" \
-            --message "PR #${{ github.event.pull_request.number }} @ ${HEAD_SHA::7}" --json)" || status=$?
-          echo "::group::wrangler preview output"
+          output="$(pnpm exec cf previews deploy --prebuilt --preview-name "$PREVIEW_NAME")" || status=$?
+          echo "::group::cf previews deploy output"
           printf '%s\n' "$output"
           echo "::endgroup::"
           if [ "$status" -ne 0 ]; then
-            echo "::error::wrangler preview failed (exit $status)."
+            echo "::error::cf previews deploy failed (exit $status)."
             exit "$status"
           fi
           url="$(printf '%s\n' "$output" \
             | grep -Eo "https://${PREVIEW_NAME}-${WORKER_NAME}\.[a-z0-9-]+\.workers\.dev" | head -n1)" || true
           if [ -z "$url" ]; then
-            echo "::error::Could not read the Preview URL from wrangler output."
+            echo "::error::Could not read the Preview URL from cf output."
             printf '%s\n' "$output"
             exit 1
           fi
@@ -191,11 +193,11 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           PREVIEW_NAME: pr-${{ github.event.pull_request.number }}
         run: |
-          pnpm exec wrangler preview delete --worker-name "$WORKER_NAME" --name "$PREVIEW_NAME" --skip-confirmation \
+          pnpm exec cf previews delete "$PREVIEW_NAME" --worker "$WORKER_NAME" --force \
             || echo "::warning::Preview $PREVIEW_NAME was not deleted (it may not exist)."
 
   production:
-    name: Production (wrangler deploy)
+    name: Production (cf deploy)
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -241,7 +243,9 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: pnpm exec wrangler deploy --message "main @ ${GITHUB_SHA::7}"
+        # Stops instead of overwriting when the Worker was changed in the dashboard or through the API
+        # since the last deploy (docs/runbook.md §2).
+        run: pnpm exec cf deploy --prebuilt --message "main @ ${GITHUB_SHA::7}"
 
       # The custom domain is the only production address (`workers_dev` is off, P1.QA.10).
       - name: Smoke test production

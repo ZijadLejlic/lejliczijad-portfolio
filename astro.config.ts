@@ -49,7 +49,7 @@ const devPages: AstroIntegration = {
   },
 };
 
-// Rendering baseline from tech.md §4. Worker settings live in wrangler.jsonc (P1.ENV.13).
+// Rendering baseline from tech.md §4. Worker settings live in cloudflare.config.ts (P1.ENV.13).
 export default defineConfig({
   site: site.url,
   trailingSlash: 'never',
@@ -70,7 +70,7 @@ export default defineConfig({
   // sitemap(): indexable pages only, lastmod from git (P1.SEO.01); robots.txt links it (P1.SEO.02).
   // ogImages(): renders the 1200×630 PNG each built page's og:image points at (P1.SEO.03).
   // cspHashes(): hashes inline scripts and styles of the built pages and writes the page CSP into
-  // dist/client/_headers (P3.SEC.02, tech.md §13.3).
+  // the built _headers (P3.SEC.02, tech.md §13.3).
   // earlyHints(): adds the Link header for the preloaded fonts to the same file (P3.PERF.05).
   integrations: [
     mdx(),
@@ -98,6 +98,9 @@ export default defineConfig({
   vite: {
     define: { __APP_VERSION__: JSON.stringify(appVersion()) },
     build: {
+      // No source maps in production (tech.md §13.1). Without this the Cloudflare plugin writes them
+      // for the Worker, because observability is on, and `cf deploy` uploads them.
+      sourcemap: false,
       // Component scripts always ship as files (P3.SEC.02). For an inline module script the
       // ClientRouter appends `<script type="module" src="data:…">`, which CSP blocks without
       // allowing data: scripts. Other assets keep the default 4 KB limit (`undefined`).

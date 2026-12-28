@@ -3,7 +3,7 @@
 // (initial-js.ts). Lighthouse cannot enforce these: its preview server does not compress, so
 // transfer sizes there are raw bytes, not the gzip sizes the budgets are written in.
 //
-// Usage: node scripts/checks/page-budgets.ts [dist/client]   (run after `pnpm build`)
+// Usage: node scripts/checks/page-budgets.ts [dir]   (run after `pnpm build`)
 // Exit codes: 0 = within budget, 1 = a page failed, 2 = no build output.
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -11,11 +11,12 @@ import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
+import { CLIENT_DIR } from './build-output.ts';
+
 export const CSS_BUDGET_BYTES = 35 * 1024;
 export const MAX_PRELOADED_FONTS = 3;
 export const PRELOADED_FONTS_BUDGET_BYTES = 90 * 1024;
 
-const DEFAULT_DIR = join('dist', 'client');
 const IGNORED_DIRS = new Set(['_dev']);
 
 /** `href` of stylesheet links, in document order. */
@@ -104,9 +105,9 @@ function kb(bytes: number): string {
 }
 
 function main(argv: readonly string[]): number {
-  const root = resolve(argv[0] ?? DEFAULT_DIR);
+  const root = resolve(argv[0] ?? CLIENT_DIR);
   if (!existsSync(root)) {
-    console.error('page-budgets: dist/client does not exist. Run pnpm build first.');
+    console.error(`page-budgets: ${root} does not exist. Run pnpm build first.`);
     return 2;
   }
   let failed = false;

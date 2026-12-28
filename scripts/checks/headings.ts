@@ -6,7 +6,7 @@
 // (served in previews only, src/lib/dev-pages.ts) is audited, but may be an orphan: the site links
 // to it only once it is published.
 //
-// Usage: node scripts/checks/headings.ts [dist/client]   (run after `pnpm build`)
+// Usage: node scripts/checks/headings.ts [dir]   (run after `pnpm build`)
 // Exit codes: 0 = clean, 1 = problems found, 2 = no build output.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -15,8 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 import { site } from '../../src/data/site.ts';
 import { DEV_PAGES } from '../../src/lib/dev-pages.ts';
-
-const DEFAULT_DIR = join('dist', 'client');
+import { CLIENT_DIR } from './build-output.ts';
 
 /** Pages that are not content: no audit, and their links are not inbound links. */
 const EXCLUDED_PAGE = /^(404|_dev\/.*)$/;
@@ -126,7 +125,7 @@ export function auditBuild(dir: string): string[] {
 }
 
 function main(): number {
-  const dir = resolve(process.argv[2] ?? DEFAULT_DIR);
+  const dir = resolve(process.argv[2] ?? CLIENT_DIR);
   if (!existsSync(dir)) {
     console.error(`No build output at ${dir}. Run pnpm build first.`);
     return 2;

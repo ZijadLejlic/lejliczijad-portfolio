@@ -24,7 +24,7 @@ export const ALL: APIRoute = ({ request, locals }) =>
         hostnames: origins.map((origin) => new URL(origin).hostname),
         allowTestSecret: !isProduction,
       },
-      // Bindings from wrangler.jsonc (production and preview each have their own). A missing one is
+      // Bindings from cloudflare.config.ts (production and preview each have their own). A missing one is
       // a deploy mistake and answers 503 instead of letting traffic through unlimited.
       rateLimit: {
         perMinute: isRateLimiter(env.RL_FORMS) ? env.RL_FORMS : undefined,

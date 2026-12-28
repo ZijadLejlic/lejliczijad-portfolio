@@ -276,10 +276,10 @@ P1.FX.08 — <link na red u prd.md>
 | **Content** | `src/content/**`, `content/intake/**` (čitanje), copy | `content.config.ts` (zajedno s Platform) |
 | **API/Sec** | `src/server/**`, `src/pages/api/**`, `public/_headers`, `docs/security/**` | `_headers`, CSP |
 | **SEO** | `src/lib/seo/**`, sitemap, robots, OG, `docs/seo/**` | – |
-| **Platform/QA** | `.github/**`, `tests/**`, konfiguracije, `scripts/checks/**` | `package.json`, `astro.config.ts`, `wrangler.jsonc`, `tsconfig.json` |
+| **Platform/QA** | `.github/**`, `tests/**`, konfiguracije, `scripts/checks/**` | `package.json`, `astro.config.ts`, `cloudflare.config.ts`, `tsconfig.json` |
 
 - **Jedan pisac po fajlu.** Ako ti treba izmjena u fajlu druge trake, otvori mali zaseban PR ili zatraži izmjenu od te trake; ne diraj ga usput.
-- **Dijeljeni fajlovi** (`package.json`, `tokens.css`, `site.ts`, `content.config.ts`, `astro.config.ts`, `wrangler.jsonc`, `_headers`, `prd.md` checkboxovi) mijenjaju se u malim, zasebnim commitovima, uz rebase na svježi `main` neposredno prije pusha.
+- **Dijeljeni fajlovi** (`package.json`, `tokens.css`, `site.ts`, `content.config.ts`, `astro.config.ts`, `cloudflare.config.ts`, `_headers`, `prd.md` checkboxovi) mijenjaju se u malim, zasebnim commitovima, uz rebase na svježi `main` neposredno prije pusha.
 - Svaki paralelni agent radi u **vlastitom git worktreeu** i na vlastitoj grani.
 - Ne radi na tasku koji je `[~]` kod drugog agenta. Ako je oznaka starija od 48 h bez commita, pitaj Zijada.
 
@@ -313,7 +313,7 @@ Bez uljepšavanja: ako testovi padaju, napiši koji i zašto.
 |---|---|
 | `pnpm dev` | Dev server (localhost:4321) |
 | `pnpm build` | Produkcijski build + provjere |
-| `pnpm preview` | Lokalni Worker (`wrangler dev`) nad `dist/` |
+| `pnpm preview` | Lokalni Worker (`astro preview`) nad buildom iz `.cloudflare/output/v1` |
 | `pnpm check` | lint + lint:css + typecheck + test:unit |
 | `pnpm test:unit` / `test:api` | Vitest |
 | `pnpm test:e2e` / `test:visual` / `test:a11y` / `test:overflow` | Playwright |

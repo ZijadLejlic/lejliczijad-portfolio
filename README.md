@@ -49,11 +49,11 @@ the client bundle.
 | Command | What it does |
 | --- | --- |
 | `pnpm dev` | Dev server on `localhost:4321` |
-| `pnpm build` | Build into `dist/` (no content guard; used by CI and previews) |
+| `pnpm build` | Build into `.cloudflare/output/v1` (no content guard; used by CI and previews) |
 | `pnpm build:prod` | Content guard, then `astro build`; fails on `TODO(content)`, `lorem` or `PLACEHOLDER` in `src/` or `public/` |
 | `pnpm check:content` | Content guard on its own |
 | `pnpm check:bundle` | After `pnpm build`: fails if three.js is in a page's initial JS or initial JS is over 90 KB gzip |
-| `pnpm preview` | Serves `dist/` locally in workerd (`astro preview` through the Cloudflare adapter) |
+| `pnpm preview` | Serves the build locally in workerd (`astro preview` through the Cloudflare adapter) |
 | `pnpm check` | `lint` + `lint:css` + `typecheck` + `test:unit`; run before every PR |
 | `pnpm lint` / `pnpm lint:fix` | ESLint (0 warnings allowed) |
 | `pnpm lint:css` | Stylelint (tokens only, no hard-coded colors) |
@@ -124,24 +124,24 @@ GitHub Actions on every PR and push to `main`:
 ## Deploy
 
 [`deploy.yml`](.github/workflows/deploy.yml) deploys the Worker `lejliczijad`
-([`wrangler.jsonc`](wrangler.jsonc)) to Cloudflare (tech.md §17,
-[ADR-016](docs/adr/016-workers-previews.md)):
+([`cloudflare.config.ts`](cloudflare.config.ts)) to Cloudflare (tech.md §17,
+[ADR-016](docs/adr/016-workers-previews.md), [ADR-026](docs/adr/026-cf-deploy-config.md)):
 
 | Environment | URL | Trigger |
 | --- | --- | --- |
 | development | `localhost:4321` | `pnpm dev` |
-| preview | `https://pr-<number>-lejliczijad.<subdomain>.workers.dev`, `noindex` | every PR (`wrangler preview`), deleted when the PR closes |
-| production | `https://lejliczijad.com` only (`workers_dev` is off) | push to `main` (`build:prod` → `wrangler deploy`) |
+| preview | `https://pr-<number>-lejliczijad.<subdomain>.workers.dev`, `noindex` | every PR (`cf previews deploy`), deleted when the PR closes |
+| production | `https://lejliczijad.com` only (`workersDev` is off) | push to `main` (`build:prod` → `cf deploy`) |
 
 - Each PR gets one bot comment with its preview URL, updated on every push. The job checks
   `/api/health`, `X-Robots-Tag: noindex` and the robots meta before commenting.
-- Previews do not inherit production settings: repeat vars under `previews` in `wrangler.jsonc`, and
-  give every new binding (KV, rate limit, R2) a separate preview resource.
+- Previews never use production resources: give every new binding (KV, rate limit, R2) a separate
+  preview resource in the `PREVIEW` block of `cloudflare.config.ts`.
 - Production uses `build:prod`, so while any `TODO(content)` is left the job fails and nothing is
   deployed. That is intended.
 - PRs from forks and from Dependabot skip the preview (no access to repository secrets).
 
-Locally, after a build, `pnpm exec wrangler deploy --dry-run` checks the bundle and bindings without
+Locally, after a build, `pnpm exec cf deploy --prebuilt --dry-run` checks the bundle and bindings without
 touching Cloudflare. Real deploys go through CI only.
 
 ### One-time setup (Zijad)
@@ -163,7 +163,7 @@ The account ID is on the Workers & Pages overview page.
 
 Cloudflare only turns on workers.dev and Preview URLs after the Worker's first `wrangler deploy`.
 That bootstrap was done once by hand on 2026-11-26 with a `noindex` build
-(`PUBLIC_DEPLOY_ENV=preview`). Since P1.QA.10 `workers_dev` is `false`, so production answers only on
-the custom domain, while `preview_urls` keeps PR previews on workers.dev. Production Worker secrets are set by Zijad
-with `wrangler secret put` (preview ones with `wrangler preview secret put`); they are never
+(`PUBLIC_DEPLOY_ENV=preview`). Since P1.QA.10 `workersDev` is `false`, so production answers only on
+the custom domain, while `previewUrls` keeps PR previews on workers.dev. Production Worker secrets are set by Zijad
+with `wrangler secret put <NAME> --name lejliczijad` (preview ones with `wrangler preview secret put`); they are never
 committed or shared with agents. Rollback and incident steps are in [`docs/runbook.md`](docs/runbook.md).

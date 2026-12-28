@@ -1,7 +1,7 @@
 // Lighthouse CI runner (P1.QA.06): audits every built page, mobile and desktop, against the
 // thresholds in lighthouserc.json and lighthouserc.desktop.json.
 //
-// The page list comes from dist/client, so a new template is audited the moment it is built;
+// The page list comes from the build output, so a new template is audited the moment it is built;
 // nobody has to remember to add it to a config. The 404 page is skipped (it answers 404, which
 // Lighthouse refuses to score) and so are /_dev pages (never in a production build).
 //
@@ -16,9 +16,10 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { CLIENT_DIR } from './build-output.ts';
+
 // Must match `startServerCommand` in both lighthouserc files.
 const PREVIEW_ORIGIN = 'http://localhost:4323';
-const DEFAULT_DIR = join('dist', 'client');
 const PROFILES = [
   { name: 'mobile', config: 'lighthouserc.json' },
   { name: 'desktop', config: 'lighthouserc.desktop.json' },
@@ -55,9 +56,9 @@ export function auditedRoutes(root: string): string[] {
 }
 
 function main(): number {
-  const root = resolve(DEFAULT_DIR);
+  const root = resolve(CLIENT_DIR);
   if (!existsSync(root)) {
-    console.error('lhci: dist/client does not exist. Run pnpm build first.');
+    console.error(`lhci: ${root} does not exist. Run pnpm build first.`);
     return 2;
   }
   const routes = auditedRoutes(root);
