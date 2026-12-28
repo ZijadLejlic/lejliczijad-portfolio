@@ -1074,7 +1074,7 @@ Lokalno: `.env` (build, `PUBLIC_*`) i `.dev.vars` (Worker runtime), oba u gitign
 ### 11.1 Ulazi
 - **Tip projekta** (8 tipova iz [prd.md §7.9](prd.md#79-estimate-estimate-kalkulator)): osnovica u satima, `base_low` – `base_high`.
 - **Obim:** dodatne stranice preko uključenih, broj videa (popust za seriju važi za sve videe u seriji), dodatne korisničke uloge.
-- **Funkcionalnosti:** fiksni dodatak u satima (`feature_low` – `feature_high`) ili procenat osnovice (`pct_features`). Video tipovi nemaju funkcionalnosti.
+- **Funkcionalnosti:** fiksni dodatak u satima (`feature_low` – `feature_high`) ili procenat osnovice (`pct_features`). Video tipovi nemaju funkcionalnosti. Web shop ne nudi dodatak za plaćanje, jer je već u osnovici (Zijad, 2026-12-28).
 - **Rok:** Standard ili Fast-track (množilac cijene i trajanja).
 
 ### 11.2 Formula
@@ -1099,13 +1099,15 @@ Procjena se računa samo na serveru, a brojke su u Worker tajni `ESTIMATE_PRICIN
 - `src/server/schemas/estimate.ts`: `estimateInputSchema` (strict, po tipu projekta) i `parsePricingConfig()`, koji za praznu ili neispravnu tajnu vraća `null`.
 - Ulaz: stranice samo za Business website i Website + CMS/blog, uloge samo za web aplikacije, pisanje sadržaja kao broj stranica teksta. Trajanje videa se ne unosi, jer je cijena po videu zadata tipom.
 
-### 11.4 UI i stanje u URL-u (P2.EST.03, P2.EST.08, [ADR-027](docs/adr/027-estimate-astro-vanilla.md))
+### 11.4 UI i stanje u URL-u (P2.EST.03–06, P2.EST.08, [ADR-027](docs/adr/027-estimate-astro-vanilla.md))
 - **Fajlovi:** `src/components/sections/Estimator.astro` (koraci), `estimator.ts` (čista pravila: copy, koraci po tipu, čitanje i pisanje URL-a), `estimator-controller.ts` (ponašanje). Testovi: `tests/unit/components/estimator.test.ts`, `tests/e2e/estimate.spec.ts`.
 - **Koraci:** `type`, `scope`, `features`, `timeline`, `result`. `stepsFor(type)` preskače korak bez pitanja: Landing page i Web shop nemaju `scope`, video tipovi nemaju `features`. Napredak ("Step 2 of 4") broji samo korake izabranog tipa.
 - **URL:** `/estimate#type=web-app&roles=3&integrations=2&languages=1&copy=4&features=auth.payments&timeline=fast&step=features`. Pišu se samo odgovori koji važe za tip i razlikuju se od početne vrijednosti. Pri čitanju se nepoznato ignoriše, brojevi se svode na `ESTIMATE_LIMITS`, a link bez ispravnog tipa počinje od prvog koraka.
 - **Historija:** odgovor mijenja postojeći unos (`replaceState`), a novi korak dodaje unos kroz `navigate()` iz `astro:transitions/client`, da nosi stanje routera. Nazad i Naprijed mijenjaju samo korak; odgovori dati u međuvremenu ostaju.
 - **Pristupačnost:** nakon promjene koraka fokus ide na naslov koraka, čiji je opis napredak. Greška za tip stoji na `radiogroup` fieldsetu (`setGroupError()` u `form-dom.ts`).
-- **Novi korak (P2.EST.04–07):** sadržaj ide u panel tog koraka u `Estimator.astro` umjesto teksta `ESTIMATE_COPY.unfinished`, a kontroler puni i čita polja iz `state.draft`. URL već pokriva sva polja.
+- **Polja:** `scope` prikazuje jedno brojčano polje po tipu (`scopeField()`), `features` checkboxove iz `featuresFor(type)` i tri brojčana polja (`EXTRA_COUNTS`), a `timeline` Standard (početno) ili Fast-track. Tekstovi su u `*_OPTIONS` u `estimator.ts`.
+- **Brojevi:** `readCount()` prima samo cijele brojeve unutar `ESTIMATE_LIMITS`. Ispravan broj se pamti dok se kuca, a u URL ide na `change`. Neispravan se prijavljuje tek na Continue: greška ispod polja i fokus na prvo neispravno. Povratak na korak vraća zadnji ispravan broj.
+- **Rezultat (P2.EST.07):** sadržaj ide u panel `result` u `Estimator.astro` umjesto teksta `ESTIMATE_COPY.unfinished`. `state.draft` pamti i odgovore koji ne važe za trenutni tip, pa se zahtjev serveru gradi samo od polja koja tip pita (`scopeField()`, `featuresFor()`).
 - **Nije objavljeno:** stranica je u `src/pages/_estimate/index.astro`, a `DEV_PAGES` je servira samo u `astro dev` i PR previewima. **Objava:** premjestiti je u `src/pages/estimate.astro` i obrisati unos iz `DEV_PAGES`; link u footeru, Estimate dugmad i dijelovi u Privacy Policyju i Terms se tada pojavljuju sami.
 
 ---

@@ -1,28 +1,50 @@
 ---
-// Estimate calculator (P2.EST.03, P2.EST.08, prd.md §7.9): one step per screen, with the answers in
-// the URL (estimator.ts, estimator-controller.ts). The first step is the project type; the others
-// are empty panels until P2.EST.04–07 fill them in. Invisible until the script has read the URL, so
+// Estimate calculator (P2.EST.03–06, P2.EST.08, prd.md §7.9): one step per screen, with the answers
+// in the URL (estimator.ts, estimator-controller.ts). The result step is an empty panel until
+// P2.EST.07. The scope step holds every scope field; the script shows the one for the type. Invisible until the script has read the URL, so
 // a shared link does not flash the first step, but it keeps its space, so nothing below it moves.
+import Checkbox from '@/components/forms/Checkbox.astro';
 import FieldGroup from '@/components/forms/FieldGroup.astro';
+import Input from '@/components/forms/Input.astro';
 import RadioCard from '@/components/forms/RadioCard.astro';
 import Button from '@/components/ui/Button.astro';
+import Grid from '@/components/ui/Grid.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Icon from '@/components/ui/Icon.astro';
 import Text from '@/components/ui/Text.astro';
-import { PROJECT_TYPES } from '@/data/pricing';
+import { FEATURES, PROJECT_TYPES } from '@/data/pricing';
 import { fxShieldAttributes } from '@/lib/fx-shield';
 
 import {
+  COUNT_OPTIONS,
   EMPTY_DRAFT,
   ESTIMATE_COPY as COPY,
   ESTIMATE_STEPS,
+  EXTRA_COUNTS,
+  FEATURE_OPTIONS,
+  SCOPE_COUNTS,
   STEP_TITLES,
+  TIMELINE_OPTIONS,
   TYPE_OPTIONS,
+  countRange,
   stepProgress,
+  type CountField,
 } from './estimator';
 
 const PROGRESS_ID = 'estimate-progress';
 const initial = stepProgress({ step: 'type', draft: EMPTY_DRAFT });
+
+const countProps = (field: CountField) => ({
+  id: `estimate-${field}`,
+  name: field,
+  type: 'number' as const,
+  inputmode: 'numeric' as const,
+  step: 1,
+  value: EMPTY_DRAFT[field],
+  'data-estimate-count': field,
+  ...countRange(field),
+  ...COUNT_OPTIONS[field],
+});
 ---
 
 <form class="estimator" novalidate autocomplete="off" data-estimator aria-label={COPY.formLabel}>
@@ -52,7 +74,7 @@ const initial = stepProgress({ step: 'type', draft: EMPTY_DRAFT });
       >
         {STEP_TITLES[step]}
       </Heading>
-      {step === 'type' ? (
+      {step === 'type' && (
         <FieldGroup id="estimate-type" legend={COPY.typeLegend} radios layout="grid">
           {PROJECT_TYPES.map((type) => (
             <RadioCard
@@ -64,7 +86,53 @@ const initial = stepProgress({ step: 'type', draft: EMPTY_DRAFT });
             />
           ))}
         </FieldGroup>
-      ) : (
+      )}
+      {step === 'scope' &&
+        SCOPE_COUNTS.map((field) => (
+          <div class="estimator__count-field" data-estimate-scope={field} hidden>
+            <Input {...countProps(field)} />
+          </div>
+        ))}
+      {step === 'features' && (
+        <>
+          <FieldGroup
+            id="estimate-features"
+            legend={COPY.featuresLegend}
+            hint={COPY.featuresHint}
+            layout="grid"
+          >
+            {FEATURES.map((feature) => (
+              <Checkbox
+                id={`estimate-feature-${feature}`}
+                name="features"
+                value={feature}
+                hint={FEATURE_OPTIONS[feature].hint}
+                class="estimator__feature"
+              >
+                {FEATURE_OPTIONS[feature].label}
+              </Checkbox>
+            ))}
+          </FieldGroup>
+          <Grid>
+            {EXTRA_COUNTS.map((field) => (
+              <Input {...countProps(field)} />
+            ))}
+          </Grid>
+        </>
+      )}
+      {step === 'timeline' && (
+        <FieldGroup id="estimate-timeline" legend={COPY.timelineLegend} radios layout="grid">
+          {(['standard', 'fast'] as const).map((timeline) => (
+            <RadioCard
+              id={`estimate-timeline-${timeline}`}
+              name="timeline"
+              value={timeline}
+              {...TIMELINE_OPTIONS[timeline]}
+            />
+          ))}
+        </FieldGroup>
+      )}
+      {step === 'result' && (
         <Text tone="muted" shield="muted">
           {COPY.unfinished}
         </Text>
@@ -146,7 +214,22 @@ const initial = stepProgress({ step: 'type', draft: EMPTY_DRAFT });
     min-inline-size: 0;
   }
 
+  .estimator__count-field {
+    max-inline-size: var(--grid-min-md);
+  }
+
+  /* The hint lines up with the label, past the 1.5rem box, and stays close to it. */
+  .estimator__step :global(.estimator__feature) {
+    gap: 0;
+    align-content: start;
+  }
+
+  .estimator__step :global(.estimator__feature .field__hint) {
+    padding-inline-start: calc(1.5rem + var(--space-3));
+  }
+
   .estimator__step[hidden],
+  .estimator__step :global(.estimator__feature[hidden]),
   .estimator__actions :global([hidden]) {
     display: none;
   }
