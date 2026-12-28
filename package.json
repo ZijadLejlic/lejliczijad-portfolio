@@ -54,7 +54,7 @@
     "postinstall": "node scripts/fonts/fetch.ts"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "14.4.11",
+    "@astrojs/cloudflare": "15.0.0",
     "@astrojs/mdx": "8.2.1",
     "@pmndrs/detect-gpu": "6.0.36",
     "astro": "7.5.3",
