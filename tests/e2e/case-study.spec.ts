@@ -44,6 +44,23 @@ test('renders all sections of a full case study in order', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'All projects' })).toHaveAttribute('href', '/work');
 });
 
+// The cover (or the video poster made from it) is the mobile LCP (P3.PERF.12). If the preload and
+// the <picture> ever disagree, the browser downloads two files and the page gets slower.
+for (const path of [PAGE, '/_dev/case-study-short/video']) {
+  test(`preloads exactly the hero image it shows on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    const preload = page.locator('head link[rel="preload"][as="image"]');
+    const source = page.getByRole('main').locator('picture source[type="image/avif"]').first();
+    await expect(preload).toHaveCount(1);
+    await expect(preload).toHaveAttribute('type', 'image/avif');
+    await expect(preload).toHaveAttribute(
+      'imagesrcset',
+      (await source.getAttribute('srcset')) ?? '',
+    );
+    await expect(preload).toHaveAttribute('imagesizes', (await source.getAttribute('sizes')) ?? '');
+  });
+}
+
 for (const width of [320, 375, 1280, 1920]) {
   test(`has no horizontal overflow at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });

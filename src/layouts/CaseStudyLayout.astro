@@ -23,6 +23,7 @@ import Summary from '@/components/case-study/Summary.astro';
 import LiteYouTube from '@/components/media/LiteYouTube.astro';
 import { FULL_WIDTH_SIZES, FULL_WIDTH_WIDTHS } from '@/components/media/picture';
 import Picture from '@/components/media/Picture.astro';
+import PicturePreload from '@/components/media/PicturePreload.astro';
 import Button from '@/components/ui/Button.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Heading from '@/components/ui/Heading.astro';
@@ -97,6 +98,14 @@ const jsonLd = caseStudyGraph(
   jsonLd={jsonLd}
   noindex={noindex}
 >
+  {/* The cover, or the video poster made from it, is the mobile LCP. Without the preload it queues
+      behind every stylesheet and script and misses the first paint (P3.PERF.12). */}
+  <PicturePreload
+    slot="head"
+    src={project.cover}
+    sizes={FULL_WIDTH_SIZES}
+    widths={FULL_WIDTH_WIDTHS}
+  />
   <Section spacing="compact" class="case-study__hero">
     <Stack gap={7}>
       <Breadcrumbs items={crumbs} />
