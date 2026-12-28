@@ -721,9 +721,9 @@ Svaka stranica usluge:
 - [x] **P2.EST.04** UI korak 2: obim (dinamična polja po tipu) · Ko: A (agent: Claude, 2026-12-28) · **Bilješka (2026-12-28):** jedno brojčano polje po tipu (stranice, vrste korisnika ili broj videa); Landing page i Web shop preskaču korak. Trajanje videa se ne pita, jer je cijena po videu zadata tipom (tech.md §11.3). **Nije provjereno:** čitač ekrana.
 - [x] **P2.EST.05** UI korak 3: funkcionalnosti · Ko: A (agent: Claude, 2026-12-28) · **Bilješka (2026-12-28):** osam checkboxova i tri brojčana polja (integracije, dodatni jezici, stranice teksta). Web shop ne nudi "Online payments", jer je plaćanje već u osnovici (Zijad, 2026-12-28). **Nije provjereno:** čitač ekrana.
 - [x] **P2.EST.06** UI korak 4: rok · Ko: A (agent: Claude, 2026-12-28) · **Bilješka (2026-12-28):** Standard (početno) ili Fast-track kao radio kartice, bez brojki o doplati. **Nije provjereno:** čitač ekrana.
-- [ ] **P2.EST.07** UI rezultat (raspon cijene i sedmica, uključeno, disclaimer, CTA-ovi, `aria-live`) · Ko: A
+- [~] **P2.EST.07** UI rezultat (raspon cijene i sedmica, uključeno, disclaimer, CTA-ovi, `aria-live`) · Ko: A (agent: Claude, 2026-12-28)
 - [x] **P2.EST.08** Stanje u URL-u (dijeljenje procjene) + navigacija nazad i naprijed · Ko: A (agent: Claude, 2026-12-28) · **Bilješka (2026-12-28):** svi odgovori i korak su u `#` dijelu linka (ADR-027), pa Nazad i Naprijed mijenjaju korak bez ponovnog učitavanja. Format već pokriva polja koja tek dolaze u P2.EST.04–06.
-- [ ] **P2.EST.09** API `POST /api/estimate` (sva zaštita kao kod P1.CONT.05–11; server **ponovo računa** procjenu, ne vjeruje klijentu) · Ko: A
+- [~] **P2.EST.09** API `POST /api/estimate` (sva zaštita kao kod P1.CONT.05–11; server **ponovo računa** procjenu, ne vjeruje klijentu) · Ko: A (agent: Claude, 2026-12-28)
 - [ ] **P2.EST.10** Email: procjena klijentu + obavijest Zijadu · Ko: A
 - [ ] **P2.EST.11** Analytics događaji (start, korak, završetak, email) · Ko: A
 - [ ] **P2.EST.12** E2E testovi (svi tipovi projekata, mobilni, tastatura) · Ko: A
