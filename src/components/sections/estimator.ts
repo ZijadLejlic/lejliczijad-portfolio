@@ -1,6 +1,6 @@
-// Pure rules of the estimate calculator on /estimate (P2.EST.03–06, P2.EST.08, prd.md §7.9): meta,
-// copy, which steps a project type has and how the answers are written to and read from the URL. No
-// DOM and no prices (the server computes those, ADR-025); the behavior is in estimator-controller.ts.
+// Pure rules of the estimate calculator on /estimate (P2.EST.03–08, prd.md §7.9): meta, copy, which
+// steps a project type has, how the answers are written to and read from the URL, and what is sent to
+// and read from /api/estimate. No DOM and no prices (the server computes those, ADR-025); the behavior is in estimator-controller.ts.
 //
 // The state lives in the fragment (`/estimate#type=web-app&roles=3&step=features`), not the query.
 // The client router treats a fragment change as the same page, so Back and Forward move between
@@ -11,10 +11,12 @@ import {
   ESTIMATE_LIMITS as LIMITS,
   FEATURES,
   PROJECT_TYPES,
+  type EstimateInput,
   type Feature,
   type ProjectType,
 } from '@/data/pricing';
 import { site } from '@/data/site';
+import type { EstimateResult } from '@/lib/estimate';
 import { breadcrumbList, createGraph, person, webPage, webSite } from '@/lib/seo/schema';
 
 import { ESTIMATE_PATH } from './final-cta';
@@ -57,8 +59,13 @@ export const ESTIMATE_COPY = {
   timelineLegend: 'Timeline',
   back: 'Back',
   next: 'Continue',
-  /** Shown by the result step until P2.EST.07; the page is not published before that. */
-  unfinished: 'This step is not ready yet.',
+  loading: 'Working out your estimate…',
+  includedTitle: 'What’s included',
+  disclaimer: 'This is an estimate only. You get the final quote after a discovery call.',
+  cta: 'Book a 45-min consultation',
+  retry: 'Try again',
+  rateLimited: 'That was a lot of estimates in a short time. Wait a minute, then try again.',
+  failed: `Your estimate could not be loaded. Try again, or email me at ${site.email}.`,
 } as const;
 
 export const STEP_TITLES: Readonly<Record<EstimateStep, string>> = {
@@ -372,4 +379,109 @@ export function estimateHash({ step, draft }: EstimateState): string {
   if (draft.fastTrack) params.set('timeline', FAST_TRACK);
   if (step !== 'type') params.set('step', step);
   return `#${params.toString()}`;
+}
+
+// --- Result ---------------------------------------------------------------------------------------
+
+export const ESTIMATE_ENDPOINT = '/api/estimate';
+export const ESTIMATE_TIMEOUT_MS = 15_000;
+
+/** The 45-minute call on the contact page (contact.ts). */
+export const CONSULTATION_PATH = '/contact#project-consultation';
+
+/**
+ * The body of the request: only the answers the type asks for. The draft also keeps answers given
+ * for another type, and the server refuses a field that does not belong to the type.
+ */
+export function estimateRequest(draft: EstimateDraft): EstimateInput | null {
+  const { type, fastTrack } = draft;
+  if (type === null) return null;
+  if (type === 'promo-video' || type === 'edu-video') {
+    return { type, videos: draft.videos, fastTrack };
+  }
+  const selection = {
+    fastTrack,
+    features: featuresFor(type).filter((feature) => draft.features.includes(feature)),
+    integrations: draft.integrations,
+    extraLanguages: draft.extraLanguages,
+    contentPages: draft.contentPages,
+  };
+  if (type === 'business' || type === 'cms') return { type, pages: draft.pages, ...selection };
+  if (type === 'web-app' || type === 'complex-app') {
+    return { type, roles: draft.roles, ...selection };
+  }
+  return { type, ...selection };
+}
+
+/** Singular and plural of a counted answer in the summary. */
+const COUNT_NOUNS: Readonly<Record<CountField, readonly [one: string, many: string]>> = {
+  pages: ['page', 'pages'],
+  roles: ['kind of user', 'kinds of users'],
+  videos: ['video', 'videos'],
+  integrations: ['integration', 'integrations'],
+  extraLanguages: ['extra language', 'extra languages'],
+  contentPages: ['page of text written for you', 'pages of text written for you'],
+};
+
+const counted = (field: CountField, count: number): string =>
+  `${count} ${COUNT_NOUNS[field][count === 1 ? 0 : 1]}`;
+
+/**
+ * What the price covers: exactly what the visitor picked, in the order of the steps. It promises
+ * nothing else on purpose (Zijad, 2026-12-28).
+ */
+export function estimateSummary(draft: EstimateDraft): string[] {
+  const { type } = draft;
+  if (type === null) return [];
+  const scope = scopeField(type);
+  const extras = hasFeatures(type) ? EXTRA_COUNTS.filter((field) => draft[field] > 0) : [];
+  return [
+    TYPE_OPTIONS[type].label,
+    ...(scope ? [counted(scope, draft[scope])] : []),
+    ...featuresFor(type)
+      .filter((feature) => draft.features.includes(feature))
+      .map((feature) => FEATURE_OPTIONS[feature].label),
+    ...extras.map((field) => counted(field, draft[field])),
+    `${TIMELINE_OPTIONS[draft.fastTrack ? 'fast' : 'standard'].label} timeline`,
+  ];
+}
+
+const euros = (amount: number): string => `€${amount.toLocaleString('en-US')}`;
+
+/** The two lines of the result, e.g. `€4,500 – €7,000` and `4–7 weeks`. */
+export function resultText(result: EstimateResult): { price: string; detail: string } {
+  if (result.kind === 'scope') {
+    return { price: `From ${euros(result.priceFrom)}`, detail: 'Let’s scope it together.' };
+  }
+  const { priceLow, priceHigh, weeksLow, weeksHigh } = result;
+  const weeks = weeksLow === weeksHigh ? String(weeksLow) : `${weeksLow}–${weeksHigh}`;
+  return {
+    price: priceLow === priceHigh ? euros(priceLow) : `${euros(priceLow)} – ${euros(priceHigh)}`,
+    detail: `${weeks} ${weeksHigh === 1 ? 'week' : 'weeks'}`,
+  };
+}
+
+const RESULT_NUMBERS = {
+  range: ['priceLow', 'priceHigh', 'weeksLow', 'weeksHigh'],
+  scope: ['priceFrom'],
+} as const;
+
+function isEstimateResult(value: unknown): value is EstimateResult {
+  if (typeof value !== 'object' || value === null || !('kind' in value)) return false;
+  const { kind } = value;
+  if (kind !== 'range' && kind !== 'scope') return false;
+  const numbers = value as Record<string, unknown>;
+  return RESULT_NUMBERS[kind].every((name) => Number.isFinite(numbers[name]));
+}
+
+export type EstimateOutcome = { ok: true; result: EstimateResult } | { ok: false; message: string };
+
+/** Reads the server's answer. Anything unexpected is a failure the visitor can retry. */
+export function estimateOutcome(status: number, body: unknown): EstimateOutcome {
+  if (status === 429) return { ok: false, message: ESTIMATE_COPY.rateLimited };
+  const result =
+    typeof body === 'object' && body !== null && 'estimate' in body ? body.estimate : null;
+  return status === 200 && isEstimateResult(result)
+    ? { ok: true, result }
+    : { ok: false, message: ESTIMATE_COPY.failed };
 }

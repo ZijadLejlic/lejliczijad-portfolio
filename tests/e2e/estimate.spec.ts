@@ -1,11 +1,29 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// /estimate (P2.EST.03–06, P2.EST.08): served in dev and previews only, until every step is built.
+// /estimate (P2.EST.03–08): served in dev and previews only, until it is published. The server's
+// answer is stubbed, because the price list is a secret that a preview may not have; the endpoint
+// itself is covered by tests/api/estimate.test.ts.
 const PATH = '/estimate';
+const API = '**/api/estimate';
+const RANGE = { kind: 'range', priceLow: 4500, priceHigh: 7000, weeksLow: 4, weeksHigh: 7 };
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 2, name });
 const next = (page: Page) => page.getByRole('button', { name: 'Continue' });
 const hash = (page: Page) => new URL(page.url()).hash;
+
+/** Answers every request with `estimate` and returns the bodies that were sent. */
+async function stubApi(page: Page, estimate: object = RANGE): Promise<unknown[]> {
+  const sent: unknown[] = [];
+  await page.route(API, (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ json: { ok: true, estimate } });
+  });
+  return sent;
+}
+
+test.beforeEach(async ({ page }) => {
+  await stubApi(page);
+});
 
 test('offers eight project types and fits the screen', async ({ page }) => {
   await page.goto(PATH);
@@ -176,4 +194,90 @@ test('a web shop is not offered payments, which it already includes', async ({ p
   const features = page.getByRole('group', { name: 'Features' });
   await expect(features.getByRole('checkbox')).toHaveCount(7);
   await expect(features.getByRole('checkbox', { name: 'Online payments' })).toBeHidden();
+});
+
+test('the result shows the range, what it covers and the consultation', async ({ page }) => {
+  const sent = await stubApi(page);
+  await page.goto(`${PATH}#type=business&pages=8&languages=1&features=seo&step=timeline`);
+  await expect(page.getByRole('link', { name: 'Book a 45-min consultation' })).toBeHidden();
+  await next(page).click();
+
+  await expect(heading(page, 'Your estimate')).toBeFocused();
+  const answer = page.locator('[data-estimate-answer]');
+  await expect(answer).toHaveAttribute('aria-live', 'polite');
+  await expect(answer).toContainText('€4,500 – €7,000');
+  await expect(answer).toContainText('4–7 weeks');
+  await expect(page.locator('[data-estimate-summary]').getByRole('listitem')).toHaveText([
+    'Business website',
+    '8 pages',
+    'SEO setup',
+    '1 extra language',
+    'Standard timeline',
+  ]);
+  await expect(page.getByText('This is an estimate only.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Book a 45-min consultation' })).toHaveAttribute(
+    'href',
+    '/contact#project-consultation',
+  );
+  expect(sent).toEqual([
+    {
+      type: 'business',
+      pages: 8,
+      fastTrack: false,
+      features: ['seo'],
+      integrations: 0,
+      extraLanguages: 1,
+      contentPages: 0,
+    },
+  ]);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(0);
+});
+
+test('asks the server again only when an answer changed', async ({ page }) => {
+  const sent = await stubApi(page);
+  await page.goto(`${PATH}#type=promo-video&videos=3&step=result`);
+  const answer = page.locator('[data-estimate-answer]');
+  await expect(answer).toContainText('€4,500');
+  await page.getByRole('button', { name: 'Back' }).click();
+  await next(page).click();
+  await expect(answer).toContainText('€4,500');
+  expect(sent).toHaveLength(1);
+
+  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('radio', { name: 'Fast-track' }).check();
+  await next(page).click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]).toEqual({ type: 'promo-video', videos: 3, fastTrack: true });
+});
+
+test('a project that needs scoping shows a starting price', async ({ page }) => {
+  await stubApi(page, { kind: 'scope', priceFrom: 9999 });
+  await page.goto(`${PATH}#type=complex-app&step=result`);
+  const answer = page.locator('[data-estimate-answer]');
+  await expect(answer).toContainText('From €9,999');
+  await expect(answer).toContainText('Let’s scope it together.');
+});
+
+test('a failed estimate says so and can be tried again', async ({ page }) => {
+  let status = 503;
+  await page.route(API, (route) =>
+    status === 200
+      ? route.fulfill({ json: { ok: true, estimate: RANGE } })
+      : route.fulfill({ status, json: { ok: false, error: { code: 'internal_error' } } }),
+  );
+  await page.goto(`${PATH}#type=landing&step=result`);
+  const answer = page.locator('[data-estimate-answer]');
+  await expect(answer).toContainText('Your estimate could not be loaded.');
+  const retry = page.getByRole('button', { name: 'Try again' });
+  status = 429;
+  await retry.click();
+  await expect(answer).toContainText('Wait a minute');
+  status = 200;
+  await retry.click();
+  await expect(answer).toContainText('€4,500 – €7,000');
+  await expect(retry).toBeHidden();
+  await expect(heading(page, 'Your estimate')).toBeFocused();
 });

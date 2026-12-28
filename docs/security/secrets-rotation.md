@@ -14,6 +14,7 @@
 | `RESEND_API_KEY` | Worker secret | Slanje emailova (sending access, jedna domena) | Resend → API Keys | Forma prođe validaciju, a slanje vrati 502 `delivery_failed` |
 | `LEAD_TOKEN_SECRET` | Worker secret | HMAC potpis download tokena | Zijad, nasumično (§3) | `/api/lead` vraća 503 (fail closed); poslije zamjene raniji linkovi ne rade |
 | `IP_HASH_SALT` | Worker secret | Hash IP adrese za rate limit i logove | Zijad, nasumično (§3) | Rute koje ga koriste vraćaju 503 (fail closed) |
+| `ESTIMATE_PRICING` | Worker secret | Cjenovnik kalkulatora (JSON, ADR-025) | Zijad, iz privatnog `content/intake/pricing.json` | `/api/estimate` vraća 503 (fail closed); ostatak sajta radi |
 | `CLOUDFLARE_API_TOKEN` | GitHub repository secret | `cf deploy` iz CI-a | Cloudflare → My Profile → API Tokens | Deploy i preview padaju na koraku "Check Cloudflare secrets" |
 
 Nisu tajne (ne rotiraju se): `CLOUDFLARE_ACCOUNT_ID`, `PUBLIC_TURNSTILE_SITE_KEY`, `PUBLIC_UMAMI_WEBSITE_ID` i sve `PUBLIC_*` varijable, bindingi `RL_*`, `CONTACT_TO`, `MAIL_FROM`.
@@ -111,6 +112,23 @@ Isti koraci kao 4.1–4.4, ali s komandom za preview secrete iz README-a (`wrang
 ### 4.7 Lokalno (`.dev.vars`, `.env`)
 
 Lokalne vrijednosti su test vrijednosti (Turnstile test secret, nasumični lokalni ključevi) i ne rotiraju se po rasporedu. Ako je u `.dev.vars` ikad stajao **pravi** produkcijski ključ, tretirati ga kao kompromitovan i rotirati po §4.
+
+### 4.8 `ESTIMATE_PRICING`
+
+Nije nasumična vrijednost, nego cjenovnik: mijenja se kad se promijene cijene, a vrijednost dolazi iz fajla, pa ne ulazi u shell historiju. Komande se pokreću u PowerShellu iz korijena repoa.
+
+1. Produkcija:
+   ```powershell
+   Get-Content content/intake/pricing.json -Raw | pnpm exec wrangler secret put ESTIMATE_PRICING --name lejliczijad
+   ```
+2. Svi **novi** previewi (osnovna konfiguracija; postojeći se ne mijenjaju). Preview treba i svoj `IP_HASH_SALT`:
+   ```powershell
+   Get-Content content/intake/pricing.json -Raw | pnpm exec wrangler preview base-config secret put ESTIMATE_PRICING --worker-name lejliczijad
+   ```
+3. Jedan postojeći preview: `wrangler preview secret put ESTIMATE_PRICING --worker-name lejliczijad --name pr-<broj>`, uz isti `Get-Content` ispred.
+4. **Provjeri:** kalkulator na `/estimate` pokazuje raspon. Poruka "could not be loaded" i log `misconfigured` (`step: pricing`) znače da vrijednost fali ili nije ispravan JSON.
+
+Curenje znači da je satnica javna: opoziva se samo promjenom cijena, pa o tome odlučuje Zijad.
 
 ---
 
