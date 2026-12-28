@@ -140,6 +140,8 @@ export default defineConfig({
       // tech.md §9.7 asks for 32+ random bytes; base64 of 32 bytes is 44 chars.
       LEAD_TOKEN_SECRET: envField.string({ context: 'server', access: 'secret', min: 44 }),
       IP_HASH_SALT: envField.string({ context: 'server', access: 'secret', min: 32 }),
+      // The calculator's price list as JSON (ADR-025).
+      ESTIMATE_PRICING: envField.string({ context: 'server', access: 'secret' }),
       // Not secret, but tech.md §9.7 makes them Worker vars read at runtime, and only the
       // `secret` access level is read from the runtime env instead of being inlined at build.
       CONTACT_TO: envField.string({ context: 'server', access: 'secret' }),

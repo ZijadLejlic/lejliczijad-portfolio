@@ -1,5 +1,6 @@
-// Behavior of the estimate calculator (P2.EST.03–06, P2.EST.08): shows one step at a time, keeps the
-// answers in the URL fragment and follows Back and Forward. The rules are in estimator.ts.
+// Behavior of the estimate calculator (P2.EST.03–08): shows one step at a time, keeps the answers in
+// the URL fragment, follows Back and Forward, and asks the server for the result. The rules are in
+// estimator.ts.
 //
 // An answer replaces the current history entry; moving to another step adds one. New entries go
 // through the router's own navigate(), so they carry its history state: a bare pushState() entry
@@ -13,19 +14,26 @@ import { onPage } from '@/lib/lifecycle';
 
 import {
   ESTIMATE_COPY,
+  ESTIMATE_ENDPOINT,
+  ESTIMATE_TIMEOUT_MS,
   EXTRA_COUNTS,
   SCOPE_COUNTS,
   countError,
   estimateHash,
+  estimateOutcome,
+  estimateRequest,
+  estimateSummary,
   featuresFor,
   isEstimateHash,
   neighborStep,
   parseEstimateHash,
   reachableStep,
   readCount,
+  resultText,
   scopeField,
   stepProgress,
   type CountField,
+  type EstimateOutcome,
   type EstimateState,
   type EstimateStep,
 } from './estimator';
@@ -56,7 +64,17 @@ function setupPage(): (() => void) | undefined {
   const next = form.querySelector<HTMLButtonElement>('[data-estimate-next]');
   const errorTemplate = form.querySelector<HTMLTemplateElement>('[data-field-error-template]');
 
+  const price = form.querySelector<HTMLElement>('[data-estimate-price]');
+  const detail = form.querySelector<HTMLElement>('[data-estimate-detail]');
+  const retry = form.querySelector<HTMLElement>('[data-estimate-retry]');
+  const summary = form.querySelector<HTMLElement>('[data-estimate-summary]');
+  const cta = form.querySelector<HTMLElement>('[data-estimate-cta]');
+  const itemTemplate = form.querySelector<HTMLTemplateElement>('[data-estimate-item-template]');
+
   let state: EstimateState = parseEstimateHash(location.hash);
+  /** The request whose answer is on the page or on its way; `null` when a new one is needed. */
+  let askedFor: string | null = null;
+  let inFlight: AbortController | null = null;
 
   const href = (): string => `${location.pathname}${location.search}${estimateHash(state)}`;
 
@@ -108,6 +126,69 @@ function setupPage(): (() => void) | undefined {
     form?.style.setProperty('--estimate-progress', String(ratio));
     if (back) back.hidden = neighborStep(state, 'previous') === null;
     if (next) next.hidden = neighborStep(state, 'next') === null;
+    if (cta) cta.hidden = state.step !== 'result';
+    void updateResult();
+  }
+
+  /** The answer, or its error, or `null` while it is on its way. */
+  function renderAnswer(outcome: EstimateOutcome | null): void {
+    let text: { price: string; detail: string } = { price: '', detail: ESTIMATE_COPY.loading };
+    if (outcome) {
+      text = outcome.ok ? resultText(outcome.result) : { price: '', detail: outcome.message };
+    }
+    if (price) {
+      price.hidden = text.price === '';
+      price.textContent = text.price;
+    }
+    if (detail) detail.textContent = text.detail;
+    if (retry) retry.hidden = outcome === null || outcome.ok;
+  }
+
+  function renderSummary(): void {
+    const items = estimateSummary(state.draft).flatMap((text) => {
+      const item = itemTemplate?.content.firstElementChild?.cloneNode(true);
+      if (!(item instanceof HTMLElement)) return [];
+      const label = item.querySelector('span');
+      if (label) label.textContent = text;
+      return [item];
+    });
+    summary?.replaceChildren(...items);
+  }
+
+  /** On the result step, asks the server once per set of answers; on any other step, stops asking. */
+  async function updateResult(): Promise<void> {
+    const request = state.step === 'result' ? estimateRequest(state.draft) : null;
+    const body = request && JSON.stringify(request);
+    if (body !== null && body === askedFor) return;
+    // An answer that is already here stays valid for a visitor who goes back and returns.
+    if (body === null && inFlight === null) return;
+    inFlight?.abort();
+    inFlight = null;
+    askedFor = body;
+    if (body === null) return;
+
+    const current = new AbortController();
+    inFlight = current;
+    renderSummary();
+    renderAnswer(null);
+    let outcome: EstimateOutcome;
+    try {
+      const response = await fetch(ESTIMATE_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+        credentials: 'same-origin',
+        signal: AbortSignal.any([current.signal, AbortSignal.timeout(ESTIMATE_TIMEOUT_MS)]),
+      });
+      outcome = estimateOutcome(response.status, await response.json().catch(() => null));
+    } catch {
+      outcome = { ok: false, message: ESTIMATE_COPY.failed };
+    }
+    if (current.signal.aborted) return;
+    inFlight = null;
+    // A failed request may be repeated by leaving the step and coming back.
+    if (!outcome.ok) askedFor = null;
+    renderAnswer(outcome);
   }
 
   /** After a step change: bring the new step into view and read its title to screen readers. */
@@ -146,6 +227,12 @@ function setupPage(): (() => void) | undefined {
   const onBack = (): void => {
     const step = neighborStep(state, 'previous');
     if (step) goTo(step);
+  };
+
+  const onRetry = (): void => {
+    void updateResult();
+    // The button is hidden while the request runs, so the focus needs another place.
+    focusStep();
   };
 
   // A number is saved while it is typed and its error clears at once, not on `change`: that fires
@@ -197,13 +284,17 @@ function setupPage(): (() => void) | undefined {
   form.addEventListener('input', onInput);
   form.addEventListener('change', onChange);
   back?.addEventListener('click', onBack);
+  retry?.addEventListener('click', onRetry);
   window.addEventListener('hashchange', onHashChange);
 
   render();
   renderCounts();
   form.dataset['ready'] = '';
 
-  return () => window.removeEventListener('hashchange', onHashChange);
+  return () => {
+    inFlight?.abort();
+    window.removeEventListener('hashchange', onHashChange);
+  };
 }
 
 /** Registers the page lifecycle once per visit; later calls do nothing. */

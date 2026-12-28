@@ -1,23 +1,31 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  CONSULTATION_PATH,
   EMPTY_DRAFT,
+  ESTIMATE_COPY,
   ESTIMATE_META,
   ESTIMATE_STEPS,
   countError,
   countRange,
   estimateHash,
+  estimateOutcome,
+  estimateRequest,
+  estimateSummary,
   featuresFor,
   isEstimateHash,
   neighborStep,
   parseEstimateHash,
   reachableStep,
   readCount,
+  resultText,
   stepProgress,
   stepsFor,
   type EstimateState,
 } from '@/components/sections/estimator';
-import { PROJECT_TYPES } from '@/data/pricing';
+import { CALL_TYPES } from '@/components/sections/contact';
+import { ESTIMATE_LIMITS, FEATURES, PROJECT_TYPES } from '@/data/pricing';
+import { estimateInputSchema } from '@/server/schemas/estimate';
 
 const state = (
   step: EstimateState['step'],
@@ -162,5 +170,128 @@ describe('state in the URL', () => {
     expect(isEstimateHash('#type=shop')).toBe(true);
     expect(isEstimateHash('#main')).toBe(false);
     expect(isEstimateHash('')).toBe(false);
+  });
+});
+
+describe('result request', () => {
+  // Every answer set, as after switching between all the types.
+  const full = {
+    ...EMPTY_DRAFT,
+    pages: ESTIMATE_LIMITS.pagesMax,
+    roles: ESTIMATE_LIMITS.rolesMax,
+    videos: ESTIMATE_LIMITS.videosMax,
+    features: [...FEATURES],
+    integrations: ESTIMATE_LIMITS.integrationsMax,
+    extraLanguages: ESTIMATE_LIMITS.extraLanguagesMax,
+    contentPages: ESTIMATE_LIMITS.contentPagesMax,
+    fastTrack: true,
+  };
+
+  it.each(PROJECT_TYPES)('builds a body the server accepts for %s', (type) => {
+    for (const draft of [EMPTY_DRAFT, full]) {
+      const request = estimateRequest({ ...draft, type });
+      expect(estimateInputSchema.safeParse(request).success).toBe(true);
+    }
+  });
+
+  it('leaves out answers given for another type', () => {
+    expect(estimateRequest({ ...full, type: 'promo-video' })).toEqual({
+      type: 'promo-video',
+      videos: 100,
+      fastTrack: true,
+    });
+    expect(estimateRequest({ ...full, type: 'shop' })).not.toHaveProperty('pages');
+    const shop = estimateRequest({ ...full, type: 'shop' });
+    expect(shop && 'features' in shop && shop.features).not.toContain('payments');
+  });
+
+  it('is null before a type is picked', () => {
+    expect(estimateRequest(EMPTY_DRAFT)).toBeNull();
+  });
+});
+
+describe('result summary', () => {
+  it('lists what was picked, in the order of the steps', () => {
+    expect(
+      estimateSummary({
+        ...EMPTY_DRAFT,
+        type: 'business',
+        pages: 8,
+        features: ['seo', 'custom-design'],
+        extraLanguages: 1,
+        contentPages: 4,
+      }),
+    ).toEqual([
+      'Business website',
+      '8 pages',
+      'Custom design',
+      'SEO setup',
+      '1 extra language',
+      '4 pages of text written for you',
+      'Standard timeline',
+    ]);
+  });
+
+  it('leaves out what the type does not ask', () => {
+    const draft = { ...EMPTY_DRAFT, features: [...FEATURES], integrations: 3, fastTrack: true };
+    expect(estimateSummary({ ...draft, type: 'edu-video' })).toEqual([
+      'Educational video series',
+      '1 video',
+      'Fast-track timeline',
+    ]);
+    expect(estimateSummary({ ...draft, type: 'shop' })).not.toContain('Online payments');
+    expect(estimateSummary(EMPTY_DRAFT)).toEqual([]);
+  });
+});
+
+describe('result text', () => {
+  const range = {
+    kind: 'range',
+    priceLow: 4500,
+    priceHigh: 7000,
+    weeksLow: 4,
+    weeksHigh: 7,
+  } as const;
+
+  it('formats a range', () => {
+    expect(resultText(range)).toEqual({ price: '€4,500 – €7,000', detail: '4–7 weeks' });
+  });
+
+  it('shows equal ends once', () => {
+    expect(resultText({ ...range, priceHigh: 4500, weeksLow: 1, weeksHigh: 1 })).toEqual({
+      price: '€4,500',
+      detail: '1 week',
+    });
+  });
+
+  it('shows only the starting price of a project to scope', () => {
+    expect(resultText({ kind: 'scope', priceFrom: 12000 })).toEqual({
+      price: 'From €12,000',
+      detail: 'Let’s scope it together.',
+    });
+  });
+
+  it('reads a valid answer and treats everything else as a failure', () => {
+    expect(estimateOutcome(200, { ok: true, estimate: range })).toEqual({
+      ok: true,
+      result: range,
+    });
+    const failed = { ok: false, message: ESTIMATE_COPY.failed };
+    expect(estimateOutcome(503, { ok: false, error: { code: 'internal_error' } })).toEqual(failed);
+    for (const body of [
+      null,
+      'text',
+      { ok: true },
+      { estimate: null },
+      { estimate: { kind: 'other' } },
+      { estimate: { ...range, priceHigh: '7000' } },
+    ]) {
+      expect(estimateOutcome(200, body), JSON.stringify(body)).toEqual(failed);
+    }
+    expect(estimateOutcome(429, null)).toEqual({ ok: false, message: ESTIMATE_COPY.rateLimited });
+  });
+
+  it('links to the consultation on the contact page', () => {
+    expect(CALL_TYPES.map((call) => `/contact#${call.id}`)).toContain(CONSULTATION_PATH);
   });
 });

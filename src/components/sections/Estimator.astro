@@ -1,7 +1,7 @@
 ---
-// Estimate calculator (P2.EST.03–06, P2.EST.08, prd.md §7.9): one step per screen, with the answers
-// in the URL (estimator.ts, estimator-controller.ts). The result step is an empty panel until
-// P2.EST.07. The scope step holds every scope field; the script shows the one for the type. Invisible until the script has read the URL, so
+// Estimate calculator (P2.EST.03–08, prd.md §7.9): one step per screen, with the answers in the URL
+// (estimator.ts, estimator-controller.ts). The result step asks /api/estimate for the range, which
+// only the server can compute (ADR-025). The scope step holds every scope field; the script shows the one for the type. Invisible until the script has read the URL, so
 // a shared link does not flash the first step, but it keeps its space, so nothing below it moves.
 import Checkbox from '@/components/forms/Checkbox.astro';
 import FieldGroup from '@/components/forms/FieldGroup.astro';
@@ -13,9 +13,11 @@ import Heading from '@/components/ui/Heading.astro';
 import Icon from '@/components/ui/Icon.astro';
 import Text from '@/components/ui/Text.astro';
 import { FEATURES, PROJECT_TYPES } from '@/data/pricing';
+import { trackAttributes } from '@/lib/analytics';
 import { fxShieldAttributes } from '@/lib/fx-shield';
 
 import {
+  CONSULTATION_PATH,
   COUNT_OPTIONS,
   EMPTY_DRAFT,
   ESTIMATE_COPY as COPY,
@@ -29,10 +31,15 @@ import {
   countRange,
   stepProgress,
   type CountField,
+  type EstimateStep,
 } from './estimator';
 
 const PROGRESS_ID = 'estimate-progress';
 const initial = stepProgress({ step: 'type', draft: EMPTY_DRAFT });
+
+// One plate behind the whole result: its lines sit so close that plates of their own would overlap
+// and darken the line above (fx-shield.css).
+const stepShield = (step: EstimateStep) => fxShieldAttributes(step === 'result' ? 'muted' : false);
 
 const countProps = (field: CountField) => ({
   id: `estimate-${field}`,
@@ -63,7 +70,12 @@ const countProps = (field: CountField) => ({
   </div>
 
   {ESTIMATE_STEPS.map((step) => (
-    <div class="estimator__step" data-estimate-step={step} hidden={step !== 'type'}>
+    <div
+      class="estimator__step"
+      data-estimate-step={step}
+      hidden={step !== 'type'}
+      {...stepShield(step)}
+    >
       <Heading
         level={2}
         size="h3"
@@ -133,9 +145,32 @@ const countProps = (field: CountField) => ({
         </FieldGroup>
       )}
       {step === 'result' && (
-        <Text tone="muted" shield="muted">
-          {COPY.unfinished}
-        </Text>
+        <>
+          {/* Always in the DOM, so what the script writes into it is announced (FormStatus.astro). */}
+          <div
+            class="estimator__answer"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            data-estimate-answer
+          >
+            <p class="estimator__price" data-estimate-price hidden />
+            <Text size="lead" tone="muted" shield={false} data-estimate-detail />
+          </div>
+          <div class="estimator__retry" data-estimate-retry hidden>
+            <Button variant="secondary">{COPY.retry}</Button>
+          </div>
+          <div class="estimator__included">
+            <Heading level={3} size="body" shield={false}>
+              {COPY.includedTitle}
+            </Heading>
+            {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list" (see Stack). */}
+            <ul class="estimator__list" role="list" data-estimate-summary />
+          </div>
+          <Text size="small" tone="muted" shield={false} measure>
+            {COPY.disclaimer}
+          </Text>
+        </>
       )}
     </div>
   ))}
@@ -149,7 +184,23 @@ const countProps = (field: CountField) => ({
       {COPY.next}
       <Icon name="arrow-right" slot="icon-end" />
     </Button>
+    <Button
+      href={CONSULTATION_PATH}
+      size="lg"
+      data-estimate-cta
+      hidden
+      {...trackAttributes('cta_book_call_click', { location: 'estimate' })}
+    >
+      {COPY.cta}
+    </Button>
   </div>
+
+  <template data-estimate-item-template>
+    <li class="estimator__item">
+      <Icon name="check" size="sm" />
+      <span></span>
+    </li>
+  </template>
 
   <template data-field-error-template>
     <p class="field__error">
@@ -228,6 +279,49 @@ const countProps = (field: CountField) => ({
     padding-inline-start: calc(1.5rem + var(--space-3));
   }
 
+  /* Two lines of room from the start, so the list below does not jump when the answer arrives. */
+  .estimator__answer {
+    display: grid;
+    gap: var(--space-2);
+    align-content: end;
+    min-block-size: calc(var(--text-h2) * var(--leading-h2) + 2 * var(--space-6));
+  }
+
+  .estimator__price {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-h2);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-h2);
+    letter-spacing: var(--tracking-h2);
+  }
+
+  .estimator__included {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .estimator__list {
+    display: grid;
+    gap: var(--space-2);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .estimator__list :global(.estimator__item) {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+  }
+
+  .estimator__list :global(.estimator__item svg) {
+    flex: none;
+    color: var(--color-accent);
+  }
+
+  .estimator__price[hidden],
+  .estimator__retry[hidden],
   .estimator__step[hidden],
   .estimator__step :global(.estimator__feature[hidden]),
   .estimator__actions :global([hidden]) {

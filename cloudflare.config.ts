@@ -20,6 +20,7 @@ const LOCAL_SECRETS = [
   'RESEND_API_KEY',
   'LEAD_TOKEN_SECRET',
   'IP_HASH_SALT',
+  'ESTIMATE_PRICING',
 ] as const;
 
 const localSecrets = existsSync('.dev.vars')
@@ -34,6 +35,7 @@ interface IsolatedResources {
   rlFormsNamespace: string;
   rlCspNamespace: string;
   rlDownloadNamespace: string;
+  rlEstimateNamespace: string;
 }
 
 const PRODUCTION: IsolatedResources = {
@@ -41,6 +43,7 @@ const PRODUCTION: IsolatedResources = {
   rlFormsNamespace: '1001',
   rlCspNamespace: '1003',
   rlDownloadNamespace: '1005',
+  rlEstimateNamespace: '1007',
 };
 
 const PREVIEW: IsolatedResources = {
@@ -48,6 +51,7 @@ const PREVIEW: IsolatedResources = {
   rlFormsNamespace: '1002',
   rlCspNamespace: '1004',
   rlDownloadNamespace: '1006',
+  rlEstimateNamespace: '1008',
 };
 
 // `isPreview` is true only in a build with CLOUDFLARE_PREVIEW_BUILD=true (deploy.yml, ADR-016).
@@ -92,6 +96,11 @@ export default defineConfig(({ isPreview }) => {
         // /api/guide/download (tech.md §9.5, P2.LEAD.05): 10 requests / 60 s per key.
         RL_DOWNLOAD: bindings.rateLimit({
           namespace: resources.rlDownloadNamespace,
+          simple: { limit: 10, period: 60 },
+        }),
+        // /api/estimate (tech.md §9.3, P2.EST.09): 10 requests / 60 s per key.
+        RL_ESTIMATE: bindings.rateLimit({
+          namespace: resources.rlEstimateNamespace,
           simple: { limit: 10, period: 60 },
         }),
       },

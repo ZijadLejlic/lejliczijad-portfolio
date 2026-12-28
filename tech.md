@@ -983,8 +983,19 @@ ContactInput = z.object({
 Efekti: email Zijadu (`to: CONTACT_TO`, `reply_to: email`) + auto-reply klijentu. Turnstile `action: 'contact'`.
 
 ### 9.3 `POST /api/estimate`
-Ulaz: `EstimateInput` (tip, obim, funkcionalnosti, rok; sve enumi i ograničeni brojevi) + `name`, `email`, `consent`, `website`, `elapsedMs`, `turnstileToken`.
-Server računa `estimate(input, pricing)` iz `src/lib/estimate.ts` s cjenovnikom iz tajne `ESTIMATE_PRICING` (§11.3) i šalje rezultat emailom. Izračun poslan od klijenta se ignoriše. Turnstile `action: 'estimate'`.
+Ulaz: `EstimateInput` (tip, obim, funkcionalnosti, rok; sve enumi i ograničeni brojevi). Server računa `estimate(input, pricing)` iz `src/lib/estimate.ts` s cjenovnikom iz tajne `ESTIMATE_PRICING` (§11.3) i odmah vraća rezultat ([ADR-028](docs/adr/028-estimate-two-endpoints.md)):
+```json
+{ "ok": true, "estimate": { "kind": "range", "priceLow": 4500, "priceHigh": 7000, "weeksLow": 4, "weeksHigh": 7 } }
+{ "ok": true, "estimate": { "kind": "scope", "priceFrom": 9999 } }
+```
+**Implementacija (P2.EST.09):** `handleEstimate()` u `src/server/estimate.ts`, ruta `src/pages/api/estimate.ts`.
+- **Redoslijed:** koraci 1–6 iz §9.1 (tijelo najviše 2 KB) → `RL_ESTIMATE` (10/60 s, ključ `estimate:<hashIp>`, `namespace` 1007 produkcija, 1008 preview) → cjenovnik → izračun. Bez koraka 7 i 9 i bez dnevnog brojača, jer ruta ne prima lične podatke, ništa ne šalje i ništa ne čuva.
+- **Izračun klijenta se ne prima:** shema je strict, pa tijelo s cijenom, satnicom ili gotovom procjenom dobija 422, bez `fields`.
+- **Satnica ne izlazi:** odgovor sadrži samo zaokružen raspon. Prazan ili neispravan cjenovnik daje **503** i log `misconfigured` (`step: 'pricing'`), bez ijedne brojke; binding ili `IP_HASH_SALT` koji fali daje 503 (`step: 'rate_limit'`).
+- **Lokalno:** `.dev.vars.example` ima izmišljen cjenovnik. Preview treba i `ESTIMATE_PRICING` i `IP_HASH_SALT` ([secrets-rotation.md §4.8](docs/security/secrets-rotation.md)).
+- Testovi: `tests/api/estimate.test.ts` (pravi `RL_ESTIMATE`), `tests/api/estimate-route.test.ts`; izmišljeni cjenovnik je `tests/fixtures/pricing.ts`.
+
+**Slanje emailom (P2.EST.10):** poseban `POST /api/estimate/email`: isti odgovori + `name`, `email`, `consent`, `website`, `elapsedMs`, `turnstileToken`, sa svim koracima iz §9.1 i Turnstile `action: 'estimate'`. Server i tu sam računa procjenu.
 
 ### 9.4 `POST /api/lead`
 Ulaz: `name`, `email`, `consent`, `website`, `elapsedMs`, `turnstileToken`. Izlaz: email s linkom `https://lejliczijad.com/api/guide/download?token=…` + obavijest Zijadu. Turnstile `action: 'lead'`.
@@ -1030,15 +1041,16 @@ Ulaz: `name`, `email`, `consent`, `website`, `elapsedMs`, `turnstileToken`. Izla
 | `RESEND_API_KEY` | **secret** | Worker | ograničen na "sending access" za domenu |
 | `LEAD_TOKEN_SECRET` | **secret** | Worker | 32+ nasumičnih bajta |
 | `IP_HASH_SALT` | **secret** | Worker | za logove |
+| `ESTIMATE_PRICING` | **secret** | Worker | cjenovnik kalkulatora kao JSON (§11.3, ADR-025) |
 | `CONTACT_TO` | var | Worker | `support@lejliczijad.com` |
 | `MAIL_FROM` | var | Worker | `Zijad Lejlić <support@lejliczijad.com>` |
-| `RL_FORMS`, `RL_DOWNLOAD`, `RL_CSP` | binding | Worker | Rate Limiting (`RL_CSP`: `/api/csp-report`, 30/60 s) |
+| `RL_FORMS`, `RL_DOWNLOAD`, `RL_CSP`, `RL_ESTIMATE` | binding | Worker | Rate Limiting (`RL_CSP`: `/api/csp-report`, 30/60 s; `RL_ESTIMATE`: `/api/estimate`, 10/60 s) |
 | `RL_DAILY` | KV | Worker | dnevni brojač |
 | `GUIDES` | R2 | Worker | privatni bucket |
 
 Lokalno: `.env` (build, `PUBLIC_*`) i `.dev.vars` (Worker runtime), oba u gitignoreu; šabloni su `.env.example` i `.dev.vars.example`. Turnstile test ključevi (provjereno 2026-11-25 u [Cloudflare docs](https://developers.cloudflare.com/turnstile/troubleshooting/testing/)): sitekey `1x00000000000000000000AA` / secret `1x0000000000000000000000000000000AA` uvijek prolaze, `2x00000000000000000000AB` / `2x0000000000000000000000000000000AA` uvijek padaju.
 
-**Shema (P1.ENV.07):** `env.schema` u `astro.config.ts` (`astro:env`). `PUBLIC_SITE_URL` i `PUBLIC_DEPLOY_ENV` su obavezni; build pada s `EnvInvalidVariables` porukom ako fale ili nisu ispravni. Validacija se okida kad se `astro:env/client` prvi put importuje, zato ga `src/lib/deploy-env.ts` importuje i koristi u svakoj stranici. `PUBLIC_TURNSTILE_SITE_KEY` je obavezan od P1.CONT.04 (testni ključ u produkciji ruši build, §6.3); `PUBLIC_UMAMI_WEBSITE_ID` je opcioni u shemi, ali produkcijski build bez važećeg ID-a (UUID) pada u `umamiScript()` (P1.ANL.02, §15). Worker varijable (`TURNSTILE_SECRET`, `RESEND_API_KEY`, `LEAD_TOKEN_SECRET`, `IP_HASH_SALT`, `CONTACT_TO`, `MAIL_FROM`) su u shemi s `access: 'secret'` samo kao popis. **API rute ne importuju `astro:env/server`** (P1.QA.10): taj import validira sve secrete odjednom i baca grešku prije zaštita rute, pa bi jedan koji fali dao goli 500 bez JSON-a i headera. Rute ih čitaju iz `cloudflare:workers` `env` preko `envString()` (`src/server/env.ts`); vrijednost koja fali (ili `IP_HASH_SALT` kraći od 32 znaka) daje 503 `internal_error`.
+**Shema (P1.ENV.07):** `env.schema` u `astro.config.ts` (`astro:env`). `PUBLIC_SITE_URL` i `PUBLIC_DEPLOY_ENV` su obavezni; build pada s `EnvInvalidVariables` porukom ako fale ili nisu ispravni. Validacija se okida kad se `astro:env/client` prvi put importuje, zato ga `src/lib/deploy-env.ts` importuje i koristi u svakoj stranici. `PUBLIC_TURNSTILE_SITE_KEY` je obavezan od P1.CONT.04 (testni ključ u produkciji ruši build, §6.3); `PUBLIC_UMAMI_WEBSITE_ID` je opcioni u shemi, ali produkcijski build bez važećeg ID-a (UUID) pada u `umamiScript()` (P1.ANL.02, §15). Worker varijable (`TURNSTILE_SECRET`, `RESEND_API_KEY`, `LEAD_TOKEN_SECRET`, `IP_HASH_SALT`, `ESTIMATE_PRICING`, `CONTACT_TO`, `MAIL_FROM`) su u shemi s `access: 'secret'` samo kao popis. **API rute ne importuju `astro:env/server`** (P1.QA.10): taj import validira sve secrete odjednom i baca grešku prije zaštita rute, pa bi jedan koji fali dao goli 500 bez JSON-a i headera. Rute ih čitaju iz `cloudflare:workers` `env` preko `envString()` (`src/server/env.ts`); vrijednost koja fali (ili `IP_HASH_SALT` kraći od 32 znaka) daje 503 `internal_error`.
 
 ---
 
@@ -1099,7 +1111,7 @@ Procjena se računa samo na serveru, a brojke su u Worker tajni `ESTIMATE_PRICIN
 - `src/server/schemas/estimate.ts`: `estimateInputSchema` (strict, po tipu projekta) i `parsePricingConfig()`, koji za praznu ili neispravnu tajnu vraća `null`.
 - Ulaz: stranice samo za Business website i Website + CMS/blog, uloge samo za web aplikacije, pisanje sadržaja kao broj stranica teksta. Trajanje videa se ne unosi, jer je cijena po videu zadata tipom.
 
-### 11.4 UI i stanje u URL-u (P2.EST.03–06, P2.EST.08, [ADR-027](docs/adr/027-estimate-astro-vanilla.md))
+### 11.4 UI i stanje u URL-u (P2.EST.03–08, [ADR-027](docs/adr/027-estimate-astro-vanilla.md))
 - **Fajlovi:** `src/components/sections/Estimator.astro` (koraci), `estimator.ts` (čista pravila: copy, koraci po tipu, čitanje i pisanje URL-a), `estimator-controller.ts` (ponašanje). Testovi: `tests/unit/components/estimator.test.ts`, `tests/e2e/estimate.spec.ts`.
 - **Koraci:** `type`, `scope`, `features`, `timeline`, `result`. `stepsFor(type)` preskače korak bez pitanja: Landing page i Web shop nemaju `scope`, video tipovi nemaju `features`. Napredak ("Step 2 of 4") broji samo korake izabranog tipa.
 - **URL:** `/estimate#type=web-app&roles=3&integrations=2&languages=1&copy=4&features=auth.payments&timeline=fast&step=features`. Pišu se samo odgovori koji važe za tip i razlikuju se od početne vrijednosti. Pri čitanju se nepoznato ignoriše, brojevi se svode na `ESTIMATE_LIMITS`, a link bez ispravnog tipa počinje od prvog koraka.
@@ -1107,7 +1119,11 @@ Procjena se računa samo na serveru, a brojke su u Worker tajni `ESTIMATE_PRICIN
 - **Pristupačnost:** nakon promjene koraka fokus ide na naslov koraka, čiji je opis napredak. Greška za tip stoji na `radiogroup` fieldsetu (`setGroupError()` u `form-dom.ts`).
 - **Polja:** `scope` prikazuje jedno brojčano polje po tipu (`scopeField()`), `features` checkboxove iz `featuresFor(type)` i tri brojčana polja (`EXTRA_COUNTS`), a `timeline` Standard (početno) ili Fast-track. Tekstovi su u `*_OPTIONS` u `estimator.ts`.
 - **Brojevi:** `readCount()` prima samo cijele brojeve unutar `ESTIMATE_LIMITS`. Ispravan broj se pamti dok se kuca, a u URL ide na `change`. Neispravan se prijavljuje tek na Continue: greška ispod polja i fokus na prvo neispravno. Povratak na korak vraća zadnji ispravan broj.
-- **Rezultat (P2.EST.07):** sadržaj ide u panel `result` u `Estimator.astro` umjesto teksta `ESTIMATE_COPY.unfinished`. `state.draft` pamti i odgovore koji ne važe za trenutni tip, pa se zahtjev serveru gradi samo od polja koja tip pita (`scopeField()`, `featuresFor()`).
+- **Rezultat (P2.EST.07):** korak `result` šalje odgovore na `/api/estimate` i prikazuje raspon i sedmice (ili "From €…"), "What's included", napomenu da ovo nije ponuda i CTA na `/contact#project-consultation`.
+  - `estimateRequest()` uzima samo polja koja tip pita, jer `state.draft` pamti i odgovore date za drugi tip. "What's included" (`estimateSummary()`) nabraja samo ono što je posjetilac izabrao i ne obećava ništa više (Zijad, 2026-12-28).
+  - Isti odgovori se ne šalju dvaput: Nazad pa Continue bez izmjene pokazuje već dobijeni rezultat. Napuštanje koraka prekida zahtjev; timeout je 15 s. Greška i 429 imaju svoju poruku i "Try again".
+  - Rezultat se upisuje u `role="status"` koji je stalno u DOM-u, pa ga čitač ekrana najavi. Cijeli korak ima jednu FX podlogu, jer bi se podloge zbijenih redova preklapale.
+- **Prije objave:** `ESTIMATE_PRICING` mora biti postavljen u produkciji, inače rezultat uvijek javlja grešku.
 - **Nije objavljeno:** stranica je u `src/pages/_estimate/index.astro`, a `DEV_PAGES` je servira samo u `astro dev` i PR previewima. **Objava:** premjestiti je u `src/pages/estimate.astro` i obrisati unos iz `DEV_PAGES`; link u footeru, Estimate dugmad i dijelovi u Privacy Policyju i Terms se tada pojavljuju sami.
 
 ---
@@ -1447,5 +1463,6 @@ Format: `ADR-NNN · Naslov · Status (Accepted/Superseded) · Datum · Kontekst 
 | ADR-025 | Kalkulator računa samo na serveru, cjenovnik je u Worker tajni `ESTIMATE_PRICING` ([docs/adr/025-estimate-pricing-secret.md](docs/adr/025-estimate-pricing-secret.md)) | Accepted |
 | ADR-026 | `cloudflare.config.ts` i `cf` umjesto `wrangler.jsonc` i `wrangler deploy`; `wrangler` ostaje za rollback, tail i secrete ([docs/adr/026-cf-deploy-config.md](docs/adr/026-cf-deploy-config.md)) | Accepted |
 | ADR-027 | Kalkulator je Astro + vanilla TS, a ne Svelte; odgovori i korak su u fragmentu URL-a ([docs/adr/027-estimate-astro-vanilla.md](docs/adr/027-estimate-astro-vanilla.md)) | Accepted |
+| ADR-028 | Procjena (`/api/estimate`) i njeno slanje emailom (`/api/estimate/email`) su dva endpointa ([docs/adr/028-estimate-two-endpoints.md](docs/adr/028-estimate-two-endpoints.md)) | Accepted |
 
 Nove ADR-ove agent dodaje u `docs/adr/NNN-naslov.md`, a ovu tabelu ažurira u istom PR-u.
