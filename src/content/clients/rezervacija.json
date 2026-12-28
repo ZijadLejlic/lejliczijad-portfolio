@@ -1,0 +1,7 @@
+{
+  "id": "rezervacija",
+  "name": "Rezervacija",
+  "logo": "./rezervacija.png",
+  "url": "https://rezervacija.app",
+  "consent": true
+}
