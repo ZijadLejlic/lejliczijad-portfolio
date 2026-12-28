@@ -78,7 +78,6 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
       'fuel stock and debt tracking software',
       'Karamujić Petrol',
     ],
-    reserved: true,
   },
   {
     path: '/work/limont',
@@ -89,14 +88,12 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
       'delivery note and invoice PDF generator',
       'Limont',
     ],
-    reserved: true,
   },
   {
     path: '/work/kp-bau',
     kind: 'case-study',
     primary: 'construction company management software',
     secondary: ['construction company website', 'fleet and material stock tracking app', 'KP Bau'],
-    reserved: true,
   },
   {
     path: '/work/rezervacija',

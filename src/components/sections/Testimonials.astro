@@ -1,0 +1,31 @@
+---
+// Home Testimonials (P1.HOME.08): every published testimonial in the slider from P1.DS.15.
+import { getCollection } from 'astro:content';
+
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import TestimonialSlider from '@/components/ui/TestimonialSlider.astro';
+import Text from '@/components/ui/Text.astro';
+import { revealAttributes } from '@/lib/motion';
+
+import { TESTIMONIALS_COPY, orderTestimonials } from './testimonials';
+
+const items = orderTestimonials(await getCollection('testimonials')).map((entry) => entry.data);
+---
+
+<Section aria-labelledby="testimonials-title">
+  <Stack gap={6}>
+    <Stack gap={4} align="start">
+      <Eyebrow tone="accent">03 / {TESTIMONIALS_COPY.eyebrow}</Eyebrow>
+      <Heading level={2} id="testimonials-title" {...revealAttributes('words')}>
+        {TESTIMONIALS_COPY.title}
+      </Heading>
+      <Text size="lead" tone="muted" shield="muted">
+        {TESTIMONIALS_COPY.lead}
+      </Text>
+    </Stack>
+    <TestimonialSlider label={TESTIMONIALS_COPY.label} items={items} />
+  </Stack>
+</Section>

@@ -8,6 +8,7 @@ import Hero from '@/components/sections/Hero.astro';
 import ProcessTeaser from '@/components/sections/ProcessTeaser.astro';
 import SelectedWork from '@/components/sections/SelectedWork.astro';
 import Services from '@/components/sections/Services.astro';
+import Testimonials from '@/components/sections/Testimonials.astro';
 import { HOME_META } from '@/components/sections/hero';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { isPublished } from '@/layouts/case-study';
@@ -35,6 +36,7 @@ const projects = (
   <Hero />
   <SelectedWork projects={projects} />
   <Services />
+  <Testimonials />
   <ProcessTeaser />
   <FinalCta orbit />
 </BaseLayout>

@@ -47,7 +47,7 @@ const settle = (page: Page): Promise<void> =>
 test.describe('TestimonialSlider', () => {
   test('is a labelled carousel of numbered slides', async ({ page }) => {
     const { root } = await open(page);
-    await expect(root).toHaveAttribute('role', 'region');
+    await expect(root).toHaveRole('region');
     await expect(root).toHaveAttribute('aria-roledescription', 'carousel');
     await expect(root).toHaveAttribute('aria-label', 'Demo client testimonials');
     const slides = root.locator('[data-testimonial-slide]');
