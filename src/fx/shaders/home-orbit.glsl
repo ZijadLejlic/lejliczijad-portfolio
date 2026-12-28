@@ -16,7 +16,8 @@
 //           uSignMix (sign of the open service and its change into the next one), uButton (centre and
 //           half size of the last button, CSS px), uButtonGap (px between its edge and the ring),
 //           uGather (0 = one ring around the copy, 1 = part of it circles the button), uProject (selected project), uFlight (screens scrolled since the hero, moves
-//           the tunnel of the flight). The project pictures (P1.FX.25, src/fx/pictures): uPictures
+//           the tunnel of the flight), uClients (centre and radii of the ring of client logos,
+//           CSS px), uClientWay (angle of the first logo, number of logos, half width of one). The project pictures (P1.FX.25, src/fx/pictures): uPictures
 //           (1 = drawn on the canvas), uPictureA, uPictureB, uPictureChange, uPictureShown (see
 //           project-picture.frag.glsl), uPicturePanel (plane px → page px), uPictureSize (px).
 uniform float uOrbit;
@@ -38,6 +39,8 @@ uniform float uButtonGap;
 uniform float uGather;
 uniform float uProject;
 uniform float uFlight;
+uniform vec4 uClients;
+uniform vec3 uClientWay;
 uniform float uPictures;
 uniform float uPictureShown;
 uniform float uPictureChange;
@@ -528,6 +531,36 @@ Grain contactRing(vec4 a, vec4 b) {
   return g;
 }
 
+// The ring under the client logos (P1.HOME.04), flat on the page so it runs exactly where CSS moves
+// them. Part of it is a tail of dust behind every logo; the light stops short of the logos.
+Grain clientRing(vec4 a, vec4 b) {
+  float tail = step(b.y, 0.5);
+  float gap = TURN / uClientWay.y;
+  float back = a.x * sqrt(a.x);
+  float th = mix(TURN * a.x + uOrbitTime * 0.06,
+    uClientWay.x + (floor(b.z * uClientWay.y) - 1.25 * back) * gap, tail);
+  float near = 0.5 + 0.5 * sin(th);
+  float lane = floor(a.y * 9.0) / 9.0 - 0.45 + spread(a.z) * 0.05;
+  float across = mix(lane * 0.2, spread(a.y) * mix(0.02, 0.3, back), tail) +
+    0.012 * sin(3.0 * th - uOrbitTime * 0.5) + step(0.93, b.x) * (a.w - 0.5) * 0.3;
+  // The near side is wider, like a disk seen from above.
+  across *= mix(0.45, 1.5, near);
+  vec2 way = vec2(cos(th), sin(th)) * uClients.zw;
+  // Px along the ring to the nearest logo.
+  float beside = abs(fract((th - uClientWay.x) / gap + 0.5) - 0.5) * gap *
+    length(vec2(way.y * uClients.z / uClients.w, way.x * uClients.w / uClients.z));
+  float room = uClientWay.z * mix(0.5, 1.3, near);
+  Grain g;
+  g.pos = onPage(uClients.xy) + vec3(way.x, -way.y, 0.0) * (1.0 + across);
+  g.white = mix(0.4 + 0.6 * b.w, 1.0, tail);
+  g.blue = mix(0.3, smoothstep(0.0, 0.45, back), tail);
+  g.alpha = mix(0.42, 0.8 * pow(1.0 - back, 1.5), tail) * mix(0.35, 1.2, near) *
+    smoothstep(0.7 * room, 1.3 * room, beside);
+  g.size = mix(1.1, 1.9, near);
+  g.tint = vec4(0.0);
+  return g;
+}
+
 Grain orbitShape(int section, vec4 a, vec4 b) {
   Grain g;
   if (section == 0) g = heroStream(a, b);
@@ -535,7 +568,8 @@ Grain orbitShape(int section, vec4 a, vec4 b) {
   else if (section == 2) g = serviceSign(a, b);
   else if (section == 3) g = processPath(a, b);
   else if (section == 4) g = contactRing(a, b);
-  else g = flightTunnel(a, b);
+  else if (section == 5) g = flightTunnel(a, b);
+  else g = clientRing(a, b);
   return g;
 }
 

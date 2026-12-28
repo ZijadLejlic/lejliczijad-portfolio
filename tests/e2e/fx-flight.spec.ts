@@ -129,14 +129,14 @@ test.describe('flight layout', () => {
     await expect(heading).toHaveCSS('opacity', '1');
   });
 
-  test('tabs from the hero straight to the first project', async ({
+  test('tabs from the last client logo straight to the first project', async ({
     page,
     isMobile,
     browserName,
   }) => {
     test.skip(isMobile, 'No keyboard on touch projects.');
     await openStage(page);
-    await page.locator('.hero__actions a').last().focus();
+    await page.locator('[data-orbit="clients"] a').last().focus();
     // Safari only tabs to links with Alt.
     await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
     const first = page.locator('[data-selected-work] a').first();

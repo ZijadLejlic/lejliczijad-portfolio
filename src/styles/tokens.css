@@ -209,6 +209,9 @@
      is static under reduced motion, so it needs no reduced-motion override. */
   --dur-marquee: 40s;
 
+  /* One lap of the client logos around their ring (P1.HOME.04); static under reduced motion too. */
+  --dur-orbit: 64s;
+
   /* Easing. The magnetic "spring" return is GSAP elastic.out(1, 0.5) in JS, not a CSS token. */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);

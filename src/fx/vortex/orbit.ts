@@ -13,6 +13,8 @@ const SECTIONS = ['hero', 'work', 'services', 'process', 'contact'] as const;
 const WORK = SECTIONS.indexOf('work');
 /** The flight between the hero and the work (P1.FX.24); a shape of its own, without an anchor. */
 const FLIGHT = SECTIONS.length;
+/** The ring of client logos between the hero and the flight (P1.HOME.04). */
+const CLIENTS = FLIGHT + 1;
 const STEPS = 5;
 /** How fast values follow the page (1/s), independent of the frame rate. */
 const FOLLOW = 9;
@@ -113,14 +115,20 @@ export function createOrbit(
     uGather: { value: 0 },
     uProject: { value: 0 },
     uFlight: { value: 0 },
+    uClients: { value: new Vector4(0, 0, 1, 1) },
+    uClientWay: { value: new Vector3(0, 1, 0) },
   };
   function readPage() {
     const button = document.querySelector('[data-orbit="contact"] [data-magnetic]');
+    const clients = document.querySelector('[data-orbit="clients"]');
     const anchors = SECTIONS.map((id) => document.querySelector(`[data-orbit="${id}"]`));
     return {
       body: document.body,
       anchors,
       sections: anchors.map((a) => a?.closest('section')),
+      clients,
+      clientSection: clients?.closest('section'),
+      logos: [...(clients?.querySelectorAll('[data-client]') ?? [])],
       steps: [...document.querySelectorAll('[data-process-steps] i')],
       services: [...document.querySelectorAll<HTMLDetailsElement>('[data-services] details')],
       projects: [...document.querySelectorAll('[data-selected-work] a')],
@@ -133,6 +141,25 @@ export function createOrbit(
   // Sections passed so far; null until the first frame on a page, which starts in place.
   let position: number | null = null;
   let flying = false;
+  /** Reads the ring from its first logo, which CSS moves (Clients.astro), so both stay together. */
+  function updateClients(ring: Element) {
+    const [first] = page.logos;
+    const inner = first?.firstElementChild;
+    if (!first || !inner) return;
+    const box = ring.getBoundingClientRect();
+    const place = first.getBoundingClientRect();
+    const logo = inner.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const radiusX = Math.max((box.width - place.width) / 2, 1);
+    const radiusY = Math.max((box.height - place.height) / 2, 1);
+    uniforms.uClients.value.set(x, y, radiusX, radiusY);
+    const phase = Math.atan2(
+      (logo.top + logo.height / 2 - y) / radiusY,
+      (place.left + place.width / 2 - x) / radiusX,
+    );
+    uniforms.uClientWay.value.set(phase, page.logos.length, place.width / 2);
+  }
   /** Reads the last button every frame: it moves with the scroll and leans towards the mouse. */
   function updateButton(delta: number, height: number, arrived: boolean) {
     const { button, label } = page;
@@ -198,11 +225,17 @@ export function createOrbit(
           position === null ? flown : follow(uniforms.uFlight.value, flown, FOLLOW, delta);
       } else if (present.length > 0) target += sectionProgress(top, height);
       present.push(i);
+      if (i === 0 && page.clients && page.clientSection) {
+        updateClients(page.clients);
+        target += sectionProgress(page.clientSection.getBoundingClientRect().top, height);
+        present.push(CLIENTS);
+      }
     });
     // The flight is one more section on the way: keep the place on screen when it comes or goes.
     if (flying !== Boolean(stage)) {
       flying = Boolean(stage);
-      if (position !== null && position >= 1) position += flying ? 1 : -1;
+      const before = present.includes(CLIENTS) ? 2 : 1;
+      if (position !== null && position >= before) position += flying ? 1 : -1;
     }
     // A jump (End, an anchor link) travels through the sections instead of teleporting.
     position = position === null ? target : follow(position, target, FOLLOW, delta);

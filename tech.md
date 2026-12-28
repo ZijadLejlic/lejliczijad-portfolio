@@ -639,6 +639,7 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 | `--dur-fade` | 150 ms (jedina animacija dozvoljena uz reduced motion) |
 | `--dur-pulse` | 2000 ms (jedan ciklus pulsa tačke dostupnosti, P1.DS.12) |
 | `--dur-marquee` | 40 s (jedan krug trake s logotipima, P1.DS.16; uz reduced motion traka je statična) |
+| `--dur-orbit` | 64 s (jedan krug logotipa klijenata po prstenu, P1.HOME.04; uz reduced motion stoje) |
 | `--ease-out` | `cubic-bezier(0.22, 1, 0.36, 1)` |
 | `--ease-in-out` | `cubic-bezier(0.65, 0, 0.35, 1)` |
 | `--ease-spring` | GSAP `elastic.out(1, 0.5)` samo za magnetni povratak (konstanta u JS-u, nije CSS token) |
@@ -768,6 +769,12 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
   - **Prsten oko zadnjeg dugmeta (P1.FX.26):** kad zadnja sekcija stigne i dugme je na ekranu, 30 % čestica pređe iz velikog prstena i kruži uz ivicu dugmeta (`buttonRing()`, `uGather`, 1,6 s). Kad dugme ode s ekrana, vrate se.
     - `orbit.ts` čita `[data-magnetic]` u svakom frejmu: veličinu s dugmeta, a sredinu s njegovog natpisa, jer se magnetno pomjera samo natpis (§7.5).
     - Uz fokus tastature prsten se odmakne, da okvir fokusa ostane čist. Miš ga ne rastjeruje. Odsjaj prođe istu tačku manje od jednom u sekundi.
+  - **Prsten klijenata (P1.HOME.04):** `Clients.astro` + `clients.ts` (između heroja i projekata). Logotipi kruže čistim CSS-om, a čestice crtaju isti prsten (`clientRing()`).
+    - Krug su dvije animacije naprijed-nazad pomjerene za četvrt kruga: lijevo-desno na `<li>`, gore-dolje i veličina na sadržaju. Mijenjaju se samo `transform` i `opacity`, pa radi i bez JS-a i bez FX-a. Jedan krug je `--dur-orbit`.
+    - `orbit.ts` svaki frame čita mjesto prvog logotipa (`uClients`, `uClientWay`), pa repovi praha prate logotipe i kad stanu. U `orbitLeg()` je to sekcija 6.
+    - Mjesta su fiksna (`CLIENT_PLACES`), jer CSP ne dozvoljava inline stilove. Novi klijent traži novo mjesto u `CLIENT_ORDER` i u CSS-u, inače build pada.
+    - Kretanje staje na hover i fokus logotipa. Uz reduced motion i u printu logotipi stoje u centriranim redovima. Logotip vodi na case study ako je objavljen.
+    - Testovi: `tests/unit/components/clients.test.ts`, `tests/unit/fx/orbit.test.ts`, `tests/e2e/clients.spec.ts`. Izgled i mjerenja: `docs/design/p1-home-04/`.
   - **Tierovi:** `orbitGain()` pojačava čestice na medium i low tieru, gdje ih je manje.
   - Testovi: `tests/unit/fx/orbit.test.ts`, `tests/unit/fx/vortex-particles.test.ts`, `tests/e2e/home-orbit.spec.ts`. Izgled i mjerenja: `docs/design/p1-fx-23/`.
 - Dev: `/_dev/fx?scene=vortex` (mišem se pomjera polje, a polje `Mouse` pokazuje njegovu jačinu i poziciju; `&fx=high|medium|low` forsira tier, `&fx=off` ne pokreće ništa, `&panel=off` za screenshotove). Testovi: `tests/unit/fx/vortex-simulation.test.ts`, `vortex-particles.test.ts` (lažni compute renderer, bez WebGL-a) i `tests/e2e/fx-vortex.spec.ts`.

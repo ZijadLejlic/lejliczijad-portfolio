@@ -43,7 +43,7 @@ describe('Home orbit', () => {
     }));
     vi.stubGlobal('document', {
       body: {},
-      querySelector: (selector: string) => (selector.includes('magnetic') ? null : anchor),
+      querySelector: (selector: string) => (/magnetic|clients/.test(selector) ? null : anchor),
       querySelectorAll: (selector: string) => (selector.includes('process') ? markers : []),
     });
     const { uniforms, update } = createOrbit(pointer);
@@ -67,7 +67,7 @@ describe('Home orbit', () => {
     vi.stubGlobal('document', {
       body: {},
       querySelector: (selector: string) =>
-        selector.includes('magnetic')
+        /magnetic|clients/.test(selector)
           ? null
           : at(() => (selector.includes('hero') ? 0 : contactTop)),
       querySelectorAll: () => [],
@@ -110,7 +110,7 @@ describe('Home orbit', () => {
     vi.stubGlobal('document', {
       body: {},
       querySelector: (selector: string) =>
-        selector.includes('magnetic')
+        /magnetic|clients/.test(selector)
           ? null
           : at(Object.entries(tops).find(([id]) => selector.includes(id))?.[1] ?? 4000),
       querySelectorAll: () => [],
@@ -132,6 +132,65 @@ describe('Home orbit', () => {
     expect([uniforms.uFrom.value, uniforms.uMix.value]).toEqual([1, 0]);
   });
 
+  describe('client ring', () => {
+    const box = (left: number, top: number, width: number, height: number) => () => ({
+      left,
+      top,
+      width,
+      height,
+    });
+    /** A page whose ring is 1000 × 500 px at 0, 0 and whose first logo is at the front. */
+    function open(
+      tops: Record<string, number>,
+      stage: () => { top: number; bottom: number } | null,
+    ) {
+      const section = (id: string) => ({
+        getBoundingClientRect: () => box(0, tops[id] ?? 4000, 10, 10)(),
+      });
+      const logo = {
+        getBoundingClientRect: box(400, 200, 200, 100),
+        firstElementChild: { getBoundingClientRect: box(400, 400, 200, 100) },
+      };
+      vi.stubGlobal('document', {
+        body: {},
+        querySelector: (selector: string) => {
+          if (selector.includes('magnetic')) return null;
+          const id = /data-orbit="(\w+)"/.exec(selector)?.[1] ?? '';
+          return {
+            getBoundingClientRect: box(0, 0, 1000, 500),
+            closest: () => section(id),
+            querySelectorAll: () => Array.from({ length: 8 }, () => logo),
+          };
+        },
+        querySelectorAll: () => [],
+      });
+      return createOrbit(pointer, stage);
+    }
+
+    it('takes the radii and the angle from the logos that CSS moves', () => {
+      const { uniforms, update } = open({ hero: -800, clients: 0 }, () => null);
+      update(frame, viewport, 0, 0);
+      expect(uniforms.uClients.value.toArray()).toEqual([500, 250, 400, 200]);
+      const [phase, count, half] = uniforms.uClientWay.value.toArray();
+      // A quarter lap: the front of the ring, at the bottom.
+      expect(phase).toBeCloseTo(Math.PI / 2, 12);
+      expect([count, half]).toEqual([8, 100]);
+    });
+
+    it('comes between the hero and the tunnel, and holds when the tunnel goes away', () => {
+      const tops = { hero: -800, clients: 0, work: 900 };
+      let stage: { top: number; bottom: number } | null = { top: 1000, bottom: 2000 };
+      const { uniforms, update } = open(tops, () => stage);
+      const leg = () => [uniforms.uFrom.value, uniforms.uTo.value, uniforms.uMix.value];
+      update(frame, viewport, 0, 0);
+      // Section 6 is the ring, 5 the tunnel.
+      expect(leg()).toEqual([6, 5, 0]);
+      stage = null;
+      update({ ...frame, delta: 1 / 60 }, viewport, 0, 0);
+      expect(leg()).toEqual([6, 1, 0]);
+    });
+  });
+
   describe('service signs', () => {
     const step = { ...frame, delta: 1 / 60 };
     const run = (seconds: number, tick: () => void) => {
@@ -147,7 +206,7 @@ describe('Home orbit', () => {
       const rows = Array.from({ length: 6 }, (_, i) => ({ open: i === 0 }));
       vi.stubGlobal('document', {
         body: {},
-        querySelector: (selector: string) => (selector.includes('magnetic') ? null : anchor),
+        querySelector: (selector: string) => (/magnetic|clients/.test(selector) ? null : anchor),
         querySelectorAll: (selector: string) => (selector.includes('services') ? rows : []),
       });
       const { uniforms, update } = createOrbit(pointer);
