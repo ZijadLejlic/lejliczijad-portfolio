@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { PROJECT_LINES } from '@/components/sections/work-preview';
+
 import { withFxOff } from '../fixtures/fx-off';
 
 // The project pictures from particles (P1.FX.25). The first group switches the canvas pictures on by
@@ -19,6 +21,10 @@ const scrollBlock = (page: Page, share: number): Promise<void> =>
     const top = box.top + box.height / 2 - line * window.innerHeight;
     window.scrollBy({ top, behavior: 'instant' });
   }, share);
+
+/** The `share` for scrollBlock at which project `index` of `count` is halfway through its turn. */
+const shareOfProject = (index: number, count: number): number =>
+  PROJECT_LINES.FIRST - ((index + 0.5) / count) * (PROJECT_LINES.FIRST - PROJECT_LINES.LAST);
 
 test.describe('project selection', () => {
   test.use({ reducedMotion: 'no-preference' });
@@ -135,7 +141,7 @@ test.describe('project pictures with the FX', () => {
       await open(page, fx);
       await arrive(page);
       await settled(page, 0);
-      await scrollBlock(page, 0.5);
+      await scrollBlock(page, shareOfProject(1, await page.locator(ROWS).count()));
       await expect(page.locator(PREVIEW)).not.toHaveAttribute('data-picture-settled', '0');
       await settled(page, 1);
     });
