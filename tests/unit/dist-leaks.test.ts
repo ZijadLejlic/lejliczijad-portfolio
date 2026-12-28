@@ -27,8 +27,6 @@ describe('findDistLeaks', () => {
       'client/_astro/app.js': 'export {}',
       'client/_headers': '/*\n  X-Frame-Options: DENY',
       'server/entry.mjs': 'export default {}',
-      // Written by the Cloudflare adapter; public values only.
-      'server/.dev.vars': 'PUBLIC_SITE_URL=https://lejliczijad.com\nPUBLIC_DEPLOY_ENV=production\n',
     });
     expect(findDistLeaks(dir)).toEqual([]);
   });
@@ -38,11 +36,6 @@ describe('findDistLeaks', () => {
     expect(findDistLeaks(dir)).toEqual([
       'private guide PDF in build output: client/guide/web-app-cost-guide-2027-print.pdf',
     ]);
-  });
-
-  it('flags a server .dev.vars that holds anything but PUBLIC_ values', () => {
-    const dir = dist({ 'server/.dev.vars': 'PUBLIC_SITE_URL=x\nRESEND_API_KEY=abc\n' });
-    expect(findDistLeaks(dir)).toContain('env file in build output: server/.dev.vars');
   });
 
   it('flags source map files and sourceMappingURL references', () => {

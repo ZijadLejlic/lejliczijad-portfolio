@@ -6,7 +6,7 @@
 //
 // Instead, after the build this integration reads every built HTML page, hashes the inline
 // scripts, inline <style> elements and static `style` attributes, and writes ONE policy with the
-// union of those hashes into the `/*` block of dist/client/_headers. Every page, and every page the
+// union of those hashes into the `/*` block of the built _headers. Every page, and every page the
 // router swaps in, is then covered by the policy of the first document. No 'unsafe-inline' for
 // scripts or styles.
 

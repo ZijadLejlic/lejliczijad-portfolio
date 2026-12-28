@@ -179,7 +179,7 @@ Prvi endpoint s tajnom za potpis (`LEAD_TOKEN_SECRET`) i čitanjem iz R2.
 | DL-E1 | Elevation of privilege | Open redirect preko `expired` ili parametra | Odredište redirecta je fiksno | Nema parametra koji bira odredište |
 | DL-E2 | Elevation of privilege | Rotacija ključa poništava sve tokene ili stari ključ ostaje važiti | Postupak rotacije: P3.SEC.17 (`secrets-rotation.md`) | Planirati prozor važenja (7 dana) |
 
-**Stanje (2026-12-26, P2.LEAD.05):** DL-S1, DL-T1, DL-T2, DL-I2, DL-D1 i DL-E1 pokrivaju testovi u `tests/api/guide-download.test.ts` i `tests/unit/server/guide-token.test.ts`. DL-I1: odgovor i naš log ne sadrže token, a `redact_query_string` u `wrangler.jsonc` ga uklanja iz Cloudflareovog invocation loga; to još nije provjereno na produkciji. DL-D1 važi uz istu ogradu kao CON-D1 (limit je po IP-u i po lokaciji); ako limiter baci grešku, zahtjev ide dalje, ali PDF i tada traži ispravan token. DL-R1 i DL-E2 su prihvaćeni kako je opisano u tabeli.
+**Stanje (2026-12-26, P2.LEAD.05):** DL-S1, DL-T1, DL-T2, DL-I2, DL-D1 i DL-E1 pokrivaju testovi u `tests/api/guide-download.test.ts` i `tests/unit/server/guide-token.test.ts`. DL-I1: odgovor i naš log ne sadrže token, a `redactQueryString` u `cloudflare.config.ts` ga uklanja iz Cloudflareovog invocation loga; to još nije provjereno na produkciji. DL-D1 važi uz istu ogradu kao CON-D1 (limit je po IP-u i po lokaciji); ako limiter baci grešku, zahtjev ide dalje, ali PDF i tada traži ispravan token. DL-R1 i DL-E2 su prihvaćeni kako je opisano u tabeli.
 
 ## 8. Registar otvorenih rizika
 

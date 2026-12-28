@@ -480,7 +480,7 @@ describe('POST /api/contact: Turnstile (400)', () => {
   });
 });
 
-// Steps 7–8 (P1.CONT.08). The miniflare bindings in vitest.config.ts mirror wrangler.jsonc, so the
+// Steps 7–8 (P1.CONT.08). The miniflare bindings in vitest.config.ts mirror cloudflare.config.ts, so the
 // per-minute limit is the real Rate Limiting simulator, not a stub. Each test uses its own IP,
 // because the bindings keep their state for the whole file.
 function realBindings(): { perMinute: RateLimiter; daily: CounterStore } {

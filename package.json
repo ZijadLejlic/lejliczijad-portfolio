@@ -19,7 +19,7 @@
     "check:dist-leaks": "node scripts/checks/dist-leaks.ts",
     "check:headings": "node scripts/checks/headings.ts",
     "check:seo": "node scripts/checks/seo-audit.ts",
-    "check:html": "html-validate --config .htmlvalidate.json \"dist/client/*.html\" \"dist/client/!(_dev)/**/*.html\"",
+    "check:html": "html-validate --config .htmlvalidate.json \".cloudflare/output/v1/workers/default/assets/*.html\" \".cloudflare/output/v1/workers/default/assets/!(_dev)/**/*.html\"",
     "check:links": "node scripts/checks/links.ts",
     "check:links:strict": "node scripts/checks/links.ts --strict",
     "check:links:external": "node scripts/checks/links.ts --external",
@@ -54,7 +54,7 @@
     "postinstall": "node scripts/fonts/fetch.ts"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "14.4.11",
+    "@astrojs/cloudflare": "15.0.0",
     "@astrojs/mdx": "8.2.1",
     "@pmndrs/detect-gpu": "6.0.36",
     "astro": "7.5.3",
@@ -76,6 +76,7 @@
     "@types/node": "26.6.12",
     "@types/three": "0.187.0",
     "astro-eslint-parser": "3.2.0",
+    "cf": "1.4.0",
     "eslint": "10.17.0",
     "eslint-config-prettier": "10.2.0",
     "eslint-plugin-astro": "3.2.3",

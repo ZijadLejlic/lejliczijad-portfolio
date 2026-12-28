@@ -11,7 +11,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const DEFAULT_DIR = join('dist-prod-check', 'client');
+import { CLIENT_DIR } from './build-output.ts';
+
 const TEXT_FILE = /\.(html|xml|txt|json|webmanifest)$/;
 
 /** Every path under `dir` (files and folders), relative to it, with `/` separators. */
@@ -42,7 +43,7 @@ export function findDevPageLeaks(dir: string): string[] {
 }
 
 function main(): number {
-  const dir = resolve(process.argv[2] ?? DEFAULT_DIR);
+  const dir = resolve(process.argv[2] ?? CLIENT_DIR);
   if (!existsSync(dir)) {
     console.error(`No build output at ${dir}. Build with PUBLIC_DEPLOY_ENV=production first.`);
     return 2;

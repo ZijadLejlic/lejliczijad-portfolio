@@ -4,7 +4,7 @@
 // targets are not followed: that is how the FX chunk (src/fx/boot.ts → src/fx/index.ts) and the
 // debug panel load later.
 //
-// Usage: node scripts/checks/initial-js.ts [dist/client]   (run after `pnpm build`)
+// Usage: node scripts/checks/initial-js.ts [dir]   (run after `pnpm build`)
 // Exit codes: 0 = within budget and no three.js, 1 = a page failed, 2 = no build output.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -12,13 +12,13 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
+import { CLIENT_DIR } from './build-output.ts';
+
 /** NFR-01: initial JS ≤ 90 KB gzip, without the lazily loaded WebGL chunk. */
 export const INITIAL_JS_BUDGET_BYTES = 90 * 1024;
 
 // Strings three.js keeps after minification: the global revision flag and its renderer warnings.
 const THREE_SIGNATURES = [/__THREE__/, /THREE\.WebGLRenderer/];
-
-const DEFAULT_DIR = join('dist', 'client');
 
 // Dev harness pages (/_dev/fx, /_dev/transitions) drive the renderer directly, so they import
 // three.js up front on purpose. They are never in a production build (src/lib/dev-pages.ts).
@@ -141,7 +141,7 @@ function kb(bytes: number): string {
 }
 
 function main(argv: readonly string[]): number {
-  const root = resolve(argv[0] ?? DEFAULT_DIR);
+  const root = resolve(argv[0] ?? CLIENT_DIR);
   if (!existsSync(root)) {
     console.error(
       `initial-js: ${relative(process.cwd(), root)} does not exist. Run pnpm build first.`,

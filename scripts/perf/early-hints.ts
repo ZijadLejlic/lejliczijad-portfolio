@@ -3,7 +3,7 @@
 // Cloudflare builds its 103 Early Hints response only from `Link` headers with rel=preload or
 // rel=preconnect, not from <link> elements in the HTML. After the build this integration reads the
 // font preloads of every built page and repeats them as one `Link` header in the `/*` block of
-// dist/client/_headers, so the hashed file names never have to be written by hand.
+// the built _headers, so the hashed file names never have to be written by hand.
 //
 // Only fonts: every page preloads the same ones. There is no preconnect on purpose; third parties
 // are deferred or contacted on click only (tech.md §15).

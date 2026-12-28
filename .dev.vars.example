@@ -1,6 +1,6 @@
-# Worker runtime variables for local `wrangler dev` (tech.md §9.7). Copy to `.dev.vars`:
+# Worker runtime variables for local `pnpm dev` and `pnpm preview` (tech.md §9.7). Copy to `.dev.vars`:
 #   cp .dev.vars.example .dev.vars
-# `.dev.vars` is gitignored. Production values are set by Zijad with `wrangler secret put <NAME>`;
+# `.dev.vars` is gitignored. Production values are set by Zijad with `wrangler secret put <NAME> --name lejliczijad`;
 # never commit a real value and never paste one into this file.
 
 # Cloudflare's test secret that always passes siteverify (pairs with the test sitekey in .env).
@@ -17,6 +17,6 @@ LEAD_TOKEN_SECRET=
 #   openssl rand -base64 32
 IP_HASH_SALT=
 
-# Plain Worker vars (not secret). In production they come from wrangler.jsonc `vars`.
+# Plain Worker vars (not secret). In production they come from cloudflare.config.ts.
 CONTACT_TO=support@lejliczijad.com
 MAIL_FROM="Zijad Lejlić <support@lejliczijad.com>"

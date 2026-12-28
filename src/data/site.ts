@@ -1,6 +1,6 @@
 // Single source of truth for site-wide facts (prd.md §6.7, tech.md §5.3). Name, URL, email,
 // social links, availability, timezone and Cal.com links live only here; everything else imports
-// them. Config files that cannot import TS (wrangler.jsonc, .env.example, .dev.vars.example) are
+// them. Config files that repeat them (cloudflare.config.ts, .env.example, .dev.vars.example) are
 // kept in sync by tests/unit/data/site.test.ts.
 
 export type AvailabilityStatus = 'available' | 'limited' | 'booked';

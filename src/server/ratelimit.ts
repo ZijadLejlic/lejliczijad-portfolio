@@ -17,7 +17,7 @@ export interface CounterStore {
   put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
 }
 
-/** Must match `simple.period` of `RL_FORMS` in wrangler.jsonc; also sent as `Retry-After`. */
+/** Must match `simple.period` of `RL_FORMS` in cloudflare.config.ts; also sent as `Retry-After`. */
 export const MINUTE_PERIOD_S = 60;
 
 /** Requests per IP per UTC day across all form endpoints (tech.md §9.1). */

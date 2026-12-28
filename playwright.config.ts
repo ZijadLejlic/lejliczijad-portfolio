@@ -5,7 +5,7 @@ import { site } from './src/data/site.ts';
 // Playwright setup (tech.md §16). One config serves e2e, visual, a11y and overflow specs; each
 // lives in its own folder under tests/ and the npm scripts pick the folder.
 //
-// By default the suite builds the site and serves dist/ with `astro preview`, so tests run against
+// By default the suite builds the site and serves it with `astro preview`, so tests run against
 // the same static HTML that ships. CI (P1.ENV.10) points PLAYWRIGHT_BASE_URL at the PR preview
 // deploy instead, and then no local server is started.
 //
