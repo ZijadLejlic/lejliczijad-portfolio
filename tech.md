@@ -177,9 +177,9 @@ lejliczijad-portfolio/
 │  │  ├─ guide/web-app-cost.astro
 │  │  ├─ rss.xml.ts  robots.txt.ts  llms.txt.ts  og/[...route].png.ts
 │  │  ├─ _dev/ui.astro        # samo dev
-│  │  └─ api/ contact.ts  estimate.ts  lead.ts  guide/download.ts  csp-report.ts  health.ts
+│  │  └─ api/ contact.ts  estimate.ts  estimate/email.ts  lead.ts  guide/download.ts  csp-report.ts  health.ts
 │  ├─ server/
-│  │  ├─ schemas/ contact.ts  estimate.ts  lead.ts
+│  │  ├─ schemas/ contact.ts  estimate.ts  estimate-email.ts  lead.ts
 │  │  ├─ http.ts              # json(), error(), guards (method, content-type, origin, size)
 │  │  ├─ turnstile.ts  ratelimit.ts  spam.ts  tokens.ts  email/ send.ts  templates/*.ts (contact-notify, contact-autoreply, brand)  escape.ts
 │  │  └─ log.ts
@@ -995,7 +995,12 @@ Ulaz: `EstimateInput` (tip, obim, funkcionalnosti, rok; sve enumi i ograničeni 
 - **Lokalno:** `.dev.vars.example` ima izmišljen cjenovnik. Preview treba i `ESTIMATE_PRICING` i `IP_HASH_SALT` ([secrets-rotation.md §4.8](docs/security/secrets-rotation.md)).
 - Testovi: `tests/api/estimate.test.ts` (pravi `RL_ESTIMATE`), `tests/api/estimate-route.test.ts`; izmišljeni cjenovnik je `tests/fixtures/pricing.ts`.
 
-**Slanje emailom (P2.EST.10):** poseban `POST /api/estimate/email`: isti odgovori + `name`, `email`, `consent`, `website`, `elapsedMs`, `turnstileToken`, sa svim koracima iz §9.1 i Turnstile `action: 'estimate'`. Server i tu sam računa procjenu.
+**Slanje emailom (P2.EST.10):** poseban `POST /api/estimate/email`. Ulaz: `name`, `email`, `consent`, `website`, `elapsedMs`, `turnstileToken` i `answers` (isti `EstimateInput` kao gore). `handleEstimateEmail()` u `src/server/estimate-email.ts`, ruta `src/pages/api/estimate/email.ts`, shema `src/server/schemas/estimate-email.ts`.
+- **Zaštita:** svi koraci iz §9.1 kroz `checkForm()`, Turnstile `action: 'estimate'`, limiti formi (`RL_FORMS` i `RL_DAILY`), a ne `RL_ESTIMATE`. U logovima i ključevima limita ruta se zove `estimate-email`.
+- **Cijena se ne prima:** server je ponovo računa iz odgovora, a tijelo s cijenom dobija 422. Tako niko ne može s naše domene poslati izmišljenu ponudu. Neispravan `answers` dobija jednu fiksnu poruku, bez imena poslanih polja.
+- **Emailovi:** `estimate-client` posjetiocu, pa tek kad je prihvaćen `estimate-notify` na `CONTACT_TO` kroz `waitUntil`. Ako obavijest ne uspije, loguje se `email_failed`, a posjetilac i dalje dobija `ok`.
+- **Greške:** cjenovnik ili konfiguracija koja fali daje 503, a Resend koji ne radi 502. Log nema ni ime, ni adresu, ni cijenu.
+- Testovi: `tests/api/estimate-email.test.ts`, `tests/api/estimate-email-route.test.ts`, `tests/unit/server/email/estimate-emails.test.ts`.
 
 ### 9.4 `POST /api/lead`
 Ulaz: `name`, `email`, `consent`, `website`, `elapsedMs`, `turnstileToken`. Izlaz: email s linkom `https://lejliczijad.com/api/guide/download?token=…` + obavijest Zijadu. Turnstile `action: 'lead'`.
@@ -1077,6 +1082,11 @@ Lokalno: `.env` (build, `PUBLIC_*`) i `.dev.vars` (Worker runtime), oba u gitign
 - Sadržaj: potvrda prijema i vrijeme odgovora (24 h radnim danima, isto kao na `/contact`), dugme za intro poziv (`site.cal.intro`), dugme za `/work`, potpis. Dugmad su tabele (Outlook ignoriše padding na `<a>`); boja linka je `#2350D9` (6,52:1 na bijeloj, jer `--color-accent` ima 3,72:1). Bez slika, skripti, trackinga i remote resursa; `text` dio nosi isti tekst.
 - Ruta ga predaje `locals.cfContext.waitUntil()` (adapter `@astrojs/cloudflare`), pa forma ne čeka drugi email; bez Workera (testovi) se čeka. Neuspjeh se samo loguje (`email_failed`, `template: contact-autoreply`, bez PII), a posjetilac i dalje dobija 200, jer je poruka već stigla i ponovni pokušaj bi je poslao dvaput.
 
+**Implementacija (P2.EST.10):** `templates/estimate-client.ts` i `templates/estimate-notify.ts`; zajednički okvir i tekst procjene su u `templates/estimate-content.ts`.
+- Raspon, sedmice i "What's included" dolaze iz istih funkcija kao na stranici (`resultText()`, `estimateSummary()` u `estimator.ts`), pa email i stranica ne mogu reći različito.
+- `estimate-client` ne sadrži ništa što je posjetilac upisao, ni ime: odgovori su samo enumi i ograničeni brojevi. Linkovi su fiksni (`/contact#project-consultation` i početna).
+- `estimate-notify` nosi ime, email, raspon, izbor i vrijeme, uz `Reply-To` posjetioca.
+
 ---
 
 ## 11. Kalkulator procjene
@@ -1111,7 +1121,7 @@ Procjena se računa samo na serveru, a brojke su u Worker tajni `ESTIMATE_PRICIN
 - `src/server/schemas/estimate.ts`: `estimateInputSchema` (strict, po tipu projekta) i `parsePricingConfig()`, koji za praznu ili neispravnu tajnu vraća `null`.
 - Ulaz: stranice samo za Business website i Website + CMS/blog, uloge samo za web aplikacije, pisanje sadržaja kao broj stranica teksta. Trajanje videa se ne unosi, jer je cijena po videu zadata tipom.
 
-### 11.4 UI i stanje u URL-u (P2.EST.03–08, [ADR-027](docs/adr/027-estimate-astro-vanilla.md))
+### 11.4 UI i stanje u URL-u (P2.EST.03–10, [ADR-027](docs/adr/027-estimate-astro-vanilla.md))
 - **Fajlovi:** `src/components/sections/Estimator.astro` (koraci), `estimator.ts` (čista pravila: copy, koraci po tipu, čitanje i pisanje URL-a), `estimator-controller.ts` (ponašanje). Testovi: `tests/unit/components/estimator.test.ts`, `tests/e2e/estimate.spec.ts`.
 - **Koraci:** `type`, `scope`, `features`, `timeline`, `result`. `stepsFor(type)` preskače korak bez pitanja: Landing page i Web shop nemaju `scope`, video tipovi nemaju `features`. Napredak ("Step 2 of 4") broji samo korake izabranog tipa.
 - **URL:** `/estimate#type=web-app&roles=3&integrations=2&languages=1&copy=4&features=auth.payments&timeline=fast&step=features`. Pišu se samo odgovori koji važe za tip i razlikuju se od početne vrijednosti. Pri čitanju se nepoznato ignoriše, brojevi se svode na `ESTIMATE_LIMITS`, a link bez ispravnog tipa počinje od prvog koraka.
@@ -1123,6 +1133,9 @@ Procjena se računa samo na serveru, a brojke su u Worker tajni `ESTIMATE_PRICIN
   - `estimateRequest()` uzima samo polja koja tip pita, jer `state.draft` pamti i odgovore date za drugi tip. "What's included" (`estimateSummary()`) nabraja samo ono što je posjetilac izabrao i ne obećava ništa više (Zijad, 2026-12-28).
   - Isti odgovori se ne šalju dvaput: Nazad pa Continue bez izmjene pokazuje već dobijeni rezultat. Napuštanje koraka prekida zahtjev; timeout je 15 s. Greška i 429 imaju svoju poruku i "Try again".
   - Rezultat se upisuje u `role="status"` koji je stalno u DOM-u, pa ga čitač ekrana najavi. Cijeli korak ima jednu FX podlogu, jer bi se podloge zbijenih redova preklapale.
+- **"Email me this estimate" (P2.EST.10):** dugme na rezultatu otvara formu (`EstimateEmailForm.astro`, `estimate-email-form.ts`, `estimate-email-controller.ts`) s imenom, emailom i Privacy checkboxom. Forma je pored forme kalkulatora, jer se forme ne mogu ugnijezditi.
+  - Zatvorena je dok je posjetilac ne otvori, pa sam rezultat ne učitava Turnstile (ADR-028).
+  - `estimator-controller.ts` joj preko `update()` daje odgovore čiji je rezultat na stranici; dok se rezultat računa, poslije greške i na drugim koracima forme nema.
 - **Prije objave:** `ESTIMATE_PRICING` mora biti postavljen u produkciji, inače rezultat uvijek javlja grešku.
 - **Nije objavljeno:** stranica je u `src/pages/_estimate/index.astro`, a `DEV_PAGES` je servira samo u `astro dev` i PR previewima. **Objava:** premjestiti je u `src/pages/estimate.astro` i obrisati unos iz `DEV_PAGES`; link u footeru, Estimate dugmad i dijelovi u Privacy Policyju i Terms se tada pojavljuju sami.
 

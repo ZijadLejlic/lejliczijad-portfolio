@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// /estimate (P2.EST.03–08): served in dev and previews only, until it is published. The server's
+import { stubTurnstile } from '../fixtures/turnstile';
+
+// /estimate (P2.EST.03–10): served in dev and previews only, until it is published. The server's
 // answer is stubbed, because the price list is a secret that a preview may not have; the endpoint
 // itself is covered by tests/api/estimate.test.ts.
 const PATH = '/estimate';
@@ -280,4 +282,69 @@ test('a failed estimate says so and can be tried again', async ({ page }) => {
   await expect(answer).toContainText('€4,500 – €7,000');
   await expect(retry).toBeHidden();
   await expect(heading(page, 'Your estimate')).toBeFocused();
+});
+
+test('emails the estimate with the answers, never a price', async ({ page }) => {
+  await stubTurnstile(page);
+  const sent: Record<string, unknown>[] = [];
+  await page.route('**/api/estimate/email', (route) => {
+    sent.push(route.request().postDataJSON() as Record<string, unknown>);
+    return route.fulfill({ json: { ok: true } });
+  });
+  await page.goto(`${PATH}#type=promo-video&videos=3&step=timeline`);
+  const open = page.getByRole('button', { name: 'Email me this estimate' });
+  await expect(open).toBeHidden();
+  await next(page).click();
+
+  await expect(open).toHaveAttribute('aria-expanded', 'false');
+  // The result alone must not contact Cloudflare's challenge host (ADR-028).
+  await expect(page.locator('script[src*="challenges.cloudflare.com"]')).toHaveCount(0);
+  await open.click();
+  await expect(open).toHaveAttribute('aria-expanded', 'true');
+  const form = page.getByRole('form', { name: 'Email me this estimate' });
+  const name = form.getByLabel(/^Name/);
+  await expect(name).toBeFocused();
+
+  const submit = form.getByRole('button', { name: 'Send the estimate' });
+  await submit.click();
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+  await expect(name).toBeFocused();
+  expect(sent).toHaveLength(0);
+
+  await name.fill('Ada Lovelace');
+  await form.getByLabel(/^Email/).fill('ada@example.com');
+  // The top left corner of the label, clear of the Privacy Policy link in it.
+  await form
+    .locator('label[for="estimate-email-consent"] .checkbox__text')
+    .click({ position: { x: 5, y: 5 } });
+  await expect(form.locator('input[name="cf-turnstile-response"]')).toHaveValue(/^test-token/);
+  await submit.click();
+  await expect(form.getByRole('status')).toContainText('your estimate is on its way');
+  await expect(form.getByRole('status')).toBeFocused();
+  expect(sent).toEqual([
+    {
+      name: 'Ada Lovelace',
+      email: 'ada@example.com',
+      consent: true,
+      website: '',
+      turnstileToken: expect.stringMatching(/^test-token/),
+      elapsedMs: expect.any(Number),
+      answers: { type: 'promo-video', videos: 3, fastTrack: false },
+    },
+  ]);
+
+  // Another step has nothing to email, and a new estimate does not look already sent.
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(form).toBeHidden();
+  await page.getByRole('radio', { name: 'Fast-track' }).check();
+  await next(page).click();
+  await expect(form).toBeVisible();
+  await expect(form.getByText('your estimate is on its way')).toBeHidden();
+});
+
+test('a failed estimate cannot be emailed', async ({ page }) => {
+  await page.route(API, (route) => route.fulfill({ status: 503, json: { ok: false } }));
+  await page.goto(`${PATH}#type=landing&step=result`);
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Email me this estimate' })).toBeHidden();
 });

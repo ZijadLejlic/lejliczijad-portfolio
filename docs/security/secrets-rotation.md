@@ -14,7 +14,7 @@
 | `RESEND_API_KEY` | Worker secret | Slanje emailova (sending access, jedna domena) | Resend → API Keys | Forma prođe validaciju, a slanje vrati 502 `delivery_failed` |
 | `LEAD_TOKEN_SECRET` | Worker secret | HMAC potpis download tokena | Zijad, nasumično (§3) | `/api/lead` vraća 503 (fail closed); poslije zamjene raniji linkovi ne rade |
 | `IP_HASH_SALT` | Worker secret | Hash IP adrese za rate limit i logove | Zijad, nasumično (§3) | Rute koje ga koriste vraćaju 503 (fail closed) |
-| `ESTIMATE_PRICING` | Worker secret | Cjenovnik kalkulatora (JSON, ADR-025) | Zijad, iz privatnog `content/intake/pricing.json` | `/api/estimate` vraća 503 (fail closed); ostatak sajta radi |
+| `ESTIMATE_PRICING` | Worker secret | Cjenovnik kalkulatora (JSON, ADR-025) | Zijad, iz privatnog `content/intake/pricing.json` | `/api/estimate` i `/api/estimate/email` vraćaju 503 (fail closed); ostatak sajta radi |
 | `CLOUDFLARE_API_TOKEN` | GitHub repository secret | `cf deploy` iz CI-a | Cloudflare → My Profile → API Tokens | Deploy i preview padaju na koraku "Check Cloudflare secrets" |
 
 Nisu tajne (ne rotiraju se): `CLOUDFLARE_ACCOUNT_ID`, `PUBLIC_TURNSTILE_SITE_KEY`, `PUBLIC_UMAMI_WEBSITE_ID` i sve `PUBLIC_*` varijable, bindingi `RL_*`, `CONTACT_TO`, `MAIL_FROM`.

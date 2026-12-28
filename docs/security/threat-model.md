@@ -15,7 +15,7 @@
 | `/api/csp-report` | POST | **implementiran** | Prima CSP izvještaje browsera, samo ih loguje (204) |
 | `/api/health` | GET | **implementiran** | `{ ok: true, version }` za smoke test i uptime |
 | `/api/estimate` | POST | **implementiran** (P2.EST.09), vraća 503 bez `ESTIMATE_PRICING` | Računa procjenu iz odgovora i vraća raspon; ne prima lične podatke i ništa ne šalje |
-| `/api/estimate/email` | POST | **PLAN** (P2.EST.10, tech.md §9.3) | Šalje procjenu emailom |
+| `/api/estimate/email` | POST | **implementiran** (P2.EST.10, tech.md §9.3), vraća 503 bez `ESTIMATE_PRICING` | Ponovo računa procjenu, šalje je posjetiocu i obavijest Zijadu |
 | `/api/lead` | POST | **implementiran** (P2.LEAD.04), vraća 503 dok `GUIDES` bucket nije vezan (tech.md §9.5) | Šalje link za vodič emailom |
 | `/api/guide/download` | GET, HEAD | **implementiran** (P2.LEAD.05), vraća 503 dok `GUIDES` bucket nije vezan (tech.md §9.5) | Vraća PDF iz R2 uz HMAC token |
 
@@ -150,7 +150,7 @@ Spoofing, Repudiation i Elevation of privilege nisu primjenjivi: nema ulaza, sta
 
 ## 7. Planirani endpointi (iz specifikacije)
 
-Analiza prije implementacije, da se zahtjevi ugrade od početka. U kodu postoje `/api/lead` (P2.LEAD.04), `/api/guide/download` (P2.LEAD.05) i `/api/estimate` (P2.EST.09); slanje procjene emailom je i dalje plan.
+Analiza prije implementacije, da se zahtjevi ugrade od početka. Svi su sada u kodu: `/api/lead` (P2.LEAD.04), `/api/guide/download` (P2.LEAD.05), `/api/estimate` (P2.EST.09) i `/api/estimate/email` (P2.EST.10).
 
 ### 7.1 `POST /api/estimate`, `POST /api/estimate/email` i `POST /api/lead`
 `/api/estimate/email` i `/api/lead` nasljeđuju C1–C14 i imaju isti profil prijetnji kao `/api/contact`. `/api/estimate` samo računa (ADR-028). Dodatno:
@@ -165,7 +165,9 @@ Analiza prije implementacije, da se zahtjevi ugrade od početka. U kodu postoje 
 | LEAD-D1 | Denial of service / abuse | Lead forma šalje email s linkom na bilo koju adresu (email bombing) | Isto kao CON-S1/CON-D2; uključiti dnevni KV limit prije lansiranja ovih ruta; razmotriti double opt-in |
 | LEAD-I1 | Information disclosure | Token ili email u URL-u završi u logovima | Logovi ne smiju sadržavati query string; `Referrer-Policy` je već `strict-origin-when-cross-origin` |
 
-**Stanje za `/api/estimate` (2026-12-28, P2.EST.09):** EST-T1, EST-T2, EST-I1 i EST-D2 pokrivaju testovi u `tests/api/estimate.test.ts`. Ako limiter baci grešku, zahtjev ide dalje bez druge prepreke (fail open): posljedica je samo više jeftinih izračuna. EST-D1 važi za `/api/estimate/email`, koji još ne postoji.
+**Stanje za `/api/estimate` (2026-12-28, P2.EST.09):** EST-T1, EST-T2, EST-I1 i EST-D2 pokrivaju testovi u `tests/api/estimate.test.ts`. Ako limiter baci grešku, zahtjev ide dalje bez druge prepreke (fail open): posljedica je samo više jeftinih izračuna. EST-D1 važi za `/api/estimate/email`.
+
+**Stanje za `/api/estimate/email` (2026-12-28, P2.EST.10):** EST-T1, EST-T2, EST-I1 i EST-D1 pokrivaju testovi u `tests/api/estimate-email.test.ts`: cijena u tijelu daje 422, a token druge forme 400. Slanje na tuđu adresu ima isti profil kao LEAD-D1 i djelimično je ublaženo: email nema ništa što je posjetilac upisao (ni ime), uz Turnstile, 5 zahtjeva/60 s i 20 dnevno po IP-u. Adresa se ne verifikuje (rizik 4 u §8).
 
 **Stanje za `/api/lead` (2026-12-25):** EST-D1 je riješen (`action: 'lead'`, test odbija token kontakt forme). LEAD-I1: token nosi samo skraćeni hash emaila, a `/api/lead` ne loguje ni link ni adresu. LEAD-D1 je djelimično ublažen: email je fiksni tekst bez ičega što je posjetilac upisao (ni ime), uz Turnstile i 5 zahtjeva/60 s po IP-u. Dnevni limit (P1.CONT.14) je uključen.
 
@@ -198,7 +200,7 @@ Sortirano po prioritetu. Ovo su stvarne praznine, ne teorija.
 | 4 | Email adresa se ne verifikuje (potvrda ide na neprovjerenu adresu) | CON-S1, CON-E2, LEAD-D1 | Agent | Odluka: prihvatiti za contact; za `lead` razmotriti double opt-in | OTVORENO (odluka Zijadova) |
 | 5 | XSS/HTML injection u emailu zavisi od discipline u svakom novom šablonu | CON-T1 | Agent | Unit testovi šablona (postoje za contact) + P3.SEC.11 | PRAĆENO |
 | 6 | `/api/health` otkriva git SHA | HLT-I1 | Agent | Odluka: ostaviti (smoke test ga koristi) ili ukloniti `version` iz javnog odgovora | OTVORENO (nizak prioritet) |
-| 7 | Slanje procjene emailom (`/api/estimate/email`) nema kod ni testove | §7 | Agent | P2.EST.10, uz ažuriranje ovog dokumenta | PLAN |
+| 7 | Slanje procjene emailom (`/api/estimate/email`) nije imalo kod ni testove | §7 | Agent | P2.EST.10 | RIJEŠENO (P2.EST.10) |
 | 8 | Zavisnost od Turnstilea i Resenda (jedan pružalac po funkciji) | CON-D3 | – | Prihvaćeno; kontakt email je vidljiv kao rezervni kanal | PRIHVAĆENO |
 | 9 | Produkcija je dostupna i na `workers.dev` adresi, mimo budućih WAF i rate limit pravila domene | [P1.QA.10](p1-qa-10-review.md) | Zijad (odluka), agent | `workers_dev: false` (PR #219); neobjavljeni URL-ovi pojedinačnih verzija ostaju, jer dijele `preview_urls` s PR previewima | RIJEŠENO |
 | 10 | Kad fali obavezna tajna, `/api/contact` vraća goli 500 bez JSON-a i headera umjesto 503 | [P1.QA.10](p1-qa-10-review.md) | Agent | `envString()` i log `misconfigured` (PR #219) | RIJEŠENO |
