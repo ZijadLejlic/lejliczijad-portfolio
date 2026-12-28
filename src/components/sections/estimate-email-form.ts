@@ -19,7 +19,7 @@ export const ESTIMATE_EMAIL_FORM_ID = 'estimate-email-form';
 
 export const ESTIMATE_EMAIL_COPY = {
   title: 'Email me this estimate',
-  lead: 'You get the price range and your choices by email. I get a copy with your name and address.',
+  lead: 'You get the price range and your choices by email. I get a copy with your name and email address.',
   name: 'Name',
   email: 'Email',
   consentBefore: 'I agree to the',

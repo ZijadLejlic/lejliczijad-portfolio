@@ -13,6 +13,7 @@ import { FEATURES, PROJECT_TYPES, type EstimateInput } from '@/data/pricing';
 import { onPage } from '@/lib/lifecycle';
 
 import { attachEstimateEmail } from './estimate-email-controller';
+import { createEstimateFunnel } from './estimate-funnel';
 import {
   ESTIMATE_COPY,
   ESTIMATE_ENDPOINT,
@@ -79,6 +80,7 @@ function setupPage(): (() => void) | undefined {
   /** The answers whose estimate is on the page; only those can be emailed. */
   let answered: EstimateInput | null = null;
   const email = attachEstimateEmail(form);
+  const funnel = createEstimateFunnel();
 
   const href = (): string => `${location.pathname}${location.search}${estimateHash(state)}`;
 
@@ -197,8 +199,10 @@ function setupPage(): (() => void) | undefined {
     if (current.signal.aborted) return;
     inFlight = null;
     // A failed request may be repeated by leaving the step and coming back.
-    if (outcome.ok) answered = request;
-    else askedFor = null;
+    if (outcome.ok) {
+      answered = request;
+      funnel.completed();
+    } else askedFor = null;
     renderAnswer(outcome);
     offerEmail();
   }
@@ -233,7 +237,10 @@ function setupPage(): (() => void) | undefined {
       return;
     }
     const step = neighborStep(state, 'next');
-    if (step) goTo(step);
+    if (!step) return;
+    // Before goTo(), which asks for the estimate: the funnel must be open when the answer arrives.
+    funnel.reached(step);
+    goTo(step);
   };
 
   const onBack = (): void => {
@@ -270,6 +277,7 @@ function setupPage(): (() => void) | undefined {
     } else if (input.name === 'timeline') {
       state = { ...state, draft: { ...state.draft, fastTrack: input.value === 'fast' } };
     }
+    funnel.started();
     // Numbers are already in the state (onInput); here they only reach the URL, because browsers
     // limit how often a page may call replaceState().
     history.replaceState(history.state, '', href());

@@ -348,3 +348,59 @@ test('a failed estimate cannot be emailed', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Email me this estimate' })).toBeHidden();
 });
+
+/** A stand-in for Umami, which only loads in production; returns what the page sent so far. */
+async function recordEvents(page: Page): Promise<() => Promise<unknown[]>> {
+  await page.addInitScript(() => {
+    const events: unknown[] = [];
+    Object.assign(window, {
+      __events: events,
+      umami: { track: (event: string, data?: unknown) => events.push({ event, data }) },
+    });
+  });
+  return () => page.evaluate(() => (window as unknown as { __events: unknown[] }).__events);
+}
+
+test('reports the start, each step, the result and the email, once each', async ({ page }) => {
+  const events = await recordEvents(page);
+  await stubTurnstile(page);
+  await page.route('**/api/estimate/email', (route) => route.fulfill({ json: { ok: true } }));
+  await page.goto(PATH);
+
+  await page.getByRole('radio', { name: 'Landing page' }).check();
+  await next(page).click();
+  await next(page).click();
+  await next(page).click();
+  await expect(page.locator('[data-estimate-answer]')).toContainText('€4,500');
+  // Back and Continue again is the same estimate.
+  await page.getByRole('button', { name: 'Back' }).click();
+  await next(page).click();
+
+  await page.getByRole('button', { name: 'Email me this estimate' }).click();
+  const form = page.getByRole('form', { name: 'Email me this estimate' });
+  await form.getByLabel(/^Name/).fill('Ada Lovelace');
+  await form.getByLabel(/^Email/).fill('ada@example.com');
+  await form
+    .locator('label[for="estimate-email-consent"] .checkbox__text')
+    .click({ position: { x: 5, y: 5 } });
+  await expect(form.locator('input[name="cf-turnstile-response"]')).toHaveValue(/^test-token/);
+  await form.getByRole('button', { name: 'Send the estimate' }).click();
+  await expect(form.getByRole('status')).toContainText('your estimate is on its way');
+
+  // Fixed labels only: no answers, prices, names or addresses.
+  expect(await events()).toEqual([
+    { event: 'estimate_started' },
+    { event: 'estimate_step', data: { step: 'features' } },
+    { event: 'estimate_step', data: { step: 'timeline' } },
+    { event: 'estimate_step', data: { step: 'result' } },
+    { event: 'estimate_completed' },
+    { event: 'estimate_email_sent' },
+  ]);
+});
+
+test('a shared result link reports nothing', async ({ page }) => {
+  const events = await recordEvents(page);
+  await page.goto(`${PATH}#type=landing&step=result`);
+  await expect(page.locator('[data-estimate-answer]')).toContainText('€4,500');
+  expect(await events()).toEqual([]);
+});

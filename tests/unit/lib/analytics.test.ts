@@ -14,6 +14,7 @@ const PRD_EVENTS: EventName[] = [
   'cal_booking_opened',
   'contact_submit_success',
   'estimate_started',
+  'estimate_step',
   'estimate_completed',
   'estimate_email_sent',
   'lead_magnet_submit',
