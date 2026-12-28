@@ -64,6 +64,8 @@ export const ESTIMATE_COPY = {
   disclaimer: 'This is an estimate only. You get the final quote after a discovery call.',
   cta: 'Book a 45-min consultation',
   retry: 'Try again',
+  noscriptBefore: 'The calculator needs JavaScript. You can still tell me about your project:',
+  noscriptLink: 'contact me',
   rateLimited: 'That was a lot of estimates in a short time. Wait a minute, then try again.',
   failed: `Your estimate could not be loaded. Try again, or email me at ${site.email}.`,
 } as const;
