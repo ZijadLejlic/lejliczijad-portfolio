@@ -1,4 +1,4 @@
-// Behavior of the estimate calculator (P2.EST.03–08): shows one step at a time, keeps the answers in
+// Behavior of the estimate calculator (P2.EST.03–10): shows one step at a time, keeps the answers in
 // the URL fragment, follows Back and Forward, and asks the server for the result. The rules are in
 // estimator.ts.
 //
@@ -9,9 +9,10 @@
 import { navigate } from 'astro:transitions/client';
 
 import { setFieldError, setGroupError } from '@/components/forms/form-dom';
-import { FEATURES, PROJECT_TYPES } from '@/data/pricing';
+import { FEATURES, PROJECT_TYPES, type EstimateInput } from '@/data/pricing';
 import { onPage } from '@/lib/lifecycle';
 
+import { attachEstimateEmail } from './estimate-email-controller';
 import {
   ESTIMATE_COPY,
   ESTIMATE_ENDPOINT,
@@ -75,6 +76,9 @@ function setupPage(): (() => void) | undefined {
   /** The request whose answer is on the page or on its way; `null` when a new one is needed. */
   let askedFor: string | null = null;
   let inFlight: AbortController | null = null;
+  /** The answers whose estimate is on the page; only those can be emailed. */
+  let answered: EstimateInput | null = null;
+  const email = attachEstimateEmail(form);
 
   const href = (): string => `${location.pathname}${location.search}${estimateHash(state)}`;
 
@@ -128,6 +132,11 @@ function setupPage(): (() => void) | undefined {
     if (next) next.hidden = neighborStep(state, 'next') === null;
     if (cta) cta.hidden = state.step !== 'result';
     void updateResult();
+    offerEmail();
+  }
+
+  function offerEmail(): void {
+    email?.update(state.step === 'result' ? answered : null);
   }
 
   /** The answer, or its error, or `null` while it is on its way. */
@@ -164,6 +173,7 @@ function setupPage(): (() => void) | undefined {
     if (body === null && inFlight === null) return;
     inFlight?.abort();
     inFlight = null;
+    answered = null;
     askedFor = body;
     if (body === null) return;
 
@@ -187,8 +197,10 @@ function setupPage(): (() => void) | undefined {
     if (current.signal.aborted) return;
     inFlight = null;
     // A failed request may be repeated by leaving the step and coming back.
-    if (!outcome.ok) askedFor = null;
+    if (outcome.ok) answered = request;
+    else askedFor = null;
     renderAnswer(outcome);
+    offerEmail();
   }
 
   /** After a step change: bring the new step into view and read its title to screen readers. */
@@ -293,6 +305,7 @@ function setupPage(): (() => void) | undefined {
 
   return () => {
     inFlight?.abort();
+    email?.dispose();
     window.removeEventListener('hashchange', onHashChange);
   };
 }

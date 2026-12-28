@@ -1,0 +1,187 @@
+---
+// "Email me this estimate" (P2.EST.10, prd.md §7.9): name, email, Privacy consent, honeypot and the
+// Turnstile widget with the `estimate` action. Same parts as GuideForm. A sibling of the
+// calculator's form, because forms cannot nest; `hidden` until the result step offers it and the
+// visitor opens it (estimate-email-controller.ts).
+import { PUBLIC_TURNSTILE_SITE_KEY } from 'astro:env/client';
+
+import Checkbox from '@/components/forms/Checkbox.astro';
+import Input from '@/components/forms/Input.astro';
+import Button from '@/components/ui/Button.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Icon from '@/components/ui/Icon.astro';
+import Link from '@/components/ui/Link.astro';
+import Text from '@/components/ui/Text.astro';
+import { isProduction } from '@/lib/deploy-env';
+import { fxShieldAttributes } from '@/lib/fx-shield';
+import { CONTACT_LIMITS } from '@/server/schemas/contact';
+
+import {
+  ESTIMATE_EMAIL_COPY as COPY,
+  ESTIMATE_EMAIL_ENDPOINT,
+  ESTIMATE_EMAIL_FIELD_IDS as IDS,
+  ESTIMATE_EMAIL_FORM_ID,
+} from './estimate-email-form';
+import { checkSiteKey } from './turnstile';
+
+const TITLE_ID = 'estimate-email-title';
+const turnstileSiteKey = checkSiteKey(PUBLIC_TURNSTILE_SITE_KEY, isProduction);
+---
+
+<form
+  class="estimate-email"
+  id={ESTIMATE_EMAIL_FORM_ID}
+  method="post"
+  action={ESTIMATE_EMAIL_ENDPOINT}
+  novalidate
+  hidden
+  aria-labelledby={TITLE_ID}
+>
+  <div class="estimate-email__intro">
+    <Heading level={3} id={TITLE_ID}>
+      {COPY.title}
+    </Heading>
+    <Text tone="muted" shield="muted">
+      {COPY.lead}
+    </Text>
+    <Text size="small" tone="muted" shield="muted">
+      {COPY.required}
+    </Text>
+  </div>
+
+  <Input
+    id={IDS.name}
+    name="name"
+    label={COPY.name}
+    required
+    autocomplete="name"
+    maxlength={CONTACT_LIMITS.nameMax}
+  />
+  <Input
+    id={IDS.email}
+    name="email"
+    type="email"
+    label={COPY.email}
+    required
+    autocomplete="email"
+    spellcheck="false"
+    maxlength={CONTACT_LIMITS.emailMax}
+  />
+
+  <Checkbox id={IDS.consent} name="consent" required>
+    {`${COPY.consentBefore} `}
+    <Link href={COPY.privacyHref} variant="inline">
+      {COPY.consentLink}
+    </Link>
+  </Checkbox>
+
+  {/* Honeypot, see ContactForm. */}
+  <div class="estimate-email__trap" aria-hidden="true">
+    <label for="estimate-email-website">{COPY.honeypot}</label>
+    <input
+      id="estimate-email-website"
+      name="website"
+      type="text"
+      tabindex="-1"
+      autocomplete="off"
+    />
+  </div>
+
+  <div class="estimate-email__turnstile" data-turnstile-slot data-sitekey={turnstileSiteKey}></div>
+
+  <div
+    class="form-status estimate-email__status"
+    data-estimate-email-status
+    data-state="idle"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+    {...fxShieldAttributes('accent')}
+  >
+    <p class="form-status__message" data-status-message hidden>
+      <span
+        class="form-status__spinner"
+        aria-hidden="true"
+        data-status-icon="sending"
+        hidden
+      ></span>
+      <span class="estimate-email__icon" data-status-icon="success" hidden>
+        <Icon name="check" size="sm" />
+      </span>
+      <span class="estimate-email__icon" data-status-icon="error" hidden>
+        <Icon name="circle-alert" size="sm" />
+      </span>
+      <span data-status-text></span>
+    </p>
+  </div>
+
+  <div class="estimate-email__actions">
+    <Button type="submit" size="lg">
+      {COPY.submit}
+    </Button>
+  </div>
+
+  <Text size="small" tone="muted" shield="muted">
+    {COPY.noList}
+  </Text>
+
+  <template data-field-error-template>
+    <p class="field__error">
+      <Icon name="circle-alert" size="sm" />
+      <span></span>
+    </p>
+  </template>
+</form>
+
+<style>
+  .estimate-email {
+    display: grid;
+    gap: var(--space-6);
+    min-inline-size: 0;
+    max-inline-size: 32rem;
+  }
+
+  .estimate-email[hidden] {
+    display: none;
+  }
+
+  .estimate-email__intro {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  /* Moved off screen rather than display: none, which some bots read as "skip this field". */
+  .estimate-email__trap {
+    position: absolute;
+    inset-inline-start: -100vw;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+  }
+
+  /* Reserves the widget's height (Turnstile's flexible size is 65 px tall), so the submit button
+     does not jump when the iframe arrives. A check that could not load takes no space. */
+  .estimate-email__turnstile {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: 4.0625rem;
+  }
+
+  .estimate-email__turnstile:global([data-turnstile-state='failed']) {
+    display: none;
+  }
+
+  /* .form-status__message is a flex row, which would otherwise override [hidden]. */
+  .estimate-email__status :global([hidden]) {
+    display: none;
+  }
+
+  .estimate-email__icon {
+    display: inline-flex;
+    flex: none;
+  }
+
+  .estimate-email__actions {
+    display: flex;
+  }
+</style>

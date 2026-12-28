@@ -1,5 +1,5 @@
 ---
-// Estimate calculator (P2.EST.03–08, prd.md §7.9): one step per screen, with the answers in the URL
+// Estimate calculator (P2.EST.03–10, prd.md §7.9): one step per screen, with the answers in the URL
 // (estimator.ts, estimator-controller.ts). The result step asks /api/estimate for the range, which
 // only the server can compute (ADR-025). The scope step holds every scope field; the script shows the one for the type. Invisible until the script has read the URL, so
 // a shared link does not flash the first step, but it keeps its space, so nothing below it moves.
@@ -16,6 +16,8 @@ import { FEATURES, PROJECT_TYPES } from '@/data/pricing';
 import { trackAttributes } from '@/lib/analytics';
 import { fxShieldAttributes } from '@/lib/fx-shield';
 
+import { ESTIMATE_EMAIL_COPY, ESTIMATE_EMAIL_FORM_ID } from './estimate-email-form';
+import EstimateEmailForm from './EstimateEmailForm.astro';
 import {
   CONSULTATION_PATH,
   COUNT_OPTIONS,
@@ -193,6 +195,16 @@ const countProps = (field: CountField) => ({
     >
       {COPY.cta}
     </Button>
+    <Button
+      variant="secondary"
+      size="lg"
+      aria-expanded="false"
+      aria-controls={ESTIMATE_EMAIL_FORM_ID}
+      data-estimate-email-toggle
+      hidden
+    >
+      {ESTIMATE_EMAIL_COPY.title}
+    </Button>
   </div>
 
   <template data-estimate-item-template>
@@ -209,6 +221,8 @@ const countProps = (field: CountField) => ({
     </p>
   </template>
 </form>
+
+<EstimateEmailForm />
 
 <script>
   import { installEstimator } from './estimator-controller';

@@ -17,8 +17,9 @@ import { spamReason, type SpamFields } from '@/server/spam';
 import { verifyTurnstile, type TurnstileConfig } from '@/server/turnstile';
 
 export interface FormCheckOptions extends GuardOptions {
-  /** Turnstile `action`; also the endpoint name in logs and rate-limit keys. */
+  /** Turnstile `action`; also the endpoint name in logs and rate-limit keys, unless one is given. */
   action: string;
+  endpoint?: string;
   turnstile: TurnstileConfig;
   rateLimit: Omit<RateLimitConfig, 'endpoint' | 'log'>;
   log: Logger;
@@ -34,7 +35,7 @@ export async function checkForm<T extends SpamFields & { turnstileToken: string 
   schema: z.ZodObject & z.ZodType<T>,
   options: FormCheckOptions,
 ): Promise<FormCheckResult<T>> {
-  const { action, log } = options;
+  const { action, endpoint = action, log } = options;
   const body = await guardPost(request, options);
   if (!body.ok) return body;
   const parsed = parseJson(body.text);
@@ -45,7 +46,7 @@ export async function checkForm<T extends SpamFields & { turnstileToken: string 
   // Step 7: a bot gets the same answer as a person, so it cannot tell which check caught it.
   const spam = spamReason(input.data);
   if (spam) {
-    log({ event: 'spam_dropped', endpoint: action, reason: spam });
+    log({ event: 'spam_dropped', endpoint, reason: spam });
     return stop(json({ ok: true }));
   }
 
@@ -53,10 +54,10 @@ export async function checkForm<T extends SpamFields & { turnstileToken: string 
   const ip = request.headers.get('CF-Connecting-IP');
 
   // Step 8, before siteverify, so a flood never reaches Cloudflare's API on our secret.
-  const limit = await checkRateLimit(ip, { ...options.rateLimit, endpoint: action, log });
+  const limit = await checkRateLimit(ip, { ...options.rateLimit, endpoint, log });
   if (!limit.ok) {
     if (limit.reason === 'misconfigured') {
-      log({ event: 'misconfigured', endpoint: action, step: 'rate_limit' });
+      log({ event: 'misconfigured', endpoint, step: 'rate_limit' });
       return stop(errorResponse('internal_error', 503));
     }
     return stop(errorResponse('rate_limited', 429, { 'Retry-After': String(limit.retryAfter) }));
@@ -69,7 +70,7 @@ export async function checkForm<T extends SpamFields & { turnstileToken: string 
   );
   if (!captcha.ok) {
     if (captcha.reason === 'misconfigured') {
-      log({ event: 'misconfigured', endpoint: action, step: 'turnstile' });
+      log({ event: 'misconfigured', endpoint, step: 'turnstile' });
     }
     // The visitor can fix a bad token by retrying; an outage or a wrong secret they cannot.
     return stop(
