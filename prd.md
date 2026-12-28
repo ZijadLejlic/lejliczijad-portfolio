@@ -725,7 +725,7 @@ Svaka stranica usluge:
 - [x] **P2.EST.08** Stanje u URL-u (dijeljenje procjene) + navigacija nazad i naprijed · Ko: A (agent: Claude, 2026-12-28) · **Bilješka (2026-12-28):** svi odgovori i korak su u `#` dijelu linka (ADR-027), pa Nazad i Naprijed mijenjaju korak bez ponovnog učitavanja. Format već pokriva polja koja tek dolaze u P2.EST.04–06.
 - [x] **P2.EST.09** API `POST /api/estimate` (sva zaštita kao kod P1.CONT.05–11; server **ponovo računa** procjenu, ne vjeruje klijentu) · Ko: A (agent: Claude, 2026-12-28) · **Bilješka (2026-12-28):** vraća rezultat odmah, bez emaila i Turnstilea; slanje emailom je poseban `/api/estimate/email` u P2.EST.10 (ADR-028, tech.md §9.3). Limit je 10/60 s po IP-u. Bez tajne `ESTIMATE_PRICING` odgovor je 503; postavlja je Zijad (secrets-rotation.md §4.8) prije objave `/estimate`.
 - [x] **P2.EST.10** Email: procjena klijentu + obavijest Zijadu, preko `POST /api/estimate/email` s punom zaštitom formi (ADR-028) · Ko: A (agent: Claude, 2026-12-28) · **Bilješka (2026-12-28):** "Email me this estimate" na rezultatu otvara formu (ime, email, Privacy, Turnstile). Server ponovo računa procjenu, šalje je posjetiocu i zatim obavijest Zijadu; tehnika je u tech.md §9.3, §10 i §11.4. Email posjetiocu ne sadrži ništa što je upisao. Ruta vraća 503 dok nema `ESTIMATE_PRICING`. **Nije provjereno:** pravo slanje preko Resenda, izgled u email klijentima, čitač ekrana.
-- [ ] **P2.EST.11** Analytics događaji (start, korak, završetak, email) · Ko: A
+- [~] **P2.EST.11** Analytics događaji (start, korak, završetak, email) · Ko: A (agent: Claude, 2026-12-28)
 - [ ] **P2.EST.12** E2E testovi (svi tipovi projekata, mobilni, tastatura) · Ko: A
 - [ ] **P2.EST.13** `<noscript>` fallback + link na kontakt · Ko: A
 
