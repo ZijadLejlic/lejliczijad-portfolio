@@ -3,7 +3,7 @@
 
 export type FormControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
-function describedByTokens(control: FormControl): string[] {
+function describedByTokens(control: Element): string[] {
   return (control.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
 }
 
@@ -59,6 +59,40 @@ export function setFieldError(
 
   if (tokens.length > 0) control.setAttribute('aria-describedby', tokens.join(' '));
   else control.removeAttribute('aria-describedby');
+}
+
+/**
+ * Writes or clears the error of a radio group (FieldGroup with `radios`), with the markup FieldGroup
+ * renders on the server: the state sits on the fieldset, since a lone radio has no aria-invalid.
+ */
+export function setGroupError(
+  group: HTMLFieldSetElement | null,
+  template: HTMLTemplateElement | null,
+  id: string,
+  message: string | undefined,
+): void {
+  if (!group) return;
+  const errorId = `${id}-error`;
+  const tokens = describedByTokens(group).filter((token) => token !== errorId);
+  group.querySelector(`#${errorId}`)?.remove();
+
+  if (message === undefined) {
+    group.removeAttribute('aria-invalid');
+    delete group.dataset['invalid'];
+  } else {
+    const error = template?.content.firstElementChild?.cloneNode(true);
+    if (!(error instanceof HTMLElement)) return;
+    error.id = errorId;
+    const span = error.querySelector('span');
+    if (span) span.textContent = message;
+    group.append(error);
+    tokens.push(errorId);
+    group.setAttribute('aria-invalid', 'true');
+    group.dataset['invalid'] = '';
+  }
+
+  if (tokens.length > 0) group.setAttribute('aria-describedby', tokens.join(' '));
+  else group.removeAttribute('aria-describedby');
 }
 
 export function setStatus(

@@ -68,7 +68,7 @@
 | Runtime | Node.js LTS (`.nvmrc`), pnpm (`packageManager` polje) | Corepack |
 | Framework | **Astro** (najnovija stabilna) | `output: 'static'` + endpointi s `prerender = false` |
 | Adapter | `@astrojs/cloudflare` | Workers + Static Assets |
-| Islands | **Svelte 5** (`@astrojs/svelte`) | Samo za: filter, kalkulator, forme, modal i interaktivni Lab. Ostalo je Astro + vanilla TS (kontakt forma i Lab eksperiment Face scan explained su Astro + vanilla TS, §6.3 i §5.6) |
+| Islands | **Svelte 5** (`@astrojs/svelte`) | Samo za eventualne buduće islands. Kontakt forma, filter, Lab eksperiment i kalkulator su Astro + vanilla TS (§6.3, §5.7, §5.6, [ADR-027](docs/adr/027-estimate-astro-vanilla.md)); `@astrojs/svelte` nije podešen |
 | Sadržaj | `@astrojs/mdx`, Content Layer (`src/content.config.ts`) s zod shemama | |
 | 3D/FX | **three.js** (moduli: WebGLRenderer, BufferGeometry, ShaderMaterial, `GPUComputationRenderer` iz `three/addons`, `MeshSurfaceSampler`) | Lijeno učitavanje |
 | GPU tier | `@pmndrs/detect-gpu` (novo ime paketa `detect-gpu`) | Lijeno; benchmark tabele se bundluju iz `node_modules`, ne s unpkg-a (P1.FX.01) |
@@ -138,7 +138,7 @@ lejliczijad-portfolio/
 │  │  ├─ sections/            # Hero, ContactForm (+ contact-form.ts, controller, turnstile*.ts), WorkFilter (+ work-filter*.ts), LogoMarquee, SelectedWork …
 │  │  ├─ case-study/          # Summary, Feature, ArchitectureDiagram, Metric …
 │  │  ├─ lab/                 # LabCard, FaceScanExplained (+ face-scan.ts, face-scan-render.ts, controller)
-│  │  ├─ forms/               # polja (Astro: Input, Textarea, Select, Checkbox, RadioCard, FieldGroup, FieldError, FormStatus + form.ts), Estimator/*.svelte, LeadForm.svelte
+│  │  ├─ forms/               # polja (Astro: Input, Textarea, Select, Checkbox, RadioCard, FieldGroup, FieldError, FormStatus + form.ts, form-dom.ts)
 │  │  └─ media/               # Picture, LiteYouTube, BeforeAfter, HoverVideo
 │  ├─ content/
 │  │  ├─ projects/<slug>/index.mdx + images/
@@ -579,7 +579,7 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 - `cal_booking_opened` se i dalje šalje s linka (`data-track`), pa se broji klik, ne učitavanje iframea. Ograničenje: dok je fokus u cross-origin iframeu `Esc` ide Cal.com stranici, pa dijalog zatvara X (isto kao LiteYouTube).
 
 **ContactForm (P1.CONT.03)**, `src/components/sections/ContactForm.astro` + `contact-form.ts` (copy, id-jevi polja, payload, validacija, tumačenje odgovora; čisto) + `contact-form-controller.ts` (ponašanje); testovi u `tests/unit/components/contact-form.test.ts` i `tests/e2e/contact-form.spec.ts`.
-- **Astro + vanilla TS, ne Svelte** (Zijadova odluka 2026-12-09): polja su postojeće Astro komponente iz P1.DS.21 (renderuju se na serveru, bez hidracije), a kontroler od ~250 linija radi validaciju, slanje i stanja. Svelte (ADR-004) ostaje za kalkulator i Lab.
+- **Astro + vanilla TS, ne Svelte** (Zijadova odluka 2026-12-09): polja su postojeće Astro komponente iz P1.DS.21 (renderuju se na serveru, bez hidracije), a kontroler od ~250 linija radi validaciju, slanje i stanja. I kalkulator je Astro + vanilla TS (ADR-027).
 - Polja i redoslijed (prd.md §7.10, shema §9.2): Name*, Email*, Company, Project type* (select), Budget* (select), Timeline (select), Message* (≤ 5000, brojač), Privacy checkbox* (link na `/privacy`), honeypot `website` (van ekrana, `aria-hidden`, `tabindex="-1"`) i mjesto `[data-turnstile-slot]` za Turnstile widget (P1.CONT.04, ispod). Opcije selecta i labele dolaze iz `src/server/schemas/contact.ts`, pa forma i email koriste iste nazive.
 - **Bez JS-a:** forma ima `hidden` dok je kontroler ne otkrije (Turnstile traži JS, pa se bez njega ne može poslati), a `<noscript>` nudi `mailto:` link. `method="post"` i `novalidate` (poruke su iz sheme, ne browserove).
 - **Validacija:** na submit kontroler gradi payload (`buildPayload()`: sirove vrijednosti, prazan timeline se izostavlja, `elapsedMs` od otkrivanja forme) i provjerava ga **istom** `contactSchema` kao server. Greška vidljivog polja ide na polje (isti markup kao `FieldError`, kloniran iz `<template>`, tekst kroz `textContent`; `aria-invalid` i id greške u `aria-describedby`), fokus ide na prvo nevažeće polje po redu u DOM-u, a status kaže "Please check the highlighted fields.". Greške skrivenih polja (token, honeypot, timer) idu u status tek kad su vidljiva polja ispravna. Poslije prvog submita greška polja prati unos (`input`/`change`).
@@ -1099,6 +1099,15 @@ Procjena se računa samo na serveru, a brojke su u Worker tajni `ESTIMATE_PRICIN
 - `src/server/schemas/estimate.ts`: `estimateInputSchema` (strict, po tipu projekta) i `parsePricingConfig()`, koji za praznu ili neispravnu tajnu vraća `null`.
 - Ulaz: stranice samo za Business website i Website + CMS/blog, uloge samo za web aplikacije, pisanje sadržaja kao broj stranica teksta. Trajanje videa se ne unosi, jer je cijena po videu zadata tipom.
 
+### 11.4 UI i stanje u URL-u (P2.EST.03, P2.EST.08, [ADR-027](docs/adr/027-estimate-astro-vanilla.md))
+- **Fajlovi:** `src/components/sections/Estimator.astro` (koraci), `estimator.ts` (čista pravila: copy, koraci po tipu, čitanje i pisanje URL-a), `estimator-controller.ts` (ponašanje). Testovi: `tests/unit/components/estimator.test.ts`, `tests/e2e/estimate.spec.ts`.
+- **Koraci:** `type`, `scope`, `features`, `timeline`, `result`. `stepsFor(type)` preskače korak bez pitanja: Landing page i Web shop nemaju `scope`, video tipovi nemaju `features`. Napredak ("Step 2 of 4") broji samo korake izabranog tipa.
+- **URL:** `/estimate#type=web-app&roles=3&integrations=2&languages=1&copy=4&features=auth.payments&timeline=fast&step=features`. Pišu se samo odgovori koji važe za tip i razlikuju se od početne vrijednosti. Pri čitanju se nepoznato ignoriše, brojevi se svode na `ESTIMATE_LIMITS`, a link bez ispravnog tipa počinje od prvog koraka.
+- **Historija:** odgovor mijenja postojeći unos (`replaceState`), a novi korak dodaje unos kroz `navigate()` iz `astro:transitions/client`, da nosi stanje routera. Nazad i Naprijed mijenjaju samo korak; odgovori dati u međuvremenu ostaju.
+- **Pristupačnost:** nakon promjene koraka fokus ide na naslov koraka, čiji je opis napredak. Greška za tip stoji na `radiogroup` fieldsetu (`setGroupError()` u `form-dom.ts`).
+- **Novi korak (P2.EST.04–07):** sadržaj ide u panel tog koraka u `Estimator.astro` umjesto teksta `ESTIMATE_COPY.unfinished`, a kontroler puni i čita polja iz `state.draft`. URL već pokriva sva polja.
+- **Nije objavljeno:** stranica je u `src/pages/_estimate/index.astro`, a `DEV_PAGES` je servira samo u `astro dev` i PR previewima. **Objava:** premjestiti je u `src/pages/estimate.astro` i obrisati unos iz `DEV_PAGES`; link u footeru, Estimate dugmad i dijelovi u Privacy Policyju i Terms se tada pojavljuju sami.
+
 ---
 
 ## 12. SEO implementacija
@@ -1435,5 +1444,6 @@ Format: `ADR-NNN · Naslov · Status (Accepted/Superseded) · Datum · Kontekst 
 | ADR-024 | Hero kao portret: velika osvijetljena glava, potiljak se raspada u struju čestica, bez prstena ([docs/adr/024-hero-portrait.md](docs/adr/024-hero-portrait.md)) | Accepted |
 | ADR-025 | Kalkulator računa samo na serveru, cjenovnik je u Worker tajni `ESTIMATE_PRICING` ([docs/adr/025-estimate-pricing-secret.md](docs/adr/025-estimate-pricing-secret.md)) | Accepted |
 | ADR-026 | `cloudflare.config.ts` i `cf` umjesto `wrangler.jsonc` i `wrangler deploy`; `wrangler` ostaje za rollback, tail i secrete ([docs/adr/026-cf-deploy-config.md](docs/adr/026-cf-deploy-config.md)) | Accepted |
+| ADR-027 | Kalkulator je Astro + vanilla TS, a ne Svelte; odgovori i korak su u fragmentu URL-a ([docs/adr/027-estimate-astro-vanilla.md](docs/adr/027-estimate-astro-vanilla.md)) | Accepted |
 
 Nove ADR-ove agent dodaje u `docs/adr/NNN-naslov.md`, a ovu tabelu ažurira u istom PR-u.

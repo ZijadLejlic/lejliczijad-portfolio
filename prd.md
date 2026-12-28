@@ -717,12 +717,12 @@ Svaka stranica usluge:
 #### P2.EST: Kalkulator procjene
 - [x] **P2.EST.01** Zijad pregleda i potvrdi tabelu sati i množioce iz privatnog `content/intake/pricing.md` (model u [tech.md §11](tech.md#11-kalkulator-procjene)) · Ko: Z · Gotovo kad: tabela ima oznaku "approved". · **Bilješka (2026-12-26):** Zijad je odobrio brojke bez izmjena i razjasnio popust za seriju videa, uključene stranice, dodatke za video i zaokruživanje fast-track sedmica.
 - [x] **P2.EST.02** Čista funkcija `estimate(input): Result` + konfiguracija `src/data/pricing.ts` · Ko: A · Zavisi: P2.EST.01 · Gotovo kad: 100 % pokrivenost unit testovima, uključujući granične slučajeve. (agent: claude, 2026-12-26) · **Bilješka (2026-12-26):** `estimate()` je u `src/lib/estimate.ts`, `src/data/pricing.ts` drži samo tipove i limite, a brojke idu u Worker tajnu (ADR-025). Pokrivenost 100 % izmjerena jednokratno s `@vitest/coverage-v8` (nije dodat u projekat).
-- [ ] **P2.EST.03** UI korak 1: tip projekta (radio kartice) · Ko: A
+- [x] **P2.EST.03** UI korak 1: tip projekta (radio kartice) · Ko: A (agent: Claude, 2026-12-28) · **Bilješka (2026-12-28):** `/estimate` prikazuje osam tipova kao radio kartice, napredak i Continue/Back (`Estimator.astro`, tech.md §11.4). Stranica nije objavljena: vidi se samo u dev i PR previewu dok P2.EST.04–07 ne popune ostale korake. **Nije provjereno:** čitač ekrana.
 - [ ] **P2.EST.04** UI korak 2: obim (dinamična polja po tipu) · Ko: A
 - [ ] **P2.EST.05** UI korak 3: funkcionalnosti · Ko: A
 - [ ] **P2.EST.06** UI korak 4: rok · Ko: A
 - [ ] **P2.EST.07** UI rezultat (raspon cijene i sedmica, uključeno, disclaimer, CTA-ovi, `aria-live`) · Ko: A
-- [ ] **P2.EST.08** Stanje u URL-u (dijeljenje procjene) + navigacija nazad i naprijed · Ko: A
+- [x] **P2.EST.08** Stanje u URL-u (dijeljenje procjene) + navigacija nazad i naprijed · Ko: A (agent: Claude, 2026-12-28) · **Bilješka (2026-12-28):** svi odgovori i korak su u `#` dijelu linka (ADR-027), pa Nazad i Naprijed mijenjaju korak bez ponovnog učitavanja. Format već pokriva polja koja tek dolaze u P2.EST.04–06.
 - [ ] **P2.EST.09** API `POST /api/estimate` (sva zaštita kao kod P1.CONT.05–11; server **ponovo računa** procjenu, ne vjeruje klijentu) · Ko: A
 - [ ] **P2.EST.10** Email: procjena klijentu + obavijest Zijadu · Ko: A
 - [ ] **P2.EST.11** Analytics događaji (start, korak, završetak, email) · Ko: A
@@ -916,3 +916,4 @@ Riješiti prije taska koji je naveden.
 | 2026-12-24 | Orbita, druga verzija ([ADR-023](docs/adr/023-home-orbit-depth.md)): dubina, let kroz vortex koji dodaje malo skrola, slike projekata u WebGL-u, 3D znakovi usluga, ikone koje se crtaju linijom, bez Lottie biblioteke (P1.FX.23–26, P1.HOME.14) | Zijad odobrio video skicu u chatu. |
 | 2026-12-24 | Hero kao portret, skica A ([ADR-024](docs/adr/024-hero-portrait.md), P1.FACE.16): velika glava s jakim svjetlom slijeva i plavim rubom, potiljak se raspada u struju čestica, bez prstena; na telefonu bez mono labela. Zamjenjuje oko vortexa iz P1.FACE.12 i mobilni hero iz P1.FACE.13 | Zijadov izbor između skica A, B i C; izgled odobren na slikama 2026-12-24 |
 | 2026-12-25 | Lice na telefonu dobija svih 35.000 tačaka (low tier ostaje 10.000) i punu oštrinu ekrana (DPR do 3, uz automatsko smanjenje na sporijem telefonu); platno se na telefonu skrola zajedno sa stranicom (P1.FACE.16). Zamjenjuje limit od 12.000 iz 2026-11-29 | Zijad je na iPhoneu 17 Pro Max vidio trzaje pri skrolu gore i mutniju glavu nego na laptopu; 35.000 i sitnije tačke je izabrao na slikama |
+| 2026-12-28 | Kalkulator je Astro + vanilla TS, a ne Svelte island; stanje je u fragmentu URL-a (`/estimate#type=…&step=…`) (P2.EST.03, P2.EST.08, [ADR-027](docs/adr/027-estimate-astro-vanilla.md)) | Polja već postoje kao Astro komponente, bez nove zavisnosti i Svelte runtimea; Astro router uz fragment ne učitava stranicu ponovo na Nazad; Zijadov izbor (Astro) |

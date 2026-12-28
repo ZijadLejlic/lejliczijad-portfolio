@@ -1,0 +1,174 @@
+---
+// Estimate calculator (P2.EST.03, P2.EST.08, prd.md §7.9): one step per screen, with the answers in
+// the URL (estimator.ts, estimator-controller.ts). The first step is the project type; the others
+// are empty panels until P2.EST.04–07 fill them in. Invisible until the script has read the URL, so
+// a shared link does not flash the first step, but it keeps its space, so nothing below it moves.
+import FieldGroup from '@/components/forms/FieldGroup.astro';
+import RadioCard from '@/components/forms/RadioCard.astro';
+import Button from '@/components/ui/Button.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Icon from '@/components/ui/Icon.astro';
+import Text from '@/components/ui/Text.astro';
+import { PROJECT_TYPES } from '@/data/pricing';
+import { fxShieldAttributes } from '@/lib/fx-shield';
+
+import {
+  EMPTY_DRAFT,
+  ESTIMATE_COPY as COPY,
+  ESTIMATE_STEPS,
+  STEP_TITLES,
+  TYPE_OPTIONS,
+  stepProgress,
+} from './estimator';
+
+const PROGRESS_ID = 'estimate-progress';
+const initial = stepProgress({ step: 'type', draft: EMPTY_DRAFT });
+---
+
+<form class="estimator" novalidate autocomplete="off" data-estimator aria-label={COPY.formLabel}>
+  <div class="estimator__progress">
+    <p
+      class="estimator__count"
+      id={PROGRESS_ID}
+      data-estimate-progress
+      {...fxShieldAttributes('muted')}
+    >
+      {initial.text}
+    </p>
+    <div class="estimator__track" aria-hidden="true">
+      <div class="estimator__bar"></div>
+    </div>
+  </div>
+
+  {ESTIMATE_STEPS.map((step) => (
+    <div class="estimator__step" data-estimate-step={step} hidden={step !== 'type'}>
+      <Heading
+        level={2}
+        size="h3"
+        class="estimator__title"
+        tabindex="-1"
+        aria-describedby={PROGRESS_ID}
+        data-estimate-title
+      >
+        {STEP_TITLES[step]}
+      </Heading>
+      {step === 'type' ? (
+        <FieldGroup id="estimate-type" legend={COPY.typeLegend} radios layout="grid">
+          {PROJECT_TYPES.map((type) => (
+            <RadioCard
+              id={`estimate-type-${type}`}
+              name="type"
+              value={type}
+              label={TYPE_OPTIONS[type].label}
+              description={TYPE_OPTIONS[type].description}
+            />
+          ))}
+        </FieldGroup>
+      ) : (
+        <Text tone="muted" shield="muted">
+          {COPY.unfinished}
+        </Text>
+      )}
+    </div>
+  ))}
+
+  <div class="estimator__actions">
+    <Button variant="secondary" size="lg" data-estimate-back hidden>
+      <Icon name="arrow-left" slot="icon-start" />
+      {COPY.back}
+    </Button>
+    <Button type="submit" size="lg" data-estimate-next>
+      {COPY.next}
+      <Icon name="arrow-right" slot="icon-end" />
+    </Button>
+  </div>
+
+  <template data-field-error-template>
+    <p class="field__error">
+      <Icon name="circle-alert" size="sm" />
+      <span></span>
+    </p>
+  </template>
+</form>
+
+<script>
+  import { installEstimator } from './estimator-controller';
+
+  installEstimator();
+</script>
+
+<style>
+  .estimator {
+    display: grid;
+    gap: var(--space-6);
+    min-inline-size: 0;
+    scroll-margin-block-start: var(--space-9);
+  }
+
+  .estimator:not([data-ready]) {
+    visibility: hidden;
+  }
+
+  .estimator__progress {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .estimator__count {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    line-height: var(--leading-mono);
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-mono);
+  }
+
+  .estimator__track {
+    block-size: 0.25rem;
+    overflow: hidden;
+    background: var(--color-border-strong);
+    border-radius: var(--radius-pill);
+  }
+
+  /* The share comes from the controller (setProperty); 0.2 is step 1 of 5. */
+  .estimator__bar {
+    block-size: 100%;
+    background: var(--color-accent);
+    transform: scaleX(var(--estimate-progress, 0.2));
+    transform-origin: left;
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+
+  .estimator__step {
+    display: grid;
+    gap: var(--space-5);
+    min-inline-size: 0;
+  }
+
+  .estimator__step[hidden],
+  .estimator__actions :global([hidden]) {
+    display: none;
+  }
+
+  /* Focused by script to announce the step, not a control. */
+  .estimator__step :global(.estimator__title:focus) {
+    outline: none;
+  }
+
+  .estimator__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+
+  @media (forced-colors: active) {
+    .estimator__track {
+      border: var(--border-width) solid canvastext;
+    }
+
+    .estimator__bar {
+      background: highlight;
+    }
+  }
+</style>

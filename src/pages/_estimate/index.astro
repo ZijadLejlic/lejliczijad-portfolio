@@ -1,0 +1,43 @@
+---
+// Estimate calculator (P2.EST, prd.md §7.9). NOT PUBLISHED YET: the underscore folder keeps it out of
+// production; astro.config.ts serves it at /estimate in dev and PR previews only (src/lib/dev-pages.ts),
+// because only the first step is built. To publish (tech.md §11.4): move this file to
+// src/pages/estimate.astro and remove its DEV_PAGES entry. The footer link, the Estimate buttons and
+// the parts of the Privacy Policy and Terms about it then appear on their own.
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import Estimator from '@/components/sections/Estimator.astro';
+import {
+  ESTIMATE_BREADCRUMBS,
+  ESTIMATE_COPY as COPY,
+  ESTIMATE_META,
+  estimateGraph,
+} from '@/components/sections/estimator';
+import { ESTIMATE_PATH } from '@/components/sections/final-cta';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title={ESTIMATE_META.title}
+  description={ESTIMATE_META.description}
+  path={ESTIMATE_PATH}
+  jsonLd={estimateGraph()}
+>
+  <Section spacing="compact">
+    <Stack gap={7}>
+      <Breadcrumbs items={ESTIMATE_BREADCRUMBS} />
+      <Stack gap={5} align="start">
+        <Eyebrow tone="accent">{COPY.eyebrow}</Eyebrow>
+        <Heading level={1}>{COPY.title}</Heading>
+        <Text size="lead" tone="muted" shield="muted" measure>
+          {COPY.lead}
+        </Text>
+      </Stack>
+      <Estimator />
+    </Stack>
+  </Section>
+</BaseLayout>
