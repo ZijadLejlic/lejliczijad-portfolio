@@ -717,12 +717,12 @@ Svaka stranica usluge:
 #### P2.EST: Kalkulator procjene
 - [x] **P2.EST.01** Zijad pregleda i potvrdi tabelu sati i množioce iz privatnog `content/intake/pricing.md` (model u [tech.md §11](tech.md#11-kalkulator-procjene)) · Ko: Z · Gotovo kad: tabela ima oznaku "approved". · **Bilješka (2026-12-26):** Zijad je odobrio brojke bez izmjena i razjasnio popust za seriju videa, uključene stranice, dodatke za video i zaokruživanje fast-track sedmica.
 - [x] **P2.EST.02** Čista funkcija `estimate(input): Result` + konfiguracija `src/data/pricing.ts` · Ko: A · Zavisi: P2.EST.01 · Gotovo kad: 100 % pokrivenost unit testovima, uključujući granične slučajeve. (agent: claude, 2026-12-26) · **Bilješka (2026-12-26):** `estimate()` je u `src/lib/estimate.ts`, `src/data/pricing.ts` drži samo tipove i limite, a brojke idu u Worker tajnu (ADR-025). Pokrivenost 100 % izmjerena jednokratno s `@vitest/coverage-v8` (nije dodat u projekat).
-- [ ] **P2.EST.03** UI korak 1: tip projekta (radio kartice) · Ko: A
+- [~] **P2.EST.03** UI korak 1: tip projekta (radio kartice) · Ko: A (agent: Claude, 2026-12-28)
 - [ ] **P2.EST.04** UI korak 2: obim (dinamična polja po tipu) · Ko: A
 - [ ] **P2.EST.05** UI korak 3: funkcionalnosti · Ko: A
 - [ ] **P2.EST.06** UI korak 4: rok · Ko: A
 - [ ] **P2.EST.07** UI rezultat (raspon cijene i sedmica, uključeno, disclaimer, CTA-ovi, `aria-live`) · Ko: A
-- [ ] **P2.EST.08** Stanje u URL-u (dijeljenje procjene) + navigacija nazad i naprijed · Ko: A
+- [~] **P2.EST.08** Stanje u URL-u (dijeljenje procjene) + navigacija nazad i naprijed · Ko: A (agent: Claude, 2026-12-28)
 - [ ] **P2.EST.09** API `POST /api/estimate` (sva zaštita kao kod P1.CONT.05–11; server **ponovo računa** procjenu, ne vjeruje klijentu) · Ko: A
 - [ ] **P2.EST.10** Email: procjena klijentu + obavijest Zijadu · Ko: A
 - [ ] **P2.EST.11** Analytics događaji (start, korak, završetak, email) · Ko: A
