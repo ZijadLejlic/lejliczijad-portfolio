@@ -1136,6 +1136,7 @@ Procjena se računa samo na serveru, a brojke su u Worker tajni `ESTIMATE_PRICIN
 - **"Email me this estimate" (P2.EST.10):** dugme na rezultatu otvara formu (`EstimateEmailForm.astro`, `estimate-email-form.ts`, `estimate-email-controller.ts`) s imenom, emailom i Privacy checkboxom. Forma je pored forme kalkulatora, jer se forme ne mogu ugnijezditi.
   - Zatvorena je dok je posjetilac ne otvori, pa sam rezultat ne učitava Turnstile (ADR-028).
   - `estimator-controller.ts` joj preko `update()` daje odgovore čiji je rezultat na stranici; dok se rezultat računa, poslije greške i na drugim koracima forme nema.
+- **Bez JavaScripta (P2.EST.13):** umjesto forme stoji `<noscript>` rečenica s linkom na `/contact`, a `@media (scripting: none)` sklanja nevidljivu formu, da ne ostane prazan prostor.
 - **Prije objave:** `ESTIMATE_PRICING` mora biti postavljen u produkciji, inače rezultat uvijek javlja grešku.
 - **Nije objavljeno:** stranica je u `src/pages/_estimate/index.astro`, a `DEV_PAGES` je servira samo u `astro dev` i PR previewima. **Objava:** premjestiti je u `src/pages/estimate.astro` i obrisati unos iz `DEV_PAGES`; link u footeru, Estimate dugmad i dijelovi u Privacy Policyju i Terms se tada pojavljuju sami.
 

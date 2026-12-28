@@ -1,7 +1,8 @@
 ---
 // Estimate calculator (P2.EST.03–10, prd.md §7.9): one step per screen, with the answers in the URL
 // (estimator.ts, estimator-controller.ts). The result step asks /api/estimate for the range, which
-// only the server can compute (ADR-025). The scope step holds every scope field; the script shows the one for the type. Invisible until the script has read the URL, so
+// only the server can compute (ADR-025). Without JavaScript a line with a link to the contact page
+// replaces the form (P2.EST.13). The scope step holds every scope field; the script shows the one for the type. Invisible until the script has read the URL, so
 // a shared link does not flash the first step, but it keeps its space, so nothing below it moves.
 import Checkbox from '@/components/forms/Checkbox.astro';
 import FieldGroup from '@/components/forms/FieldGroup.astro';
@@ -15,6 +16,7 @@ import Text from '@/components/ui/Text.astro';
 import { FEATURES, PROJECT_TYPES } from '@/data/pricing';
 import { trackAttributes } from '@/lib/analytics';
 import { fxShieldAttributes } from '@/lib/fx-shield';
+import { CONTACT_PATH } from '@/lib/seo/contact-graph';
 
 import { ESTIMATE_EMAIL_COPY, ESTIMATE_EMAIL_FORM_ID } from './estimate-email-form';
 import EstimateEmailForm from './EstimateEmailForm.astro';
@@ -55,6 +57,12 @@ const countProps = (field: CountField) => ({
   ...COUNT_OPTIONS[field],
 });
 ---
+
+<noscript>
+  <p class="estimator__noscript" {...fxShieldAttributes('accent')}>
+    {COPY.noscriptBefore} <a href={CONTACT_PATH}>{COPY.noscriptLink}</a>
+  </p>
+</noscript>
 
 <form class="estimator" novalidate autocomplete="off" data-estimator aria-label={COPY.formLabel}>
   <div class="estimator__progress">
@@ -240,6 +248,21 @@ const countProps = (field: CountField) => ({
 
   .estimator:not([data-ready]) {
     visibility: hidden;
+  }
+
+  /* No script will ever show it, so the <noscript> line takes its place. */
+  @media (scripting: none) {
+    .estimator {
+      display: none;
+    }
+  }
+
+  .estimator__noscript {
+    margin: 0;
+  }
+
+  .estimator__noscript a {
+    color: var(--color-accent);
   }
 
   .estimator__progress {

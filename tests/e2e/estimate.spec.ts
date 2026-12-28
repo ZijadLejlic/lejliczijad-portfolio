@@ -349,6 +349,138 @@ test('a failed estimate cannot be emailed', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Email me this estimate' })).toBeHidden();
 });
 
+const noOverflow = async (page: Page) =>
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBe(0);
+
+// Every project type, from the first question to the result: the steps it is asked, and what is sent.
+const WEB = { features: [], integrations: 0, extraLanguages: 0, contentPages: 0, fastTrack: false };
+const VIDEO = { fastTrack: false };
+const FLOWS = [
+  { type: 'landing', label: 'Landing page', scope: null, features: true, body: WEB },
+  {
+    type: 'business',
+    label: 'Business website',
+    scope: ['Number of pages', 'pages'],
+    features: true,
+    body: WEB,
+  },
+  {
+    type: 'cms',
+    label: 'Website with CMS or blog',
+    scope: ['Number of pages', 'pages'],
+    features: true,
+    body: WEB,
+  },
+  {
+    type: 'web-app',
+    label: 'Custom web app (MVP)',
+    scope: ['Kinds of users', 'roles'],
+    features: true,
+    body: WEB,
+  },
+  {
+    type: 'complex-app',
+    label: 'Complex web app or SaaS',
+    scope: ['Kinds of users', 'roles'],
+    features: true,
+    body: WEB,
+  },
+  { type: 'shop', label: 'Web shop', scope: null, features: true, body: WEB },
+  {
+    type: 'promo-video',
+    label: 'Promo video',
+    scope: ['Number of videos', 'videos'],
+    features: false,
+    body: VIDEO,
+  },
+  {
+    type: 'edu-video',
+    label: 'Educational video series',
+    scope: ['Number of videos', 'videos'],
+    features: false,
+    body: VIDEO,
+  },
+] as const;
+
+// Runs in every project, so the phone ones (pixel-7, iphone-15) cover each step on a small screen.
+for (const { type, label, scope, features, body } of FLOWS) {
+  test(`${type}: from the first question to the result`, async ({ page }) => {
+    const sent = await stubApi(page);
+    await page.goto(PATH);
+    await page.getByRole('radio', { name: label, exact: true }).check();
+    await next(page).click();
+
+    if (scope) {
+      await expect(heading(page, 'How big is it?')).toBeVisible();
+      await noOverflow(page);
+      await page.getByRole('spinbutton', { name: scope[0] }).fill('2');
+      await next(page).click();
+    }
+    if (features) {
+      await expect(heading(page, 'What should it do?')).toBeVisible();
+      await noOverflow(page);
+      await next(page).click();
+    }
+    await expect(heading(page, 'When do you need it?')).toBeVisible();
+    await noOverflow(page);
+    await next(page).click();
+
+    await expect(page.locator('[data-estimate-answer]')).toContainText('€4,500 – €7,000');
+    await noOverflow(page);
+    expect(sent).toEqual([{ type, ...(scope ? { [scope[1]]: 2 } : {}), ...body }]);
+  });
+}
+
+test('a whole estimate can be made with the keyboard alone', async ({ page }) => {
+  const sent = await stubApi(page);
+  await page.goto(PATH);
+  // Focus is placed once; every later move is a key press.
+  await page.getByRole('radio', { name: 'Landing page' }).focus();
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Enter');
+
+  await expect(heading(page, 'What should it do?')).toBeFocused();
+  await page.keyboard.press('Tab');
+  const first = page.getByRole('group', { name: 'Features' }).getByRole('checkbox').first();
+  await expect(first).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(first).toBeChecked();
+  await page.keyboard.press('Enter');
+
+  await expect(heading(page, 'When do you need it?')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('radio', { name: 'Standard' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('radio', { name: 'Fast-track' })).toBeChecked();
+  await page.keyboard.press('Enter');
+
+  await expect(heading(page, 'Your estimate')).toBeFocused();
+  await expect(page.locator('[data-estimate-answer]')).toContainText('€4,500 – €7,000');
+  expect(sent).toHaveLength(1);
+  expect(sent[0]).toMatchObject({ type: 'landing', fastTrack: true });
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('says why there is no calculator and links to the contact page', async ({ page }) => {
+    await page.goto(PATH);
+    // Playwright's text and role queries skip <noscript>, so the line is found by its class.
+    const line = page.locator('.estimator__noscript');
+    await expect(line).toBeVisible();
+    await expect(line).toContainText('The calculator needs JavaScript.');
+    // The hidden form takes no room: nothing to fill in, and no gap where it would have been.
+    await expect(page.locator('form[data-estimator]')).toHaveCSS('display', 'none');
+    await noOverflow(page);
+    await line.locator('a').click();
+    await expect(page).toHaveURL(/\/contact$/);
+  });
+});
+
 /** A stand-in for Umami, which only loads in production; returns what the page sent so far. */
 async function recordEvents(page: Page): Promise<() => Promise<unknown[]>> {
   await page.addInitScript(() => {
