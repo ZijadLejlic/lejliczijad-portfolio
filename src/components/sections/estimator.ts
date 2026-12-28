@@ -1,4 +1,4 @@
-// Pure rules of the estimate calculator on /estimate (P2.EST.03, P2.EST.08, prd.md §7.9): meta,
+// Pure rules of the estimate calculator on /estimate (P2.EST.03–06, P2.EST.08, prd.md §7.9): meta,
 // copy, which steps a project type has and how the answers are written to and read from the URL. No
 // DOM and no prices (the server computes those, ADR-025); the behavior is in estimator-controller.ts.
 //
@@ -52,9 +52,12 @@ export const ESTIMATE_COPY = {
   formLabel: 'Project estimate',
   typeLegend: 'Project type',
   typeRequired: 'Choose a project type to continue.',
+  featuresLegend: 'Features',
+  featuresHint: 'Pick everything you need. You can also continue without any.',
+  timelineLegend: 'Timeline',
   back: 'Back',
   next: 'Continue',
-  /** Shown by the steps that P2.EST.04–07 will fill in; the page is not published before that. */
+  /** Shown by the result step until P2.EST.07; the page is not published before that. */
   unfinished: 'This step is not ready yet.',
 } as const;
 
@@ -101,6 +104,55 @@ export const TYPE_OPTIONS: Readonly<Record<ProjectType, { label: string; descrip
   },
 };
 
+export const FEATURE_OPTIONS: Readonly<Record<Feature, { label: string; hint: string }>> = {
+  'custom-design': {
+    label: 'Custom design',
+    hint: 'A look designed from scratch for your brand.',
+  },
+  auth: {
+    label: 'User accounts',
+    hint: 'Sign-up, login and different access rights.',
+  },
+  payments: {
+    label: 'Online payments',
+    hint: 'Card payments, for example through Stripe.',
+  },
+  booking: {
+    label: 'Booking or calendar',
+    hint: 'People pick a free time and reserve it.',
+  },
+  admin: {
+    label: 'Admin dashboard',
+    hint: 'A private area where you manage your data.',
+  },
+  ai: {
+    label: 'AI feature',
+    hint: 'For example, a chat assistant for your customers.',
+  },
+  seo: {
+    label: 'SEO setup',
+    hint: 'The technical basics that help search engines find you.',
+  },
+  migration: {
+    label: 'Data migration',
+    hint: 'Moving content or data from your current system.',
+  },
+};
+
+export type Timeline = 'standard' | 'fast';
+
+export const TIMELINE_OPTIONS: Readonly<Record<Timeline, { label: string; description: string }>> =
+  {
+    standard: {
+      label: 'Standard',
+      description: 'The usual pace, at the regular price.',
+    },
+    fast: {
+      label: 'Fast-track',
+      description: 'A shorter timeline, at a higher price.',
+    },
+  };
+
 /** What the visitor picked so far. Answers stay when the type changes, so switching back is free. */
 export interface EstimateDraft {
   type: ProjectType | null;
@@ -131,7 +183,40 @@ export const EMPTY_DRAFT: Readonly<EstimateDraft> = {
   fastTrack: false,
 };
 
-type ScopeField = 'pages' | 'roles' | 'videos';
+/** The scope step has a field for each of these and shows the one its type asks for. */
+export const SCOPE_COUNTS = ['pages', 'roles', 'videos'] as const;
+/** Number fields next to the feature checkboxes. */
+export const EXTRA_COUNTS = ['integrations', 'extraLanguages', 'contentPages'] as const;
+
+type ScopeField = (typeof SCOPE_COUNTS)[number];
+export type CountField = ScopeField | (typeof EXTRA_COUNTS)[number];
+
+export const COUNT_OPTIONS: Readonly<Record<CountField, { label: string; hint: string }>> = {
+  pages: {
+    label: 'Number of pages',
+    hint: 'Count each separate page, such as Home, About and Contact.',
+  },
+  roles: {
+    label: 'Kinds of users',
+    hint: 'Groups with different access, such as customer, employee and admin.',
+  },
+  videos: {
+    label: 'Number of videos',
+    hint: 'A rough number is enough.',
+  },
+  integrations: {
+    label: 'Integrations',
+    hint: 'Other services to connect, such as a CRM.',
+  },
+  extraLanguages: {
+    label: 'Extra languages',
+    hint: 'On top of the main language.',
+  },
+  contentPages: {
+    label: 'Pages of text to write',
+    hint: 'Leave 0 if you bring the text.',
+  },
+};
 
 /** The one number the scope step asks for; a landing page and a shop have none. */
 const SCOPE_FIELDS: Readonly<Record<ProjectType, ScopeField | null>> = {
@@ -151,6 +236,12 @@ export function scopeField(type: ProjectType): ScopeField | null {
 
 export function hasFeatures(type: ProjectType): boolean {
   return scopeField(type) !== 'videos';
+}
+
+/** The feature checkboxes of a type. A web shop's base price already includes payments. */
+export function featuresFor(type: ProjectType): readonly Feature[] {
+  if (!hasFeatures(type)) return [];
+  return type === 'shop' ? FEATURES.filter((feature) => feature !== 'payments') : FEATURES;
 }
 
 /** The steps of a project type. Before a type is picked, all of them. */
@@ -202,7 +293,27 @@ const COUNTS = [
   { param: 'integrations', field: 'integrations', min: 0, max: LIMITS.integrationsMax },
   { param: 'languages', field: 'extraLanguages', min: 0, max: LIMITS.extraLanguagesMax },
   { param: 'copy', field: 'contentPages', min: 0, max: LIMITS.contentPagesMax },
-] as const;
+] as const satisfies readonly { param: string; field: CountField; min: number; max: number }[];
+
+export function countRange(field: CountField): { min: number; max: number } {
+  // COUNTS has an entry for every CountField.
+  const { min, max } = COUNTS.find((count) => count.field === field) ?? { min: 0, max: 0 };
+  return { min, max };
+}
+
+/** A typed number, or `null` when it is empty, not a whole number or out of range. */
+export function readCount(field: CountField, value: string): number | null {
+  const { min, max } = countRange(field);
+  const trimmed = value.trim();
+  if (!/^\d{1,6}$/.test(trimmed)) return null;
+  const count = Number(trimmed);
+  return count >= min && count <= max ? count : null;
+}
+
+export function countError(field: CountField): string {
+  const { min, max } = countRange(field);
+  return `Enter a whole number from ${min} to ${max}.`;
+}
 
 /** Between features in the URL; not a comma, which URLSearchParams would escape. */
 const LIST_SEPARATOR = '.';
@@ -217,7 +328,7 @@ function parseCount(value: string | null, min: number, max: number): number {
   return Math.min(max, Math.max(min, Number(value)));
 }
 
-function isAsked(field: (typeof COUNTS)[number]['field'], type: ProjectType): boolean {
+function isAsked(field: CountField, type: ProjectType): boolean {
   if (field === 'pages' || field === 'roles' || field === 'videos') {
     return scopeField(type) === field;
   }
@@ -240,10 +351,8 @@ export function parseEstimateHash(hash: string): EstimateState {
   for (const { param, field, min, max } of COUNTS) {
     if (isAsked(field, type)) draft[field] = parseCount(params.get(param), min, max);
   }
-  if (hasFeatures(type)) {
-    const listed = (params.get('features') ?? '').split(LIST_SEPARATOR);
-    draft.features = FEATURES.filter((feature) => listed.includes(feature));
-  }
+  const listed = (params.get('features') ?? '').split(LIST_SEPARATOR);
+  draft.features = featuresFor(type).filter((feature) => listed.includes(feature));
   draft.fastTrack = params.get('timeline') === FAST_TRACK;
 
   return { step: reachableStep(oneOf(ESTIMATE_STEPS, params.get('step')) ?? 'type', type), draft };
@@ -258,9 +367,8 @@ export function estimateHash({ step, draft }: EstimateState): string {
   for (const { param, field, min } of COUNTS) {
     if (isAsked(field, type) && draft[field] !== min) params.set(param, String(draft[field]));
   }
-  if (hasFeatures(type) && draft.features.length > 0) {
-    params.set('features', draft.features.join(LIST_SEPARATOR));
-  }
+  const features = featuresFor(type).filter((feature) => draft.features.includes(feature));
+  if (features.length > 0) params.set('features', features.join(LIST_SEPARATOR));
   if (draft.fastTrack) params.set('timeline', FAST_TRACK);
   if (step !== 'type') params.set('step', step);
   return `#${params.toString()}`;

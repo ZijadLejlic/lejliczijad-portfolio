@@ -4,11 +4,15 @@ import {
   EMPTY_DRAFT,
   ESTIMATE_META,
   ESTIMATE_STEPS,
+  countError,
+  countRange,
   estimateHash,
+  featuresFor,
   isEstimateHash,
   neighborStep,
   parseEstimateHash,
   reachableStep,
+  readCount,
   stepProgress,
   stepsFor,
   type EstimateState,
@@ -60,6 +64,25 @@ describe('steps', () => {
   });
 });
 
+describe('number fields', () => {
+  it('accepts whole numbers inside the range, both ends included', () => {
+    expect(readCount('pages', '1')).toBe(1);
+    expect(readCount('pages', ' 100 ')).toBe(100);
+    expect(readCount('integrations', '0')).toBe(0);
+  });
+
+  it('rejects empty, fractional, signed, exponent and out-of-range entries', () => {
+    for (const value of ['', ' ', '2.5', '-1', '1e1', 'ten', '0', '101', '99999999']) {
+      expect(readCount('pages', value), `"${value}"`).toBeNull();
+    }
+  });
+
+  it('names the range in the error', () => {
+    expect(countRange('roles')).toEqual({ min: 1, max: 20 });
+    expect(countError('extraLanguages')).toBe('Enter a whole number from 0 to 10.');
+  });
+});
+
 describe('state in the URL', () => {
   it('is empty until a type is picked and leaves out default answers', () => {
     expect(estimateHash(state('type'))).toBe('');
@@ -102,6 +125,17 @@ describe('state in the URL', () => {
       ...EMPTY_DRAFT,
       type: 'landing',
     });
+  });
+
+  it('does not offer a web shop the payments its base price includes', () => {
+    expect(featuresFor('shop')).not.toContain('payments');
+    expect(featuresFor('cms')).toContain('payments');
+    expect(featuresFor('edu-video')).toEqual([]);
+    expect(parseEstimateHash('#type=shop&features=payments.ai').draft.features).toEqual(['ai']);
+    // Kept in the draft, so switching back to another type brings it back.
+    expect(estimateHash(state('type', { type: 'shop', features: ['payments', 'ai'] }))).toBe(
+      '#type=shop&features=ai',
+    );
   });
 
   it('starts over on a link without a valid type', () => {

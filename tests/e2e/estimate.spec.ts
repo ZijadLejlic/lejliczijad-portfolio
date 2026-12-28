@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// /estimate (P2.EST.03, P2.EST.08): served in dev and previews only, until every step is built.
+// /estimate (P2.EST.03–06, P2.EST.08): served in dev and previews only, until every step is built.
 const PATH = '/estimate';
 
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 2, name });
@@ -103,4 +103,77 @@ test('follows a link pasted into the same tab and ignores a broken one', async (
   await page.goto(`${PATH}#type=cms&pages=12&step=result`);
   await expect(heading(page, 'Your estimate')).toBeVisible();
   await expect(next(page)).toBeHidden();
+});
+
+test('the scope step asks one question, chosen by the project type', async ({ page }) => {
+  await page.goto(`${PATH}#type=cms&pages=12&step=scope`);
+  const numbers = page.getByRole('spinbutton');
+  await expect(numbers).toHaveCount(1);
+  await expect(page.getByRole('spinbutton', { name: 'Number of pages' })).toHaveValue('12');
+
+  await page.goto(`${PATH}#type=web-app&step=scope`);
+  await expect(numbers).toHaveCount(1);
+  const roles = page.getByRole('spinbutton', { name: 'Kinds of users' });
+  await expect(roles).toHaveValue('1');
+  await roles.fill('3');
+  await next(page).click();
+  await expect(heading(page, 'What should it do?')).toBeFocused();
+  expect(hash(page)).toBe('#type=web-app&roles=3&step=features');
+
+  await page.goto(`${PATH}#type=edu-video&step=scope`);
+  await expect(numbers).toHaveCount(1);
+  await expect(page.getByRole('spinbutton', { name: 'Number of videos' })).toBeVisible();
+});
+
+test('a wrong number stops the step until it is fixed', async ({ page }) => {
+  await page.goto(`${PATH}#type=business&pages=4&step=scope`);
+  const pages = page.getByRole('spinbutton', { name: 'Number of pages' });
+  await pages.fill('500');
+  await next(page).click();
+  await expect(heading(page, 'How big is it?')).toBeVisible();
+  await expect(pages).toBeFocused();
+  await expect(pages).toHaveAttribute('aria-invalid', 'true');
+  await expect(pages).toHaveAccessibleDescription(/Enter a whole number from 1 to 100\.$/);
+  expect(hash(page)).toBe('#type=business&pages=4&step=scope');
+
+  await pages.fill('8');
+  await expect(pages).not.toHaveAttribute('aria-invalid');
+  await pages.press('Enter');
+  await expect(heading(page, 'What should it do?')).toBeVisible();
+  expect(hash(page)).toBe('#type=business&pages=8&step=features');
+});
+
+test('features and timeline end up in the link and come back from it', async ({ page }) => {
+  await page.goto(`${PATH}#type=landing&step=features`);
+  const features = page.getByRole('group', { name: 'Features' });
+  await expect(features.getByRole('checkbox')).toHaveCount(8);
+  // The label is the click target: the drawn box covers the native checkbox.
+  await features.getByText('SEO setup', { exact: true }).click();
+  await features.getByText('Custom design', { exact: true }).click();
+  await page.getByRole('spinbutton', { name: 'Extra languages' }).fill('2');
+  await next(page).click();
+
+  const timeline = page.getByRole('radiogroup', { name: 'Timeline' });
+  await expect(timeline.getByRole('radio', { name: 'Standard' })).toBeChecked();
+  await timeline.getByRole('radio', { name: 'Fast-track' }).check();
+  await next(page).click();
+  await expect(heading(page, 'Your estimate')).toBeVisible();
+  const answers = '#type=landing&languages=2&features=custom-design.seo&timeline=fast';
+  expect(hash(page)).toBe(`${answers}&step=result`);
+
+  await page.reload();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(timeline.getByRole('radio', { name: 'Fast-track' })).toBeChecked();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(features.getByRole('checkbox', { name: 'Custom design' })).toBeChecked();
+  await expect(features.getByRole('checkbox', { name: 'SEO setup' })).toBeChecked();
+  await expect(features.getByRole('checkbox', { name: 'AI feature' })).not.toBeChecked();
+  await expect(page.getByRole('spinbutton', { name: 'Extra languages' })).toHaveValue('2');
+});
+
+test('a web shop is not offered payments, which it already includes', async ({ page }) => {
+  await page.goto(`${PATH}#type=shop&step=features`);
+  const features = page.getByRole('group', { name: 'Features' });
+  await expect(features.getByRole('checkbox')).toHaveCount(7);
+  await expect(features.getByRole('checkbox', { name: 'Online payments' })).toBeHidden();
 });
