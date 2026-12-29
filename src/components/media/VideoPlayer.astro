@@ -1,0 +1,82 @@
+---
+// VideoPlayer (P2.WORK.07, ADR-029): a video hosted on this site, with the browser's own controls.
+// Nothing but the poster loads before the visitor presses play. The poster is a <Picture> under the
+// video instead of the `poster` attribute, so it is lazy and AVIF.
+import type { ImageMetadata } from 'astro';
+import type { HTMLAttributes } from 'astro/types';
+
+import Picture from '@/components/media/Picture.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { subtitlesUrl, videoUrl } from '@/lib/video';
+
+import {
+  VIDEO_PLAYER_ATTR,
+  VIDEO_PLAYER_BUTTON_ATTR,
+  VIDEO_PLAYER_STATE_ATTR,
+  type VideoAspect,
+} from './video-player';
+import '@/styles/video-player.css';
+
+interface Props extends Omit<HTMLAttributes<'div'>, 'title'> {
+  /** File name in public/video/, e.g. `kp-bau.mp4`. */
+  file: string;
+  /** Names the player and its play button for assistive tech. */
+  title: string;
+  /** Decorative: the title names the video. */
+  poster: ImageMetadata;
+  aspect: VideoAspect;
+  /** English subtitles in public/video/; required by AGENTS.md §9 when somebody speaks. */
+  subtitles?: string | undefined;
+}
+
+const { file, title, poster, aspect, subtitles, class: className, ...rest } = Astro.props;
+const id = file.replace(/\.mp4$/, '');
+const isPortrait = aspect === 'portrait';
+---
+
+<div
+  {...rest}
+  class:list={['video-player', `video-player--${aspect}`, className]}
+  {...{ [VIDEO_PLAYER_ATTR]: id, [VIDEO_PLAYER_STATE_ATTR]: 'static' }}
+>
+  <Picture
+    class="video-player__poster"
+    src={poster}
+    alt=""
+    decorative
+    sizes={isPortrait ? '(min-width: 26em) 22rem, 94vw' : '(min-width: 48em) 60vw, 94vw'}
+    widths={isPortrait ? [352, 528, 704] : [480, 800, 1280]}
+  />
+  {/* The track is there when somebody speaks; the other videos have music only. */}
+  {/* eslint-disable-next-line astro/jsx-a11y/media-has-caption */}
+  <video
+    class="video-player__video"
+    src={videoUrl(file)}
+    preload="none"
+    controls
+    playsinline
+    aria-label={title}
+  >
+    {subtitles && (
+      <track kind="subtitles" src={subtitlesUrl(subtitles)} srclang="en" label="English" default />
+    )}
+  </video>
+  <button
+    class="video-player__play"
+    type="button"
+    data-cursor="play"
+    hidden
+    {...{ [VIDEO_PLAYER_BUTTON_ATTR]: '' }}
+  >
+    <span class="video-player__button" aria-hidden="true">
+      <Icon name="play" />
+    </span>
+    <span class="video-player__label">Play video: {title}</span>
+  </button>
+</div>
+
+<script>
+  import { installVideoPlayers } from './video-player-controller';
+
+  installVideoPlayers();
+</script>
