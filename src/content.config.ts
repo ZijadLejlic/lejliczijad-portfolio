@@ -12,6 +12,7 @@ import { projectIdFromEntry, projectSchema } from '@/content/schemas/projects';
 import { serviceSchema } from '@/content/schemas/services';
 import { entryName, idFromEntry } from '@/content/schemas/shared';
 import { testimonialSchema } from '@/content/schemas/testimonials';
+import { videoSchema } from '@/content/schemas/videos';
 
 const base = (collection: string) => `./src/content/${collection}`;
 
@@ -80,4 +81,13 @@ const lab = defineCollection({
   schema: ({ image }) => labSchema({ image }),
 });
 
-export const collections = { projects, testimonials, clients, services, posts, faq, lab };
+const videos = defineCollection({
+  loader: glob({
+    pattern: '*.json',
+    base: base('videos'),
+    generateId: idFromEntry('videos', 'id'),
+  }),
+  schema: ({ image }) => videoSchema({ image }),
+});
+
+export const collections = { projects, testimonials, clients, services, posts, faq, lab, videos };
