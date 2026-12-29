@@ -63,6 +63,7 @@ export const ESTIMATE_COPY = {
   includedTitle: 'What’s included',
   disclaimer: 'This is an estimate only. You get the final quote after a discovery call.',
   cta: 'Book a 45-min consultation',
+  guideText: 'Want to see what moves the price? Get the free PDF guide.',
   retry: 'Try again',
   noscriptBefore: 'The calculator needs JavaScript. You can still tell me about your project:',
   noscriptLink: 'contact me',

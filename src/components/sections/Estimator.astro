@@ -14,12 +14,14 @@ import Heading from '@/components/ui/Heading.astro';
 import Icon from '@/components/ui/Icon.astro';
 import Text from '@/components/ui/Text.astro';
 import { FEATURES, PROJECT_TYPES } from '@/data/pricing';
+import { POST_COPY } from '@/layouts/post';
 import { trackAttributes } from '@/lib/analytics';
 import { fxShieldAttributes } from '@/lib/fx-shield';
 import { CONTACT_PATH } from '@/lib/seo/contact-graph';
 
 import { ESTIMATE_EMAIL_COPY, ESTIMATE_EMAIL_FORM_ID } from './estimate-email-form';
 import EstimateEmailForm from './EstimateEmailForm.astro';
+import GuideTeaser from './GuideTeaser.astro';
 import {
   CONSULTATION_PATH,
   COUNT_OPTIONS,
@@ -231,6 +233,11 @@ const countProps = (field: CountField) => ({
 </form>
 
 <EstimateEmailForm />
+
+{/* Outside the form and below its buttons, so it does not compete with the consultation CTA. */}
+<div data-estimate-guide hidden>
+  <GuideTeaser titleId="estimate-guide-title" {...POST_COPY.leadMagnet} text={COPY.guideText} />
+</div>
 
 <script>
   import { installEstimator } from './estimator-controller';

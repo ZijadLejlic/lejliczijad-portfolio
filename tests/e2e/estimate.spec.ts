@@ -202,6 +202,7 @@ test('the result shows the range, what it covers and the consultation', async ({
   const sent = await stubApi(page);
   await page.goto(`${PATH}#type=business&pages=8&languages=1&features=seo&step=timeline`);
   await expect(page.getByRole('link', { name: 'Book a 45-min consultation' })).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Get the guide' })).toBeHidden();
   await next(page).click();
 
   await expect(heading(page, 'Your estimate')).toBeFocused();
@@ -220,6 +221,10 @@ test('the result shows the range, what it covers and the consultation', async ({
   await expect(page.getByRole('link', { name: 'Book a 45-min consultation' })).toHaveAttribute(
     'href',
     '/contact#project-consultation',
+  );
+  await expect(page.getByRole('link', { name: 'Get the guide' })).toHaveAttribute(
+    'href',
+    '/guide/web-app-cost',
   );
   expect(sent).toEqual([
     {

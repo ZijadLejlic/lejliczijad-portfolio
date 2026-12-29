@@ -71,6 +71,7 @@ function setupPage(): (() => void) | undefined {
   const retry = form.querySelector<HTMLElement>('[data-estimate-retry]');
   const summary = form.querySelector<HTMLElement>('[data-estimate-summary]');
   const cta = form.querySelector<HTMLElement>('[data-estimate-cta]');
+  const guide = document.querySelector<HTMLElement>('[data-estimate-guide]');
   const itemTemplate = form.querySelector<HTMLTemplateElement>('[data-estimate-item-template]');
 
   let state: EstimateState = parseEstimateHash(location.hash);
@@ -133,6 +134,7 @@ function setupPage(): (() => void) | undefined {
     if (back) back.hidden = neighborStep(state, 'previous') === null;
     if (next) next.hidden = neighborStep(state, 'next') === null;
     if (cta) cta.hidden = state.step !== 'result';
+    if (guide) guide.hidden = state.step !== 'result';
     void updateResult();
     offerEmail();
   }
