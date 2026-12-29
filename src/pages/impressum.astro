@@ -1,0 +1,61 @@
+---
+// Impressum (P1.LEGAL.02, prd.md §7.14): who is behind the site and how to reach them. No
+// registration status, VAT number or street address is stated; do not add one that was not given.
+// Zijad reviews the text before launch (P1.LEGAL.04).
+import Link from '@/components/ui/Link.astro';
+import { legalAddress } from '@/data/legal';
+import { site } from '@/data/site';
+import LegalLayout from '@/layouts/LegalLayout.astro';
+import {
+  IMPRESSUM_BREADCRUMBS,
+  IMPRESSUM_COPY,
+  IMPRESSUM_META,
+  IMPRESSUM_PATH,
+  IMPRESSUM_UPDATED,
+  impressumGraph,
+  PRIVACY_PATH,
+  TERMS_PATH,
+} from '@/layouts/legal';
+---
+
+<LegalLayout
+  meta={IMPRESSUM_META}
+  path={IMPRESSUM_PATH}
+  breadcrumbs={IMPRESSUM_BREADCRUMBS}
+  eyebrow={IMPRESSUM_COPY.eyebrow}
+  title={IMPRESSUM_COPY.title}
+  lead={IMPRESSUM_COPY.lead}
+  updated={IMPRESSUM_UPDATED}
+  jsonLd={impressumGraph()}
+>
+  <h2 id="operator">Who is behind this site</h2>
+  <p>
+    {site.name}
+    <br />
+    Freelance full-stack developer, working as a private individual
+    <br />
+    {legalAddress.city}, {legalAddress.country}
+  </p>
+
+  <h2 id="contact">Contact</h2>
+  <p>
+    Email:{' '}
+    <Link href={`mailto:${site.email}`} variant="inline">
+      {site.email}
+    </Link>
+  </p>
+
+  <h2 id="content">Responsibility for content</h2>
+  <p>I am responsible for the content of lejliczijad.com.</p>
+  <p>
+    How the site handles your data is described in the{' '}
+    <Link href={PRIVACY_PATH} variant="inline">
+      Privacy Policy
+    </Link>
+    , and the rules for using it are in the{' '}
+    <Link href={TERMS_PATH} variant="inline">
+      Terms of Service
+    </Link>
+    .
+  </p>
+</LegalLayout>

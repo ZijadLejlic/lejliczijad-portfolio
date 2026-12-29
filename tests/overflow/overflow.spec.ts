@@ -18,6 +18,7 @@ const PAGES = [
   { name: 'lab', path: '/lab' },
   { name: 'lab experiment', path: '/lab/face-scan-explained' },
   { name: 'privacy', path: '/privacy' },
+  { name: 'impressum', path: '/impressum' },
   { name: '404', path: '/this-page-does-not-exist' },
 ] as const;
 

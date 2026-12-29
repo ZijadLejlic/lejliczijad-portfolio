@@ -26,6 +26,7 @@ const PAGES = [
   '/blog',
   '/privacy',
   '/terms',
+  '/impressum',
   '/this-page-does-not-exist',
 ] as const;
 

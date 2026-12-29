@@ -30,6 +30,7 @@ test.describe('Footer', () => {
     ]);
     await expect(bar.getByRole('navigation', { name: 'Legal' }).getByRole('link')).toHaveText([
       'Privacy',
+      'Impressum',
       'Terms',
     ]);
     await expect(bar.getByText('Available for new projects')).toBeVisible();
