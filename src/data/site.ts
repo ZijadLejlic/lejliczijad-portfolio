@@ -59,7 +59,7 @@ export const site: Site = {
   social: {
     linkedin: 'https://www.linkedin.com/in/zijad-lejlic-7563a728a',
     github: 'https://github.com/ZijadLejlic',
-    youtube: 'https://www.youtube.com/@zijadlejlic4665',
+    // No youtube on purpose: videos are only embedded, the channel is not linked (prd.md §13).
   },
   // The real scan replaced the placeholder head (P1.FACE.11).
   facePlaceholder: false,

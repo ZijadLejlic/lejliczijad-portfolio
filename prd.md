@@ -139,7 +139,7 @@ Hero → dugme "Meet me" → modal s intro videom (60–90 s) → CTA u modalu "
 ```
 
 **Glavni meni (header):** Work · Services · About · Process · Blog · **[Book a call]** (CTA dugme)
-**Sekundarno (footer):** Lab · Estimate · Resume · FAQ · Free guide · Privacy · Impressum · Terms · Social (LinkedIn, GitHub, YouTube, Clutch, Google)
+**Sekundarno (footer):** Lab · Estimate · Resume · FAQ · Free guide · Privacy · Impressum · Terms · Social (LinkedIn, GitHub, Clutch, Google)
 
 **Pravila za URL-ove:** sve malim slovima, kebab-case, engleski, bez trailing slasha, bez datuma u slugu bloga. **Slug se nakon lansiranja nikad ne mijenja.** Ako mora, ide 301 redirect.
 
@@ -248,7 +248,7 @@ Svaka stranica usluge:
 
 ### 7.5 About `/about`
 - H1, profesionalna fotografija, priča (ko sam, odakle, kako radim, zašto strani klijenti), **intro video** + transkript, vrijednosti (3–4), tech stack (grupisan), timeline iskustva, "Working with me from abroad" (vremenska zona CET, jezici, komunikacija, alati, način plaćanja), CTA.
-- JSON-LD: `Person` (sa `sameAs`: LinkedIn, GitHub, YouTube, Clutch).
+- JSON-LD: `Person` (sa `sameAs`: LinkedIn, GitHub, Clutch).
 
 ### 7.6 Process `/process`
 - 6 faza: Discovery call → Proposal & estimate → Design → Development (sedmični demo) → Launch → Support.
@@ -426,7 +426,7 @@ Svaka stranica usluge:
 - [x] **P0.CNT.11** Zijad pošalje molbe za testimonijale i prikupi 4–10 odgovora (tekst + fotografija + dozvola) · Ko: Z · Zavisi: P0.CNT.10 · Gotovo kad: odgovori su u `content/intake/testimonials/`. · **Bilješka (2026-12-27, agent: claude):** 6 testimonijala (Avicena, Karamujić Petrol, KP Bau, Limont, Rezervacija, Aligner) je u `content/intake/testimonials/`; fotografije su na Zijadov izbor izostavljene.
 - [ ] **P0.CNT.12** Zamoliti 1–2 klijenta za video testimonijal (30–60 s, uz uputstvo za snimanje telefonom) · Ko: Z · Gotovo kad: video fajlovi su primljeni.
 - [x] **P0.CNT.13** Prikupiti logotipe klijenata (SVG ili PNG) + dozvolu · Ko: Z · Gotovo kad: logotipi su u `content/intake/logos/`. · **Bilješka (2026-12-26, agent: claude):** logotipi 9 klijenata u `content/intake/logos/` (PNG, WebP, AVIF; SVG nije nađen), preuzeti s javnih sajtova; dozvolu za sve potvrdio Zijad u chatu 2026-12-26. Logo Rezervacije je samo 61×61 px (stari sajt).
-- [~] **P0.CNT.14** Uploadovati videa na YouTube (naslov, opis i tagovi na engleskom, šablon priprema agent) · Ko: Z (A piše metapodatke) · Gotovo kad: lista YouTube ID-jeva je u `content/intake/videos.md`. · **Bilješka (2026-12-27, agent: claude):** 10 YouTube ID-jeva s rasporedom po projektima je u `content/intake/videos.md`. **Ostaje:** engleski naslovi, opisi i tagovi (agent) i njihov unos na YouTube (Zijad).
+- [~] **P0.CNT.14** Uploadovati videa na YouTube (naslov, opis i tagovi na engleskom, šablon priprema agent) · Ko: Z (A piše metapodatke) · Gotovo kad: lista YouTube ID-jeva je u `content/intake/videos.md`. · **Bilješka (2026-12-27, agent: claude):** 10 YouTube ID-jeva s rasporedom po projektima je u `content/intake/videos.md`. **Ostaje:** engleski naslovi, opisi i tagovi (agent) i njihov unos na YouTube (Zijad). **Bilješka (2026-12-29, agent: claude):** engleski naslovi, opisi i tagovi su u `content/intake/videos.md`; unos na YouTube još nije urađen. Kanal je uklonjen sa sajta.
 - [ ] **P0.CNT.15** Profesionalna fotografija (portret; neutralna tamna pozadina idealno se uklapa) · Ko: Z · Gotovo kad: fajl je u `content/intake/photo/`.
 - [ ] **P0.CNT.16** Podaci za CV (iskustvo, obrazovanje, jezici, vještine) · Ko: Z · Gotovo kad: `content/intake/resume.md`.
 - [ ] **P0.CNT.17** Podaci za Impressum (ime, adresa, telefon) · Ko: Z · Gotovo kad: podaci su poslani agentu (unose se u `src/data/legal.ts`).
@@ -920,3 +920,4 @@ Riješiti prije taska koji je naveden.
 | 2026-12-25 | Lice na telefonu dobija svih 35.000 tačaka (low tier ostaje 10.000) i punu oštrinu ekrana (DPR do 3, uz automatsko smanjenje na sporijem telefonu); platno se na telefonu skrola zajedno sa stranicom (P1.FACE.16). Zamjenjuje limit od 12.000 iz 2026-11-29 | Zijad je na iPhoneu 17 Pro Max vidio trzaje pri skrolu gore i mutniju glavu nego na laptopu; 35.000 i sitnije tačke je izabrao na slikama |
 | 2026-12-28 | Kalkulator je Astro + vanilla TS, a ne Svelte island; stanje je u fragmentu URL-a (`/estimate#type=…&step=…`) (P2.EST.03, P2.EST.08, [ADR-027](docs/adr/027-estimate-astro-vanilla.md)) | Polja već postoje kao Astro komponente, bez nove zavisnosti i Svelte runtimea; Astro router uz fragment ne učitava stranicu ponovo na Nazad; Zijadov izbor (Astro) |
 | 2026-12-28 | Procjena i njeno slanje emailom su dva endpointa: `/api/estimate` računa bez ličnih podataka i Turnstilea, `/api/estimate/email` ima punu zaštitu (P2.EST.09, [ADR-028](docs/adr/028-estimate-two-endpoints.md)) | Stranica obećava rezultat bez emaila, a računati smije samo server; Zijadov izbor |
+| 2026-12-29 | YouTube služi samo za embed videa; kanal se ne linkuje sa sajta | Zijad ne želi da posjetioci idu na njegov YouTube nalog |
