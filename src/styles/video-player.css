@@ -38,8 +38,9 @@
   outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
-/* Some browsers paint an empty video black, which would hide the poster. */
-.video-player[data-video-player-state='idle'] .video-player__video {
+/* Some browsers paint an empty video black, which would hide the poster. The <noscript> video is not a
+   direct child, so it stays visible. */
+.video-player:not([data-video-player-state='started']) > .video-player__video {
   opacity: 0;
 }
 

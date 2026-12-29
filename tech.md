@@ -461,8 +461,8 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 
 **VideoPlayer (P2.WORK.07, [ADR-029](docs/adr/029-self-hosted-video.md))**, `src/components/media/VideoPlayer.astro` + `video-player.ts` (konstante, tipovi) + `video-player-controller.ts`; stilovi u `src/styles/video-player.css`, putanje u `src/lib/video.ts`; testovi u `tests/e2e/video-player.spec.ts` i `tests/unit/content/project-videos.test.ts`.
 - Props: `file`, `title` (ime plejera i dugmeta), `poster` (lokalna slika, dekorativna), `aspect: portrait | landscape`, `subtitles?`.
-- Prije klika se učitava samo poster (`preload="none"`). Poster je lijeni `Picture` ispod videa, a ne atribut `poster`, da bude AVIF i da se ne učita prije vremena.
-- Bez JS-a se odmah vide kontrole browsera. Uz JS stoji veliko dugme; klik ili Enter pušta video, prikazuje kontrole i prebacuje fokus na video.
+- Prije klika se učitava samo poster. `<video>` tada nema `src` (adresa je u `data-video-player-src`), jer WebKit na Linuxu traži fajl i uz `preload="none"`. Poster je lijeni `Picture` ispod videa, a ne atribut `poster`, da bude AVIF i da se ne učita prije vremena.
+- Bez JS-a isti video s kontrolama browsera stoji u `<noscript>`. Uz JS stoji veliko dugme; klik ili Enter pušta video, prikazuje kontrole i prebacuje fokus na video.
 - Puštanje jednog videa pauzira ostale, a navigacija ga zaustavlja. Prvo puštanje šalje `video_play` s imenom videa.
 - `playsinline`: iPhone pušta video u stranici, bez automatskog prelaska na cijeli ekran.
 - Novi video: `scripts/video/compress.sh` ([vodič](docs/how-to-add-project.md)).

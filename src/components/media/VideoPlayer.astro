@@ -12,6 +12,8 @@ import { subtitlesUrl, videoUrl } from '@/lib/video';
 import {
   VIDEO_PLAYER_ATTR,
   VIDEO_PLAYER_BUTTON_ATTR,
+  VIDEO_PLAYER_NAME_ATTR,
+  VIDEO_PLAYER_SRC_ATTR,
   VIDEO_PLAYER_STATE_ATTR,
   type VideoAspect,
 } from './video-player';
@@ -47,15 +49,14 @@ const isPortrait = aspect === 'portrait';
     sizes={isPortrait ? '(min-width: 26em) 22rem, 94vw' : '(min-width: 48em) 60vw, 94vw'}
     widths={isPortrait ? [352, 528, 704] : [480, 800, 1280]}
   />
-  {/* The track is there when somebody speaks; the other videos have music only. */}
+  {/* No `src` before the click: WebKit on Linux asks for the file even with `preload="none"`. The
+      track is there when somebody speaks; the other videos have music only. */}
   {/* eslint-disable-next-line astro/jsx-a11y/media-has-caption */}
   <video
     class="video-player__video"
-    src={videoUrl(file)}
     preload="none"
-    controls
     playsinline
-    aria-label={title}
+    {...{ [VIDEO_PLAYER_SRC_ATTR]: videoUrl(file), [VIDEO_PLAYER_NAME_ATTR]: title }}
   >
     {subtitles && (
       <track kind="subtitles" src={subtitlesUrl(subtitles)} srclang="en" label="English" default />
@@ -73,6 +74,27 @@ const isPortrait = aspect === 'portrait';
     </span>
     <span class="video-player__label">Play video: {title}</span>
   </button>
+  <noscript>
+    {/* eslint-disable-next-line astro/jsx-a11y/media-has-caption */}
+    <video
+      class="video-player__video"
+      src={videoUrl(file)}
+      preload="none"
+      controls
+      playsinline
+      aria-label={title}
+    >
+      {subtitles && (
+        <track
+          kind="subtitles"
+          src={subtitlesUrl(subtitles)}
+          srclang="en"
+          label="English"
+          default
+        />
+      )}
+    </video>
+  </noscript>
 </div>
 
 <script>

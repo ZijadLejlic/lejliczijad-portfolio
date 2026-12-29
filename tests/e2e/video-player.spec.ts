@@ -23,8 +23,10 @@ test.describe('VideoPlayer', () => {
     await request;
 
     const video = player.locator('video');
+    await expect(video).toHaveAttribute('src', FILE);
     await expect(player).toHaveAttribute('data-video-player-state', 'started');
     await expect(video).toHaveAttribute('controls', /.*/);
+    await expect(video).toHaveAttribute('aria-label', /promo/);
     await expect(video).toBeFocused();
     await expect(play).toBeHidden();
     expect((await player.boundingBox())?.height).toBeCloseTo(before?.height ?? 0, 0);
@@ -63,7 +65,10 @@ test.describe('VideoPlayer without JavaScript', () => {
   test('has the native controls from the start', async ({ page }) => {
     await page.goto(PAGE);
     const player = page.locator('[data-video-player="kp-bau"]');
-    await expect(player.locator('video')).toHaveAttribute('controls', /.*/);
+    const video = player.locator('noscript video');
+    await expect(video).toBeVisible();
+    await expect(video).toHaveAttribute('controls', /.*/);
+    await expect(video).toHaveAttribute('src', FILE);
     await expect(player.locator('button')).toBeHidden();
   });
 });
