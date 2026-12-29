@@ -8,7 +8,7 @@
 
 ## 0. Pet pravila koja se nikad ne krše
 1. **Ne izmišljaj.** Nema izmišljenih brojki, klijenata, testimonijala, nagrada, certifikata, godina iskustva ni tehničkih tvrdnji o projektima. Ako podatak nemaš, ostavi `TODO(content): …` i pitaj.
-2. **Jedan task = jedna grana = jedan PR.** Radi samo ono što task traži; za ostalo otvori novi task ili predlog.
+2. **Jedan task = jedan ili više vlastitih commitova** (kad se ide u PR: §3.2). Radi samo ono što task traži; za ostalo otvori novi task ili predlog.
 3. **Ne mijenjaj odluke same od sebe.** Odluke iz [prd.md §13](prd.md#13-dnevnik-odluka) i [tech.md §20](tech.md#20-adr-zapisi-arhitektonskih-odluka) mijenjaju se samo uz Zijadovo odobrenje i novi ADR.
 4. **Sigurnost i privatnost iznad svega.** Nikad tajne u kodu, nikad korisnički unos bez validacije i escapovanja, nikad nova treća strana bez ažuriranja CSP-a i Privacy Policyja.
 5. **"Gotovo" znači provjereno.** Task nije gotov dok nisi pokrenuo kod, provjerio ga na nivou koji task traži (§3.1) i prošao Definition of Done (§13). Izvještavaj iskreno, uključujući ono što ne radi ili što nisi uspio provjeriti.
@@ -42,14 +42,14 @@ Ako su dva dokumenta u kontradikciji: stani, navedi oba mjesta i pitaj. Ne biraj
 
 1. **Izaberi task** iz `prd.md` čije su zavisnosti `[x]` (obično ga Zijad zalijepi u poruku; zavisnosti provjeri Grepom po njihovom ID-u, ne čitanjem cijelog fajla). Ako je zavisnost otvorena, ne počinji; javi se.
 2. **Označi task** u `prd.md`: `[ ]` → `[~]` + `(agent: <ime>, <YYYY-MM-DD>)`. Ovo je jedina izmjena u prvom commitu grane.
-3. **Napravi granu** od svježeg `main`: `<type>/<task-id-lowercase>-<kratko>` (npr. `feat/p1-fx-08-vortex-sim`, `content/p1-work-08-avicena`, `fix/p1-cont-09-email-escape`).
+3. **Izaberi granu** (§3.2): sitan task ide na otvorenu zbirnu granu; inače napravi granu od svježeg `main`: `<type>/<task-id-lowercase>-<kratko>` (npr. `feat/p1-fx-08-vortex-sim`, `content/p1-work-08-avicena`, `fix/p1-cont-09-email-escape`).
 4. **Pročitaj relevantne sekcije** iz `tech.md` i postojeći kod koji diraš. Ne pretpostavljaj API biblioteka. Gdje piše "provjeriti pri implementaciji", provjeri u zvaničnoj dokumentaciji.
 5. **Implementiraj** najmanju promjenu koja ispunjava "Gotovo kad".
 6. **Testovi:** novi kod ima testove (§13); bug fix počinje testom koji reprodukuje bug.
 7. **Provjeri sam**, na nivou iz §3.1 (default je **Lako**).
 8. **Commit** po Conventional Commits (§5).
-9. **Otvori PR** sa šablonom (§5.3): screenshotovi, šta je testirano, šta nije, rizici.
-10. **Ažuriraj `prd.md`:** `[~]` → `[x]` u istom PR-u, tek kad su ispunjeni svi kriteriji. Ako nešto ostane, task ostaje `[~]` uz bilješku, ili se dijeli na novi task.
+9. **Otvori PR** (kad je vrijeme po §3.2) sa šablonom (§5.3): screenshotovi, šta je testirano, šta nije, rizici.
+10. **Ažuriraj `prd.md`:** `[~]` → `[x]` na istoj grani, tek kad su ispunjeni svi kriteriji. Ako nešto ostane, task ostaje `[~]` uz bilješku, ili se dijeli na novi task.
 11. **Merge radi Zijad** (ili agent, ali samo uz Zijadovo eksplicitno odobrenje za taj PR u chatu). CI mora biti zelen.
 
 ### 3.1 Nivo provjere (Zijadova odluka 2026-12-08)
@@ -69,6 +69,14 @@ Provjera treba odgovarati riziku. Većina taskova je **Lako**: CI ionako pokreć
 Ako nisi siguran, izaberi Lako i u PR-u napiši šta nije provjereno.
 
 Task se može blokirati: `[!]` + razlog + šta treba za deblokadu. Odmah obavijesti Zijada.
+
+### 3.2 Kad ide PR (Zijadova odluka 2026-12-29)
+PR po svakom sitnom tasku previše je čekanja na CI.
+
+- **Sitni taskovi** (nivo **Lako** iz §3.1) skupljaju se na jednoj zbirnoj grani `chore/batch-<kratko>`: svaki task ima svoj commit, lokalno prolazi `pnpm check`, a grana se **ne pusha** dok Zijad ne zatraži PR ili merge. Agent ga može sam predložiti kad se skupi više toga.
+- **Zaseban PR odmah:** taskovi nivoa **Temeljno** i blog članci s datumom (merge ih objavljuje).
+- Zbirni PR nabraja sve taskove u opisu. Za njega ne važi granica od ~400 linija (§5.3).
+- Dok PR nije mergan, izmjene nisu na sajtu. U izvještaju to jasno napiši.
 
 ---
 
