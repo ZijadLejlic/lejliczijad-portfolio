@@ -3,14 +3,14 @@
 Status: **čeka Zijadovo odobrenje**. Izvori: `content/intake/about-notes.md` (CV i odluke 2026-12-29), FAQ na sajtu, `stack` polja u `src/content/projects`.
 
 ## Meta
-- **title:** About Zijad Lejlić, Web Developer in Bosnia and Herzegovina
-- **description:** I'm Zijad Lejlić, a web developer from Bosnia and Herzegovina. I build web apps and websites for clients abroad, and you work with me directly.
+- **title:** About Zijad Lejlić, Full-Stack Web Developer
+- **description:** I'm Zijad Lejlić, a full-stack web developer from Bosnia and Herzegovina. I build web apps and websites for clients abroad, and you work with me directly.
 
 ## H1
-A web developer from Bosnia and Herzegovina you talk to directly
+A full-stack web developer from Bosnia and Herzegovina you talk to directly
 
 ## Story
-I'm Zijad Lejlić. I live in Brčko and build web apps, websites, and the videos that launch them.
+I'm Zijad Lejlić, a full-stack web developer. I live in Brčko and build web apps, websites, and the videos that launch them.
 
 I hold a Bachelor of Engineering Informatics from eMPIRICA. I started as a junior Java developer in 2019 and later ran web development workshops at Youth PRONI.
 
