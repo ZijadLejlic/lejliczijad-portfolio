@@ -156,11 +156,12 @@ export const POST_COPY = {
     button: 'Book a call',
     href: '/contact',
   },
-  // Hidden until /guide/web-app-cost exists. Zijad approves the copy before it ships (P2.LEAD).
+  // Hidden until /guide/web-app-cost exists. It shows on every article, so it cannot say that the
+  // article is about costs.
   leadMagnet: {
     eyebrow: 'Free guide',
     title: 'How Much Does a Custom Web App Cost in 2027?',
-    text: 'The guide behind this article, as a PDF you can keep.',
+    text: 'Planning a web app? See what it costs and what moves the price, in a free PDF.',
     button: 'Get the guide',
     href: LEAD_MAGNET_PATH,
   },

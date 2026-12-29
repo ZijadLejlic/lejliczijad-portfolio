@@ -15,6 +15,7 @@ import type { CollectionEntry } from 'astro:content';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import { FULL_WIDTH_SIZES, FULL_WIDTH_WIDTHS } from '@/components/media/picture';
 import Picture from '@/components/media/Picture.astro';
+import GuideTeaser from '@/components/sections/GuideTeaser.astro';
 import Button from '@/components/ui/Button.astro';
 import Cluster from '@/components/ui/Cluster.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
@@ -160,20 +161,7 @@ const jsonLd = postGraph({
 
   {leadMagnet && (
     <Section spacing="compact" aria-labelledby="post-lead-title">
-      <aside class="post__block post__block--lead">
-        <Stack gap={4} align="start">
-          <Eyebrow tone="accent">{POST_COPY.leadMagnet.eyebrow}</Eyebrow>
-          <Heading level={2} size="h3" id="post-lead-title">
-            {POST_COPY.leadMagnet.title}
-          </Heading>
-          <Text tone="muted" shield="muted" measure>
-            {POST_COPY.leadMagnet.text}
-          </Text>
-          <Button href={POST_COPY.leadMagnet.href} variant="secondary">
-            {POST_COPY.leadMagnet.button}
-          </Button>
-        </Stack>
-      </aside>
+      <GuideTeaser titleId="post-lead-title" {...POST_COPY.leadMagnet} />
     </Section>
   )}
 
@@ -297,10 +285,6 @@ const jsonLd = postGraph({
     background-color: var(--color-surface-1);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-lg);
-  }
-
-  .post__block--lead {
-    border-color: var(--color-accent);
   }
 
   .post__related-item {
