@@ -166,7 +166,7 @@ const jsonLd = postGraph({
   )}
 
   <Section spacing="compact" aria-labelledby="post-cta-title">
-    <aside class="post__block post__block--cta">
+    <div class="post__block post__block--cta">
       <Stack gap={4} align="start">
         <Heading level={2} size="h3" id="post-cta-title">
           {POST_COPY.cta.title}
@@ -176,7 +176,7 @@ const jsonLd = postGraph({
         </Text>
         <Button href={POST_COPY.cta.href}>{POST_COPY.cta.button}</Button>
       </Stack>
-    </aside>
+    </div>
   </Section>
 
   {related.length > 0 && (
