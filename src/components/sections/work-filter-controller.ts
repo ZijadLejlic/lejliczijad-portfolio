@@ -15,6 +15,7 @@ import { onPage } from '@/lib/lifecycle';
 import {
   WORK_FILTER_ACTIVE_ATTR,
   WORK_FILTER_ATTR,
+  WORK_FILTER_READY_ATTR,
   WORK_FILTER_STATUS_ATTR,
   WORK_FILTER_VALUE_ATTR,
   WORK_ITEM_HIDDEN_ATTR,
@@ -124,7 +125,7 @@ function setupPage(): (() => void) | undefined {
   const initial = parseFilter(location.search, available);
   current = initial;
   toggle(initial);
-  bar.hidden = false;
+  bar.setAttribute(WORK_FILTER_READY_ATTR, '');
 
   bar.addEventListener('click', onClick);
 

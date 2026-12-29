@@ -139,6 +139,23 @@ test.describe('work filter', () => {
     );
   });
 
+  test('the cards do not move when the tabs appear', async ({ page }) => {
+    // Narrow enough for the tabs to take two rows.
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(HARNESS);
+    await expect(tab(page, 'All')).toBeVisible();
+    const cardTop = () =>
+      page
+        .locator('[data-work-item]')
+        .first()
+        .evaluate((card) => card.getBoundingClientRect().top + window.scrollY);
+    const after = await cardTop();
+    const bar = page.locator('[data-work-filter]');
+    await bar.evaluate((element) => element.removeAttribute('data-work-filter-ready'));
+    await expect(bar).toBeHidden();
+    expect(await cardTop()).toBe(after);
+  });
+
   test('a shared link opens with its filter applied', async ({ page }) => {
     await page.goto(`${HARNESS}?type=video`);
     await expect(tab(page, 'Videos')).toHaveAttribute('aria-pressed', 'true');

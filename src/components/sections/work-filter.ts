@@ -8,8 +8,10 @@ export const WORK_TYPES = ['app', 'website', 'video'] as const;
 export type WorkType = (typeof WORK_TYPES)[number];
 export type WorkFilter = 'all' | WorkType;
 
-/** Root of the tab bar; `hidden` until the controller runs, because without JS it cannot work. */
+/** Root of the tab bar. */
 export const WORK_FILTER_ATTR = 'data-work-filter';
+/** Set by the controller. Until then the bar is invisible but keeps its place, so no card moves. */
+export const WORK_FILTER_READY_ATTR = 'data-work-filter-ready';
 /** On each tab button: the filter it selects. */
 export const WORK_FILTER_VALUE_ATTR = 'data-work-filter-value';
 /** On the list: the active filter, for tests and styling. */
