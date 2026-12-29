@@ -1,6 +1,6 @@
 # Nacrt: About stranica (P1.ABOUT.01)
 
-Status: **čeka Zijadovo odobrenje**. Izvori: `content/intake/about-notes.md` (CV i odluke 2026-12-29), FAQ na sajtu, `stack` polja u `src/content/projects`.
+Status: **Zijad odobrio 2026-12-29.** Izvori: `content/intake/about-notes.md` (CV i odluke 2026-12-29), FAQ na sajtu, `stack` polja u `src/content/projects`.
 
 ## Meta
 - **title:** About Zijad Lejlić, Full-Stack Web Developer
@@ -48,7 +48,3 @@ Certificate: Cisco CCNA Routing & Switching.
 
 ## CTA
 **Have a project in mind?** Book a 15-minute intro call.
-
-## Za potvrdu
-1. Rečenica "That work taught me to build software around how people actually spend their day." je moj prijedlog, nije iz CV-a.
-2. Godina CCNA certifikata nije poznata, pa stoji bez datuma.
