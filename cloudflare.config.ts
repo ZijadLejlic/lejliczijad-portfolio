@@ -110,7 +110,7 @@ export default defineConfig(({ isPreview }) => {
           simple: { limit: 10, period: 60 },
         }),
       },
-      // Workers Logs with 100 % sampling; only /api/* runs in the Worker (tech.md §19).
+      // Workers Logs with 100 % sampling; only /api/* and /media/* run in the Worker (tech.md §19).
       observability: {
         enabled: true,
         headSamplingRate: 1,

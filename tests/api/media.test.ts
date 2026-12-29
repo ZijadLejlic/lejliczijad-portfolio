@@ -90,6 +90,13 @@ describe('GET /media/<file>.mp4', () => {
     await same.body?.cancel();
   });
 
+  it('ignores Range on HEAD, where it has no meaning', async () => {
+    const response = await setup().open({ method: 'HEAD', headers: { Range: 'bytes=0-1' } });
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Length')).toBe(String(SIZE));
+    expect(response.headers.get('Content-Range')).toBeNull();
+  });
+
   it('answers HEAD without a body', async () => {
     const response = await setup().open({ method: 'HEAD' });
     expect(response.headers.get('Content-Length')).toBe(String(SIZE));

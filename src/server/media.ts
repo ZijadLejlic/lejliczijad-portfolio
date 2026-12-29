@@ -122,7 +122,8 @@ export async function handleMedia(
 
   // `If-Range` with another ETag: the file changed since the first part, so send all of it.
   const ifRange = request.headers.get('If-Range');
-  const wantsRange = ifRange === null || ifRange === etag;
+  // `Range` has a meaning for GET only (RFC 9110 §14.2).
+  const wantsRange = !isHead && (ifRange === null || ifRange === etag);
   const range = wantsRange ? parseRange(request.headers.get('Range'), size) : null;
 
   if (range === 'unsatisfiable') {
