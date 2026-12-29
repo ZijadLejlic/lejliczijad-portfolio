@@ -18,6 +18,7 @@
 | `/api/estimate/email` | POST | **implementiran** (P2.EST.10, tech.md §9.3), vraća 503 bez `ESTIMATE_PRICING` | Ponovo računa procjenu, šalje je posjetiocu i obavijest Zijadu |
 | `/api/lead` | POST | **implementiran** (P2.LEAD.04), radi samo na produkciji; preview nema `GUIDES` bucket i vraća 503 (tech.md §9.5) | Šalje link za vodič emailom |
 | `/api/guide/download` | GET, HEAD | **implementiran** (P2.LEAD.05), radi samo na produkciji; preview nema `GUIDES` bucket i vraća 503 (tech.md §9.5) | Vraća PDF iz R2 uz HMAC token |
+| `/media/<fajl>.mp4` | GET, HEAD | **implementiran** (P2.WORK.07, tech.md §9.8) | Vraća javni video iz `public/video/`, cijeli ili jedan opseg bajtova |
 
 Van obima: statične stranice (CSP i headeri: P3.SEC.01/02), treće strane (Turnstile, Resend, Umami, Cal.com), Cloudflare nalog i DNS, build lanac. Spominju se samo kao zavisnosti ili rizici koji utiču na endpoint.
 
@@ -30,7 +31,7 @@ Planirani endpointi su analizirani **iz specifikacije**, ne iz koda. Kad se impl
     │  HTTPS, same-origin fetch
     ▼
  Cloudflare edge (TLS, DDoS; WAF i edge rate limit: P3.SEC.15, još nisu uključeni)
-    │  run_worker_first: ["/api/*"]
+    │  run_worker_first: ["/api/*", "/media/*"]
     ▼
  Worker (Astro, src/middleware.ts dodaje security headere)
     ├─► Turnstile siteverify   (challenges.cloudflare.com)   [treća strana]
@@ -187,6 +188,15 @@ Prvi endpoint s tajnom za potpis (`LEAD_TOKEN_SECRET`) i čitanjem iz R2.
 | DL-E2 | Elevation of privilege | Rotacija ključa poništava sve tokene ili stari ključ ostaje važiti | Postupak rotacije: P3.SEC.17 (`secrets-rotation.md`) | Planirati prozor važenja (7 dana) |
 
 **Stanje (2026-12-26, P2.LEAD.05):** DL-S1, DL-T1, DL-T2, DL-I2, DL-D1 i DL-E1 pokrivaju testovi u `tests/api/guide-download.test.ts` i `tests/unit/server/guide-token.test.ts`. DL-I1: odgovor i naš log ne sadrže token, a `redactQueryString` u `cloudflare.config.ts` ga uklanja iz Cloudflareovog invocation loga; to još nije provjereno na produkciji. DL-D1 važi uz istu ogradu kao CON-D1 (limit je po IP-u i po lokaciji); ako limiter baci grešku, zahtjev ide dalje, ali PDF i tada traži ispravan token. DL-R1 i DL-E2 su prihvaćeni kako je opisano u tabeli.
+
+### 7.3 `GET /media/<fajl>.mp4` (implementiran, P2.WORK.07)
+Fajlovi su javni i isti sadržaj je dostupan i kao statika, pa nema povjerljivosti ni identiteta koje treba štititi.
+
+| STRIDE | Prijetnja | Kontrola |
+|---|---|---|
+| T, I | Čitanje drugog fajla preko imena (`../`, kodirane kose crte) | Ime mora odgovarati strogom obrascu (kebab-case, `.mp4`); čita se samo iz `/video/` |
+| I | Greška otkriva detalje | `withErrorBoundary` i generičke poruke |
+| D | Mnogo zahtjeva ili mnogo sitnih opsega troši Worker zahtjeve | Prihvaćeno: samo jedan opseg po zahtjevu, tijelo se ne učitava cijelo u memoriju, čitanje staje kad posjetilac ode. Edge pravila su rizik #2 |
 
 ## 8. Registar otvorenih rizika
 

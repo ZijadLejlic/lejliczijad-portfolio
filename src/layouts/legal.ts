@@ -122,8 +122,8 @@ export const PRIVACY_PROCESSORS: readonly Processor[] = [
     id: 'google',
     name: 'Google LLC',
     purpose:
-      'YouTube videos, only after you press play, and my calendar, where Cal.com adds the calls you book.',
-    data: 'For videos: IP address, browser details and how you use the player. For bookings: the booking details above.',
+      'Videos hosted on YouTube, if there are any, only after you press play, and my calendar, where Cal.com adds the calls you book.',
+    data: 'For YouTube videos: IP address, browser details and how you use the player. For bookings: the booking details above.',
     basedIn: 'United States',
     policyUrl: 'https://policies.google.com/privacy',
   },
