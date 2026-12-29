@@ -603,7 +603,7 @@ Svaka stranica usluge:
 - [ ] **P1.WORK.24** Hover video ili animirani preview za kartice (MP4/WebM ≤ 600 KB, muted, `playsinline`, samo na hover i bez reduced motion) · Ko: A · Gotovo kad: ne učitava se na mobilnom.
 
 #### P1.ABOUT: About
-- [ ] **P1.ABOUT.01** Copy (priča, vrijednosti, "Working with me from abroad") na osnovu Zijadovih odgovora · Ko: A+Z · Gotovo kad: odobreno.
+- [~] **P1.ABOUT.01** Copy (priča, vrijednosti, "Working with me from abroad") na osnovu Zijadovih odgovora · Ko: A+Z · Gotovo kad: odobreno. (agent: claude, 2026-12-29) · **Bilješka:** nacrt je u `docs/drafts/about.md`, čeka odobrenje.
 - [ ] **P1.ABOUT.02** Stranica (fotografija, tekst, stack grid, timeline, video blok, CTA) · Ko: A · Gotovo kad: responsive 320–2560 px.
 - [x] **P1.ABOUT.03** Scenarij za intro video (60–90 s, EN, struktura: ko sam → šta radim → za koga → kako radim → CTA) + uputstvo za snimanje (svjetlo, kadar, zvuk) · Ko: A · Gotovo kad: `docs/intro-video-script.md`. **Bilješka (2026-12-15):** scenarij (159 riječi, ~75–80 s, 5 blokova) i uputstvo (svjetlo, kadar, zvuk, checklista, predaja u `content/intake/intro-video/`) su u `docs/intro-video-script.md`. **Čeka Zijadovo odobrenje teksta** i 3 pitanja iz §2.2 (rečenica o poliklinici je pretpostavka, tvrdnja o podršci se mora uskladiti s Process stranicom).
 - [ ] **P1.ABOUT.04** Snimanje intro videa (telefon + svjetlo + lavalier) · Ko: Z · Zavisi: P1.ABOUT.03 · Gotovo kad: sirovi snimak je predan.
@@ -863,7 +863,7 @@ Riješiti prije taska koji je naveden.
 | Q3 | Konačna tabela sati za kalkulator | P2.EST.02 | Draft iz privatnog `content/intake/pricing.md` |
 | Q4 | Smije li telefon biti javan u Impressumu | P1.LEGAL.02 | Samo email + adresa |
 | Q5 | Način plaćanja za strane klijente (Wise, PayPal, Payoneer…) za FAQ i Process | P2.PAGES.01–02 | "Bank transfer (SEPA/SWIFT) or Wise" |
-| Q6 | Jezici koje Zijad govori (za About i CV) | P1.ABOUT.01 | English, Bosnian/Croatian/Serbian |
+| Q6 | Jezici koje Zijad govori (za About i CV) | P1.ABOUT.01 | **Riješeno 2026-12-29 (Zijad):** English, Bosnian/Croatian/Serbian i osnovni njemački |
 | Q7 | Koje su godine iskustva i ukupan broj projekata (za Stats) | P1.HOME.07 | Sekcija se ne prikazuje bez potvrde |
 | Q8 | Kako kalkulator računa bez otkrivanja satnice u javnom kodu i JS bundleu (npr. računanje samo na serveru, a brojke kao Worker secret ili privatni modul pri buildu) | P2.EST.02 | **Riješeno 2026-12-26 (Zijad):** računanje samo na serveru, brojke u Worker tajni ([ADR-025](docs/adr/025-estimate-pricing-secret.md)) |
 
