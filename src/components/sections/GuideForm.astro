@@ -1,7 +1,8 @@
 ---
 // Guide request form (P2.LEAD.03, prd.md §7.13): name, email, Privacy consent, honeypot and the
 // Turnstile widget with the `lead` action. Same parts as ContactForm; guide-form-controller.ts
-// validates, sends and reports. `hidden` until it runs, with a <noscript> email link.
+// validates, sends and reports. Invisible until it runs, but it keeps its place, so nothing below
+// jumps; without JavaScript a <noscript> email link stands in for it.
 import { PUBLIC_TURNSTILE_SITE_KEY } from 'astro:env/client';
 
 import Checkbox from '@/components/forms/Checkbox.astro';
@@ -32,7 +33,6 @@ const turnstileSiteKey = checkSiteKey(PUBLIC_TURNSTILE_SITE_KEY, isProduction);
   method="post"
   action={LEAD_ENDPOINT}
   novalidate
-  hidden
   data-guide-form
   aria-labelledby={labelledBy}
 >
@@ -139,8 +139,15 @@ const turnstileSiteKey = checkSiteKey(PUBLIC_TURNSTILE_SITE_KEY, isProduction);
     max-inline-size: 32rem;
   }
 
-  .guide-form[hidden] {
-    display: none;
+  .guide-form:not([data-ready]) {
+    visibility: hidden;
+  }
+
+  /* No script will ever show it, so the <noscript> line takes its place. */
+  @media (scripting: none) {
+    .guide-form {
+      display: none;
+    }
   }
 
   /* Moved off screen rather than display: none, which some bots read as "skip this field". */
