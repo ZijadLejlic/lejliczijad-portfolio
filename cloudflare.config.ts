@@ -1,9 +1,7 @@
 // Cloudflare Worker "lejliczijad" (tech.md §1, §4, §17; ADR-002: Workers + Static Assets, ADR-026).
 // Every page is prerendered and served as a static asset; the Worker only runs for /api/*.
 // `astro build` reads this file and writes the deployable output to .cloudflare/output/v1, which
-// `cf deploy --prebuilt` uploads. Bindings for later tasks are added with those tasks. The private
-// GUIDES R2 bucket is left out on purpose: binding it makes /api/lead start sending email
-// (P2.LEAD.05).
+// `cf deploy --prebuilt` uploads. Bindings for later tasks are added with those tasks.
 //
 // Zijad sets secrets on Cloudflare and `cf deploy` keeps them (see LOCAL_SECRETS below).
 import { existsSync } from 'node:fs';
@@ -26,6 +24,12 @@ const LOCAL_SECRETS = [
 const localSecrets = existsSync('.dev.vars')
   ? Object.fromEntries(LOCAL_SECRETS.map((name) => [name, bindings.secret()]))
   : {};
+
+/**
+ * Private R2 bucket with the guide PDF (tech.md §9.5), created by Zijad. Production only: the binding
+ * is what lets /api/lead send email, so a preview has none and answers 503.
+ */
+const GUIDES_BUCKET = 'lejliczijad-guides';
 
 /** Resources that count requests. A PR preview must never share them with production. */
 interface IsolatedResources {
@@ -77,6 +81,7 @@ export default defineConfig(({ isPreview }) => {
       env: {
         ...localSecrets,
         ASSETS: bindings.assets(),
+        ...(isPreview ? {} : { GUIDES: bindings.r2({ name: GUIDES_BUCKET }) }),
         // Plain runtime vars (tech.md §9.7).
         CONTACT_TO: bindings.text('support@lejliczijad.com'),
         MAIL_FROM: bindings.text('Zijad Lejlić <support@lejliczijad.com>'),

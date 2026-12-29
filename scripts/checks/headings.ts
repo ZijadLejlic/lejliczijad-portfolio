@@ -21,7 +21,7 @@ import { CLIENT_DIR } from './build-output.ts';
 const EXCLUDED_PAGE = /^(404|_dev\/.*)$/;
 
 /** Preview-only routes of pages that are not published yet. */
-const UNPUBLISHED = new Set(
+const UNPUBLISHED: ReadonlySet<string> = new Set(
   DEV_PAGES.map((page) => page.pattern).filter((pattern) => !pattern.startsWith('/_dev/')),
 );
 
@@ -99,7 +99,7 @@ function htmlFiles(dir: string, root = dir): string[] {
 }
 
 /** All problems in a build output folder, as readable lines. */
-export function auditBuild(dir: string): string[] {
+export function auditBuild(dir: string, unpublished = UNPUBLISHED): string[] {
   const pages = htmlFiles(dir)
     .filter((file) => !EXCLUDED_PAGE.test(file.replace(/\.html$/, '')))
     .map((file) => ({ route: routeOf(file), html: readFileSync(join(dir, file), 'utf8') }));
@@ -118,7 +118,7 @@ export function auditBuild(dir: string): string[] {
     }
   }
   for (const [route, count] of inbound) {
-    if (route !== '/' && count === 0 && !UNPUBLISHED.has(route))
+    if (route !== '/' && count === 0 && !unpublished.has(route))
       problems.push(`${route}: orphan page, no internal link from another page`);
   }
   return problems;

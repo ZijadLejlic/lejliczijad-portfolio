@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// /guide/web-app-cost (P2.LEAD.03): served in dev and previews only, until the guide can be sent.
+// /guide/web-app-cost (P2.LEAD.03): the page and its form. Sending is covered by tests/api/lead.test.ts.
 const PATH = '/guide/web-app-cost';
 
 test('shows the guide, its preview pages and the form', async ({ page }) => {
