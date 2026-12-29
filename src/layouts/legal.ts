@@ -1,5 +1,5 @@
-// Pure rules behind the legal pages (prd.md §7.14): Privacy Policy now (P1.LEGAL.01), Impressum and
-// Terms later (P1.LEGAL.02–03) on the same LegalLayout. Kept out of the .astro files so unit tests
+// Pure rules behind the legal pages (prd.md §7.14): Privacy Policy (P1.LEGAL.01), Impressum and
+// Terms (P1.LEGAL.02–03), all on the same LegalLayout. Kept out of the .astro files so unit tests
 // cover meta lengths, the processor list and the JSON-LD without rendering.
 
 import type { BreadcrumbItem } from '@/components/layout/breadcrumbs';
@@ -154,7 +154,7 @@ export function legalPageGraph(options: {
 export const TERMS_PATH = '/terms';
 
 /** Date of the last change to the terms text; bump it with every edit. */
-export const TERMS_UPDATED = '2026-12-14';
+export const TERMS_UPDATED = '2026-12-29';
 
 export const TERMS_BREADCRUMBS: readonly BreadcrumbItem[] = [
   { name: 'Terms of Service', path: TERMS_PATH },
@@ -190,5 +190,36 @@ export function privacyGraph(): JsonLdGraph {
     meta: PRIVACY_META,
     breadcrumbs: PRIVACY_BREADCRUMBS,
     updated: PRIVACY_UPDATED,
+  });
+}
+
+/** Date of the last change to the Impressum text; bump it with every edit. */
+export const IMPRESSUM_UPDATED = '2026-12-29';
+
+export const IMPRESSUM_BREADCRUMBS: readonly BreadcrumbItem[] = [
+  { name: 'Impressum', path: IMPRESSUM_PATH },
+];
+
+export const IMPRESSUM_COPY = {
+  eyebrow: 'Legal',
+  title: 'Impressum',
+  lead: 'Who is behind this site and how to reach me.',
+} as const;
+
+export const IMPRESSUM_META: PageMeta = assertMeta(
+  {
+    title: `Impressum — ${site.name}`,
+    description:
+      'Legal notice for lejliczijad.com: the site is run by Zijad Lejlić, a freelance full-stack developer in Brčko, Bosnia and Herzegovina. Contact by email.',
+  },
+  'IMPRESSUM_META',
+);
+
+export function impressumGraph(): JsonLdGraph {
+  return legalPageGraph({
+    path: IMPRESSUM_PATH,
+    meta: IMPRESSUM_META,
+    breadcrumbs: IMPRESSUM_BREADCRUMBS,
+    updated: IMPRESSUM_UPDATED,
   });
 }

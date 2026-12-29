@@ -29,7 +29,7 @@ Jedna ključna riječ = jedna stranica. Svaka stranica ima 1 primarnu i do 5 sek
 | `/contact` | postoji | `book a call with Zijad Lejlić` | `web developer consultation call` |
 | `/services/*` (6) | web-app-development, website-development i seo postoje; ostale 3 rezervisane (P2.SRV.*) | vidi keywords.md §3 | vidi keywords.md §3 |
 
-Bez ključnih riječi: `/privacy`, `/terms`, `/404` (pravne i tehničke stranice, ne ciljaju upite).
+Bez ključnih riječi: `/privacy`, `/impressum`, `/terms`, `/404` (pravne i tehničke stranice, ne ciljaju upite).
 
 ## 3. Sudari koje je mapa našla i kako su riješeni
 

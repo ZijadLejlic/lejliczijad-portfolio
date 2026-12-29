@@ -293,7 +293,7 @@ Svaka stranica usluge:
 
 ### 7.14 Pravne stranice
 - **Privacy Policy (GDPR):** Zijad kao rukovalac podacima (fizičko lice), koji se podaci prikupljaju (forme, kalkulator email, lead magnet, Cal.com), obrađivači (Cloudflare, Resend, Cal.com, Umami, YouTube na klik, Hostinger email), pravni osnov, rokovi čuvanja, prava korisnika, kontakt.
-- **Impressum:** ime i prezime, adresa, email, telefon; napomena da je Zijad fizičko lice (freelancer). Status registracije se ne izmišlja.
+- **Impressum:** ime i prezime, grad i država, email (bez ulice i telefona, Zijad 2026-12-29); napomena da je Zijad fizičko lice (freelancer). Status registracije se ne izmišlja.
 - **Terms of Service:** korištenje sajta, kalkulator je samo okvirna procjena, intelektualna svojina sadržaja, ograničenje odgovornosti, mjerodavno pravo.
 - Sve pravne stranice imaju datum zadnje izmjene. **Napomena:** tekstove piše agent, ali ih prije objave **pregleda Zijad** (po mogućnosti i pravnik), jer agent nije pravni savjetnik.
 
@@ -335,7 +335,7 @@ Svaka stranica usluge:
 - 4–10 testimonijala (tekst, fotografija, ime, pozicija, kompanija, LinkedIn URL) + 1–2 video testimonijala (30–60 s).
 - Logotipi klijenata (SVG ili PNG s providnom pozadinom), dozvola za prikaz.
 - YouTube linkovi svih videa ili sirovi fajlovi za upload.
-- Podaci za Impressum: puno ime, adresa, telefon.
+- Podaci za Impressum: puno ime, grad i država.
 - Linkovi profila: LinkedIn, GitHub, YouTube, Clutch, Google Business.
 
 ---
@@ -429,7 +429,7 @@ Svaka stranica usluge:
 - [~] **P0.CNT.14** Uploadovati videa na YouTube (naslov, opis i tagovi na engleskom, šablon priprema agent) · Ko: Z (A piše metapodatke) · Gotovo kad: lista YouTube ID-jeva je u `content/intake/videos.md`. · **Bilješka (2026-12-27, agent: claude):** 10 YouTube ID-jeva s rasporedom po projektima je u `content/intake/videos.md`. **Ostaje:** engleski naslovi, opisi i tagovi (agent) i njihov unos na YouTube (Zijad). **Bilješka (2026-12-29, agent: claude):** engleski naslovi, opisi i tagovi su u `content/intake/videos.md`; unos na YouTube još nije urađen. Kanal je uklonjen sa sajta.
 - [ ] **P0.CNT.15** Profesionalna fotografija (portret; neutralna tamna pozadina idealno se uklapa) · Ko: Z · Gotovo kad: fajl je u `content/intake/photo/`.
 - [ ] **P0.CNT.16** Podaci za CV (iskustvo, obrazovanje, jezici, vještine) · Ko: Z · Gotovo kad: `content/intake/resume.md`.
-- [ ] **P0.CNT.17** Podaci za Impressum (ime, adresa, telefon) · Ko: Z · Gotovo kad: podaci su poslani agentu (unose se u `src/data/legal.ts`).
+- [x] **P0.CNT.17** Podaci za Impressum (ime, adresa, telefon) · Ko: Z · Gotovo kad: podaci su poslani agentu (unose se u `src/data/legal.ts`). · **Bilješka (2026-12-29):** Zijad je poslao: ime, Brčko, Bosna i Hercegovina, email; bez ulice i telefona (`src/data/legal.ts`).
 
 #### P0.SCAN: 3D sken glave (iPhone 17 Pro Max)
 - [x] **P0.SCAN.01** Agent napiše uputstvo `docs/face-scan-guide.md` (aplikacija, svjetlo, poza, izvoz) · Ko: A · Gotovo kad: uputstvo postoji.
@@ -629,7 +629,7 @@ Svaka stranica usluge:
 
 #### P1.LEGAL: Pravne stranice
 - [x] **P1.LEGAL.01** Privacy Policy (GDPR, svi obrađivači iz [tech.md §15](tech.md#15-treće-strane-i-privatnost)) · Ko: A · Gotovo kad: nacrt je u PR-u. · **Bilješka (2026-12-12):** nacrt je na `/privacy` (`src/pages/privacy.astro` + `src/layouts/legal.ts` + `LegalLayout.astro`, koji preuzimaju i Impressum i Terms). Obrađivači su lista `PRIVACY_PROCESSORS` (Cloudflare, Umami, Resend, Hostinger, Cal.com i Google za YouTube i kalendar u koji Cal.com upisuje pozive); unit test provjerava da je pokriven svaki servis iz tech.md §15. Sekcije za kalkulator i vodič se prikazuju tek kad njihove stranice postoje. Adresa nije na stranici nego u Impressumu (P1.LEGAL.02). **Čeka Zijadovu odluku (P1.LEGAL.04):** rok čuvanja upita (predloženo 2 godine od zadnjeg kontakta), pravni osnovi, prenos u BiH i SAD (Art. 49(1)(b) i DPF/SCC), da li treba EU predstavnik (Art. 27), Google Calendar kao obrađivač (nije u tech.md §15). Tekst o analitici opisuje stanje nakon P1.ANL.02–03. Provjereno: `pnpm check`, `pnpm build`, `check:headings`, E2E (privacy, footer, contact, breadcrumbs: 91 prolaz u 4 projekta nad buildom), pogledano na 375 i 1280 px, konzola čista. Agent nije pravni savjetnik.
-- [~] **P1.LEGAL.02** Impressum (fizičko lice; podaci iz P0.CNT.17) · Ko: A · Zavisi: P0.CNT.17 · (agent: claude, 2026-12-29)
+- [x] **P1.LEGAL.02** Impressum (fizičko lice; podaci iz P0.CNT.17) · Ko: A · Zavisi: P0.CNT.17 · (agent: claude, 2026-12-29) · **Bilješka (2026-12-29):** `/impressum` na `LegalLayout`; Privacy i Terms sada linkuju na njega, footer ga prikazuje. Tekst čeka Zijadov pregled (P1.LEGAL.04).
 - [x] **P1.LEGAL.03** Terms of Service · Ko: A · Gotovo kad: nacrt je u PR-u. · **Bilješka (2026-12-14):** nacrt je na `/terms` (`src/pages/terms.astro`; konstante, meta i JSON-LD u `src/layouts/legal.ts`, na istom `LegalLayout` kao Privacy). Sekcije: ko vodi sajt, šta pokrivaju uslovi (projekat ima poseban ugovor), korištenje sajta, intelektualna svojina, informacija a ne savjet, dostupnost, treće strane, ograničenje odgovornosti, mjerodavno pravo, izmjene. Sekcija o kalkulatoru (samo okvirna procjena) se prikazuje tek kad postoji `/estimate`. **Čeka Zijadovu odluku (P1.LEGAL.04):** mjerodavno pravo i nadležnost (predloženo pravo BiH, uz obavezna potrošačka prava), pravo na blokiranje zloupotrebe, formulacija ograničenja odgovornosti, pravila za citiranje sadržaja. Agent nije pravni savjetnik.
 - [ ] **P1.LEGAL.04** Zijad (po mogućnosti i pravnik) pregleda sve tri stranice · Ko: Z · Gotovo kad: odobreno.
 - [x] **P1.LEGAL.05** Linkovi u footeru i formama (checkbox "I agree to the Privacy Policy") · Ko: A · Gotovo kad: svaka forma linkuje na Privacy. · **Bilješka (2026-12-16):** footer (`Privacy` u Legal navu) i kontakt forma (obavezan checkbox "I agree to the Privacy Policy" s linkom na `/privacy`) su već postojali; dodan `tests/unit/legal-links.test.ts` koji ruši build ako bilo koja nova forma u `src` nema obavezan consent checkbox s Privacy linkom. Trenutno je jedina forma kontakt forma; estimate i newsletter forme moraju proći isti test.
@@ -861,7 +861,7 @@ Riješiti prije taska koji je naveden.
 | Q1 | Tačan H1 i vrijednosna propozicija | P1.HOME.02 | Agent predlaže 3 varijante (P1.HOME.01) |
 | Q2 | Live linkovi i demo nalozi za 5 glavnih projekata | P1.WORK.* | Bez linka, samo screenshotovi |
 | Q3 | Konačna tabela sati za kalkulator | P2.EST.02 | Draft iz privatnog `content/intake/pricing.md` |
-| Q4 | Smije li telefon biti javan u Impressumu | P1.LEGAL.02 | Samo email + adresa |
+| Q4 | Smije li telefon biti javan u Impressumu | P1.LEGAL.02 | Riješeno 2026-12-29: ne, ni ulica; samo ime, grad, država i email |
 | Q5 | Način plaćanja za strane klijente (Wise, PayPal, Payoneer…) za FAQ i Process | P2.PAGES.01–02 | "Bank transfer (SEPA/SWIFT) or Wise" |
 | Q6 | Jezici koje Zijad govori (za About i CV) | P1.ABOUT.01 | English, Bosnian/Croatian/Serbian |
 | Q7 | Koje su godine iskustva i ukupan broj projekata (za Stats) | P1.HOME.07 | Sekcija se ne prikazuje bez potvrde |
@@ -887,6 +887,7 @@ Riješiti prije taska koji je naveden.
 | 2026-11-23 | Analitika: Cloudflare Web Analytics + Umami Cloud; bez kolačića i bez cookie bannera | GDPR, konverzije |
 | 2026-11-23 | Lead magnet: "How Much Does a Custom Web App Cost in 2027?" | Uz kalkulator, privlači klijente s budžetom |
 | 2026-11-23 | Fizičko lice (freelancer): Impressum, Privacy i Terms | Zijadov status |
+| 2026-12-29 | Impressum bez ulice i telefona: ime, Brčko, Bosna i Hercegovina, email | Zijad ne želi javnu kućnu adresu |
 | 2026-11-23 | GitHub privatni repo, PR za svaki task, CI obavezan | Kvalitet i kontrola |
 | 2026-11-23 | Samo EN; i18n struktura spremna za DE i BS | Fokus, kasnije širenje |
 | 2026-11-24 | Testimonijali na bosanskom: agent prevodi na engleski, klijent pismeno odobrava i original i prevod prije objave; za sajt se bira jedan doslovan odlomak ≤ 400 znakova | Sajt je samo EN, a testimonijali se objavljuju doslovno; Zijadov izbor (P0.CNT.10) |

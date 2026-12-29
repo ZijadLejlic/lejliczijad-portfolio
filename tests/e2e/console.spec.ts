@@ -23,6 +23,7 @@ const PAGES = [
   { name: 'lab experiment', path: '/lab/face-scan-explained' },
   { name: 'privacy', path: '/privacy' },
   { name: 'terms', path: '/terms' },
+  { name: 'impressum', path: '/impressum' },
   { name: '404', path: NOT_FOUND_PATH },
 ] as const;
 
