@@ -16,8 +16,8 @@
 | `/api/health` | GET | **implementiran** | `{ ok: true, version }` za smoke test i uptime |
 | `/api/estimate` | POST | **implementiran** (P2.EST.09), vraća 503 bez `ESTIMATE_PRICING` | Računa procjenu iz odgovora i vraća raspon; ne prima lične podatke i ništa ne šalje |
 | `/api/estimate/email` | POST | **implementiran** (P2.EST.10, tech.md §9.3), vraća 503 bez `ESTIMATE_PRICING` | Ponovo računa procjenu, šalje je posjetiocu i obavijest Zijadu |
-| `/api/lead` | POST | **implementiran** (P2.LEAD.04), vraća 503 dok `GUIDES` bucket nije vezan (tech.md §9.5) | Šalje link za vodič emailom |
-| `/api/guide/download` | GET, HEAD | **implementiran** (P2.LEAD.05), vraća 503 dok `GUIDES` bucket nije vezan (tech.md §9.5) | Vraća PDF iz R2 uz HMAC token |
+| `/api/lead` | POST | **implementiran** (P2.LEAD.04), radi samo na produkciji; preview nema `GUIDES` bucket i vraća 503 (tech.md §9.5) | Šalje link za vodič emailom |
+| `/api/guide/download` | GET, HEAD | **implementiran** (P2.LEAD.05), radi samo na produkciji; preview nema `GUIDES` bucket i vraća 503 (tech.md §9.5) | Vraća PDF iz R2 uz HMAC token |
 
 Van obima: statične stranice (CSP i headeri: P3.SEC.01/02), treće strane (Turnstile, Resend, Umami, Cal.com), Cloudflare nalog i DNS, build lanac. Spominju se samo kao zavisnosti ili rizici koji utiču na endpoint.
 

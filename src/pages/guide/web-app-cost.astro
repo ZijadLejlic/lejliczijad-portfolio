@@ -1,9 +1,7 @@
 ---
-// Lead magnet landing (P2.LEAD.03, prd.md §7.13). NOT PUBLISHED YET: the underscore folder keeps it
-// out of production; astro.config.ts serves it at /guide/web-app-cost in dev and PR previews only
-// (src/lib/dev-pages.ts), because /api/lead cannot send the guide yet. To publish (tech.md §9.5):
-// move this file to src/pages/guide/web-app-cost.astro and remove its DEV_PAGES entry. The footer
-// link, the blog block and the privacy section then appear on their own.
+// Lead magnet landing (P2.LEAD.03, prd.md §7.13). /api/lead emails the download link, which needs
+// the LEAD_TOKEN_SECRET Worker secret and the private GUIDES bucket (tech.md §9.4 and §9.5). The
+// footer link, the blog block and the privacy section show because this file exists.
 import pageContents from '@/assets/images/guide/page-3.png';
 import pageCost from '@/assets/images/guide/page-5.png';
 import pageCover from '@/assets/images/guide/page-1.png';

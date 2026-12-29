@@ -1,5 +1,5 @@
 // Behavior of the guide form (P2.LEAD.03): the same steps as the contact form, with three fields.
-// It shows the form (`hidden` until this runs), shows the expired-link notice, validates with the
+// It shows the form (invisible until this runs), shows the expired-link notice, validates with the
 // shared schema, sends to /api/lead and reports the outcome in the polite status region.
 import { setBusy, setFieldError, setStatus } from '@/components/forms/form-dom';
 import { track } from '@/lib/analytics';
@@ -32,7 +32,7 @@ function setupForm(form: HTMLFormElement): () => void {
   let attempted = false;
   let sending = false;
 
-  form.hidden = false;
+  form.dataset['ready'] = '';
   status?.setAttribute('tabindex', '-1');
   const expired = form.ownerDocument.querySelector<HTMLElement>('[data-guide-expired]');
   if (expired && new URLSearchParams(location.search).has('expired')) expired.hidden = false;

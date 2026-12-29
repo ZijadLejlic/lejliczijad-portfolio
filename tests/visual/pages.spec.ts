@@ -15,6 +15,7 @@ const PAGES = [
   { name: 'home', path: '/' },
   { name: 'contact', path: '/contact' },
   { name: 'estimate', path: '/estimate' },
+  { name: 'guide', path: '/guide/web-app-cost' },
   { name: 'work', path: '/work' },
   { name: 'lab', path: '/lab' },
   { name: 'lab-experiment', path: '/lab/face-scan-explained' },

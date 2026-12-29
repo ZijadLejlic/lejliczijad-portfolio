@@ -112,8 +112,10 @@ describe('auditBuild', () => {
   it('lets a page that is not published yet be an orphan, but still audits its headings', () => {
     const dir = dist({
       'index.html': page([]),
-      'guide/web-app-cost.html': page(['/'], '<h1>A</h1><h1>B</h1>'),
+      'soon.html': page(['/'], '<h1>A</h1><h1>B</h1>'),
     });
-    expect(auditBuild(dir)).toEqual(['/guide/web-app-cost: expected exactly one h1, found 2']);
+    expect(auditBuild(dir, new Set(['/soon']))).toEqual([
+      '/soon: expected exactly one h1, found 2',
+    ]);
   });
 });
