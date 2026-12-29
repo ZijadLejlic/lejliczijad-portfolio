@@ -43,14 +43,14 @@ test.describe('scroll motion with motion allowed', () => {
     expect(await aboveFoldStates(page)).not.toContain('pending');
 
     // Split into words while it waits; the heading keeps its accessible name.
-    await expect(info).toHaveAttribute('aria-label', 'Other ways to reach me');
+    await expect(info).toHaveAttribute('aria-label', 'Contact details');
 
     await info.scrollIntoViewIfNeeded();
     await expect(info).toHaveAttribute(STATE, 'done', { timeout: 3000 });
     // Plain text again, with no inline styles or aria-label stand-in left behind.
     await expect(info).not.toHaveAttribute('aria-label', /./);
     expect(await info.evaluate((element) => element.children.length)).toBe(0);
-    await expect(info).toHaveText('Other ways to reach me');
+    await expect(info).toHaveText('Contact details');
 
     const grid = page.locator('.contact-info');
     await expect(grid).toHaveAttribute(STATE, 'done', { timeout: 3000 });

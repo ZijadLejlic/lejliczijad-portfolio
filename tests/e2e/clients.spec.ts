@@ -35,6 +35,9 @@ const places = (page: Page): Promise<{ x: number; y: number }[]> =>
 
 test('names every client and links to the case study', async ({ page }) => {
   await page.goto(withFxOff('/'));
+  await expect(
+    page.locator(RING).getByText('Pick a logo to see the work.', { exact: false }),
+  ).toHaveCount(0);
   const links = page.getByRole('list', { name: 'Clients' }).getByRole('link');
   await expect(links).toHaveCount(NAMES.length);
   for (const [i, name] of NAMES.entries()) await expect(links.nth(i)).toHaveAccessibleName(name);

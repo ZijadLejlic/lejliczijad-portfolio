@@ -13,10 +13,8 @@
 import { getCollection } from 'astro:content';
 
 import Picture from '@/components/media/Picture.astro';
-import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Section from '@/components/ui/Section.astro';
-import Text from '@/components/ui/Text.astro';
 import { revealAttributes } from '@/lib/motion';
 
 import { CLIENTS_COPY, clientLogoSize, ringClients } from './clients';
@@ -35,13 +33,9 @@ const clients = ringClients(
 <Section aria-labelledby="clients-title" spacing="compact">
   <div class="ring" data-orbit="clients">
     <div class="copy">
-      <Eyebrow tone="accent">{CLIENTS_COPY.eyebrow}</Eyebrow>
       <Heading level={2} id="clients-title" {...revealAttributes('words')}>
         {CLIENTS_COPY.title}
       </Heading>
-      <Text tone="muted" shield="muted">
-        {CLIENTS_COPY.lead}
-      </Text>
     </div>
     {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list" (see Stack). */}
     <ul role="list" aria-label={CLIENTS_COPY.label}>

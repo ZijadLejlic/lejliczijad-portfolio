@@ -24,7 +24,7 @@ import { ESTIMATE_PATH } from './final-cta';
 export const ESTIMATE_META = {
   title: `Project Cost Calculator — ${site.name}`,
   description:
-    'Estimate what your website, web shop, custom web app or video would cost. Answer a few short questions and get a price range and a timeline in weeks.',
+    'Estimate the cost of a website, online store, custom web app, or video. Get a price range with an estimated timeline, or a starting price for a larger project.',
 } as const;
 
 export const ESTIMATE_BREADCRUMBS = [{ name: 'Estimate', path: ESTIMATE_PATH }];
@@ -50,12 +50,12 @@ export type EstimateStep = (typeof ESTIMATE_STEPS)[number];
 export const ESTIMATE_COPY = {
   eyebrow: 'Estimate',
   title: 'What would your project cost?',
-  lead: 'Answer a few short questions and get a price range and a timeline in weeks. You do not have to leave your email to see the result.',
+  lead: 'Answer a few questions to get a price range or a starting price. A price range includes an estimated timeline. You can see the result without entering your email.',
   formLabel: 'Project estimate',
   typeLegend: 'Project type',
   typeRequired: 'Choose a project type to continue.',
   featuresLegend: 'Features',
-  featuresHint: 'Pick everything you need. You can also continue without any.',
+  featuresHint: 'Feature checkboxes are optional.',
   timelineLegend: 'Timeline',
   back: 'Back',
   next: 'Continue',
@@ -73,8 +73,8 @@ export const ESTIMATE_COPY = {
 
 export const STEP_TITLES: Readonly<Record<EstimateStep, string>> = {
   type: 'What do you need?',
-  scope: 'How big is it?',
-  features: 'What should it do?',
+  scope: 'Project size',
+  features: 'Features and add-ons',
   timeline: 'When do you need it?',
   result: 'Your estimate',
 };

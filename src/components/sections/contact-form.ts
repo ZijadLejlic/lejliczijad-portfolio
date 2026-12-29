@@ -51,7 +51,6 @@ export const CONTACT_FIELD_IDS: Record<VisibleField, string> = {
 
 export const CONTACT_FORM_COPY = {
   title: 'Send a message',
-  lead: 'Not ready for a call? Tell me about your project and I will reply by email.',
   required: 'Fields marked * are required.',
   name: 'Name',
   email: 'Email',

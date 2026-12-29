@@ -7,6 +7,8 @@ import { pageExists } from '@/lib/seo/llms-txt';
 export const FINAL_CTA_COPY = {
   title: 'Let’s build something',
   lead: 'Tell me what you need. I’ll tell you plainly how I would build it, and what it takes.',
+  homeLead:
+    'Book a call to talk through your project, or use the calculator to get a rough estimate.',
   estimateLabel: 'Get an estimate',
 } as const;
 

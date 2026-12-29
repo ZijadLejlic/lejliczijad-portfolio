@@ -24,6 +24,7 @@ test.describe('Home final CTA', () => {
   test('leads to the estimate calculator', async ({ page }) => {
     await page.goto('/');
     const section = page.getByRole('region', { name: 'Let’s build something' });
+    await expect(section).toContainText('use the calculator to get a rough estimate');
     await expect(section.getByRole('link', { name: 'Get an estimate' })).toHaveAttribute(
       'href',
       '/estimate',

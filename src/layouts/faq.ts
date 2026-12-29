@@ -25,9 +25,7 @@ export const FAQ_QUESTIONS_MAX = 35;
 export const FAQ_BREADCRUMBS: readonly BreadcrumbItem[] = [{ name: 'FAQ', path: FAQ_PATH }];
 
 export const FAQ_COPY = {
-  eyebrow: 'Answers',
   title: 'Frequently asked questions',
-  lead: 'How a project runs, what it costs, how long it takes and how we work across time zones. Not here? Book a call or write to me.',
   groupsLabel: 'Question groups',
 } as const;
 

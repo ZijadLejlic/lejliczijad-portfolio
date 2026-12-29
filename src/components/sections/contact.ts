@@ -22,8 +22,7 @@ export const CALL_TYPES: readonly CallType[] = [
     id: 'intro-call',
     title: 'Intro call',
     meta: '15 min · Free',
-    description:
-      'A short first conversation about what you want to build and whether I am the right fit for it.',
+    description: 'We’ll talk about what you want to build and whether I can help.',
     href: site.cal.intro,
     cta: 'Book an intro call',
   },
@@ -32,7 +31,7 @@ export const CALL_TYPES: readonly CallType[] = [
     title: 'Project consultation',
     meta: '45 min',
     description:
-      'A deeper look at your project. When you book, you share the project type, budget and timeline, so we can use the time well.',
+      'We’ll go over your project in more detail. When you book, share the project type, budget, and timeline.',
     href: site.cal.consultation,
     cta: 'Book a consultation',
   },
@@ -41,9 +40,9 @@ export const CALL_TYPES: readonly CallType[] = [
 export const CONTACT_COPY = {
   eyebrow: 'Contact',
   title: "Let's talk about your project",
-  lead: 'Book a call that fits where you are, or send me an email. You talk to me directly, from the first message on.',
+  lead: 'Choose a short intro call or a longer consultation, or send me a message.',
   callsTitle: 'Book a call',
-  infoTitle: 'Other ways to reach me',
+  infoTitle: 'Contact details',
   /** prd.md §7.10. */
   replyTime: 'I reply within 24h on business days.',
 } as const;
