@@ -5,6 +5,9 @@
 
 import { z } from 'astro/zod';
 
+import { VIDEO_ASPECTS } from '@/components/media/video-player';
+import { SUBTITLES_FILE, VIDEO_FILE } from '@/lib/video';
+
 export const PROJECT_TYPES = ['app', 'website', 'video'] as const;
 export const PROJECT_FORMATS = ['full', 'short'] as const;
 export const SERVICE_SLUGS = [
@@ -125,6 +128,34 @@ export function projectSchema<
       .string()
       .regex(YOUTUBE_ID, { error: 'youtubeId must be the 11-character YouTube video ID.' })
       .optional(),
+    // Finished videos made for the client, hosted on this site (ADR-029). The layout shows them in
+    // their own section, in this order.
+    videos: z
+      .array(
+        strict({
+          file: z.string().regex(VIDEO_FILE, {
+            error: 'videos.file must be an .mp4 in public/video/, e.g. "kp-bau.mp4".',
+          }),
+          title: text('videos.title'),
+          description: text('videos.description'),
+          poster: image(),
+          aspect: z.enum(VIDEO_ASPECTS),
+          durationSeconds: z.number().int().positive(),
+          // Required by AGENTS.md §9 when somebody speaks in the video.
+          subtitles: z
+            .string()
+            .regex(SUBTITLES_FILE, {
+              error: 'videos.subtitles must be a file in public/video/, e.g. "kp-bau.en.vtt".',
+            })
+            .optional(),
+          addedAt: z.coerce.date({ error: 'videos.addedAt must be a date (YYYY-MM-DD).' }),
+        }),
+      )
+      .min(1, { error: 'videos needs at least one item.' })
+      .refine((list) => new Set(list.map((video) => video.file)).size === list.length, {
+        error: 'videos has the same file twice.',
+      })
+      .optional(),
     testimonial: testimonialRef.optional(),
     seo: strict({
       title: text('seo.title').max(SEO_TITLE_MAX, {
@@ -157,12 +188,12 @@ export function projectSchema<
         message: 'year must not be after the publishedAt year.',
       });
     }
-    // Video projects open a short case study with the embed (prd.md §7.2).
-    if (project.type === 'video' && !project.youtubeId) {
+    // Video projects open a short case study with the video (prd.md §7.2).
+    if (project.type === 'video' && !project.videos && !project.youtubeId) {
       ctx.addIssue({
         code: 'custom',
-        path: ['youtubeId'],
-        message: 'youtubeId is required for type "video".',
+        path: ['videos'],
+        message: 'videos (or youtubeId) is required for type "video".',
       });
     }
   });

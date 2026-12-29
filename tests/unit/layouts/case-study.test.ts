@@ -160,6 +160,30 @@ describe('caseStudyGraph (P1.WORK.06)', () => {
     expect(video).toMatchObject({ name: 'Demo Clinic' });
   });
 
+  it('adds one VideoObject per video hosted here, with its own date and duration', () => {
+    const video = {
+      file: 'demo-promo.mp4',
+      title: 'Promo',
+      description: 'A demo promo.',
+      posterSrc: '/_astro/poster.abc.webp?origWidth=720',
+      durationSeconds: 53,
+      addedAt: new Date('2026-12-29'),
+    };
+    const g = caseStudyGraph({
+      ...base,
+      videos: [video, { ...video, file: 'demo-second.mp4', title: 'Second' }],
+    });
+    const videos = nodes(g).filter((n) => n['@type'] === 'VideoObject');
+    expect(videos).toHaveLength(2);
+    expect(videos[0]).toMatchObject({
+      name: 'Demo Clinic: Promo',
+      contentUrl: 'https://lejliczijad.com/media/demo-promo.mp4',
+      thumbnailUrl: ['https://lejliczijad.com/_astro/poster.abc.webp'],
+      uploadDate: '2026-12-29T00:00:00.000Z',
+      duration: 'PT53S',
+    });
+  });
+
   it('adds a Review of the project, verbatim, only with a testimonial', () => {
     expect(byType(caseStudyGraph(base), 'Review')).toBeUndefined();
     const g = caseStudyGraph(base, {
