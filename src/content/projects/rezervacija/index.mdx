@@ -42,12 +42,16 @@ publishedAt: 2026-12-27
 draft: false
 ---
 
+import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.astro';
 import BeforeAfter from '@/components/case-study/BeforeAfter.astro';
 import Gallery from '@/components/case-study/Gallery.astro';
 
 import aboutDesktop from './about-desktop.webp';
 import appDesktop from './app-desktop.webp';
 import appMobile from './app-mobile.webp';
+import Architecture from './architecture.svg';
+import bookingDesktop from './booking-desktop.webp';
+import bookingMobile from './booking-mobile.webp';
 import downloadDesktop from './download-desktop.webp';
 import homeAfter from './cover.webp';
 import homeBefore from './home-before.webp';
@@ -105,6 +109,16 @@ The public website speaks mainly to salon owners who want to take bookings onlin
       caption: 'The same salon page on a phone',
     },
     {
+      src: bookingDesktop,
+      alt: 'Time step of a booking in the web app: a monthly calendar, a row of free start times with 11:00 selected, and a summary with the salon, employee, services and total price.',
+      caption: 'Choosing a time, shown with a demo salon and made-up data',
+    },
+    {
+      src: bookingMobile,
+      alt: 'First booking step on a phone: a list of services with duration and price, two of them selected, and the total time and price below.',
+      caption: 'Choosing services on a phone, also with demo data',
+    },
+    {
       src: offerDesktop,
       alt: 'Page of the new Rezervacija website that describes what the platform offers.',
       caption: 'The offer page on the new website',
@@ -135,6 +149,10 @@ The public website speaks mainly to salon owners who want to take bookings onlin
 ## Architecture
 
 Two separate front ends, one existing backend. The web app is a single-page app in React and TypeScript, built with Vite. React Router handles screens and TanStack Query handles server data. The website is a static Astro site with plain CSS and small vanilla JavaScript. The mobile apps and the backend are by others.
+
+<ArchitectureDiagram caption="The website and the web app, with the thicker border, are my work. Dashed boxes are the existing mobile apps and API.">
+  <Architecture />
+</ArchitectureDiagram>
 
 The app is full of state (sign-in, booking steps, lists) and needs no search indexing, so a single-page app fits. The website is the opposite: content that must be fast and readable by search engines, so it is static.
 
