@@ -17,6 +17,8 @@ export type ErrorCode =
   | 'unsupported_media_type'
   | 'payload_too_large'
   | 'method_not_allowed'
+  | 'not_found'
+  | 'range_not_satisfiable'
   | 'internal_error';
 
 // Generic, English messages: they never echo input or reveal internals (AGENTS.md §6.5).
@@ -30,6 +32,8 @@ const ERROR_MESSAGES: Record<ErrorCode, string> = {
   unsupported_media_type: 'The request must be sent as JSON.',
   payload_too_large: 'The request is too large.',
   method_not_allowed: 'This method is not allowed.',
+  not_found: 'This file does not exist.',
+  range_not_satisfiable: 'The requested part of the file does not exist.',
   internal_error: 'Something went wrong. Please email me directly.',
 };
 
