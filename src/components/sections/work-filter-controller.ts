@@ -1,6 +1,7 @@
 // Behaviour of the Work filter tabs (P1.WORK.02, tech.md §5.7). On every page that has the bar:
 // show it, apply the filter from `?type=`, and on a press hide the other cards, write the filter
-// into the URL (so the link can be shared) and announce the number of results.
+// into the URL (so the link can be shared) and announce the number of results. A video that plays is
+// paused, so nothing keeps sounding from a card that is gone.
 //
 // The URL is updated with replaceState, not pushState: the router (ClientRouter) treats a history
 // entry that differs only by its query string as another page and would fetch and swap /work again
@@ -8,6 +9,7 @@
 // Chromium. Replacing the entry keeps the filter in the URL, so Back from a case study (or any page)
 // returns to /work with the same filter, and the router's history state (index, scroll) is kept.
 
+import { pauseVideoPlayers } from '@/components/media/video-player-controller';
 import { onPage } from '@/lib/lifecycle';
 
 import {
@@ -17,6 +19,7 @@ import {
   WORK_FILTER_VALUE_ATTR,
   WORK_ITEM_HIDDEN_ATTR,
   WORK_TYPES,
+  WORK_VIDEO_COUNT_ATTR,
   filterUrl,
   matchesFilter,
   parseFilter,
@@ -42,11 +45,17 @@ function setupPage(): (() => void) | undefined {
   const buttons = bar
     ? Array.from(bar.querySelectorAll<HTMLButtonElement>(`[${WORK_FILTER_VALUE_ATTR}]`))
     : [];
-  const listId = buttons[0]?.getAttribute('aria-controls');
-  const list = listId ? document.getElementById(listId) : null;
+  const controlled = (buttons[0]?.getAttribute('aria-controls') ?? '')
+    .split(' ')
+    .map((id) => document.getElementById(id));
+  const list = controlled[0];
+  const videos = controlled[1];
   if (!bar || !list || buttons.length === 0) return undefined;
 
-  const items = Array.from(list.querySelectorAll<HTMLElement>(':scope > [data-project-type]'));
+  const cards = Array.from(list.querySelectorAll<HTMLElement>(':scope > [data-project-type]'));
+  const videoCount = Number(videos?.getAttribute(WORK_VIDEO_COUNT_ATTR) ?? 0);
+  // The Videos section leaves and returns as one item.
+  const items = videos ? [...cards, videos] : cards;
   const status = document.querySelector<HTMLElement>(`[${WORK_FILTER_STATUS_ATTR}]`);
   const available = buttons.map((button) => button.dataset.workFilterValue).filter(isFilter);
 
@@ -55,29 +64,30 @@ function setupPage(): (() => void) | undefined {
   let pending = 0;
   let finishFlip: (() => void) | null = null;
 
-  function toggle(filter: WorkFilter): number {
-    let count = 0;
+  function toggle(filter: WorkFilter): void {
     for (const item of items) {
       const shown = matchesFilter(filter, item.dataset.projectType);
       item.toggleAttribute(WORK_ITEM_HIDDEN_ATTR, !shown);
-      if (shown) count += 1;
     }
     for (const button of buttons) {
       button.setAttribute('aria-pressed', String(button.dataset.workFilterValue === filter));
     }
     list?.setAttribute(WORK_FILTER_ACTIVE_ATTR, filter);
-    return count;
   }
 
-  function announce(filter: WorkFilter, count: number): void {
-    if (status) status.textContent = resultText(filter, count);
+  function announce(filter: WorkFilter): void {
+    if (!status) return;
+    status.textContent = resultText(filter, {
+      projects: cards.filter((card) => matchesFilter(filter, card.dataset.projectType)).length,
+      videos: matchesFilter(filter, 'video') ? videoCount : 0,
+    });
   }
 
   function apply(filter: WorkFilter, animate: boolean): void {
     if (filter === current) return;
     current = filter;
-    const count = items.filter((item) => matchesFilter(filter, item.dataset.projectType)).length;
-    announce(filter, count);
+    pauseVideoPlayers(document);
+    announce(filter);
 
     if (!animate || window.matchMedia(REDUCED_MOTION_QUERY).matches) {
       finishFlip?.();

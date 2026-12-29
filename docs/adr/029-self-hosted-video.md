@@ -26,7 +26,7 @@ AGENTS.md §7 zabranjuje lične podatke pacijenata na snimcima. `avicena-smile.m
 - **Fajl direktno iz `public/`:** ne radi u Safariju (gore).
 
 ## Posljedice
-- Oko 48 MB videa trajno ostaje u historiji javnog repoa, i nakon brisanja fajla. Ako pacijent povuče pristanak, video se odmah skida sa sajta, a uklanjanje iz historije je posebna radnja koju odobrava Zijad.
+- Oko 76 MB videa (48 MB iz P2.WORK.07 i 28 MB iz P2.WORK.05) trajno ostaje u historiji javnog repoa, i nakon brisanja fajla. Ako pacijent povuče pristanak, video se odmah skida sa sajta, a uklanjanje iz historije je posebna radnja koju odobrava Zijad.
 - Fajl mora biti manji od 25 MiB (granica Cloudflarea). To provjeravaju skripta i `tests/unit/content/project-videos.test.ts`.
 - Svako puštanje i premotavanje troši Worker zahtjeve. Ruta nema rate limit, jer su fajlovi javni i ionako dostupni kao statika.
 - Nema prilagođavanja kvaliteta sporoj vezi.
