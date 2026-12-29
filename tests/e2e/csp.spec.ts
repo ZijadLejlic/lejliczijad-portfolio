@@ -12,6 +12,7 @@ const DEV_PORT = ':4321';
 // Add every new indexable page here.
 const PAGES = [
   '/',
+  '/about',
   '/contact',
   '/services',
   '/process',

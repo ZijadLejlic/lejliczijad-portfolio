@@ -1,0 +1,452 @@
+---
+// About page (P1.ABOUT.02, prd.md §7.5): H1 with the portrait, story, intro video, values, stack,
+// timeline, terms for clients abroad and the call to action. No JavaScript of its own (the clock is
+// the shared local-clock.ts, hidden without JS). The video
+// block is behind the same flag as "Meet me": it renders nothing until site.introVideoYoutubeId is
+// set (P1.ABOUT.05). Cards are opaque, so their text needs no FX shield.
+import portrait from '@/assets/images/about/portrait.jpg';
+import CareerTrack from '@/components/about/CareerTrack.astro';
+import WorkValues from '@/components/about/WorkValues.astro';
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import LiteYouTube from '@/components/media/LiteYouTube.astro';
+import Picture from '@/components/media/Picture.astro';
+import { MEET_ME, meetMeEnabled } from '@/components/sections/meet-me';
+import { PROCESS_TEASER_COPY } from '@/components/sections/process-teaser';
+import Button from '@/components/ui/Button.astro';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Link from '@/components/ui/Link.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import { HEADER_CTA } from '@/data/nav';
+import { site } from '@/data/site';
+import {
+  ABOUT_ABROAD,
+  ABOUT_BREADCRUMBS,
+  ABOUT_COPY,
+  ABOUT_META,
+  ABOUT_PATH,
+  ABOUT_STACK,
+  ABOUT_STORY,
+  ABOUT_TIMELINE,
+  ABOUT_VALUES,
+  aboutGraph,
+  splitTitle,
+} from '@/layouts/about';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { PROCESS_COPY, PROCESS_PAGE_PATH } from '@/layouts/process';
+import { trackAttributes } from '@/lib/analytics';
+import { fxShieldAttributes } from '@/lib/fx-shield';
+import { revealAttributes } from '@/lib/motion';
+
+// The photo holds about 400 px of real detail, so it never renders larger (P0.CNT.15).
+const PORTRAIT_SIZE = 400;
+const [titleStart, titleAccent] = splitTitle(ABOUT_COPY.title, ABOUT_COPY.titleAccent);
+const [storyLead, ...storyRest] = ABOUT_STORY;
+const [timeZone, ...facts] = ABOUT_ABROAD;
+const videoId = site.introVideoYoutubeId;
+---
+
+<BaseLayout
+  title={ABOUT_META.title}
+  description={ABOUT_META.description}
+  path={ABOUT_PATH}
+  jsonLd={aboutGraph()}
+>
+  <Section spacing="compact" class="about-top">
+    <Stack gap={5}>
+      <Breadcrumbs items={ABOUT_BREADCRUMBS} />
+      <div class="intro">
+        <Stack gap={5} align="start">
+          <Eyebrow tone="accent">{ABOUT_COPY.eyebrow}</Eyebrow>
+          <Heading level={1} class="intro__title" shield="accent">
+            {titleStart}
+            <span class="intro__accent">{titleAccent}</span>
+          </Heading>
+        </Stack>
+        <div class="intro__portrait">
+          <Picture
+            src={portrait}
+            alt={ABOUT_COPY.portraitAlt}
+            width={PORTRAIT_SIZE}
+            height={PORTRAIT_SIZE}
+            placeholder={false}
+            priority
+          />
+        </div>
+      </div>
+    </Stack>
+  </Section>
+
+  <Section spacing="compact" aria-labelledby="story-title">
+    <div class="split">
+      <Heading level={2} size="h3" id="story-title">
+        {ABOUT_COPY.storyTitle}
+      </Heading>
+      <div class="story">
+        <p class="story__lead" {...fxShieldAttributes('text')}>
+          {storyLead}
+        </p>
+        <div class="story__rest">
+          {storyRest.map((paragraph) => (
+            <Text tone="muted" shield="muted">
+              {paragraph}
+            </Text>
+          ))}
+        </div>
+      </div>
+    </div>
+  </Section>
+
+  {videoId && meetMeEnabled(videoId) && (
+    <Section spacing="compact" aria-labelledby="video-title">
+      <Stack gap={5}>
+        <Heading level={2} id="video-title">
+          {MEET_ME.title}
+        </Heading>
+        <LiteYouTube youtubeId={videoId} title={MEET_ME.videoTitle} />
+      </Stack>
+    </Section>
+  )}
+
+  <Section spacing="compact" aria-labelledby="values-title">
+    <Stack gap={6}>
+      <Heading level={2} id="values-title" {...revealAttributes('words')}>
+        {ABOUT_COPY.valuesTitle}
+      </Heading>
+      <WorkValues values={ABOUT_VALUES} />
+      <div class="links">
+        <Link href={PROCESS_PAGE_PATH} variant="inline">
+          {PROCESS_TEASER_COPY.linkLabel}
+        </Link>
+        <Link href="/work" variant="inline">
+          {PROCESS_COPY.workLabel}
+        </Link>
+      </div>
+    </Stack>
+  </Section>
+
+  <Section spacing="compact" aria-labelledby="stack-title">
+    <Stack gap={6}>
+      <Heading level={2} id="stack-title" {...revealAttributes('words')}>
+        {ABOUT_COPY.stackTitle}
+      </Heading>
+      <div class="tech">
+        {ABOUT_STACK.map((group) => (
+          <div class="tech__row" {...revealAttributes()}>
+            <Heading level={3} size="body" class="tech__label" shield="muted">
+              {group.name}
+            </Heading>
+            {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list". */}
+            <ul class="tech__items" role="list" {...fxShieldAttributes('large')}>
+              {group.items.map((item) => (
+                <li>{item}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </Stack>
+  </Section>
+
+  <Section spacing="compact" aria-labelledby="timeline-title">
+    <Stack gap={6}>
+      <Heading level={2} id="timeline-title" {...revealAttributes('words')}>
+        {ABOUT_COPY.timelineTitle}
+      </Heading>
+      <CareerTrack entries={ABOUT_TIMELINE} />
+      <Text tone="muted" shield="muted">
+        {ABOUT_COPY.certificate}
+      </Text>
+    </Stack>
+  </Section>
+
+  <Section spacing="compact" aria-labelledby="abroad-title">
+    <Stack gap={6}>
+      <Heading level={2} id="abroad-title" {...revealAttributes('words')}>
+        {ABOUT_COPY.abroadTitle}
+      </Heading>
+      <dl class="abroad">
+        {timeZone && (
+          <div class="abroad__zone">
+            <dt>{timeZone.name}</dt>
+            <dd>
+              <span class="abroad__clock" data-local-clock hidden>
+                <time data-local-time />
+                <span class="abroad__abbr" data-local-zone />
+              </span>
+              {timeZone.text}
+            </dd>
+          </div>
+        )}
+        {facts.map((fact) => (
+          <div class="abroad__fact">
+            <dt>{fact.name}</dt>
+            <dd>{fact.text}</dd>
+          </div>
+        ))}
+      </dl>
+    </Stack>
+  </Section>
+
+  <Section aria-labelledby="about-cta-title">
+    <Stack gap={5} align="center" class="closing">
+      <Heading level={2} size="h1" id="about-cta-title" {...revealAttributes('words')}>
+        {ABOUT_COPY.ctaTitle}
+      </Heading>
+      <Text size="lead" tone="muted" shield="muted">
+        {ABOUT_COPY.ctaText}
+      </Text>
+      <Button
+        href={HEADER_CTA.href}
+        size="lg"
+        magnetic
+        {...trackAttributes('cta_book_call_click', { location: 'about' })}
+      >
+        {HEADER_CTA.label}
+      </Button>
+    </Stack>
+  </Section>
+</BaseLayout>
+
+<style>
+  /* The glow behind the portrait is wider than its column; it must not widen the page. */
+  :global(.about-top) {
+    overflow-x: clip;
+  }
+
+  .intro {
+    display: grid;
+    gap: var(--space-5);
+    align-items: center;
+  }
+
+  .intro > :global(*) {
+    min-inline-size: 0;
+  }
+
+  .intro :global(.intro__title) {
+    font-size: min(clamp(2.5rem, 1.5rem + 3.4vw, 5rem), 11.5vw);
+  }
+
+  .intro__accent {
+    color: var(--color-accent);
+  }
+
+  .intro__portrait {
+    position: relative;
+    justify-self: center;
+    inline-size: min(100%, 25rem);
+  }
+
+  /* The light the portrait comes out of. */
+  .intro__portrait::before {
+    position: absolute;
+    inset: -20%;
+    content: '';
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--color-accent) 26%, transparent),
+      transparent
+    );
+  }
+
+  /* No frame: the photo's own dark backdrop fades into the page and the vortex on every side. The
+     mask only reads alpha, so any opaque token does. */
+  .intro__portrait :global(img) {
+    position: relative;
+    display: block;
+    mask-image:
+      radial-gradient(56% 62% at 50% 44%, var(--color-bg) 62%, transparent),
+      linear-gradient(var(--color-bg) 62%, transparent 97%);
+    mask-composite: intersect;
+  }
+
+  @media (width >= 64rem) {
+    .intro {
+      grid-template-columns: minmax(0, 1fr) 25rem;
+      column-gap: var(--space-7);
+    }
+  }
+
+  .split {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .story {
+    display: grid;
+    gap: var(--space-6);
+    min-inline-size: 0;
+  }
+
+  .story__lead {
+    max-inline-size: 28em;
+    font-family: var(--font-display);
+    font-size: clamp(1.375rem, 1.05rem + 1.4vw, 2.25rem);
+    font-weight: var(--weight-medium);
+    line-height: 1.3;
+    text-wrap: pretty;
+  }
+
+  .story__rest {
+    display: grid;
+    gap: var(--space-5) var(--space-7);
+  }
+
+  @media (width >= 64rem) {
+    .split {
+      grid-template-columns: 12rem minmax(0, 1fr);
+    }
+
+    .story__rest {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-6);
+  }
+
+  .tech__row {
+    display: grid;
+    gap: var(--space-3) var(--space-5);
+    padding-block: var(--space-6);
+    border-block-start: var(--border-width) solid var(--color-border-strong);
+  }
+
+  .tech__row:last-child {
+    border-block-end: var(--border-width) solid var(--color-border-strong);
+  }
+
+  .tech :global(.tech__label) {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+    color: var(--color-text-muted);
+  }
+
+  .tech__items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+    padding: 0;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.625rem, 1.1rem + 2.2vw, 3.25rem);
+    font-weight: var(--weight-medium);
+    line-height: 1.15;
+    list-style: none;
+  }
+
+  .tech__items li {
+    transition: color var(--dur-fast) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .tech__items li:hover {
+      color: var(--color-accent-hover);
+    }
+  }
+
+  @media (width >= 64rem) {
+    .tech__row {
+      grid-template-columns: 12rem minmax(0, 1fr);
+      align-items: baseline;
+    }
+  }
+
+  .abroad {
+    display: grid;
+    margin: 0;
+    overflow: clip;
+    background-color: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .abroad dt {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+  }
+
+  .abroad dd {
+    margin: var(--space-2) 0 0;
+    overflow-wrap: break-word;
+  }
+
+  .abroad__zone {
+    position: relative;
+    padding: var(--space-6);
+    padding-block-end: var(--space-9);
+    overflow: clip;
+    isolation: isolate;
+  }
+
+  /* The edge of a planet at dawn, below the clock. */
+  .abroad__zone::before {
+    position: absolute;
+    inset-block-start: calc(100% - var(--space-8));
+    inset-inline: -40%;
+    z-index: var(--z-fx);
+    aspect-ratio: 1;
+    content: '';
+    background: var(--color-bg);
+    border-block-start: var(--border-width-strong) solid var(--color-accent);
+    border-radius: var(--radius-pill);
+    box-shadow: 0 0 var(--space-9) color-mix(in srgb, var(--color-accent) 55%, transparent);
+  }
+
+  .abroad__clock:not([hidden]) {
+    display: flex;
+    gap: var(--space-3);
+    align-items: baseline;
+    margin-block-end: var(--space-4);
+    font-family: var(--font-display);
+    font-size: clamp(3.5rem, 2.5rem + 4vw, 6rem);
+    font-weight: var(--weight-semibold);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .abroad__abbr {
+    font-family: var(--font-mono);
+    font-size: var(--text-body);
+    font-weight: var(--weight-medium);
+    color: var(--color-accent);
+  }
+
+  .abroad__fact {
+    padding: var(--space-6);
+    border-block-start: var(--border-width) solid var(--color-border);
+  }
+
+  .abroad__fact dd {
+    font-size: var(--text-lead);
+    line-height: var(--leading-lead);
+  }
+
+  @media (width >= 64rem) {
+    .abroad {
+      grid-template-rows: repeat(3, auto);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .abroad__zone {
+      grid-row: 1 / -1;
+      border-inline-end: var(--border-width) solid var(--color-border);
+    }
+
+    .abroad__fact:nth-child(2) {
+      border-block-start: 0;
+    }
+  }
+
+  :global(.closing) {
+    text-align: center;
+  }
+</style>
