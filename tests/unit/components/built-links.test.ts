@@ -16,7 +16,7 @@ describe('builtLinks', () => {
 
   it('keeps every built page of this repo', () => {
     expect(hrefs()).toEqual(
-      expect.arrayContaining(['/work', '/services', '/process', '/blog', '/lab', '/faq']),
+      expect.arrayContaining(['/work', '/services', '/about', '/process', '/blog', '/lab', '/faq']),
     );
   });
 });

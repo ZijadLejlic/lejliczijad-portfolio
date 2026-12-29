@@ -13,6 +13,7 @@ import { expect, test } from '../fixtures/stable';
 // the first real project (P1.WORK.08).
 const PAGES = [
   { name: 'home', path: '/' },
+  { name: 'about', path: '/about' },
   { name: 'contact', path: '/contact' },
   { name: 'estimate', path: '/estimate' },
   { name: 'guide', path: '/guide/web-app-cost' },

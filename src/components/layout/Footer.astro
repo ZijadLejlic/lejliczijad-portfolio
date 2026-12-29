@@ -1,8 +1,8 @@
 ---
 // Footer (P1.LAY.06, prd.md §6.8): the closing call to action, site navigation, social links, the
 // availability badge, a live local-time clock (CET/CEST) and the legal links. BaseLayout renders it
-// in the `footer` slot on every page. Home ends with its own call to action (FinalCta), so there the
-// footer leaves this one out (P1.HOME.15).
+// in the `footer` slot on every page. Home (FinalCta) and About end with their own call to action, so
+// there the footer leaves this one out (P1.HOME.15, P1.ABOUT.02).
 //
 // Without JS the clock stays hidden (its time would be frozen at build time) and the year is the
 // build year; local-clock.ts fills both in the browser.
@@ -36,8 +36,11 @@ interface Props {
   path?: string;
 }
 
+// Pages that end with their own call to action.
+const OWN_CTA_PATHS: readonly string[] = ['/', '/about'];
+
 const { path = Astro.url.pathname } = Astro.props;
-const showCta = normalizePath(path) !== '/';
+const showCta = !OWN_CTA_PATHS.includes(normalizePath(path));
 const social = socialLinks(site.social);
 const year = new Date().getFullYear();
 ---

@@ -12,6 +12,7 @@ import { site } from '../../src/data/site';
 // Add every new indexable page here (same list as tests/a11y/axe.spec.ts). `/_dev/*` is not covered.
 const PAGES = [
   { name: 'home', path: '/' },
+  { name: 'about', path: '/about' },
   { name: 'contact', path: '/contact' },
   { name: 'work', path: '/work' },
   { name: 'lab', path: '/lab' },
@@ -130,7 +131,7 @@ base.describe('without JavaScript', () => {
     await page.setViewportSize(PHONE);
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: PRIMARY_NAV_LABEL });
-    for (const { label, href } of PRIMARY_NAV.filter((link) => link.href !== '/about')) {
+    for (const { label, href } of PRIMARY_NAV) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toHaveAttribute(
         'href',
         href,

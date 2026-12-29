@@ -1,0 +1,344 @@
+---
+// About page (P1.ABOUT.02, prd.md §7.5): H1 with the portrait, story, intro video, values, stack,
+// timeline, terms for clients abroad and the call to action. No JavaScript of its own. The video
+// block is behind the same flag as "Meet me": it renders nothing until site.introVideoYoutubeId is
+// set (P1.ABOUT.05). Cards are opaque, so their text needs no FX shield.
+import portrait from '@/assets/images/about/portrait.jpg';
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import LiteYouTube from '@/components/media/LiteYouTube.astro';
+import Picture from '@/components/media/Picture.astro';
+import { MEET_ME, meetMeEnabled } from '@/components/sections/meet-me';
+import { PROCESS_TEASER_COPY } from '@/components/sections/process-teaser';
+import Button from '@/components/ui/Button.astro';
+import Cluster from '@/components/ui/Cluster.astro';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Link from '@/components/ui/Link.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Tag from '@/components/ui/Tag.astro';
+import Text from '@/components/ui/Text.astro';
+import { HEADER_CTA } from '@/data/nav';
+import { site } from '@/data/site';
+import {
+  ABOUT_ABROAD,
+  ABOUT_BREADCRUMBS,
+  ABOUT_COPY,
+  ABOUT_META,
+  ABOUT_PATH,
+  ABOUT_STACK,
+  ABOUT_STORY,
+  ABOUT_TIMELINE,
+  ABOUT_VALUES,
+  aboutGraph,
+} from '@/layouts/about';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { PROCESS_COPY, PROCESS_PAGE_PATH } from '@/layouts/process';
+import { trackAttributes } from '@/lib/analytics';
+import { fxShieldAttributes } from '@/lib/fx-shield';
+
+// The photo holds about 400 px of real detail, so it never renders larger (P0.CNT.15).
+const PORTRAIT_SIZE = 400;
+const videoId = site.introVideoYoutubeId;
+---
+
+<BaseLayout
+  title={ABOUT_META.title}
+  description={ABOUT_META.description}
+  path={ABOUT_PATH}
+  jsonLd={aboutGraph()}
+>
+  <Section spacing="compact">
+    <Stack gap={7}>
+      <Breadcrumbs items={ABOUT_BREADCRUMBS} />
+      <div class="about-intro">
+        <Stack gap={5} align="start" class="about-intro__head">
+          <Eyebrow tone="accent">{ABOUT_COPY.eyebrow}</Eyebrow>
+          <Heading level={1} size="h2">
+            {ABOUT_COPY.title}
+          </Heading>
+        </Stack>
+        <Picture
+          class="about-intro__portrait"
+          src={portrait}
+          alt={ABOUT_COPY.portraitAlt}
+          width={PORTRAIT_SIZE}
+          height={PORTRAIT_SIZE}
+          priority
+        />
+        <section class="about-intro__story" aria-labelledby="story-title">
+          <Stack gap={4}>
+            <Heading level={2} size="h3" id="story-title">
+              {ABOUT_COPY.storyTitle}
+            </Heading>
+            {ABOUT_STORY.map((paragraph, index) => (
+              <Text
+                size={index === 0 ? 'lead' : 'body'}
+                tone={index === 0 ? 'default' : 'muted'}
+                shield={index === 0 ? 'text' : 'muted'}
+                measure
+              >
+                {paragraph}
+              </Text>
+            ))}
+          </Stack>
+        </section>
+      </div>
+    </Stack>
+  </Section>
+
+  {videoId && meetMeEnabled(videoId) && (
+    <Section spacing="compact" aria-labelledby="video-title">
+      <Stack gap={5}>
+        <Heading level={2} size="h3" id="video-title">
+          {MEET_ME.title}
+        </Heading>
+        <LiteYouTube youtubeId={videoId} title={MEET_ME.videoTitle} />
+      </Stack>
+    </Section>
+  )}
+
+  <Section spacing="compact" aria-labelledby="values-title">
+    <Stack gap={5}>
+      <Heading level={2} size="h3" id="values-title">
+        {ABOUT_COPY.valuesTitle}
+      </Heading>
+      {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list". */}
+      <ul class="about-values" role="list">
+        {ABOUT_VALUES.map((value) => (
+          <li class="about-card">
+            <Stack gap={3}>
+              <Heading level={3} size="body" shield={false}>
+                {value.name}
+              </Heading>
+              <Text tone="muted" shield={false}>
+                {value.text}
+              </Text>
+            </Stack>
+          </li>
+        ))}
+      </ul>
+      <div class="about-links">
+        <Link href={PROCESS_PAGE_PATH} variant="inline">
+          {PROCESS_TEASER_COPY.linkLabel}
+        </Link>
+        <Link href="/work" variant="inline">
+          {PROCESS_COPY.workLabel}
+        </Link>
+      </div>
+    </Stack>
+  </Section>
+
+  <Section spacing="compact" aria-labelledby="stack-title">
+    <Stack gap={5}>
+      <Heading level={2} size="h3" id="stack-title">
+        {ABOUT_COPY.stackTitle}
+      </Heading>
+      <div class="about-stack">
+        {ABOUT_STACK.map((group) => (
+          <div class="about-card">
+            <Stack gap={4}>
+              <Heading level={3} size="body" shield={false}>
+                {group.name}
+              </Heading>
+              <Cluster as="ul" gap={2}>
+                {group.items.map((item) => (
+                  <Tag as="li" shield={false}>
+                    {item}
+                  </Tag>
+                ))}
+              </Cluster>
+            </Stack>
+          </div>
+        ))}
+      </div>
+    </Stack>
+  </Section>
+
+  <Section spacing="compact" aria-labelledby="timeline-title">
+    <Stack gap={5}>
+      <Heading level={2} size="h3" id="timeline-title">
+        {ABOUT_COPY.timelineTitle}
+      </Heading>
+      {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list". */}
+      <ol class="about-timeline" role="list" {...fxShieldAttributes('muted')}>
+        {ABOUT_TIMELINE.map((entry) => (
+          <li>
+            <span class="about-timeline__when">{entry.when}</span>
+            <span>{entry.what}</span>
+          </li>
+        ))}
+      </ol>
+      <Text tone="muted" shield="muted">
+        {ABOUT_COPY.certificate}
+      </Text>
+    </Stack>
+  </Section>
+
+  <Section spacing="compact" aria-labelledby="abroad-title">
+    <Stack gap={5}>
+      <Heading level={2} size="h3" id="abroad-title">
+        {ABOUT_COPY.abroadTitle}
+      </Heading>
+      <dl class="about-card about-facts">
+        {ABOUT_ABROAD.map((fact) => (
+          <div>
+            <dt>{fact.name}</dt>
+            <dd>{fact.text}</dd>
+          </div>
+        ))}
+      </dl>
+    </Stack>
+  </Section>
+
+  <Section aria-labelledby="about-cta-title">
+    <Stack gap={5} align="start">
+      <Heading level={2} id="about-cta-title">
+        {ABOUT_COPY.ctaTitle}
+      </Heading>
+      <Text size="lead" tone="muted" shield="muted">
+        {ABOUT_COPY.ctaText}
+      </Text>
+      <Button
+        href={HEADER_CTA.href}
+        magnetic
+        {...trackAttributes('cta_book_call_click', { location: 'about' })}
+      >
+        {HEADER_CTA.label}
+      </Button>
+    </Stack>
+  </Section>
+</BaseLayout>
+
+<style>
+  .about-intro {
+    display: grid;
+    gap: var(--space-6);
+  }
+
+  .about-intro > :global(*) {
+    min-inline-size: 0;
+  }
+
+  .about-intro :global(.about-intro__portrait) {
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  /* Portrait beside the title and the story; the first row takes only the height of the title. */
+  @media (width >= 64rem) {
+    .about-intro {
+      grid-template-rows: auto 1fr;
+      grid-template-columns: minmax(0, 1fr) 25rem;
+      column-gap: var(--space-8);
+    }
+
+    .about-intro > :global(picture) {
+      grid-row: 1 / span 2;
+      grid-column: 2;
+    }
+
+    .about-intro__story {
+      grid-column: 1;
+    }
+  }
+
+  .about-card {
+    min-inline-size: 0;
+    padding: var(--space-6);
+    background-color: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  /* Four cards: one, two or four in a row, never three and a leftover. */
+  .about-values {
+    display: grid;
+    gap: var(--space-5);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  @media (width >= 48rem) {
+    .about-values {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (width >= 80rem) {
+    .about-values {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .about-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-6);
+  }
+
+  .about-stack {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  @media (width >= 64rem) {
+    .about-stack {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  .about-timeline {
+    display: grid;
+    max-inline-size: 48rem;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+    border-block-start: var(--border-width) solid var(--color-border);
+  }
+
+  .about-timeline li {
+    display: grid;
+    gap: var(--space-1) var(--space-5);
+    padding-block: var(--space-4);
+    border-block-end: var(--border-width) solid var(--color-border);
+  }
+
+  .about-timeline__when {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    line-height: var(--leading-body);
+    color: var(--color-text-muted);
+  }
+
+  @media (width >= 40rem) {
+    .about-timeline li {
+      grid-template-columns: 10rem minmax(0, 1fr);
+      align-items: baseline;
+    }
+  }
+
+  .about-facts {
+    display: grid;
+    gap: var(--space-5) var(--space-6);
+    margin: 0;
+  }
+
+  @media (width >= 48rem) {
+    .about-facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .about-facts dt {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    color: var(--color-text-muted);
+  }
+
+  .about-facts dd {
+    margin: var(--space-2) 0 0;
+    overflow-wrap: break-word;
+  }
+</style>

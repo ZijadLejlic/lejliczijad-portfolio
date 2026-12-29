@@ -13,7 +13,7 @@ Jedna ključna riječ = jedna stranica. Svaka stranica ima 1 primarnu i do 5 sek
 | Stranica | Status | Primarna | Sekundarne |
 |---|---|---|---|
 | `/` | postoji | `full-stack developer` | `hire freelance web app developer`, `Zijad Lejlić` |
-| `/about` | **nema stranice** (P1.ABOUT.02), rezervisano | `web developer from Bosnia and Herzegovina` | `remote web developer in CET timezone` |
+| `/about` | postoji | `web developer from Bosnia and Herzegovina` | `remote web developer in CET timezone` |
 | `/work` | postoji | `web development case studies` | `web developer portfolio`, `website case studies` |
 | `/work/avicena` | nacrt (`draft: true`, P1.WORK.09) | `dental clinic management software` | `clinic management software developer`, `patient records web app`, `dental clinic website`, `PZU Avicena` |
 | `/work/aps-aluminium` | postoji | `aluminum manufacturer website` | `PVC windows and doors company website`, `fence and gate manufacturer website`, `APS Aluminium` |
@@ -53,5 +53,5 @@ Ostaju kako jesu (odobreni copy ili već bez sudara): Home (title i description 
 ## 5. Za Zijada (odluke)
 
 - ❓ **Home:** da li ostaje `hire freelance web app developer` (prd.md §7.1)? Preporuka: da; sudar je riješen na strani usluge.
-- ❓ **About:** riječi su pretpostavka dok stranica ne postoji (P1.ABOUT.02). Potvrdi da želiš cilj "web developer from Bosnia and Herzegovina", a ne samo ime; pri pisanju stranice provjeriti u alatu da li iko to traži.
+- ❓ **About:** stranica postoji od P1.ABOUT.02, a odobreni H1 i description sadrže "web developer from Bosnia and Herzegovina". Da li iko to traži, još nije provjereno u alatu.
 - TODO(verify): sve nove riječi provjeriti u Ahrefsu ili Keyword Planneru čim bude pristupa (isto kao keywords.md §5).

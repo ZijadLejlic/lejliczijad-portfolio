@@ -17,6 +17,7 @@ const NOT_FOUND_PATH = '/this-page-does-not-exist';
 
 const PAGES = [
   { name: 'home', path: '/' },
+  { name: 'about', path: '/about' },
   { name: 'contact', path: '/contact' },
   { name: 'work', path: '/work' },
   { name: 'lab', path: '/lab' },
