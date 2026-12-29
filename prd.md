@@ -828,6 +828,7 @@ Svaka stranica usluge:
 ---
 
 ### FAZA 4: Rast (stalno)
+- [~] **P4.REF.01** Global copy cleanup · Ko: A · Zavisi: pripremljeni Task 00 (Zijad 2026-12-29 odobrio početak prije merge-a) · Gotovo kad: generičke formulacije, suvišne upute i ponavljanja izvan Worka su uklonjeni ili konkretizovani; SEO i činjenice su sačuvani; Hero, Services i About ostaju za 02–04. (agent: Sol, 2026-12-29)
 - [ ] **P4.01** 1–2 članka mjesečno prema kalendaru · Ko: A+Z
 - [ ] **P4.02** Mjesečni SEO izvještaj (Search Console + Umami: upiti, pozicije, konverzije, prijedlozi) · Ko: A
 - [ ] **P4.03** Dodavanje novih projekata u roku od 2 sedmice nakon završetka · Ko: A+Z
