@@ -1,9 +1,6 @@
 ---
-// Estimate calculator (P2.EST, prd.md §7.9). NOT PUBLISHED YET: the underscore folder keeps it out of
-// production; astro.config.ts serves it at /estimate in dev and PR previews only (src/lib/dev-pages.ts),
-// because the ESTIMATE_PRICING secret has to be set first (tech.md §9.3). To publish (tech.md §11.4): move this file to
-// src/pages/estimate.astro and remove its DEV_PAGES entry. The footer link, the Estimate buttons and
-// the parts of the Privacy Policy and Terms about it then appear on their own.
+// Estimate calculator (P2.EST, prd.md §7.9, tech.md §11.4). The range comes from /api/estimate, which
+// needs the ESTIMATE_PRICING Worker secret (tech.md §9.3, secrets-rotation.md §4.8).
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import Estimator from '@/components/sections/Estimator.astro';
 import {

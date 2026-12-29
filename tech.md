@@ -1145,7 +1145,7 @@ Procjena se računa samo na serveru, a brojke su u Worker tajni `ESTIMATE_PRICIN
   - `estimator-controller.ts` joj preko `update()` daje odgovore čiji je rezultat na stranici; dok se rezultat računa, poslije greške i na drugim koracima forme nema.
 - **Bez JavaScripta (P2.EST.13):** umjesto forme stoji `<noscript>` rečenica s linkom na `/contact`, a `@media (scripting: none)` sklanja nevidljivu formu, da ne ostane prazan prostor.
 - **Prije objave:** `ESTIMATE_PRICING` mora biti postavljen u produkciji, inače rezultat uvijek javlja grešku.
-- **Nije objavljeno:** stranica je u `src/pages/_estimate/index.astro`, a `DEV_PAGES` je servira samo u `astro dev` i PR previewima. **Objava:** premjestiti je u `src/pages/estimate.astro` i obrisati unos iz `DEV_PAGES`; link u footeru, Estimate dugmad i dijelovi u Privacy Policyju i Terms se tada pojavljuju sami.
+- **Objavljeno (P2.EST.14):** `src/pages/estimate.astro`. Link u footeru, Estimate dugmad, `llms.txt` i dijelovi u Privacy Policyju i Terms pojavljuju se po tome što fajl postoji. Provjera poslije deploya: [docs/qa/p2-est-14-publish.md](docs/qa/p2-est-14-publish.md).
 
 ---
 

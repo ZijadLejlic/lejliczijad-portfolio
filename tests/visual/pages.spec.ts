@@ -14,6 +14,7 @@ import { expect, test } from '../fixtures/stable';
 const PAGES = [
   { name: 'home', path: '/' },
   { name: 'contact', path: '/contact' },
+  { name: 'estimate', path: '/estimate' },
   { name: 'work', path: '/work' },
   { name: 'lab', path: '/lab' },
   { name: 'lab-experiment', path: '/lab/face-scan-explained' },
