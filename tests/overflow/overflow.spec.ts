@@ -10,6 +10,7 @@ import { expect, test } from '../fixtures/stable';
 const PAGES = [
   { name: 'home', path: '/' },
   { name: 'contact', path: '/contact' },
+  { name: 'estimate', path: '/estimate' },
   { name: 'work', path: '/work' },
   { name: 'avicena', path: '/work/avicena' },
   { name: 'aligner', path: '/work/aligner' },

@@ -21,6 +21,15 @@ test.describe('Home final CTA', () => {
     expect(events).toEqual([{ event: 'cta_book_call_click', data: { location: 'final-cta' } }]);
   });
 
+  test('leads to the estimate calculator', async ({ page }) => {
+    await page.goto('/');
+    const section = page.getByRole('region', { name: 'Let’s build something' });
+    await expect(section.getByRole('link', { name: 'Get an estimate' })).toHaveAttribute(
+      'href',
+      '/estimate',
+    );
+  });
+
   test('keeps the label dark on the accent while hovered', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Touch devices have no hover.');
     await page.goto('/');

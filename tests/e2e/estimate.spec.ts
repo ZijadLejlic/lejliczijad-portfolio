@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { stubTurnstile } from '../fixtures/turnstile';
 
-// /estimate (P2.EST.03–10): served in dev and previews only, until it is published. The server's
+// /estimate (P2.EST.03–10): the calculator page. The server's
 // answer is stubbed, because the price list is a secret that a preview may not have; the endpoint
 // itself is covered by tests/api/estimate.test.ts.
 const PATH = '/estimate';

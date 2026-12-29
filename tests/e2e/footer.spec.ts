@@ -24,6 +24,7 @@ test.describe('Footer', () => {
       'Process',
       'Blog',
       'Lab',
+      'Estimate',
       'FAQ',
     ]);
     await expect(bar.getByRole('navigation', { name: 'Legal' }).getByRole('link')).toHaveText([
