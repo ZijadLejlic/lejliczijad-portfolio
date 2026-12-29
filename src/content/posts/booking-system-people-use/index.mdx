@@ -1,0 +1,104 @@
+---
+title: Building a Booking System That Actually Gets Used
+slug: booking-system-people-use
+description: What makes people book online instead of calling, with examples from a salon booking platform I built the web app for.
+publishedAt: 2027-02-02
+tags:
+  - web-apps
+  - booking
+cover: ../../projects/rezervacija/app-desktop.webp
+coverAlt: Rezervacija web app on a desktop screen, with a search field and a grid of salons that show ratings, cities and a button to book.
+draft: false
+seo:
+  title: How to Build a Booking System People Actually Use
+  description: 'How to build a booking system people use: beat the phone call, show only times that are really free, make canceling easy and win over the staff.'
+  keywords:
+    - how to build a booking system people use
+    - online booking system design
+    - appointment booking web app
+relatedProjects:
+  - rezervacija
+---
+
+Every booking system competes with the phone. If calling is quicker, people will call, and the software will sit there unused.
+
+I built the web app for [Rezervacija](/work/rezervacija), a booking platform for salons in Bosnia and Herzegovina. Its mobile apps and backend are other people's work, and they were in use before I joined. The company counts 17 salons in 7 cities and more than 19,000 users (November 2026).
+
+My web app is still in preview, so I have no usage numbers of my own to show. This article is about the decisions behind a system like this: some I saw in Rezervacija, others I would make in any booking project.
+
+## Answer what a caller would ask
+
+Think about a call to a salon. The caller asks a few short questions, and a booking page has to answer the same ones:
+
+| What a caller asks          | What the page has to show            |
+| --------------------------- | ------------------------------------ |
+| Are you open on Saturday?   | Opening hours                        |
+| How much is a haircut?      | A price next to every service        |
+| Is my usual barber working? | The employees and what each one does |
+| When can you fit me in?     | Free times, and only free times      |
+
+In the Rezervacija web app, anyone can search for a salon and see its employees, prices, opening hours and reviews without an account. Sign-in comes when they press the button to book. A visitor who only wants a price should not have to create a password first.
+
+![Salon page in the Rezervacija web app: a photo of a barber, a button to book, a row of employees, services with prices and opening hours.](../../projects/rezervacija/salon-desktop.webp)
+
+## Let people book a person
+
+Many clients do not want "a haircut at 3 p.m." They want their own barber.
+
+That changes the data behind the screen. In Rezervacija, a salon sets services, prices and durations for each employee, because two people may not offer the same list or work at the same speed. If you store one duration per service for the whole business, the calendar will be wrong for somebody.
+
+It is a small decision at the start and an expensive one to change later. Ask about it before anyone draws a screen.
+
+## Show only times that are really free
+
+One bad experience, such as arriving to find the chair taken, sends a client back to the phone. A free time is only correct if the system knows four things:
+
+1. **How long the visit takes.** Use real durations, not ideal ones, and add them up when someone picks several services.
+2. **When the employee works,** including vacations and sick days.
+3. **What is already booked online.**
+4. **What was booked by phone or in person.** This is the one people forget.
+
+Then there is the race. Two people can look at the same free time and press the button in the same second. The screen cannot prevent that. The server has to check again when it saves the booking, accept one, and offer the other person a new time.
+
+## Make canceling easy
+
+It sounds backwards, but an easy way to cancel protects the calendar. A time that is canceled the day before can go to someone else. A no-show cannot.
+
+Rezervacija keeps the rules simple. Clients see their bookings in one list and cancel there. To change the time, they cancel and book again. When the salon cancels, it gives a reason and the client gets a notification. If nothing suits, there is a waitlist.
+
+You may need stricter rules, such as a deadline for canceling. Write them in one or two sentences that a client can understand.
+
+## Do not make existing users start over
+
+Rezervacija already had clients who knew the mobile apps. A web version with its own accounts would have split them in two.
+
+So the web app uses the same backend as the mobile apps. Bookings, favorites and waitlist entries are shared, whichever device a client picks up. I also followed the screens and the order of steps from the mobile apps, so the web version feels familiar.
+
+This was the hardest part of the project, because I could not change that backend. I checked how the real one behaves, and developed against a stand-in with fake data wherever a test would have created a real booking.
+
+## Win over the staff first
+
+Clients see the booking page, but the staff decide whether the system survives. If one employee keeps a paper notebook, the calendar is wrong for everyone.
+
+- **Adding a phone booking must be fast.** It happens with a client in the chair and the phone in one hand.
+- **Everything goes into one calendar.** Two calendars mean double bookings.
+- **Expect both ways for a while.** Regulars who have called for years will not switch in a week.
+
+## Sometimes the answer is no online booking
+
+At [Avicena](/work/avicena), a dental clinic I built a system for, patients do not book online. They cannot know how long a treatment will take, so reception sets the start and end of each appointment.
+
+If your visits have a clear length, let people book them. If they do not, let people send a request and have a person confirm it.
+
+## How to tell whether it is used
+
+Decide what you will measure before launch, not after. Four numbers are enough:
+
+- the share of bookings made online, compared with phone and in person
+- how many people start a booking and how many finish it
+- how many appointments are canceled in time, compared with no-shows
+- how many employees still keep a second calendar
+
+If the first number does not grow, call five clients who still phone and ask why. The answer is usually more useful than another feature.
+
+You can see the screens in the [Rezervacija case study](/work/rezervacija), or read [how I build web apps](/services/web-app-development).
