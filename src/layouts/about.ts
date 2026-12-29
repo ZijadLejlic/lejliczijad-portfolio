@@ -30,6 +30,8 @@ export const ABOUT_META: PageMeta = assertMeta(
 export const ABOUT_COPY = {
   eyebrow: 'About',
   title: 'A full-stack web developer from Bosnia and Herzegovina you talk to directly',
+  /** The end of `title` that is set in the accent color; the page fails to build if it drifts. */
+  titleAccent: 'you talk to directly',
   portraitAlt: 'Zijad Lejlić, smiling slightly, with short dark hair, a beard and a white T-shirt',
   storyTitle: 'Story',
   valuesTitle: 'How I work',
@@ -47,16 +49,38 @@ export const ABOUT_STORY: readonly string[] = [
   'Since 2020 I have worked as an IT administrator at Avicena, a dental polyclinic in Brčko. I look after its systems, network, and backups, and I built the clinic’s management system. That work taught me to build software around how people actually spend their day.',
 ];
 
+/** Splits the H1 so its last words can take the accent color. */
+export function splitTitle(title: string, accent: string): [string, string] {
+  if (!title.endsWith(accent)) throw new Error(`About title must end with "${accent}".`);
+  return [title.slice(0, -accent.length), accent];
+}
+
 export interface AboutItem {
   name: string;
   text: string;
 }
 
-export const ABOUT_VALUES: readonly AboutItem[] = [
-  { name: 'You work with me directly.', text: 'No account managers and no hand-offs.' },
-  { name: 'A demo every week.', text: 'You see the progress and can change direction early.' },
-  { name: 'Clear written updates.', text: 'Short notes, and agreements in writing.' },
+/** Which drawing a value gets (WorkValues.astro). */
+export type ValueArt = 'direct' | 'demo' | 'updates' | 'support';
+
+export const ABOUT_VALUES: readonly (AboutItem & { art: ValueArt })[] = [
   {
+    art: 'direct',
+    name: 'You work with me directly.',
+    text: 'No account managers and no hand-offs.',
+  },
+  {
+    art: 'demo',
+    name: 'A demo every week.',
+    text: 'You see the progress and can change direction early.',
+  },
+  {
+    art: 'updates',
+    name: 'Clear written updates.',
+    text: 'Short notes, and agreements in writing.',
+  },
+  {
+    art: 'support',
     name: 'Support after launch.',
     text: 'I fix bugs in what I built. New features are separate small projects.',
   },
@@ -79,14 +103,26 @@ export const ABOUT_STACK: readonly StackGroup[] = [
 export interface TimelineEntry {
   when: string;
   what: string;
+  /** First and last year on the axis; no `to` means the job goes on. */
+  from: number;
+  to?: number;
 }
 
 export const ABOUT_TIMELINE: readonly TimelineEntry[] = [
-  { when: '2020 – present', what: 'IT Administrator, Avicena polyclinic, Brčko' },
-  { when: '2020', what: 'Web development workshops, Youth PRONI, Brčko' },
-  { when: '2019', what: 'Junior Java Developer, AtisNet, Brčko' },
-  { when: '2016 – 2020', what: 'Bachelor of Engineering Informatics, eMPIRICA' },
+  { when: '2020 – present', what: 'IT Administrator, Avicena polyclinic, Brčko', from: 2020 },
+  { when: '2020', what: 'Web development workshops, Youth PRONI, Brčko', from: 2020, to: 2020 },
+  { when: '2019', what: 'Junior Java Developer, AtisNet, Brčko', from: 2019, to: 2019 },
+  {
+    when: '2016 – 2020',
+    what: 'Bachelor of Engineering Informatics, eMPIRICA',
+    from: 2016,
+    to: 2020,
+  },
 ];
+
+/** Years drawn on the axis; everything after the last one is the open "Present" column. */
+export const TIMELINE_YEARS: readonly number[] = [2016, 2017, 2018, 2019, 2020];
+export const TIMELINE_PRESENT = 'Present';
 
 export const ABOUT_ABROAD: readonly AboutItem[] = [
   {
