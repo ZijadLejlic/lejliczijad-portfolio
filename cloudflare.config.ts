@@ -1,5 +1,5 @@
 // Cloudflare Worker "lejliczijad" (tech.md §1, §4, §17; ADR-002: Workers + Static Assets, ADR-026).
-// Every page is prerendered and served as a static asset; the Worker only runs for /api/*.
+// Every page is prerendered and served as a static asset; the Worker only runs for /api/* and /media/*.
 // `astro build` reads this file and writes the deployable output to .cloudflare/output/v1, which
 // `cf deploy --prebuilt` uploads. Bindings for later tasks are added with those tasks.
 //
@@ -76,7 +76,8 @@ export default defineConfig(({ isPreview }) => {
         htmlHandling: 'drop-trailing-slash',
         notFoundHandling: '404-page',
         // Static assets never invoke the Worker, so they cost nothing and cannot hit its limits.
-        runWorkerFirst: ['/api/*'],
+        // /media/* is the one exception: videos need byte ranges, which assets do not have (ADR-029).
+        runWorkerFirst: ['/api/*', '/media/*'],
       },
       env: {
         ...localSecrets,
@@ -109,7 +110,7 @@ export default defineConfig(({ isPreview }) => {
           simple: { limit: 10, period: 60 },
         }),
       },
-      // Workers Logs with 100 % sampling; only /api/* runs in the Worker (tech.md §19).
+      // Workers Logs with 100 % sampling; only /api/* and /media/* run in the Worker (tech.md §19).
       observability: {
         enabled: true,
         headSamplingRate: 1,

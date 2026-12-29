@@ -81,7 +81,7 @@
 | Slike | `astro:assets` (sharp) | AVIF + WebP |
 | Kod u blogu | Shiki (ugrađen u Astro) | Tema usklađena s tokenima |
 | Sitemap | `@astrojs/sitemap` | |
-| Video | `lite-youtube-embed` (ili vlastita komponenta, ≤ 2 KB) | `youtube-nocookie.com` |
+| Video | `VideoPlayer` (kontrole browsera), fajlovi na sajtu | [ADR-029](docs/adr/029-self-hosted-video.md); `LiteYouTube` ostaje za intro video |
 | Testovi | Vitest, `@cloudflare/vitest-plugin` (novo ime za `@cloudflare/vitest-pool-workers`), Playwright, `@axe-core/playwright`, Lighthouse CI, `html-validate`, `linkinator` | |
 | Kvalitet | ESLint (flat), Prettier, Stylelint, TypeScript strict, Husky, lint-staged, commitlint | |
 | Sigurnost u CI-u | gitleaks, CodeQL, `pnpm audit`, OWASP ZAP (docker), nuclei | |
@@ -139,7 +139,7 @@ lejliczijad-portfolio/
 │  │  ├─ case-study/          # Summary, Feature, ArchitectureDiagram, Metric …
 │  │  ├─ lab/                 # LabCard, FaceScanExplained (+ face-scan.ts, face-scan-render.ts, controller)
 │  │  ├─ forms/               # polja (Astro: Input, Textarea, Select, Checkbox, RadioCard, FieldGroup, FieldError, FormStatus + form.ts, form-dom.ts)
-│  │  └─ media/               # Picture, LiteYouTube, BeforeAfter, HoverVideo
+│  │  └─ media/               # Picture, VideoPlayer, LiteYouTube, BeforeAfter, HoverVideo
 │  ├─ content/
 │  │  ├─ projects/<slug>/index.mdx + images/
 │  │  ├─ posts/<slug>/index.mdx + images/
@@ -177,6 +177,7 @@ lejliczijad-portfolio/
 │  │  ├─ guide/web-app-cost.astro
 │  │  ├─ rss.xml.ts  robots.txt.ts  llms.txt.ts  og/[...route].png.ts
 │  │  ├─ _dev/ui.astro        # samo dev
+│  │  ├─ media/[file].ts      # videi s podrškom za Range (§9.8)
 │  │  └─ api/ contact.ts  estimate.ts  estimate/email.ts  lead.ts  guide/download.ts  csp-report.ts  health.ts
 │  ├─ server/
 │  │  ├─ schemas/ contact.ts  estimate.ts  estimate-email.ts  lead.ts
@@ -203,8 +204,8 @@ lejliczijad-portfolio/
 
 - `astro.config.ts`: `site: 'https://lejliczijad.com'`, `trailingSlash: 'never'`, `build.format: 'file'`, `output: 'static'`, `adapter: cloudflare()`, `prefetch: { prefetchAll: false, defaultStrategy: 'hover' }`.
 - **View Transitions (P1.LAY.07):** `BaseLayout` renderuje `<ClientRouter />` (`astro:transitions`), pa se navigacija na istom originu radi bez punog reloada (fallback `animate` za browsere bez View Transitions API-ja; uz reduced motion Astro gasi animacije). Element s istim `transition:persist` imenom na staroj i novoj stranici se prenosi kao isti DOM čvor: FX canvas koristi ime `FX_CANVAS_PERSIST` (`'fx-canvas'`, `src/lib/view-transitions.ts`), pa WebGL kontekst, renderer i petlja prežive navigaciju, a `initRenderer()`/`initLoop()` vraćaju postojeće instance (§7.1). FxCanvas (P1.FX.02) mora biti na svakoj stranici kroz BaseLayout pod tim imenom. Moduli skripti se izvršavaju jednom po dokumentu; kod koji mora raditi na svakoj stranici sluša `astro:page-load` (P1.LAY.08 uvodi `onPage()`). Prefetch: `prefetchAll` ostaje `false`, pa prefetchuju samo linkovi s `data-astro-prefetch`; `Link` ga stavlja na svaki interni link koji ne otvara novi tab (`prefetch` prop: `hover` default, `viewport`, `tap`, `load`, `false`). Astro preskače prefetch uz Save-Data i 2G. Dev stranica `/_dev/transitions/one|two` i `tests/e2e/view-transitions.spec.ts` provjeravaju da se renderer ne pravi ponovo (brojač init poziva ostaje 1 kroz 11 navigacija, uključujući Nazad) i da hover i viewport prefetch rade.
-- Svaka ruta osim `/api/*` je prerenderovana. API fajlovi imaju `export const prerender = false`.
-- Workers static assets: `html_handling: "drop-trailing-slash"`, `not_found_handling: "404-page"`. Worker se poziva **samo** za `/api/*` (`run_worker_first: ["/api/*"]`).
+- Svaka ruta osim `/api/*` i `/media/*` je prerenderovana. Fajlovi tih ruta imaju `export const prerender = false`.
+- Workers static assets: `html_handling: "drop-trailing-slash"`, `not_found_handling: "404-page"`. Worker se poziva **samo** za `/api/*` i `/media/*` (`runWorkerFirst`).
 - **Worker (P1.ENV.13):** `cloudflare.config.ts` (ime `lejliczijad`, `entrypoint: "@astrojs/cloudflare/entrypoints/server"`, pinovan `compatibilityDate`, vars `CONTACT_TO` i `MAIL_FROM`, Workers Logs 100 %, bez source mapa; [ADR-026](docs/adr/026-cf-deploy-config.md)). `astro build` piše sve za deploy u `.cloudflare/output/v1` (statika u `workers/default/assets`), a `cf deploy --prebuilt` to uploaduje. Adapter: `imageService: 'compile'` (Sharp pri buildu, Worker ne transformiše slike, nema Images bindinga) i `session: false` (bez toga adapter dodaje i na deployu kreira `SESSION` KV). `compatibilityDate` ne smije biti noviji od workerd-a u `@cloudflare/vitest-plugin`, jer ga `vitest.config.ts` čita za projekat `api`. Cloudflare odbija `runWorkerFirst` bez Worker skripte, a adapter je pravi tek kad postoji ruta s `prerender = false`; zato `GET /api/health` (§9.6) postoji od P1.ENV.13. `version` je git SHA (`GITHUB_SHA` u CI-u, inače `git rev-parse`) preko `vite.define` (`__APP_VERSION__`).
 - Redirecti su u `public/_redirects` (npr. `www` rješava Cloudflare Redirect Rule, a ne Worker). Trailing slash (P1.SEO.06): assets handler za `/x/` sam daje samo privremeni 307, pa pravilo `/*/ /:splat 301` u `_redirects` to pretvara u trajni 301 (query ostaje). `/index.html` i `/x.html` i dalje dobijaju 307 od assets handlera; canonical ih ionako normalizuje (§12.1). Provjera: `tests/e2e/trailing-slash.spec.ts` (samo nad buildom, ne `astro dev`).
 - `PUBLIC_DEPLOY_ENV = production | preview | development`. Kad nije `production`: `<meta name="robots" content="noindex,nofollow">` na svim stranicama, `robots.txt` → `Disallow: /`, a analitika je isključena.
@@ -240,6 +241,14 @@ lejliczijad-portfolio/
   thumb: image();  thumbAlt: string;
   hoverVideo?: string;              // putanja do mp4/webm
   youtubeId?: string;               // walkthrough ili glavni video
+  videos?: Array<{                  // videi na samom sajtu (ADR-029)
+    file: string;                   // ime fajla u public/video/, npr. "kp-bau.mp4"
+    title: string; description: string;
+    poster: image(); aspect: 'portrait' | 'landscape';
+    durationSeconds: number;
+    subtitles?: string;             // engleski .vtt u public/video/; obavezan kad neko govori
+    addedAt: date;                  // uploadDate u JSON-LD
+  }>;
   testimonial?: reference('testimonials');
   seo: { title: string (≤ 60); description: string (140–160); keywords: string[] };
   publishedAt: date; updatedAt?: date;
@@ -314,6 +323,7 @@ Sve slike idu kroz zajednički `Picture` wrapper (`src/components/media/Picture.
 - **MDX tijelo:** `##` naslovi su fiksni i idu ovim redom: `The challenge`, `Who uses it and how`, `The solution`, `Architecture`, `Process`, `Before and after` (opciono), `Results`, `Video walkthrough` (opciono). `assertCaseStudySections()` nad `render(entry).headings` ruši build na nepoznat, ponovljen, izostavljen obavezni ili ispremetan naslov; `###` i dublje su slobodni.
 - **Elementi tijela** idu kroz `CASE_STUDY_MDX_COMPONENTS`: `h2`/`h3` → `Heading` (štit `large`), `p` → `Text` (68ch, štit `accent`), `ul`/`ol` sa štitom `accent`, `a` → `Link` (prepoznaje spoljne linkove). Tijelo nije u `Prose`, jer bi `Prose` (68ch) suzio `Feature`, `Gallery` i dijagram; tekst drži mjeru, komponente idu punom širinom.
 - **SEO:** title i description iz `seo`, `og:type` `article` s `publishedAt`/`updatedAt`. JSON-LD (P1.WORK.06) gradi `caseStudyGraph()` u `case-study.ts`, jedan `@graph`: `WebSite`, `Person`, `BreadcrumbList`, `WebPage` (`mainEntity` → projekat), projekat (`SoftwareApplication` za `type: app`, inače `CreativeWork`; `creator → #person`, `url` je live link ako postoji, `image` je cover bez dev query stringa), `VideoObject` kad projekat ima `youtubeId` (uključujući walkthrough na app i website projektima) i `Review` kad ima testimonijal (tekst doslovno, ocjena i datum iz kolekcije ako postoje). Ništa se ne izmišlja: `duration` se izostavlja (nepoznat), a `uploadDate` videa je `publishedAt` case studyja (Zijad može dodati pravi datum uploada kad polje postoji u shemi); `applicationCategory` se ne postavlja. Zvjezdice u pretrazi se ne obećavaju (§12.2).
+- **Videi (P2.WORK.07):** projekat s poljem `videos` dobija sekciju "The video" (ili "The videos") poslije MDX tijela, a prije testimonijala: `VideoPlayer` pored naslova i opisa, od 48em u dvije kolone. Svaki video ima svoj `VideoObject` s `contentUrl`, trajanjem i `addedAt` kao `uploadDate`.
 - **Dev harness:** `/_dev/case-study` renderuje isti layout iz demo fixturea (`tests/fixtures/case-study/full/`), `noindex`, samo dev i preview.
 
 **BeforeAfter slider (P1.DS.24)**, `src/components/case-study/BeforeAfter.astro` + `before-after.ts` (čista pravila) + `before-after-controller.ts`; testovi u `tests/unit/components/before-after.test.ts`, `case-study.test.ts` i `tests/e2e/before-after.spec.ts`; primjer na `/_dev/ui#before-after`.
@@ -329,7 +339,7 @@ Sve slike idu kroz zajednički `Picture` wrapper (`src/components/media/Picture.
 
 **Kratki case study (P1.WORK.04, prd.md §7.3):** isti `CaseStudyLayout` i ista ruta, za projekte s `format: 'short'`; testovi u `tests/unit/layouts/case-study.test.ts` i `tests/e2e/case-study.spec.ts`.
 - **Struktura:** hero (breadcrumbs, eyebrow, H1, lead), summary kartica (sadrži live link, samo `https://`, prikazuje se host), slobodno MDX tijelo od jednog ili dva pasusa plus `Gallery`, pa "Next project". Testimonijal se prikazuje samo ako ga projekat ima. Nema fiksnih `##` sekcija: `assertShortCaseStudyBody()` ruši build ako tijelo ima `##` naslov (znak da je pun case study upisan kao kratki), a `###` i dublje su slobodni.
-- **Video projekti** (`type: video`): umjesto covera u heroju stoji `LiteYouTube` s `youtubeId` i coverom kao posterom (`heroVideoId()`), pa se video vidi odmah, a prije klika nema nijednog zahtjeva prema YouTubeu. Player je landscape (16:9); vertikalni reelovi (`portrait`) traže zasebno polje u shemi, pa nisu dio ovog taska. App i website projekti mogu imati `youtubeId` za walkthrough u tijelu, ali hero im ostaje cover.
+- **Video projekti** (`type: video`): umjesto covera u heroju stoji `LiteYouTube` s `youtubeId` i coverom kao posterom (`heroVideoId()`), pa se video vidi odmah, a prije klika nema nijednog zahtjeva prema YouTubeu. Player je landscape (16:9); vertikalni reelovi (`portrait`) traže zasebno polje u shemi, pa nisu dio ovog taska. App i website projekti mogu imati `youtubeId` za walkthrough u tijelu, ali hero im ostaje cover. Projekat s `type: video` koji ima samo `videos` za sada u heroju ima cover, a video je u sekciji ispod; plejer u heroju je P2.WORK.04.
 - **Dev harness:** `/_dev/case-study-short/site` (website s galerijom i live linkom) i `/_dev/case-study-short/video` iz demo fixturea (`tests/fixtures/case-study/short/`), `noindex`, samo dev i preview.
 
 ### 5.7 Work listing (P1.WORK.01)
@@ -448,6 +458,14 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 - `showModal()` daje top layer, inertnu stranicu i `Esc`. Kontroler dodaje: strogi fokus trap (Tab sa zadnjeg elementa ide na prvi i obrnuto, nikad u UI browsera; `trapFocusIndex()`), vraćanje fokusa na dugme koje je otvorilo modal (na svaki način zatvaranja), zatvaranje na `[data-modal-close]` i na klik na backdrop (samo kad i pritisak i klik padnu na backdrop, da selekcija teksta ne zatvori modal). Formama se `closeOnBackdrop` isključuje, da slučajan klik ne obriše unos; `Esc` uvijek zatvara. Početni fokus je prvi fokusabilni element (X dugme) ili element s `data-modal-autofocus`.
 - Zaključan skrol: `data-scroll-lock` na `<html>` (`overflow: hidden`); `gutter` (+ `scrollbar-gutter: stable`) samo kad je stranica imala klasični scrollbar, inače `plain`, pa nema bočnog pomaka. Brojač dozvoljava ugniježđene modale. Čišćenje (`teardown`) je sinhrono i idempotentno; zakašnjeli `close` događaj ne dira modal koji je u međuvremenu ponovo otvoren.
 - Animacija: panel i backdrop fade + panel se podigne `--space-4` (`opacity` i `transform`, `@starting-style`; izlaz preko `transition-behavior: allow-discrete` gdje je podržano). Dialog ima `data-motion="fade"`, pa uz reduced motion ostaje samo fade ulaza, a zatvaranje je trenutno.
+
+**VideoPlayer (P2.WORK.07, [ADR-029](docs/adr/029-self-hosted-video.md))**, `src/components/media/VideoPlayer.astro` + `video-player.ts` (konstante, tipovi) + `video-player-controller.ts`; stilovi u `src/styles/video-player.css`, putanje u `src/lib/video.ts`; testovi u `tests/e2e/video-player.spec.ts` i `tests/unit/content/project-videos.test.ts`.
+- Props: `file`, `title` (ime plejera i dugmeta), `poster` (lokalna slika, dekorativna), `aspect: portrait | landscape`, `subtitles?`.
+- Prije klika se učitava samo poster. `<video>` tada nema `src` (adresa je u `data-video-player-src`), jer WebKit na Linuxu traži fajl i uz `preload="none"`. Poster je lijeni `Picture` ispod videa, a ne atribut `poster`, da bude AVIF i da se ne učita prije vremena.
+- Bez JS-a isti video s kontrolama browsera stoji u `<noscript>`. Uz JS stoji veliko dugme; klik ili Enter pušta video, prikazuje kontrole i prebacuje fokus na video.
+- Puštanje jednog videa pauzira ostale, a navigacija ga zaustavlja. Prvo puštanje šalje `video_play` s imenom videa.
+- `playsinline`: iPhone pušta video u stranici, bez automatskog prelaska na cijeli ekran.
+- Novi video: `scripts/video/compress.sh` ([vodič](docs/how-to-add-project.md)).
 
 **LiteYouTube (P1.DS.20)**, `src/components/media/LiteYouTube.astro` + `lite-youtube.ts` (konstante, čisti helperi) + `lite-youtube-controller.ts` (ponašanje); stilovi u `src/styles/lite-youtube.css` (globalni, svako pravilo počinje sa `.lite-youtube`); testovi u `tests/unit/components/lite-youtube.test.ts` i `tests/e2e/lite-youtube.spec.ts`.
 - Props: `youtubeId` (11 znakova; neispravan ID ruši build) i `title` (obavezni; imenuju link i iframe), `poster?: ImageMetadata` (lokalna slika, dekorativna), `aspect: landscape | portrait` (16:9 ili 9:16 za reelove; fiksan `aspect-ratio`, pa zamjena postera iframeom ne pomjera layout).
@@ -1064,6 +1082,16 @@ Lokalno: `.env` (build, `PUBLIC_*`) i `.dev.vars` (Worker runtime), oba u gitign
 
 **Shema (P1.ENV.07):** `env.schema` u `astro.config.ts` (`astro:env`). `PUBLIC_SITE_URL` i `PUBLIC_DEPLOY_ENV` su obavezni; build pada s `EnvInvalidVariables` porukom ako fale ili nisu ispravni. Validacija se okida kad se `astro:env/client` prvi put importuje, zato ga `src/lib/deploy-env.ts` importuje i koristi u svakoj stranici. `PUBLIC_TURNSTILE_SITE_KEY` je obavezan od P1.CONT.04 (testni ključ u produkciji ruši build, §6.3); `PUBLIC_UMAMI_WEBSITE_ID` je opcioni u shemi, ali produkcijski build bez važećeg ID-a (UUID) pada u `umamiScript()` (P1.ANL.02, §15). Worker varijable (`TURNSTILE_SECRET`, `RESEND_API_KEY`, `LEAD_TOKEN_SECRET`, `IP_HASH_SALT`, `ESTIMATE_PRICING`, `CONTACT_TO`, `MAIL_FROM`) su u shemi s `access: 'secret'` samo kao popis. **API rute ne importuju `astro:env/server`** (P1.QA.10): taj import validira sve secrete odjednom i baca grešku prije zaštita rute, pa bi jedan koji fali dao goli 500 bez JSON-a i headera. Rute ih čitaju iz `cloudflare:workers` `env` preko `envString()` (`src/server/env.ts`); vrijednost koja fali (ili `IP_HASH_SALT` kraći od 32 znaka) daje 503 `internal_error`.
 
+### 9.8 `GET /media/<fajl>.mp4`
+Vraća video iz `public/video/` s podrškom za `Range`, koju static assets nemaju, a Safari je traži ([ADR-029](docs/adr/029-self-hosted-video.md)). Kod: `src/server/media.ts` (`handleMedia()`, `parseRange()`), ruta `src/pages/media/[file].ts`; testovi `tests/api/media.test.ts`.
+- **Metode:** `GET` i `HEAD`; ostale 405.
+- **Ime fajla** mora odgovarati `VIDEO_FILE` iz `src/lib/video.ts` (kebab-case i `.mp4`), inače 404. Zato ruta ne može čitati ništa van `public/video/`.
+- **Odgovori:** 200 (cijeli fajl), 206 (jedan opseg, i `bytes=-N`), 304 (`If-None-Match`), 416 (početak iza kraja fajla). Neispravan `Range` i više opsega odjednom se ignorišu, pa odgovor bude 200. `If-Range` s drugim ETagom daje cijeli fajl.
+- **Keš:** `public, max-age=86400` i ETag, jer imena fajlova nemaju hash.
+- **Adresa je drugačija od foldera** (`/media/`, a ne `/video/`), jer adapter zahtjev čija je adresa jednaka putanji fajla posluži kao statiku, prije rute.
+- **Bez rate limita i tokena:** fajlovi su javni, ruta ne prima unos osim imena i ne čuva ništa.
+- Titlovi (`.vtt`) idu direktno kao statika iz `/video/`.
+
 ---
 
 ## 10. Email
@@ -1192,7 +1220,7 @@ Procjena se računa samo na serveru, a brojke su u Worker tajni `ESTIMATE_PRICIN
 **Implementacija (P1.SEO.05):** `src/lib/seo/schema.ts`, testovi u `tests/unit/lib/seo/schema.test.ts`. Čisti builderi vraćaju čvorove (`webSite`, `person`, `breadcrumbList`, `webPage`, `profilePage`, `professionalService`, `service`, `faqPage`, `blogPosting`, `creativeWork`, `videoObject`, `review`); `createGraph(nodes)` ih pakuje u jedan `@graph` i **ruši build** na duplikat `@id` i na `{ "@id" }` referencu koju nijedan čvor u grafu ne definiše (zato svaka stranica mora uključiti `webSite` i `person`). `serializeJsonLd()` escapuje `<`, `>`, `&`, U+2028/2029, pa tekst poput `</script>` ne može zatvoriti tag (tag se ispisuje bez `set:html` nad nepouzdanim podacima, vidi AGENTS.md §11).
 - `@id` konvencija: site-wide `https://lejliczijad.com/#website|#person|#service`; po stranici `<apsolutni url>#webpage|#breadcrumb|#project|#post|#service|#faq|#review|#video-<id>` (`entityId(path, name)`). Putanje su kanonske: bez završnog slasha, upita i fragmenta; URL-ovi su samo `https`.
 - `person` čita ime, titulu, email i `sameAs` iz `site.ts` (samo profili koji postoje). `knowsAbout` i opis dolaze od pozivaoca, ništa se ne izmišlja. `areaServed` je `AREA_SERVED` (ISO kodovi iz tabele iznad).
-- `review` uvijek pokazuje na projekat (`itemReviewed`), nikad na sebe, a ocjena (1–5) je opcionalna. `videoObject` gradi `youtube-nocookie.com` embed iz ID-ja (validira 11 znakova) i trajanje iz sekundi.
+- `review` uvijek pokazuje na projekat (`itemReviewed`), nikad na sebe, a ocjena (1–5) je opcionalna. `videoObject` prima izvor: `youtubeId` (validira 11 znakova, gradi `youtube-nocookie.com` embed) ili `url` videa na sajtu (`contentUrl`); trajanje je iz sekundi.
 
 **Home (P1.HOME.12):** `src/lib/seo/home-graph.ts` (`homeGraph()`) vraća `WebSite` + `Person` + `ProfessionalService` u jednom `@graph`; `src/pages/index.astro` ga prosljeđuje BaseLayoutu kao `jsonLd`. Home nema `BreadcrumbList`. Opisi su `HOME_META.description`, `knowsAbout` je lista 6 usluga (`KNOWS_ABOUT`), a `image` na Person se dodaje kad stigne fotografija (P0.CNT.15). Testovi: `tests/unit/lib/seo/home-graph.test.ts` i `tests/e2e/hero.spec.ts`.
 
@@ -1349,6 +1377,8 @@ report-to csp-endpoint;
 | YouTube (nocookie) | Video | **Na klik** | Standardno YouTube | Moguće nakon klika |
 | R2 | Čuvanje PDF vodiča | Server-side | – | – |
 
+Videi projekata nisu treća strana: stoje na samom sajtu (§9.8, [ADR-029](docs/adr/029-self-hosted-video.md)). YouTube trenutno ne koristi nijedan objavljeni sadržaj; red ostaje zbog intro videa.
+
 Privacy Policy mora navesti svaki red iz ove tabele. Dodavanje reda zahtijeva ADR.
 
 **Cloudflare Web Analytics (P1.ANL.01):** nema koda u repou. Cloudflare sam ubacuje `beacon.min.js` u HTML (dashboard: Web Analytics → `lejliczijad.com` → Manage site → RUM = **Enable**, uključujući EU); podaci idu na `/cdn-cgi/rum` istog porijekla, a izvor skripte je dozvoljen u CSP-u (§13.3).
@@ -1485,5 +1515,6 @@ Format: `ADR-NNN · Naslov · Status (Accepted/Superseded) · Datum · Kontekst 
 | ADR-026 | `cloudflare.config.ts` i `cf` umjesto `wrangler.jsonc` i `wrangler deploy`; `wrangler` ostaje za rollback, tail i secrete ([docs/adr/026-cf-deploy-config.md](docs/adr/026-cf-deploy-config.md)) | Accepted |
 | ADR-027 | Kalkulator je Astro + vanilla TS, a ne Svelte; odgovori i korak su u fragmentu URL-a ([docs/adr/027-estimate-astro-vanilla.md](docs/adr/027-estimate-astro-vanilla.md)) | Accepted |
 | ADR-028 | Procjena (`/api/estimate`) i njeno slanje emailom (`/api/estimate/email`) su dva endpointa ([docs/adr/028-estimate-two-endpoints.md](docs/adr/028-estimate-two-endpoints.md)) | Accepted |
+| ADR-029 | Videi projekata su na samom sajtu (`public/video/`, `/media/*`), bez YouTubea ([docs/adr/029-self-hosted-video.md](docs/adr/029-self-hosted-video.md)) | Accepted |
 
 Nove ADR-ove agent dodaje u `docs/adr/NNN-naslov.md`, a ovu tabelu ažurira u istom PR-u.

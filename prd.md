@@ -190,8 +190,9 @@ Hero → dugme "Meet me" → modal s intro videom (60–90 s) → CTA u modalu "
 ### 6.8 Footer
 - Veliki završni CTA ("Have a project in mind?" + Book a call + email; ne na početnoj, koja ima svoj), navigacija, social linkovi, lokalno vrijeme (CET/CEST, živi sat), badge dostupnosti, pravni linkovi, © godina.
 
-### 6.9 Video (lite embed)
-- YouTube preko `youtube-nocookie.com`, s lite facadeom (poster slika + Play dugme). Iframe se učitava **tek na klik**.
+### 6.9 Video
+- Videi projekata su na samom sajtu, bez YouTubea ([ADR-029](docs/adr/029-self-hosted-video.md)): poster + Play dugme, a video se učitava **tek na klik**.
+- YouTube (`youtube-nocookie.com`, lite facade, iframe tek na klik) ostaje samo kao mogućnost za intro video.
 - Intro video se otvara u modalu (fokus trap, `Esc`, vraćanje fokusa). Titlovi su uvijek uključeni; transkript je na About stranici.
 
 ### 6.10 Analitika događaja
@@ -234,7 +235,7 @@ Sekcije, redom:
 7. **Process:** skice, wireframes, iteracije, odluke.
 8. **Before / after:** slider za poređenje ili dvije kolone.
 9. **Results:** brojke (okvirne su označene sa "~"), kvalitativni ishodi.
-10. **Video walkthrough:** lite YouTube embed + transkript (sklopivi).
+10. **Video walkthrough:** video na klik + transkript (sklopivi).
 11. **Testimonial** klijenta.
 12. **Next project** + CTA.
 
@@ -315,7 +316,7 @@ Svaka stranica usluge:
 | APS Aluminium | Kratki | aps-aluminium.ba | Samo sajt (+ reel) |
 | Promax Home | Kratki | promaxhome.ba | Samo sajt |
 | Aligner | Kratki | ? | |
-| Limont reels i ostala videa | Kratki (video) | YouTube | Videa su bez govora |
+| Limont reels i ostala videa | Kratki (video) | Na sajtu (ADR-029) | Videa su bez govora |
 
 ### 8.2 Upitnik po projektu (Zijad popunjava, agent pretvara u case study)
 1. Ko je klijent (djelatnost, veličina, država)?
@@ -696,12 +697,13 @@ Svaka stranica usluge:
 - [x] **P2.SRV.10** Prebaciti linkove s Home na nove podstranice · Ko: A (agent: claude, 2026-12-25) · **Bilješka (2026-12-25):** Home kartice usluga koje imaju unos u kolekciji `services` (web app, website, SEO) vode na `/services/<slug>`; ostale tri i dalje na `/services#<slug>` i same se prebace kad dobiju stranicu. Opis SEO kartice (Home i `/services`) više ne obećava content SEO.
 
 #### P2.WORK: Kratki projekti i videa
-- [~] **P2.WORK.01** APS Aluminium (kratki CS + live link + reel) · Ko: A · Zavisi: P0.CNT.08 (agent: claude, 2026-12-17) · bilješka: case study + live link gotovi (PR otvoren); reel nije dostavljen, ostaje [~] do odluke
+- [x] **P2.WORK.01** APS Aluminium (kratki CS + live link + reel) · Ko: A · Zavisi: P0.CNT.08 (agent: claude, 2026-12-17) · bilješka: case study + live link gotovi (PR otvoren); reel nije dostavljen, ostaje [~] do odluke · **Bilješka (2026-12-29):** reel je dostavljen i dodan kroz P2.WORK.07
 - [x] **P2.WORK.02** Promax Home (kratki CS) · Ko: A (agent: claude, 2026-12-16)
 - [x] **P2.WORK.03** Aligner (kratki CS) · Ko: A (agent: claude, 2026-12-25) · **Bilješka (2026-12-25):** `src/content/projects/aligner/index.mdx`, copy i slike odobrio Zijad. Stack je HTML, CSS, JavaScript i PHP (Zijad potvrdio; ranija bilješka "Astro + Tailwind" ne odgovara živom sajtu). Aligner je dodan u `relatedProjects` usluge website-development.
 - [ ] **P2.WORK.04** Limont reels (video CS) · Ko: A
 - [ ] **P2.WORK.05** Ostala videa (po jedan kratki unos po videu ili grupa) · Ko: A · Zavisi: P0.CNT.14
 - [ ] **P2.WORK.06** `VideoObject` JSON-LD za sve video unose (thumbnail, uploadDate, duration) · Ko: A
+- [x] **P2.WORK.07** Videi projekata na samom sajtu, bez YouTubea: kompresija, plejer, polje `videos` u shemi, ADR, provjera na iPhoneu · Ko: A · Zavisi: P0.CNT.14 · Gotovo kad: video se pušta i premotava u Safariju na iPhoneu; 0 zahtjeva za video prije klika; case studyji s videom ga prikazuju. (agent: claude, 2026-12-29) · **Bilješka (2026-12-29):** sedam videa na šest projekata (Avicena dva, KP Bau, Limont, APS Aluminium, Rezervacija, Aligner), oko 48 MB. Tehnika je u tech.md §6.3 i §9.8, odluke u [ADR-029](docs/adr/029-self-hosted-video.md). Puštanje i premotavanje provjereni u WebKitu; provjera na pravom iPhoneu je uslov za merge. Preostala tri videa (Edo barber, dva za Autoelektroniku) čekaju P2.WORK.05.
 
 #### P2.BLOG: Blog
 - [x] **P2.BLOG.01** Listing `/blog` (paginacija od 12, tagovi) · Ko: A · **Bilješka (2026-12-16):** `src/pages/blog/[...page].astro` (`/blog`, `/blog/page/<n>`, 12 po stranici, najnoviji prvi), `src/pages/blog/tag/[tag]/[...page].astro` (`/blog/tag/<tag>[/page/<n>]`, indeksabilne), pravila u `src/layouts/blog.ts`, komponente `BlogListing`, `PostCard`, harness `/_dev/blog/[view]`. Filter po temama su obični linkovi (radi bez JS-a), prazno stanje kad nema članaka, `CollectionPage` JSON-LD. Unit (`blog.test.ts`) i E2E (`blog.spec.ts`, chromium) prolaze, `pnpm check` i `pnpm build` prolaze; 375 i 1280 px pogledani. **Nije provjereno:** pravi članci (P2.BLOG.05–07) ne postoje, pa je listing viđen samo s demo podacima; WebKit i mobilni projekti (CI); JSON-LD validacija (P2.BLOG.04).
@@ -922,3 +924,5 @@ Riješiti prije taska koji je naveden.
 | 2026-12-28 | Kalkulator je Astro + vanilla TS, a ne Svelte island; stanje je u fragmentu URL-a (`/estimate#type=…&step=…`) (P2.EST.03, P2.EST.08, [ADR-027](docs/adr/027-estimate-astro-vanilla.md)) | Polja već postoje kao Astro komponente, bez nove zavisnosti i Svelte runtimea; Astro router uz fragment ne učitava stranicu ponovo na Nazad; Zijadov izbor (Astro) |
 | 2026-12-28 | Procjena i njeno slanje emailom su dva endpointa: `/api/estimate` računa bez ličnih podataka i Turnstilea, `/api/estimate/email` ima punu zaštitu (P2.EST.09, [ADR-028](docs/adr/028-estimate-two-endpoints.md)) | Stranica obećava rezultat bez emaila, a računati smije samo server; Zijadov izbor |
 | 2026-12-29 | YouTube služi samo za embed videa; kanal se ne linkuje sa sajta | Zijad ne želi da posjetioci idu na njegov YouTube nalog |
+| 2026-12-29 | Videi projekata su na samom sajtu (`public/video/`, `/media/*`), bez YouTubea; mijenja odluku od 2026-11-23 ([ADR-029](docs/adr/029-self-hosted-video.md)) | YouTube plejer prikazuje kanal; Zijadov izbor (repo, a ne R2) |
+| 2026-12-29 | Video jednog pacijenta (Avicena, prije i poslije) smije na sajt; izuzetak od AGENTS.md §7 samo za taj video (ADR-029) | Pacijent je pristao i na prikaz u portfoliju; Zijadov izbor |

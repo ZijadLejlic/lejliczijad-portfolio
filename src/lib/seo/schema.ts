@@ -362,7 +362,8 @@ export function creativeWork(options: CreativeWorkOptions): JsonLdNode {
 export interface VideoObjectOptions {
   /** Page the video appears on. */
   path: string;
-  youtubeId: string;
+  /** A YouTube id, or the root-relative URL of a video hosted on this site. */
+  source: { youtubeId: string } | { url: string };
   name: string;
   description: string;
   /** Poster, root-relative path or https URL. */
@@ -371,21 +372,40 @@ export interface VideoObjectOptions {
   durationSeconds?: number;
 }
 
-export function videoObject(options: VideoObjectOptions): JsonLdNode {
-  if (!YOUTUBE_ID.test(options.youtubeId)) {
-    throw new Error(`JSON-LD video id "${options.youtubeId}" is not a valid YouTube id.`);
+/** Where the video lives: its id on the page and the URLs a crawler may open. */
+function videoSource(source: VideoObjectOptions['source']): {
+  key: string;
+  contentUrl: string;
+  embedUrl?: string;
+} {
+  if ('url' in source) {
+    const file = source.url.split('/').at(-1) ?? '';
+    return { key: file.replace(/\.[^.]+$/, ''), contentUrl: absoluteUrl(source.url) };
   }
+  const { youtubeId } = source;
+  if (!YOUTUBE_ID.test(youtubeId)) {
+    throw new Error(`JSON-LD video id "${youtubeId}" is not a valid YouTube id.`);
+  }
+  return {
+    key: youtubeId.toLowerCase(),
+    contentUrl: `https://www.youtube.com/watch?v=${youtubeId}`,
+    embedUrl: `https://www.youtube-nocookie.com/embed/${youtubeId}`,
+  };
+}
+
+export function videoObject(options: VideoObjectOptions): JsonLdNode {
+  const { key, contentUrl, embedUrl } = videoSource(options.source);
   return compact({
     '@type': 'VideoObject',
-    '@id': entityId(options.path, `video-${options.youtubeId.toLowerCase()}`),
+    '@id': entityId(options.path, `video-${key}`),
     name: requireText(options.name, 'video name'),
     description: requireText(options.description, 'video description'),
     thumbnailUrl: [absoluteUrl(options.thumbnailUrl)],
     uploadDate: isoDate(options.uploadDate),
     duration:
       options.durationSeconds === undefined ? undefined : isoDuration(options.durationSeconds),
-    contentUrl: `https://www.youtube.com/watch?v=${options.youtubeId}`,
-    embedUrl: `https://www.youtube-nocookie.com/embed/${options.youtubeId}`,
+    contentUrl,
+    embedUrl,
   });
 }
 

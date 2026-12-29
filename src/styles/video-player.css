@@ -1,0 +1,104 @@
+/*
+ * VideoPlayer (P2.WORK.07). Every rule starts with `.video-player`. The box has a fixed aspect ratio,
+ * so nothing moves when the video replaces the poster. Same look as LiteYouTube.
+ */
+
+.video-player {
+  --video-player-button-size: 4.5rem;
+  --video-player-portrait-width: 22rem;
+
+  position: relative;
+  inline-size: 100%;
+  overflow: hidden;
+  background-color: var(--color-surface-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.video-player--landscape {
+  aspect-ratio: 16 / 9;
+}
+
+.video-player--portrait {
+  max-inline-size: min(100%, var(--video-player-portrait-width));
+  aspect-ratio: 9 / 16;
+}
+
+/* <Picture> renders the img, so the class lands on it. */
+.video-player__poster,
+.video-player__video {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.video-player__video:focus-visible {
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+/* Some browsers paint an empty video black, which would hide the poster. The <noscript> video is not a
+   direct child, so it stays visible. */
+.video-player:not([data-video-player-state='started']) > .video-player__video {
+  opacity: 0;
+}
+
+.video-player[data-video-player-state='started'] .video-player__video {
+  object-fit: contain;
+}
+
+.video-player__play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 100%;
+  padding: 0;
+  color: var(--color-on-accent);
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.video-player__play[hidden] {
+  display: none;
+}
+
+.video-player__button {
+  display: grid;
+  place-items: center;
+  inline-size: var(--video-player-button-size);
+  block-size: var(--video-player-button-size);
+  font-size: 1.75rem;
+  background-color: var(--color-accent);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-2);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+/* The triangle looks off-center in a circle; a small nudge optically centers it. */
+.video-player__button svg {
+  fill: currentcolor;
+  transform: translateX(0.06em);
+}
+
+.video-player__play:hover .video-player__button,
+.video-player__play:focus-visible .video-player__button {
+  background-color: var(--color-accent-hover);
+  transform: scale(1.08);
+}
+
+.video-player__label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+/* Keep the ring inside the rounded, clipped box. */
+.video-player__play:focus-visible {
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}

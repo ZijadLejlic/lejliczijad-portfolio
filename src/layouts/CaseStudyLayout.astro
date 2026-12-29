@@ -9,6 +9,7 @@
 //    1 hero (client, title, summary, cover)       layout
 //    2 summary card                               layout (Summary)
 //    3–10 challenge … video walkthrough           MDX body, `##` headings checked in order
+//      videos made for the client                layout (`videos`, ADR-029), only when there are any
 //   11 testimonial                                layout (Quote, verbatim from the collection)
 //   12 next project                               layout; the page passes `next` (P1.WORK.05).
 //      The closing CTA (Book a call) is the site footer's, right below, so it is not repeated.
@@ -24,6 +25,7 @@ import LiteYouTube from '@/components/media/LiteYouTube.astro';
 import { FULL_WIDTH_SIZES, FULL_WIDTH_WIDTHS } from '@/components/media/picture';
 import Picture from '@/components/media/Picture.astro';
 import PicturePreload from '@/components/media/PicturePreload.astro';
+import VideoPlayer from '@/components/media/VideoPlayer.astro';
 import Button from '@/components/ui/Button.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Heading from '@/components/ui/Heading.astro';
@@ -68,6 +70,7 @@ const where = `projects/${project.slug}/index.mdx`;
 if (project.format === 'short') assertShortCaseStudyBody(headings, where);
 else assertCaseStudySections(headings, where);
 const videoId = heroVideoId(project);
+const videos = project.videos ?? [];
 
 const path = caseStudyPath(project.slug);
 const crumbs = caseStudyBreadcrumbs(project.title, project.slug);
@@ -80,6 +83,7 @@ const jsonLd = caseStudyGraph(
     coverSrc: project.cover.src,
     liveUrl: project.liveUrl,
     youtubeId: project.youtubeId,
+    videos: videos.map((video) => ({ ...video, posterSrc: video.poster.src })),
     keywords: project.seo.keywords,
     publishedAt: project.publishedAt,
     updatedAt: project.updatedAt,
@@ -161,6 +165,35 @@ const jsonLd = caseStudyGraph(
     </div>
   </Section>
 
+  {videos.length > 0 && (
+    <Section spacing="compact" aria-labelledby="case-study-videos-title">
+      <Stack gap={6}>
+        <Heading level={2} size="h2" id="case-study-videos-title">
+          {videos.length === 1 ? 'The video' : 'The videos'}
+        </Heading>
+        {videos.map((video) => (
+          <div class="case-study__video-item">
+            <VideoPlayer
+              file={video.file}
+              title={video.title}
+              poster={video.poster}
+              aspect={video.aspect}
+              subtitles={video.subtitles}
+            />
+            <Stack gap={3}>
+              <Heading level={3} size="h3">
+                {video.title}
+              </Heading>
+              <Text tone="muted" shield="accent" measure>
+                {video.description}
+              </Text>
+            </Stack>
+          </div>
+        ))}
+      </Stack>
+    </Section>
+  )}
+
   {testimonial && (
     <Section spacing="compact" aria-labelledby="case-study-testimonial-title">
       <Stack gap={6}>
@@ -225,6 +258,20 @@ const jsonLd = caseStudyGraph(
     overflow: hidden;
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-lg);
+  }
+
+  /* Player above its text on a phone, beside it from 48em. */
+  .case-study__video-item {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  @media (width >= 48em) {
+    .case-study__video-item {
+      grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+      gap: var(--space-8);
+      align-items: center;
+    }
   }
 
   :global(.case-study__next) {
