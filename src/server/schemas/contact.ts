@@ -7,6 +7,7 @@ import { z } from 'astro/zod';
 import {
   hasUnsafeLineChars,
   hasUnsafeTextChars,
+  hasVisibleText,
   normalizeLine,
   normalizeMultiline,
 } from './normalize';
@@ -60,7 +61,7 @@ const lineField = (min: number, max: number, message: string) =>
         .string()
         .min(min, { error: message })
         .max(max, { error: message })
-        .refine((value) => !hasUnsafeLineChars(value), { error: message }),
+        .refine((value) => !hasUnsafeLineChars(value) && hasVisibleText(value), { error: message }),
     );
 
 const optionalLine = (max: number, message: string) =>
@@ -102,7 +103,8 @@ export const contactSchema = z.strictObject({
         .max(L.messageMax, { error: `Keep the message under ${L.messageMax} characters.` })
         .refine((value) => !hasUnsafeTextChars(value), {
           error: 'Remove hidden control characters from the message.',
-        }),
+        })
+        .refine(hasVisibleText, { error: 'Enter a message.' }),
     ),
   consent: z.literal(true, { error: 'Please agree to the Privacy Policy.' }),
   // Hidden fields: the visitor cannot fix them, so they only say to reload.

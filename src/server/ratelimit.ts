@@ -2,7 +2,7 @@
 // - per minute: the Workers Rate Limiting binding (`RL_FORMS`, 5 requests / 60 s per key);
 // - per day: a KV counter (`RL_DAILY`, 20 requests per IP per UTC day, all form endpoints).
 // The visitor IP comes only from `CF-Connecting-IP` and is never stored or sent anywhere raw:
-// every key is a salted SHA-256 that also changes every day.
+// every key is a salted SHA-256 that also changes every day. An IPv6 visitor is counted by network.
 
 import type { Logger } from '@/server/log';
 
@@ -66,6 +66,31 @@ export function secondsUntilUtcMidnight(date: Date): number {
   return Math.max(1, Math.ceil((next - date.getTime()) / 1000));
 }
 
+const IPV4_MAPPED = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i;
+const IPV6_GROUPS = 8;
+/** Groups of the /64 prefix, the smallest network a provider hands to one customer. */
+const IPV6_NETWORK_GROUPS = 4;
+
+/**
+ * What the limits count: an IPv4 address as it is, an IPv6 address as its /64 network. One home
+ * connection or server owns a whole /64 (2^64 addresses), so counting single addresses would let
+ * one visitor take a new one for every request and never meet a limit (P3.SEC.11).
+ */
+export function rateLimitSubject(ip: string): string {
+  if (!ip.includes(':')) return ip;
+  const mapped = IPV4_MAPPED.exec(ip)?.[1];
+  if (mapped) return mapped;
+  const [head = '', tail] = ip.toLowerCase().split('::');
+  const left = head === '' ? [] : head.split(':');
+  const right = tail ? tail.split(':') : [];
+  const zeros = tail === undefined ? 0 : Math.max(0, IPV6_GROUPS - left.length - right.length);
+  const groups = [...left, ...Array.from({ length: zeros }, () => '0'), ...right];
+  const network = groups
+    .slice(0, IPV6_NETWORK_GROUPS)
+    .map((group) => group.replace(/^0+(?=.)/, ''));
+  return `${network.join(':')}::/64`;
+}
+
 /** `sha256(ip + salt + YYYY-MM-DD)` as hex: the only form an IP may take in keys and logs. */
 export async function hashIp(ip: string, salt: string, day: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ip + salt + day));
@@ -91,7 +116,7 @@ export async function checkRateLimit(
   const now = (config.now ?? (() => new Date()))();
   const log = config.log ?? (() => undefined);
   const day = utcDate(now);
-  const ipHash = await hashIp(ip ?? UNKNOWN_IP, salt, day);
+  const ipHash = await hashIp(rateLimitSubject(ip ?? UNKNOWN_IP), salt, day);
 
   try {
     const { success } = await perMinute.limit({ key: `${endpoint}:${ipHash}` });

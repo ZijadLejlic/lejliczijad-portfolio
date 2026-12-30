@@ -107,6 +107,22 @@ describe('verifyGuideToken', () => {
     },
   );
 
+  it('accepts only the spelling of the signature that was sent', async () => {
+    const token = await createGuideToken('ada@example.com', SECRET, NOW);
+    const bytes = Buffer.from(token.split('.')[1] ?? '', 'base64url');
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+    // The last character has 2 unused bits, so these all decode to the same signature bytes.
+    const spellings = [...alphabet]
+      .map((char) => `${token.slice(0, -1)}${char}`)
+      .filter((other) => Buffer.from(other.split('.')[1] ?? '', 'base64url').equals(bytes));
+    expect(spellings).toHaveLength(4);
+    const accepted = [];
+    for (const other of spellings) {
+      if (await verifyGuideToken(other, SECRET, NOW)) accepted.push(other);
+    }
+    expect(accepted).toEqual([token]);
+  });
+
   it('refuses to check with a missing or short secret', async () => {
     await expect(verifyGuideToken('a.b', '', NOW)).rejects.toThrow(RangeError);
   });
