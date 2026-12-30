@@ -62,6 +62,31 @@ describe('work listing rules', () => {
     ]);
   });
 
+  // P2.WORK.06: a video without a project has no case study to describe it.
+  it('adds a VideoObject for each video without a project', () => {
+    const graph = workGraph([
+      {
+        client: 'Demo Co',
+        file: 'demo-promo.mp4',
+        title: 'Promo',
+        description: 'A demo promo.',
+        poster: { src: '/_astro/demo.webp?w=9' },
+        durationSeconds: 80,
+        addedAt: '2026-12-29',
+      },
+    ]);
+
+    expect(graph['@graph'].at(-1)).toMatchObject({
+      '@type': 'VideoObject',
+      '@id': 'https://lejliczijad.com/work#video-demo-promo',
+      name: 'Demo Co: Promo',
+      thumbnailUrl: ['https://lejliczijad.com/_astro/demo.webp'],
+      uploadDate: '2026-12-29',
+      duration: 'PT1M20S',
+      contentUrl: 'https://lejliczijad.com/media/demo-promo.mp4',
+    });
+  });
+
   // P2.WORK.08: the Videos section.
   it('lists the videos of the projects in listing order, then the ones without a project', () => {
     const video = (file: string, title = file) => ({
