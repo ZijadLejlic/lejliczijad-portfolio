@@ -100,7 +100,7 @@ Najveća površina: prima slobodan tekst, zove dvije treće strane i šalje emai
 |---|---|---|---|---|---|---|
 | CON-S1 | **S**poofing | Napadač šalje formu s tuđom adresom u `email`; Zijad odgovara žrtvi, ili žrtva dobije potvrdu koju nije tražila | N4 | C6 (samo ASCII email, bez display name), C10 `safeReplyTo`, potvrda je fiksan tekst bez ličnih podataka | Adresa se **ne verifikuje** (nema double opt-in). Žrtva može dobiti jedan fiksni mail po prolazu Turnstilea i rate limita | Nizak |
 | CON-S2 | Spoofing | Lažiranje porijekla zahtjeva (forged `Origin`, curl) | N1, N2 | C3 | `Origin` nije autentikacija: ne-browser klijent ga može postaviti. Stvarna zaštita od botova je C7–C9 | Nizak |
-| CON-S3 | Spoofing | Rotacija ili lažiranje IP-a za zaobilaženje limita (`X-Forwarded-For`) | N1 | C8 čita samo `CF-Connecting-IP`; XFF se ignoriše | Distribuirani botnet s mnogo IP-eva i dalje ima 5 zahtjeva/60 s po IP-u | Srednji |
+| CON-S3 | Spoofing | Rotacija ili lažiranje IP-a za zaobilaženje limita (`X-Forwarded-For`) | N1 | C8 čita samo `CF-Connecting-IP`; XFF se ignoriše; IPv6 se broji po /64 mreži (P3.SEC.11) | Distribuirani botnet s mnogo IP-eva i dalje ima 5 zahtjeva/60 s po IP-u | Srednji |
 | CON-T1 | **T**ampering | XSS ili HTML injection kroz `name`, `company`, `message` u email Zijadu | N2 | C6 (markup prolazi kao tekst), C10 `escapeHtml` na svakoj dinamičkoj vrijednosti, nema `set:html` | Greška u novom šablonu bi probila zaštitu; ovisi o testovima šablona. Ručni test: P3.SEC.11 | Srednji |
 | CON-T2 | Tampering | CRLF / header injection kroz `name` (subject) ili `email` (Reply-To) | N2 | C6 odbija CR/LF, U+2028/2029 i bidi znakove u jednorednim poljima; C10 `headerText` (max 60) i `safeReplyTo` | Resend JSON API ne gradi sirove SMTP headere, što dodatno smanjuje rizik | Nizak |
 | CON-T3 | Tampering | Prototype pollution i JSON trikovi (`__proto__`, duplikati ključeva, duboko gniježdenje, BOM) | N2 | C5, C6 `.strict()`, C4 | Duboko gniježdenje je ograničeno samo ukupnom veličinom (16 KB) | Nizak |
@@ -208,12 +208,13 @@ Sortirano po prioritetu. Ovo su stvarne praznine, ne teorija.
 | 2 | Nema edge rate limita ni WAF-a za `/api/*`; ponašanje `RL_FORMS` na više lokacija nije provjereno | CON-D1, CSP-D1, HLT-D1, CON-S3 | Zijad (Cloudflare), agent vodi | P3.SEC.15, provjera u P3.SEC.09 | OTVORENO |
 | 3 | Nema alarma na Resend kvotu/bounce stopu ni na nagli rast `rate_limited` / `spam_dropped` | CON-D2, CSP-R1 | Zijad | Uptime/alerting (P1.LAUNCH.05) i Resend dashboard upozorenje | OTVORENO |
 | 4 | Email adresa se ne verifikuje (potvrda ide na neprovjerenu adresu) | CON-S1, CON-E2, LEAD-D1 | Agent | Odluka: prihvatiti za contact; za `lead` razmotriti double opt-in | OTVORENO (odluka Zijadova) |
-| 5 | XSS/HTML injection u emailu zavisi od discipline u svakom novom šablonu | CON-T1 | Agent | Unit testovi šablona (postoje za contact) + P3.SEC.11 | PRAĆENO |
+| 5 | XSS/HTML injection u emailu zavisi od discipline u svakom novom šablonu | CON-T1 | Agent | Testovi šablona + `tests/api/pentest.test.ts` za sve tri forme (P3.SEC.11, bez nalaza); novu formu dodati u taj test | PRAĆENO |
 | 6 | `/api/health` otkriva git SHA | HLT-I1 | Agent | Odluka: ostaviti (smoke test ga koristi) ili ukloniti `version` iz javnog odgovora | OTVORENO (nizak prioritet) |
 | 7 | Slanje procjene emailom (`/api/estimate/email`) nije imalo kod ni testove | §7 | Agent | P2.EST.10 | RIJEŠENO (P2.EST.10) |
 | 8 | Zavisnost od Turnstilea i Resenda (jedan pružalac po funkciji) | CON-D3 | – | Prihvaćeno; kontakt email je vidljiv kao rezervni kanal | PRIHVAĆENO |
 | 9 | Produkcija je dostupna i na `workers.dev` adresi, mimo budućih WAF i rate limit pravila domene | [P1.QA.10](p1-qa-10-review.md) | Zijad (odluka), agent | `workers_dev: false` (PR #219); neobjavljeni URL-ovi pojedinačnih verzija ostaju, jer dijele `preview_urls` s PR previewima | RIJEŠENO |
 | 10 | Kad fali obavezna tajna, `/api/contact` vraća goli 500 bez JSON-a i headera umjesto 503 | [P1.QA.10](p1-qa-10-review.md) | Agent | `envString()` i log `misconfigured` (PR #219) | RIJEŠENO |
+| 11 | Limiti po IP-u su se zaobilazili rotacijom IPv6 adresa iz iste /64 mreže | [pen test](pentest-report.md), CON-S3 | Agent | `rateLimitSubject()` | RIJEŠENO (P3.SEC.11) |
 
 ## 9. Održavanje dokumenta
 

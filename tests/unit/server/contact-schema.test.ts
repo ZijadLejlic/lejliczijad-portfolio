@@ -174,6 +174,29 @@ describe('contactSchema: lengths are checked after normalization', () => {
     expect(failingFields({ name: '\u200B\u200B' })).toEqual(['name']);
   });
 
+  it.each([
+    ['soft hyphens', '\u00AD'],
+    ['Hangul fillers', '\u3164'],
+    ['direction marks', '\u200E'],
+    ['joiners', '\u200D'],
+    ['blank Braille patterns', '\u2800'],
+    ['tag characters', '\u{E0041}'],
+  ])('refuses a name or message made only of %s', (_label, char) => {
+    const text = char.repeat(CONTACT_LIMITS.messageMin);
+    expect(failingFields({ name: text })).toEqual(['name']);
+    expect(failingFields({ message: text })).toEqual(['message']);
+  });
+
+  it('keeps names and emoji that use joiners', () => {
+    expect(parse({ name: 'Ada 👩‍💻' }).data?.name).toBe('Ada 👩‍💻');
+    expect(parse({ name: 'می‌خواهم' }).success).toBe(true);
+  });
+
+  it('refuses half of a surrogate pair', () => {
+    expect(failingFields({ name: 'Ada\uD800' })).toEqual(['name']);
+    expect(failingFields({ message: 'Hello there, I need a website.\uDFFF' })).toEqual(['message']);
+  });
+
   it('counts an NFD name as its NFC length', () => {
     // 100 × "ć" in NFD is 200 code units, but 100 after NFC.
     expect(parse({ name: 'ć'.repeat(L.nameMax) }).success).toBe(true);
