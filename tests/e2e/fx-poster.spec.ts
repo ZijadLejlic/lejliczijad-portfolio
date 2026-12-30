@@ -171,16 +171,6 @@ test('hiding and showing the poster causes no layout shift and leaves nothing pa
   page,
 }) => {
   await page.goto('/_dev/ui');
-  await page.evaluate(() => {
-    const w = window as unknown as { __cls: number };
-    w.__cls = 0;
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) {
-        const shift = entry as PerformanceEntry & { value: number; hadRecentInput: boolean };
-        if (!shift.hadRecentInput) w.__cls += shift.value;
-      }
-    }).observe({ type: 'layout-shift', buffered: true });
-  });
 
   // Let late layout (web fonts, images, the footer clock) settle first: only the poster toggle may
   // be responsible for a height change below. Two equal reads in a row are not enough on a slow
@@ -200,6 +190,19 @@ test('hiding and showing the poster causes no layout shift and leaves nothing pa
       { intervals: [250] },
     )
     .toBeGreaterThanOrEqual(3);
+
+  // Observe from here on, not `buffered`: the font swap during load moves the page's own contents
+  // list by a few pixels, and that shift is not the poster's.
+  await page.evaluate(() => {
+    const w = window as unknown as { __cls: number };
+    w.__cls = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        const shift = entry as PerformanceEntry & { value: number; hadRecentInput: boolean };
+        if (!shift.hadRecentInput) w.__cls += shift.value;
+      }
+    }).observe({ type: 'layout-shift' });
+  });
   await page.evaluate(() => {
     document.querySelector('[data-fx-poster]')?.setAttribute('data-state', 'hidden');
   });
