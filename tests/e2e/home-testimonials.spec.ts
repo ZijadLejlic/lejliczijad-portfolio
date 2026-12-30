@@ -2,12 +2,12 @@ import AxeBuilder from '@axe-core/playwright';
 
 import { expect, test } from '../fixtures/stable';
 
-import avicena from '../../src/content/testimonials/avicena-owner.json';
-import kpBau from '../../src/content/testimonials/kp-bau-owner.json';
-import rezervacija from '../../src/content/testimonials/rezervacija-owner.json';
-import petrol from '../../src/content/testimonials/karamujic-petrol-owner.json';
-import aligner from '../../src/content/testimonials/aligner-owner.json';
-import limont from '../../src/content/testimonials/limont-owner.json';
+import avicena from '../../src/content/testimonials/avicena-owner.json' with { type: 'json' };
+import kpBau from '../../src/content/testimonials/kp-bau-owner.json' with { type: 'json' };
+import rezervacija from '../../src/content/testimonials/rezervacija-owner.json' with { type: 'json' };
+import petrol from '../../src/content/testimonials/karamujic-petrol-owner.json' with { type: 'json' };
+import aligner from '../../src/content/testimonials/aligner-owner.json' with { type: 'json' };
+import limont from '../../src/content/testimonials/limont-owner.json' with { type: 'json' };
 
 const reviews = [avicena, kpBau, rezervacija, petrol, aligner, limont];
 

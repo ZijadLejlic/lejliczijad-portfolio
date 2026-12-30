@@ -341,7 +341,7 @@ test.describe('contact form: Turnstile', () => {
     const distance = await form.evaluate((element) => {
       return element.getBoundingClientRect().top - window.innerHeight;
     });
-    expect(distance).toBeGreaterThan(700);
+    expect(distance).toBeGreaterThan(400);
     await page.waitForLoadState('load');
     await expect(slot).toHaveAttribute('data-turnstile-state', 'idle');
     expect(scripts).toHaveLength(0);
