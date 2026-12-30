@@ -11,6 +11,7 @@
 //    3–10 challenge … video walkthrough           MDX body, `##` headings checked in order
 //      videos made for the client                layout (`videos`, ADR-029), only when there are any
 //   11 testimonial                                layout (Quote, verbatim from the collection)
+//      related articles                          layout, only when a post links here (P2.SEO.04)
 //   12 next project                               layout; the page passes `next` (P1.WORK.05).
 //      The closing CTA (Book a call) is the site footer's, right below, so it is not repeated.
 // The page resolves references (testimonial) and passes plain data, so the dev harness
@@ -19,6 +20,8 @@ import type { MarkdownHeading } from 'astro';
 import type { CollectionEntry } from 'astro:content';
 
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import RelatedArticles from '@/components/blog/RelatedArticles.astro';
+import type { ListedPost } from '@/components/blog/listing';
 import Lightbox from '@/components/case-study/Lightbox.astro';
 import ProjectVideos from '@/components/case-study/ProjectVideos.astro';
 import Quote from '@/components/case-study/Quote.astro';
@@ -42,9 +45,9 @@ import {
   caseStudyGraph,
   caseStudyPath,
   heroVideoId,
-  serviceLabels,
   summaryTimeline,
 } from '@/layouts/case-study';
+import { serviceLinks } from '@/layouts/service';
 
 type Project = CollectionEntry<'projects'>['data'];
 type Testimonial = Pick<
@@ -58,13 +61,25 @@ interface Props {
   /** Headings of the MDX body (`render(entry).headings`), checked against the section order. */
   headings: readonly MarkdownHeading[];
   testimonial?: Testimonial;
+  /** Slugs of the services that have a page; the summary card links to those. */
+  servicePages?: ReadonlySet<string>;
+  /** Posts that link to this case study (`articlesLinkingTo()`). */
+  articles?: readonly ListedPost[];
   /** The next case study (P1.WORK.05 picks it). */
   next?: Project;
   /** Dev harness only: the demo page must stay out of search. */
   noindex?: boolean;
 }
 
-const { project, headings, testimonial, next, noindex } = Astro.props;
+const {
+  project,
+  headings,
+  testimonial,
+  servicePages = new Set<string>(),
+  articles = [],
+  next,
+  noindex,
+} = Astro.props;
 
 const where = `projects/${project.slug}/index.mdx`;
 if (project.format === 'short') assertShortCaseStudyBody(headings, where);
@@ -151,7 +166,7 @@ const jsonLd = caseStudyGraph(
     <Summary
       client={project.client.name}
       industry={project.client.industry}
-      services={serviceLabels(project.services)}
+      services={serviceLinks(project.services, servicePages)}
       timeline={summaryTimeline(project.duration, project.year)}
       stack={project.stack}
       role={project.role}
@@ -178,6 +193,8 @@ const jsonLd = caseStudyGraph(
       </Stack>
     </Section>
   )}
+
+  <RelatedArticles articles={articles} />
 
   <Section aria-labelledby="case-study-next-title">
     <Stack gap={6} align="start">

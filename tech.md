@@ -1231,7 +1231,7 @@ Procjena se računa samo na serveru, a brojke su u Worker tajni `ESTIMATE_PRICIN
 
 **Provjera builda (P3.SEO.02):** `pnpm check:schema` (`scripts/checks/schema.ts`, testovi u `tests/unit/schema-check.test.ts`, u CI-u) čita JSON-LD svake stranice iz build izlaza; nalazi i otvorena Google pitanja: [docs/seo/schema-audit.md](docs/seo/schema-audit.md).
 
-**Home (P1.HOME.12):** `src/lib/seo/home-graph.ts` (`homeGraph()`) vraća `WebSite` + `Person` + `ProfessionalService` u jednom `@graph`; `src/pages/index.astro` ga prosljeđuje BaseLayoutu kao `jsonLd`. Home nema `BreadcrumbList`. Opisi su `HOME_META.description`, `knowsAbout` je lista 6 usluga (`KNOWS_ABOUT`), a `image` na Person se dodaje kad stigne fotografija (P0.CNT.15). Testovi: `tests/unit/lib/seo/home-graph.test.ts` i `tests/e2e/hero.spec.ts`.
+**Home (P1.HOME.12):** `src/lib/seo/home-graph.ts` (`homeGraph()`) vraća `WebSite` + `Person` + `ProfessionalService` u jednom `@graph`; `src/pages/index.astro` ga prosljeđuje BaseLayoutu kao `jsonLd`. Home nema `BreadcrumbList`. Opisi su `HOME_META.description`, `knowsAbout` je lista 6 usluga (`KNOWS_ABOUT`), a `image` na Person se dodaje kad stigne fotografija (P0.CNT.15). About (P1.ABOUT.07) koristi isti `KNOWS_ABOUT`, a `/work` (P2.WORK.06) dodaje `VideoObject` samo za videe bez projekta (ostali su na svom case studyju). Testovi: `tests/unit/lib/seo/home-graph.test.ts` i `tests/e2e/hero.spec.ts`.
 
 > Napomena: Google ne prikazuje zvjezdice za "self-serving" recenzije (recenzije o sebi na vlastitom sajtu). `Review` markup ostaje semantički ispravan, ali se ne obećavaju zvjezdice u rezultatima pretrage.
 
@@ -1258,7 +1258,7 @@ Procjena se računa samo na serveru, a brojke su u Worker tajni `ESTIMATE_PRICIN
 **Implementacija (P2.BLOG.09):** `scripts/seo/indexnow.ts` u produkcijskom jobu `deploy.yml`: `snapshot` prije deploya sačuva živi sitemap, `ping` poslije smoke testa pošalje na `api.indexnow.org` samo nove, izmijenjene (`lastmod` iz gita) i uklonjene URL-ove. Ključ je javan i piše samo u `public/<ključ>.txt`. Oba koraka su `continue-on-error`: neuspio ping ne ruši deploy. Testovi u `tests/unit/indexnow.test.ts`.
 - Hreflang: komponenta je spremna. Dok postoji samo EN, emituje se `en` + `x-default` (oba na isti URL).
 - Slike: opisni `alt` (bez "image of"), imena fajlova kebab-case i opisna, `width`/`height` uvijek postavljeni.
-- Interni linkovi: svaki case study linkuje na 1–2 usluge i obrnuto; svaki članak na ≥ 1 case study i ≥ 1 uslugu; nema siročadi stranica (CI skripta).
+- Interni linkovi: svaki case study linkuje na ≥ 1 uslugu i obrnuto; svaki članak na ≥ 1 case study i ≥ 1 uslugu; nema siročadi stranica (CI skripta). Matrica i pravila: [docs/seo/internal-links.md](docs/seo/internal-links.md) (P2.SEO.04). `serviceLinks()` (`src/layouts/service.ts`) linkuje usluge u sažetku case studyja, a `articlesLinkingTo()` (`src/layouts/post.ts`) i `RelatedArticles.astro` prikazuju članke koji u tekstu linkuju na taj case study ili uslugu.
 - Headingi: tačno jedan `h1`, bez preskakanja nivoa (CI skripta).
 
 ---

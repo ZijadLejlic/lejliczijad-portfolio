@@ -7,6 +7,7 @@
 //    how it works (process, specific to service)   frontmatter
 //    sample videos (video services only)           frontmatter, resolved by the page
 //    relevant projects (1–3 cards)                 frontmatter, resolved by the page
+//    related articles                              posts that link here, resolved by the page
 //    technologies                                  frontmatter
 //    price and timeline ("from €X")                frontmatter
 //    FAQ (4–6, FAQPage schema)                     frontmatter
@@ -15,6 +16,8 @@
 // (/_dev/service) renders the same layout from fixtures. JSON-LD: Service + FAQPage + breadcrumbs.
 import type { CollectionEntry } from 'astro:content';
 
+import RelatedArticles from '@/components/blog/RelatedArticles.astro';
+import type { ListedPost } from '@/components/blog/listing';
 import { serviceEstimateHref } from '@/components/sections/estimate-promotion';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import Accordion from '@/components/ui/Accordion.astro';
@@ -52,13 +55,15 @@ interface Props {
   projects: readonly Project[];
   /** The videos in `service.videos`, resolved by the page. */
   videos?: readonly WorkVideo[];
+  /** Posts that link to this service (`articlesLinkingTo()`). */
+  articles?: readonly ListedPost[];
   /** Show the Estimate button: true once the calculator page exists (P2.EST). */
   estimate?: boolean;
   /** Dev harness only: the demo page must stay out of search. */
   noindex?: boolean;
 }
 
-const { service, projects, videos = [], estimate = false, noindex } = Astro.props;
+const { service, projects, videos = [], articles = [], estimate = false, noindex } = Astro.props;
 
 const path = servicePath(service.slug);
 const crumbs = serviceBreadcrumbs(service.title, service.slug);
@@ -187,6 +192,8 @@ const jsonLd = serviceGraph({
       </Grid>
     </Stack>
   </Section>
+
+  <RelatedArticles articles={articles} />
 
   <Section spacing="compact" aria-labelledby="service-tech-title">
     <Stack gap={5}>

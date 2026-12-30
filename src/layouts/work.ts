@@ -7,10 +7,12 @@ import type { VideoAspect } from '@/components/media/video-player';
 import type { BreadcrumbItem } from '@/components/layout/breadcrumbs';
 import { site } from '@/data/site';
 import { assertMeta, type PageMeta } from '@/layouts/lab';
+import { videoUrl } from '@/lib/video';
 import {
   breadcrumbList,
   createGraph,
   person,
+  videoObject,
   webPage,
   webSite,
   type JsonLdGraph,
@@ -126,7 +128,22 @@ export function listVideos(
   ];
 }
 
-export function workGraph(): JsonLdGraph {
+/** A video without a project, as /work describes it in JSON-LD (P2.WORK.06). */
+export interface WorkGraphVideo {
+  client: string;
+  file: string;
+  title: string;
+  description: string;
+  poster: { src: string };
+  durationSeconds: number;
+  addedAt: Date | string;
+}
+
+/**
+ * Only the videos without a project get a VideoObject here: the others are described on their case
+ * study, and one video should not be declared by two pages.
+ */
+export function workGraph(videos: readonly WorkGraphVideo[] = []): JsonLdGraph {
   return createGraph([
     webSite(),
     person(),
@@ -138,5 +155,17 @@ export function workGraph(): JsonLdGraph {
       description: WORK_META.description,
       breadcrumb: true,
     }),
+    ...videos.map((video) =>
+      videoObject({
+        path: WORK_PATH,
+        source: { url: videoUrl(video.file) },
+        name: `${video.client}: ${video.title}`,
+        description: video.description,
+        // Without the query Astro adds in dev, so the URL is the same in every build.
+        thumbnailUrl: video.poster.src.split(/[?#]/)[0] ?? video.poster.src,
+        uploadDate: video.addedAt,
+        durationSeconds: video.durationSeconds,
+      }),
+    ),
   ]);
 }

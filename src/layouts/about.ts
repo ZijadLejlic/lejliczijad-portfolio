@@ -4,6 +4,7 @@
 // /faq and /process.
 
 import type { BreadcrumbItem } from '@/components/layout/breadcrumbs';
+import { KNOWS_ABOUT } from '@/lib/seo/home-graph';
 import { pageExists } from '@/lib/seo/llms-txt';
 import { assertMeta, type PageMeta } from '@/layouts/lab';
 import {
@@ -165,7 +166,7 @@ export const ABOUT_ABROAD: readonly AboutItem[] = [
 export function aboutGraph(): JsonLdGraph {
   return createGraph([
     webSite(),
-    person(),
+    person({ knowsAbout: [...KNOWS_ABOUT] }),
     breadcrumbList(ABOUT_BREADCRUMBS),
     profilePage({
       path: ABOUT_PATH,
