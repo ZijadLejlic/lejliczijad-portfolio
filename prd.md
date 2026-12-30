@@ -716,7 +716,7 @@ Svaka stranica usluge:
 - [ ] **P2.BLOG.06** Članak 2: "How Much Does a Custom Web App Cost in 2027?" (podržava lead magnet i kalkulator) · Ko: A+Z
 - [ ] **P2.BLOG.07** Članak 3: "Building a Booking System That Actually Gets Used" (Rezervacija) · Ko: A+Z
 - [ ] **P2.BLOG.08** Sekcija Insights na Home (3 najnovija) · Ko: A
-- [ ] **P2.BLOG.09** IndexNow ping pri deployu novih članaka · Ko: A
+- [~] **P2.BLOG.09** IndexNow ping pri deployu novih članaka · Ko: A (agent: claude, 2026-12-30)
 
 #### P2.EST: Kalkulator procjene
 - [x] **P2.EST.01** Zijad pregleda i potvrdi tabelu sati i množioce iz privatnog `content/intake/pricing.md` (model u [tech.md §11](tech.md#11-kalkulator-procjene)) · Ko: Z · Gotovo kad: tabela ima oznaku "approved". · **Bilješka (2026-12-26):** Zijad je odobrio brojke bez izmjena i razjasnio popust za seriju videa, uključene stranice, dodatke za video i zaokruživanje fast-track sedmica.
