@@ -90,5 +90,11 @@ describe('about page data', () => {
       'ProfilePage',
     ]);
     expect(nodes[3]?.mainEntity).toEqual({ '@id': nodes[1]?.['@id'] });
+    // P1.ABOUT.07
+    expect(nodes[1]).toMatchObject({
+      jobTitle: expect.any(String),
+      sameAs: expect.arrayContaining([expect.stringContaining('linkedin.com')]),
+      knowsAbout: expect.arrayContaining(['Web application development']),
+    });
   });
 });
