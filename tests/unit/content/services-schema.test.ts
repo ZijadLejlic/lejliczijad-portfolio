@@ -64,6 +64,12 @@ describe('services schema', () => {
     ]);
   });
 
+  it('allows up to four distinct videos', () => {
+    expect(pathsOf(schema, { ...valid(), videos: ['a.mp4'] })).toEqual([]);
+    expect(pathsOf(schema, { ...valid(), videos: ['a.mp4', 'a.mp4'] })).toEqual(['videos']);
+    expect(pathsOf(schema, { ...valid(), videos: ['a', 'b', 'c', 'd', 'e'] })).toEqual(['videos']);
+  });
+
   it('only accepts a positive whole-euro starting price', () => {
     expect(pathsOf(schema, { ...valid(), fromPrice: 0 })).toEqual(['fromPrice']);
     expect(pathsOf(schema, { ...valid(), fromPrice: 999.5 })).toEqual(['fromPrice']);

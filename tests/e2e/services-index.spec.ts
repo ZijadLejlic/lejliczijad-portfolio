@@ -33,10 +33,10 @@ test.describe('services overview', () => {
     await expect(page.getByRole('radio', { name: 'Custom web app (MVP)' })).toBeChecked();
   });
 
-  test('Home card links jump to the matching card', async ({ page }) => {
+  test('Home card links open the service page', async ({ page }) => {
     await page.goto('/');
     const link = page.locator('[data-service="promo-videos"] a');
-    await expect(link).toHaveAttribute('href', '/services#promo-videos');
+    await expect(link).toHaveAttribute('href', '/services/promo-videos');
   });
 
   for (const width of [320, 375, 1280]) {
