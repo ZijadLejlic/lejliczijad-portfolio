@@ -53,7 +53,7 @@ function setupPage(): (() => void) | undefined {
   const videos = controlled[1];
   if (!bar || !list || buttons.length === 0) return undefined;
 
-  const cards = Array.from(list.querySelectorAll<HTMLElement>(':scope > [data-project-types]'));
+  const cards = Array.from(list.querySelectorAll<HTMLElement>(':scope > [data-project-type]'));
   const videoCount = Number(videos?.getAttribute(WORK_VIDEO_COUNT_ATTR) ?? 0);
   // The Videos section leaves and returns as one item.
   const items = videos ? [...cards, videos] : cards;
@@ -67,7 +67,7 @@ function setupPage(): (() => void) | undefined {
 
   function toggle(filter: WorkFilter): void {
     for (const item of items) {
-      const shown = matchesFilter(filter, item.dataset.projectTypes);
+      const shown = matchesFilter(filter, item.dataset.projectType);
       item.toggleAttribute(WORK_ITEM_HIDDEN_ATTR, !shown);
     }
     for (const button of buttons) {
@@ -79,7 +79,7 @@ function setupPage(): (() => void) | undefined {
   function announce(filter: WorkFilter): void {
     if (!status) return;
     status.textContent = resultText(filter, {
-      projects: cards.filter((card) => matchesFilter(filter, card.dataset.projectTypes)).length,
+      projects: cards.filter((card) => matchesFilter(filter, card.dataset.projectType)).length,
       videos: matchesFilter(filter, 'video') ? videoCount : 0,
     });
   }

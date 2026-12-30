@@ -56,7 +56,8 @@ describe('about page data', () => {
   });
 
   it('uses confirmed work from the About story in the Home teaser', () => {
-    expect(ABOUT_TEASER.lead).toContain('Avicena');
+    // The job at the clinic is explained on /about; here it reads as if he were not for hire.
+    expect(ABOUT_TEASER.lead).not.toMatch(/Avicena|administrator/);
     expect(ABOUT_STORY.join(' ')).toContain('Avicena');
     expect(ABOUT_TEASER.lead).toContain('patient records');
     expect(ABOUT_TEASER.lead).not.toMatch(/\d|python|ankora/i);

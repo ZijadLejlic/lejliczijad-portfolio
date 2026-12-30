@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   CARD_DESCRIPTION_MAX,
+  HEADING_MAX,
   projectIdFromEntry,
   projectSchema,
   SEO_DESCRIPTION_MAX,
@@ -20,6 +21,7 @@ const schema = projectSchema({
 
 const valid = () => ({
   title: 'Example — Clinic Management System',
+  heading: 'Example: clinic management system',
   slug: 'example-clinic-system',
   client: { name: 'Example Clinic', country: 'Germany', industry: 'Healthcare' },
   type: 'app',
@@ -110,6 +112,8 @@ describe('projects schema', () => {
   );
 
   it('requires a short, nonblank business-purpose description', () => {
+    expect(paths({ ...valid(), heading: undefined })).toEqual(['heading']);
+    expect(paths({ ...valid(), heading: 'x'.repeat(HEADING_MAX + 1) })).toEqual(['heading']);
     expect(paths({ ...valid(), cardDescription: undefined })).toEqual(['cardDescription']);
     expect(paths({ ...valid(), cardDescription: '   ' })).toEqual(['cardDescription']);
     expect(paths({ ...valid(), cardDescription: 'x'.repeat(CARD_DESCRIPTION_MAX + 1) })).toEqual([

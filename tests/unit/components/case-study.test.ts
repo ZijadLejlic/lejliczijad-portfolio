@@ -7,6 +7,7 @@ import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.ast
 import BeforeAfter from '@/components/case-study/BeforeAfter.astro';
 import Feature from '@/components/case-study/Feature.astro';
 import Gallery from '@/components/case-study/Gallery.astro';
+import Lightbox from '@/components/case-study/Lightbox.astro';
 import Metric from '@/components/case-study/Metric.astro';
 import ProjectVideos from '@/components/case-study/ProjectVideos.astro';
 import Quote from '@/components/case-study/Quote.astro';
@@ -18,6 +19,7 @@ import {
   metricValue,
   youtubeWatchUrl,
 } from '@/components/case-study/case-study';
+import { lightboxFit } from '@/components/case-study/lightbox';
 
 import Example from '../../fixtures/case-study/example.mdx';
 import after from '../../fixtures/case-study/images/after.png';
@@ -124,6 +126,9 @@ describe('Feature', () => {
     expect(html).toContain('feature--media');
     expect(html).toContain('aria-label="View larger image: Booking screen"');
     expect(html).toContain('data-astro-prefetch="false"');
+    expect(html).toMatch(/data-lightbox-width="\d+" data-lightbox-height="\d+"/);
+    // The name is on the link; the visible part is an icon, not a line of text under every image.
+    expect(html).not.toContain('>View larger image<');
   });
 
   it('supports h4, reverse order and no image', async () => {
@@ -134,6 +139,22 @@ describe('Feature', () => {
     expect(html).toContain('feature--reverse');
     expect(html).not.toContain('<picture');
     expect(html).not.toContain('feature--media');
+  });
+});
+
+describe('Lightbox', () => {
+  it('scrolls almost square screenshots instead of shrinking them to the screen height', () => {
+    expect(lightboxFit(1440, 900)).toBe('screen');
+    expect(lightboxFit(780, 1590)).toBe('screen');
+    expect(lightboxFit(1580, 1400)).toBe('width');
+  });
+
+  it('is a closed, named dialog with a close button and no image yet', async () => {
+    const html = await container.renderToString(Lightbox);
+    expect(html).toMatch(/<dialog[^>]*aria-label="Larger image"/);
+    expect(html).not.toMatch(/<dialog[^>]*\sopen/);
+    expect(html).toContain('aria-label="Close image"');
+    expect(html).not.toContain('<img');
   });
 });
 

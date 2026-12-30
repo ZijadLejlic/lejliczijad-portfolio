@@ -38,9 +38,14 @@ export const REVEAL_WORD_DISTANCE_PERCENT = 40;
  * the top). `clamp()` keeps the start inside the scrollable range, so an element near the end of a
  * short page still reveals.
  */
-export const REVEAL_START = 'clamp(top bottom)';
-/** A jump past this entrance zone must show the entire group in the same scroll update. */
-export const REVEAL_END = 'clamp(top 85%)';
+export const REVEAL_START = 'clamp(top 88%)';
+/**
+ * An element whose top is already above this line (share of the viewport height) when its reveal
+ * starts was reached by a jump (anchor, End key, scrollbar), not by scrolling. It is shown at once,
+ * so nobody waits for text in the middle of the screen. Normal scrolling never crosses the distance
+ * between REVEAL_START and this line in one frame, so it always gets the whole animation.
+ */
+export const REVEAL_JUMP_LINE = 0.6;
 /**
  * The title of the flight (P1.FX.24): how small its words start (far away), how much larger than
  * its place the title gets in the tunnel, and the blur its words fade in from.
@@ -55,6 +60,11 @@ export const FLIGHT_WORDS_WAIT = 0.15;
 export const SCROLL_OUT_SHIFT = 0.12;
 
 export type RevealAttributes = Record<typeof REVEAL_ATTRIBUTE, RevealKind>;
+
+/** True when a reveal starts so far up the screen that only a scroll jump can have caused it. */
+export function isScrollJump(top: number, viewportHeight: number): boolean {
+  return top < viewportHeight * REVEAL_JUMP_LINE;
+}
 
 /** Attributes a component spreads on an element to reveal it on scroll. */
 export function revealAttributes(kind: RevealKind = 'fade'): RevealAttributes {

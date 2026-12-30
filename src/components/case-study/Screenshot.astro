@@ -1,15 +1,22 @@
 ---
+// A screenshot in a case study with a larger view (P4.REF.12). It is a link to the large file;
+// lightbox-controller.ts opens it over the page when the layout has a Lightbox.
 import { getImage } from 'astro:assets';
+
 import Picture from '@/components/media/Picture.astro';
+import Icon from '@/components/ui/Icon.astro';
+
 import type { CaseStudyImage } from './case-study';
+import { LIGHTBOX_HEIGHT_ATTR, LIGHTBOX_MAX_WIDTH, LIGHTBOX_WIDTH_ATTR } from './lightbox';
 
 interface Props extends CaseStudyImage {
   sizes: string;
 }
 
 const { src, alt, sizes } = Astro.props;
-// Use the existing largest responsive candidate, not the unoptimized original.
-const detail = await getImage({ src, width: Math.min(src.width, 1200), format: 'webp' });
+const width = Math.min(src.width, LIGHTBOX_MAX_WIDTH);
+const height = Math.round((width * src.height) / src.width);
+const detail = await getImage({ src, width, format: 'webp' });
 ---
 
 <a
@@ -18,18 +25,21 @@ const detail = await getImage({ src, width: Math.min(src.width, 1200), format: '
   data-astro-reload
   data-astro-prefetch="false"
   aria-label={`View larger image: ${alt}`}
+  {...{ [LIGHTBOX_WIDTH_ATTR]: width, [LIGHTBOX_HEIGHT_ATTR]: height }}
 >
   <Picture src={src} alt={alt} sizes={sizes} class="screenshot__image" />
-  <span class="screenshot__action">View larger image</span>
+  <span class="screenshot__action">
+    <Icon name="maximize-2" size="md" />
+  </span>
 </a>
 
 <style>
   .screenshot {
-    display: grid;
-    gap: var(--space-2);
+    position: relative;
+    display: block;
     min-inline-size: 0;
     color: var(--color-text);
-    text-decoration: none;
+    cursor: zoom-in;
   }
 
   .screenshot :global(.screenshot__image) {
@@ -41,11 +51,15 @@ const detail = await getImage({ src, width: Math.min(src.width, 1200), format: '
   }
 
   .screenshot__action {
-    justify-self: end;
-    padding: var(--space-2);
-    font-size: var(--text-small);
-    text-decoration: underline;
+    position: absolute;
+    inset-block-end: var(--space-3);
+    inset-inline-end: var(--space-3);
+    display: grid;
+    place-items: center;
+    inline-size: var(--control-height-sm);
+    block-size: var(--control-height-sm);
     background-color: var(--color-surface-1);
-    border-radius: var(--radius-sm);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
   }
 </style>

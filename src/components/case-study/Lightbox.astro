@@ -1,0 +1,92 @@
+---
+// The larger view of a screenshot, over the page (P4.REF.12). CaseStudyLayout renders one per page;
+// lightbox-controller.ts puts the clicked image in it. Without JavaScript it never opens and the
+// screenshot links lead to the image file.
+import Icon from '@/components/ui/Icon.astro';
+import { MODAL_BACKDROP_CLOSE_ATTR, MODAL_CLOSE_ATTR } from '@/components/ui/modal';
+import '@/styles/modal.css';
+
+import { LIGHTBOX_ID, LIGHTBOX_VIEW_ATTR } from './lightbox';
+---
+
+<dialog
+  id={LIGHTBOX_ID}
+  class="modal lightbox"
+  aria-label="Larger image"
+  data-motion="fade"
+  {...{ [MODAL_BACKDROP_CLOSE_ATTR]: '' }}
+>
+  <div class="modal__panel">
+    <button
+      type="button"
+      class="modal__close lightbox__close"
+      aria-label="Close image"
+      {...{ [MODAL_CLOSE_ATTR]: '' }}
+    >
+      <Icon name="x" size="md" />
+    </button>
+    {/* eslint-disable astro/jsx-a11y/no-noninteractive-tabindex -- a wide image pans in this box on a phone, and a keyboard can only scroll what it can focus */}
+    <div
+      class="lightbox__view"
+      role="group"
+      aria-label="Image"
+      tabindex="0"
+      {...{ [LIGHTBOX_VIEW_ATTR]: '' }}
+    ></div>
+    {/* eslint-enable astro/jsx-a11y/no-noninteractive-tabindex */}
+  </div>
+</dialog>
+
+<script>
+  import { installLightbox } from './lightbox-controller';
+
+  installLightbox(document);
+</script>
+
+<style>
+  .lightbox {
+    inline-size: fit-content;
+    max-inline-size: calc(100% - 2 * var(--gutter));
+  }
+
+  .lightbox__close {
+    align-self: flex-end;
+    margin: 0;
+  }
+
+  .lightbox__view {
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border-end-start-radius: var(--radius-lg);
+    border-end-end-radius: var(--radius-lg);
+  }
+
+  /* The image is created by the controller. As large as the file and the screen allow; the last
+     term is the height left under the close button, turned into a width. */
+  .lightbox__view :global(.lightbox__image) {
+    --lightbox-fit-height: calc(
+      (100dvh - 2 * var(--gutter) - var(--control-height-md) - var(--space-2)) *
+        var(--lightbox-ratio)
+    );
+
+    display: block;
+    inline-size: min(var(--lightbox-width), 48rem, var(--lightbox-fit-height));
+    max-inline-size: none;
+    block-size: auto;
+  }
+
+  @media (width >= 48em) {
+    .lightbox__view :global(.lightbox__image) {
+      inline-size: min(
+        var(--lightbox-width),
+        100vw - 2 * var(--gutter) - var(--space-5),
+        var(--lightbox-fit-height)
+      );
+    }
+
+    .lightbox__view :global(.lightbox__image[data-lightbox-fit='width']) {
+      inline-size: min(var(--lightbox-width), 100vw - 2 * var(--gutter) - var(--space-5));
+    }
+  }
+</style>

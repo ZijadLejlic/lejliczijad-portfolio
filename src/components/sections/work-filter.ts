@@ -8,19 +8,6 @@ export const WORK_TYPES = ['app', 'website', 'video'] as const;
 export type WorkType = (typeof WORK_TYPES)[number];
 export type WorkFilter = 'all' | WorkType;
 
-/** Keep the primary type for case study presentation and derive listing categories from deliverables. */
-export function projectWorkTypes(project: {
-  type: WorkType;
-  services: readonly string[];
-}): WorkType[] {
-  return WORK_TYPES.filter(
-    (type) =>
-      type === project.type ||
-      (type === 'app' && project.services.includes('web-app-development')) ||
-      (type === 'website' && project.services.includes('website-development')),
-  );
-}
-
 /** Root of the tab bar. */
 export const WORK_FILTER_ATTR = 'data-work-filter';
 /** Set by the controller. Until then the bar is invisible but keeps its place, so no card moves. */
@@ -87,8 +74,8 @@ export function filterUrl(filter: WorkFilter, current: URL | string): string {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
-export function matchesFilter(filter: WorkFilter, types: string | null | undefined): boolean {
-  return filter === 'all' || (types?.split(' ').includes(filter) ?? false);
+export function matchesFilter(filter: WorkFilter, type: string | null | undefined): boolean {
+  return filter === 'all' || filter === type;
 }
 
 /** How many shown projects and how many videos in the Videos section. */

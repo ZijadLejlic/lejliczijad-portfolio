@@ -49,7 +49,7 @@ test.describe('VideoPlayer', () => {
     ['limont', 1],
     ['rezervacija', 1],
   ] as const) {
-    test(`displays all video posters before the case study body for ${slug}`, async ({ page }) => {
+    test(`displays all video posters after the case study body for ${slug}`, async ({ page }) => {
       const requests: string[] = [];
       page.on('request', (request) => requests.push(new URL(request.url()).pathname));
       await page.goto(`/work/${slug}`);
@@ -73,7 +73,7 @@ test.describe('VideoPlayer', () => {
           const body = document.querySelector('.case-study__body');
           return (
             body !== null &&
-            Boolean(element.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING)
+            Boolean(element.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_PRECEDING)
           );
         }),
       ).toBe(true);

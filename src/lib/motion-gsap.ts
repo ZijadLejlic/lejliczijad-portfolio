@@ -27,13 +27,13 @@ import {
   REVEAL_ATTRIBUTE,
   REVEAL_DISTANCE_PX,
   REVEAL_DURATION_S,
-  REVEAL_END,
   REVEAL_STAGGER_S,
   REVEAL_START,
   REVEAL_STATE_ATTRIBUTE,
   REVEAL_WORD_DISTANCE_PERCENT,
   SCROLL_OUT_ATTRIBUTE,
   SCROLL_OUT_SHIFT,
+  isScrollJump,
   parseReveal,
   startsBelowFold,
   type RevealKind,
@@ -62,12 +62,13 @@ function revealTween(
     scrollTrigger: {
       trigger: element,
       start: REVEAL_START,
-      end: REVEAL_END,
       once: true,
-      // A jump past both boundaries enters with progress 1. `once` then kills the trigger, so
-      // onLeave never runs. Completing here restores the SplitText heading and clears the styles.
+      // After a jump the group is completed here, which also restores the SplitText heading and
+      // clears the styles. Never complete it later (onLeave): that would cut a running reveal.
       onEnter: (trigger) => {
-        if (trigger.progress === 1) trigger.animation?.progress(1);
+        if (isScrollJump(element.getBoundingClientRect().top, window.innerHeight)) {
+          trigger.animation?.progress(1);
+        }
       },
     },
     onComplete: onDone,

@@ -8,8 +8,8 @@
 // CASE_STUDY_MDX_COMPONENTS) tells the story in between:
 //    1 hero (client, outcome, summary, cover)     layout
 //    2 compact project details                    layout (Summary)
-//      videos made for the client                layout (`videos`, ADR-029), only when there are any
 //    3–10 challenge … video walkthrough           MDX body, `##` headings checked in order
+//      videos made for the client                layout (`videos`, ADR-029), only when there are any
 //   11 testimonial                                layout (Quote, verbatim from the collection)
 //   12 next project                               layout; the page passes `next` (P1.WORK.05).
 //      The closing CTA (Book a call) is the site footer's, right below, so it is not repeated.
@@ -19,6 +19,7 @@ import type { MarkdownHeading } from 'astro';
 import type { CollectionEntry } from 'astro:content';
 
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import Lightbox from '@/components/case-study/Lightbox.astro';
 import ProjectVideos from '@/components/case-study/ProjectVideos.astro';
 import Quote from '@/components/case-study/Quote.astro';
 import Summary from '@/components/case-study/Summary.astro';
@@ -116,7 +117,7 @@ const jsonLd = caseStudyGraph(
       <Stack gap={3} align="start">
         <Eyebrow tone="accent">{project.cardDescription}</Eyebrow>
         <Heading level={1} class="case-study__title">
-          {project.client.name}
+          {project.heading}
         </Heading>
         <Text size="lead" shield="text" measure class="case-study__outcome">
           {project.outcome}
@@ -159,13 +160,13 @@ const jsonLd = caseStudyGraph(
     />
   </Section>
 
-  {videos.length > 0 && <ProjectVideos videos={videos} />}
-
   <Section spacing="compact">
     <div class="case-study__body">
       <slot />
     </div>
   </Section>
+
+  {videos.length > 0 && <ProjectVideos videos={videos} />}
 
   {testimonial && (
     <Section spacing="compact" aria-labelledby="case-study-testimonial-title">
@@ -217,6 +218,8 @@ const jsonLd = caseStudyGraph(
       </Button>
     </Stack>
   </Section>
+
+  <Lightbox />
 </BaseLayout>
 
 <style>

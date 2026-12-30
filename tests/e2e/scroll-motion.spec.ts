@@ -74,6 +74,35 @@ test.describe('scroll motion with motion allowed', () => {
     expect(result).toEqual(['done', 0]);
   });
 
+  test('plays the whole reveal when the visitor scrolls normally', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'mouse wheel');
+    await page.goto(withFxOff('/contact'));
+    const info = page.locator('#contact-info-title');
+    await expect(info).toHaveAttribute(STATE, 'pending');
+    // From the first visible change to the end: a cut reveal is much shorter than its 0.32 s.
+    const duration = info.evaluate(
+      (heading, state) =>
+        new Promise<number>((resolve) => {
+          let start = 0;
+          const tick = (now: number): void => {
+            const word = heading.firstElementChild;
+            if (!start && word && Number(getComputedStyle(word).opacity) > 0) start = now;
+            if (heading.getAttribute(state) === 'done') resolve(start ? now - start : 0);
+            else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }),
+      STATE,
+    );
+    await page.mouse.move(640, 400);
+    for (let step = 0; step < 60; step += 1) {
+      if ((await info.getAttribute(STATE)) === 'done') break;
+      await page.mouse.wheel(0, 100);
+      await page.waitForTimeout(50);
+    }
+    expect(await duration).toBeGreaterThan(250);
+  });
+
   test('reveals on the next page after a client-side navigation', async ({ page }) => {
     await page.goto(withFxOff('/contact'));
     await expect(page.locator('#contact-info-title')).toHaveAttribute(STATE, 'pending');

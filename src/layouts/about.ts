@@ -21,7 +21,7 @@ export const RESUME_PATH = '/resume';
 
 export const ABOUT_TEASER = {
   title: 'Meet the developer behind the work',
-  lead: 'I’m Zijad Lejlić, a full-stack developer and IT administrator at Avicena. I build websites and business applications around real workflows, from patient records to fuel inventory and invoicing.',
+  lead: 'I’m Zijad Lejlić, a full-stack developer. I build websites and business applications around real workflows, from patient records to fuel inventory and invoicing.',
   aboutLabel: 'More about me',
 } as const;
 
