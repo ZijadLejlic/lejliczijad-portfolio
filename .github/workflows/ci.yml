@@ -87,6 +87,9 @@ jobs:
       - name: Headings and internal links (one h1, no skipped levels, no orphans)
         run: pnpm check:headings
 
+      - name: Structured data (one JSON-LD graph per page, known types and properties)
+        run: pnpm check:schema
+
       - name: Internal links (no broken link, image or #fragment)
         run: pnpm check:links
 
