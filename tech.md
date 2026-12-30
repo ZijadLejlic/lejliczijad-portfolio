@@ -1252,6 +1252,8 @@ Procjena se računa samo na serveru, a brojke su u Worker tajni `ESTIMATE_PRICIN
 - `llms.txt` (llmstxt.org): H1 s imenom, blockquote s odobrenim Home meta opisom (`HOME_META`), usluge (`KNOWS_ABOUT`), stranice i kontakt (email i dva Cal.com linka iz `site.ts`). Stranica se lista samo ako njen route fajl postoji u `src/pages` (`import.meta.glob`, `pageExists()`), pa fajl nikad ne oglašava 404; dinamičke rute (`work/[slug]`) se ne listaju. Novu stranicu treba dodati u `PAGES`.
 - `security.txt` (RFC 9116): `Contact` (mailto i GitHub private vulnerability reporting), `Expires` (vrijeme builda + 364 dana; svaki deploy ga obnavlja, pa sajt koji se mjesecima ne deploya mora dobiti deploy prije isteka), `Preferred-Languages: en`, `Canonical`. `Policy` se dodaje kad postoji politika objave ranjivosti; potpis (PGP) se ne koristi.
 - IndexNow: ključ u `public/<key>.txt` i ping nakon produkcijskog deploya za izmijenjene URL-ove (GitHub Action).
+
+**Implementacija (P2.BLOG.09):** `scripts/seo/indexnow.ts` u produkcijskom jobu `deploy.yml`: `snapshot` prije deploya sačuva živi sitemap, `ping` poslije smoke testa pošalje na `api.indexnow.org` samo nove, izmijenjene (`lastmod` iz gita) i uklonjene URL-ove. Ključ je javan i piše samo u `public/<ključ>.txt`. Oba koraka su `continue-on-error`: neuspio ping ne ruši deploy. Testovi u `tests/unit/indexnow.test.ts`.
 - Hreflang: komponenta je spremna. Dok postoji samo EN, emituje se `en` + `x-default` (oba na isti URL).
 - Slike: opisni `alt` (bez "image of"), imena fajlova kebab-case i opisna, `width`/`height` uvijek postavljeni.
 - Interni linkovi: svaki case study linkuje na 1–2 usluge i obrnuto; svaki članak na ≥ 1 case study i ≥ 1 uslugu; nema siročadi stranica (CI skripta).

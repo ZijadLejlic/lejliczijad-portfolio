@@ -7,8 +7,9 @@
 #   is posted as one PR comment that is edited on every push.
 # - `preview-cleanup`: deletes the Preview when the PR is closed or merged.
 # - `production`: every push to main runs `build:prod` (content guard, P1.ENV.18) and
-#   `cf deploy`, then smoke-tests `/` and `/api/health`. While any `TODO(content)` is left,
-#   `build:prod` fails and nothing is deployed, on purpose.
+#   `cf deploy`, smoke-tests `/` and `/api/health`, then tells IndexNow which pages changed
+#   (P2.BLOG.09). While any `TODO(content)` is left, `build:prod` fails and nothing is deployed, on
+#   purpose.
 #
 # Secrets (Zijad sets them; agents never see the values): CLOUDFLARE_API_TOKEN (Account → Workers
 # Scripts: Edit and Account Settings: Read, one account only) and CLOUDFLARE_ACCOUNT_ID. PRs from
@@ -239,6 +240,12 @@ jobs:
       - name: Build (production)
         run: pnpm build:prod
 
+      # The sitemap as it is now, to compare with after the deploy (P2.BLOG.09). Search engine pings
+      # are a bonus: neither this step nor the last one may fail a deploy.
+      - name: Snapshot sitemap for IndexNow
+        continue-on-error: true
+        run: node scripts/seo/indexnow.ts snapshot "$RUNNER_TEMP/sitemap-before.json"
+
       - name: Deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -271,3 +278,9 @@ jobs:
             || { echo "::error::Production /robots.txt does not link the sitemap"; exit 1; }
           curl --fail --silent --show-error "$BASE_URL/sitemap-index.xml" | grep -q '<sitemapindex' \
             || { echo "::error::Production /sitemap-index.xml is not a sitemap index"; exit 1; }
+
+      # Only pages that were added, changed or removed (tech.md §12.3). A failure shows as a warning
+      # on the run; the engines still find the change through the sitemap.
+      - name: Ping IndexNow
+        continue-on-error: true
+        run: node scripts/seo/indexnow.ts ping "$RUNNER_TEMP/sitemap-before.json"
