@@ -1254,7 +1254,7 @@ Procjena se računa samo na serveru, a brojke su u Worker tajni `ESTIMATE_PRICIN
 - IndexNow: ključ u `public/<key>.txt` i ping nakon produkcijskog deploya za izmijenjene URL-ove (GitHub Action).
 - Hreflang: komponenta je spremna. Dok postoji samo EN, emituje se `en` + `x-default` (oba na isti URL).
 - Slike: opisni `alt` (bez "image of"), imena fajlova kebab-case i opisna, `width`/`height` uvijek postavljeni.
-- Interni linkovi: svaki case study linkuje na 1–2 usluge i obrnuto; svaki članak na ≥ 1 case study i ≥ 1 uslugu; nema siročadi stranica (CI skripta).
+- Interni linkovi: svaki case study linkuje na ≥ 1 uslugu i obrnuto; svaki članak na ≥ 1 case study i ≥ 1 uslugu; nema siročadi stranica (CI skripta). Matrica i pravila: [docs/seo/internal-links.md](docs/seo/internal-links.md) (P2.SEO.04). `serviceLinks()` (`src/layouts/service.ts`) linkuje usluge u sažetku case studyja, a `articlesLinkingTo()` (`src/layouts/post.ts`) i `RelatedArticles.astro` prikazuju članke koji u tekstu linkuju na taj case study ili uslugu.
 - Headingi: tačno jedan `h1`, bez preskakanja nivoa (CI skripta).
 
 ---

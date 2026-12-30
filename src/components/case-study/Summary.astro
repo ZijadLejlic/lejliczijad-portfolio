@@ -4,13 +4,15 @@
 // readers pair each label with its value.
 import { trackAttributes } from '@/lib/analytics';
 
+import type { ServiceLink } from '@/layouts/service';
+
 import { linkHost } from './case-study';
 
 interface Props {
   client: string;
   industry: string;
-  /** Service names as shown to visitors, e.g. "Web app development". */
-  services: string[];
+  /** Service names as shown to visitors, linked when the service has its own page. */
+  services: readonly ServiceLink[];
   timeline: string;
   stack: string[];
   role: string;
@@ -42,7 +44,15 @@ const LIST_ROLE = 'list';
       <dd>
         <ul role={LIST_ROLE} class="summary__inline">
           {services.map((service) => (
-            <li>{service}</li>
+            <li>
+              {service.href ? (
+                <a href={service.href} data-astro-prefetch="hover">
+                  {service.label}
+                </a>
+              ) : (
+                service.label
+              )}
+            </li>
           ))}
         </ul>
       </dd>
@@ -150,6 +160,12 @@ const LIST_ROLE = 'list';
     flex-wrap: wrap;
     gap: 0 var(--space-1);
     padding: 0;
+  }
+
+  /* WCAG 2.5.8: at least 24 px tall, also when the services wrap onto their own lines. */
+  .summary__inline a {
+    display: inline-block;
+    padding-block: var(--space-1);
   }
 
   /* Comma separators are visual only; the list semantics already separate the items. */

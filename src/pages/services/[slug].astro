@@ -7,12 +7,14 @@ import type { GetStaticPaths } from 'astro';
 
 import ServiceLayout from '@/layouts/ServiceLayout.astro';
 import { isPublished } from '@/layouts/case-study';
-import { estimatePageExists, pickVideos } from '@/layouts/service';
+import { articlesLinkingTo, isPublishedPost } from '@/layouts/post';
+import { estimatePageExists, pickVideos, servicePath } from '@/layouts/service';
 import { listVideos } from '@/layouts/work';
 import { isProduction } from '@/lib/deploy-env';
 
 export const getStaticPaths = (async () => {
   const services = await getCollection('services');
+  const posts = await getCollection('posts', ({ data }) => isPublishedPost(data, isProduction));
   const allVideos = listVideos(
     (await getCollection('projects'))
       .map((entry) => entry.data)
@@ -26,12 +28,13 @@ export const getStaticPaths = (async () => {
         .map((project) => project.data)
         .filter((project) => isPublished(project, isProduction));
       const videos = pickVideos(allVideos, entry.data.videos ?? []);
-      return { params: { slug: entry.id }, props: { entry, projects, videos } };
+      const articles = articlesLinkingTo(posts, servicePath(entry.id));
+      return { params: { slug: entry.id }, props: { entry, projects, videos, articles } };
     }),
   );
 }) satisfies GetStaticPaths;
 
-const { entry, projects, videos } = Astro.props;
+const { entry, projects, videos, articles } = Astro.props;
 const { Content } = await render(entry);
 const routeFiles = Object.keys(import.meta.glob('/src/pages/**/*.astro'));
 ---
@@ -40,6 +43,7 @@ const routeFiles = Object.keys(import.meta.glob('/src/pages/**/*.astro'));
   service={entry.data}
   projects={projects}
   videos={videos}
+  articles={articles}
   estimate={estimatePageExists(routeFiles)}
 >
   <Content />

@@ -57,6 +57,23 @@ export function serviceName(slug: ServiceSlug): string {
   return name;
 }
 
+export interface ServiceLink {
+  label: string;
+  /** Missing while the service has no page of its own, so a case study never links to a 404. */
+  href?: string;
+}
+
+/** The services of a case study, each linked to its page once that exists (P2.SEO.04). */
+export function serviceLinks(
+  slugs: readonly ServiceSlug[],
+  published: ReadonlySet<string>,
+): ServiceLink[] {
+  return slugs.map((slug) => ({
+    label: serviceName(slug),
+    ...(published.has(slug) && { href: servicePath(slug) }),
+  }));
+}
+
 /**
  * The videos a service page shows, in the order the service lists them. An unknown file name stops
  * the build, so a renamed video can't silently disappear from the page.

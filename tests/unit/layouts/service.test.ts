@@ -6,6 +6,7 @@ import {
   pickVideos,
   serviceBreadcrumbs,
   serviceGraph,
+  serviceLinks,
   serviceName,
   servicePath,
 } from '@/layouts/service';
@@ -23,6 +24,13 @@ describe('service paths', () => {
   it('names a service the way the Home section does', () => {
     expect(serviceName('web-app-development')).toBe('Web app development');
     expect(serviceName('seo')).toBe('SEO');
+  });
+
+  it('links a case study to the services that have a page', () => {
+    expect(serviceLinks(['seo', 'ai-integration'], new Set(['seo']))).toEqual([
+      { label: 'SEO', href: '/services/seo' },
+      { label: 'AI integration' },
+    ]);
   });
 
   it('links to the calculator only once its page file exists', () => {

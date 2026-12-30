@@ -45,7 +45,10 @@ const container = {
 const SUMMARY = {
   client: 'Demo Clinic',
   industry: 'Healthcare',
-  services: ['Web app development', 'SEO'],
+  services: [
+    { label: 'Web app development', href: '/services/web-app-development' },
+    { label: 'SEO' },
+  ],
   timeline: '4 months',
   stack: ['Astro', 'TypeScript'],
   role: 'Solo full-stack developer',
@@ -87,7 +90,8 @@ describe('Summary', () => {
     }
     expect(html).toMatch(/<a href="https:\/\/www\.example\.com" rel="noopener noreferrer"/);
     expect(html).toContain('>example.com</a>');
-    expect(html).toContain('<li>SEO</li>');
+    expect(html).toMatch(/<a href="\/services\/web-app-development"[^>]*>Web app development<\/a>/);
+    expect(html).toMatch(/<li>\s*SEO\s*<\/li>/);
   });
 
   it('can omit the result when the page leads with it', async () => {

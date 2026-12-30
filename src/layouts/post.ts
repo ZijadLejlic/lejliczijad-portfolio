@@ -144,6 +144,27 @@ export function relatedPosts<T extends RelatedCandidate>(
     .slice(0, max);
 }
 
+/** Site paths a post links to in its MDX body, without the query or the fragment. */
+export function linkedPaths(body: string): Set<string> {
+  return new Set([...body.matchAll(/\]\((\/[^)\s?#]*)/g)].map((match) => match[1] ?? ''));
+}
+
+/**
+ * Newest posts whose body links to `path`, a case study or a service page (P2.SEO.04). The article's
+ * own links decide, so the link back appears by itself when the post is published.
+ */
+export function articlesLinkingTo<T extends { publishedAt: Date }>(
+  entries: readonly { data: T; body?: string | undefined }[],
+  path: string,
+  max: number = RELATED_POSTS_MAX,
+): (T & { minutes: number })[] {
+  return entries
+    .filter((entry) => linkedPaths(entry.body ?? '').has(path))
+    .map((entry) => ({ ...entry.data, minutes: readingMinutes(entry.body ?? '') }))
+    .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())
+    .slice(0, max);
+}
+
 // --- Copy ------------------------------------------------------------------------------------
 
 export const POST_COPY = {
