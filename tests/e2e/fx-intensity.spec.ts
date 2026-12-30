@@ -8,6 +8,10 @@ declare global {
 }
 
 test.use({ reducedMotion: 'no-preference' });
+// CI draws WebGL in software at 2–3 FPS and the loop clamps each frame's delta, so the easing needs
+// more wall time there than on a real device. The target value itself is not loosened.
+const SETTLE = { timeout: 15_000 };
+
 for (const tier of ['high', 'medium', 'low']) {
   test(`Home dims the orbit through the reading sections on ${tier}`, async ({ page }, info) => {
     await page.addInitScript(() => {
@@ -22,6 +26,7 @@ for (const tier of ['high', 'medium', 'low']) {
         return location;
       };
     });
+    test.setTimeout(60_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('/?fx=' + tier);
@@ -42,7 +47,7 @@ for (const tier of ['high', 'medium', 'low']) {
       const middle = (start.getBoundingClientRect().bottom + end.getBoundingClientRect().top) / 2;
       window.scrollBy({ top: middle - innerHeight / 2, behavior: 'instant' });
     });
-    await expect.poll(opacity).toBeCloseTo(hero * (0.3 / 0.75), 2);
+    await expect.poll(opacity, SETTLE).toBeCloseTo(hero * (0.3 / 0.75), 2);
     const fps = await page.evaluate(async () => {
       const start = performance.now();
       let frames = 0;
@@ -55,7 +60,7 @@ for (const tier of ['high', 'medium', 'low']) {
     });
     await info.attach('reading-fps', { body: String(fps), contentType: 'text/plain' });
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await expect.poll(opacity).toBeCloseTo(hero, 2);
+    await expect.poll(opacity, SETTLE).toBeCloseTo(hero, 2);
     expect(errors).toEqual([]);
   });
 }
