@@ -41,6 +41,9 @@ import '@/styles/fonts.css';
 import '@/styles/reset.css';
 import '@/styles/base.css';
 import '@/styles/motion.css';
+// Here and not in VideoPlayer.astro: two pages use the player, so its stylesheet would become one more
+// render-blocking request on every case study with a video.
+import '@/styles/video-player.css';
 import '@/styles/page-transition.css';
 import '@/styles/fx-shield.css';
 
