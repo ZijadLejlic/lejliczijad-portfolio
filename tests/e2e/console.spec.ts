@@ -17,12 +17,14 @@ const NOT_FOUND_PATH = '/this-page-does-not-exist';
 
 const PAGES = [
   { name: 'home', path: '/' },
+  { name: 'about', path: '/about' },
   { name: 'contact', path: '/contact' },
   { name: 'work', path: '/work' },
   { name: 'lab', path: '/lab' },
   { name: 'lab experiment', path: '/lab/face-scan-explained' },
   { name: 'privacy', path: '/privacy' },
   { name: 'terms', path: '/terms' },
+  { name: 'impressum', path: '/impressum' },
   { name: '404', path: NOT_FOUND_PATH },
 ] as const;
 

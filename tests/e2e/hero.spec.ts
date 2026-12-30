@@ -10,6 +10,9 @@ test.describe('Home hero', () => {
     await expect(hero.getByRole('heading', { level: 1 })).toHaveText(
       'One developer. The whole product.',
     );
+    await expect(hero.locator('.hero__lead')).toHaveText(
+      'I build web apps that help your team track orders and inventory, and websites where customers can browse your products and request a quote.',
+    );
     await expect(hero.getByRole('link', { name: 'Book a call' })).toHaveAttribute(
       'href',
       '/contact',

@@ -15,6 +15,12 @@ test.describe('contact page', () => {
     );
     await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Contact');
     await expect(main.getByRole('article', { name: 'Intro call' })).toContainText('15 min');
+    await expect(main.getByRole('article', { name: 'Intro call' })).toContainText(
+      'still exploring an idea',
+    );
+    await expect(main.getByRole('article', { name: 'Project consultation' })).toContainText(
+      'already have a project in mind',
+    );
     await expect(main.getByRole('article', { name: 'Project consultation' })).toContainText(
       '45 min',
     );
@@ -36,7 +42,9 @@ test.describe('contact page', () => {
       'href',
       `mailto:${site.email}`,
     );
-    await expect(main).toContainText('I reply within 24h on business days.');
+    await expect(main.locator('.contact__reply-time')).toHaveText(
+      'I reply within 24h on business days.',
+    );
     await expect(main).toContainText('Available for new projects');
     await expect(main.locator('[data-local-clock]')).toBeVisible();
     await expect(main.locator('[data-local-time]')).toHaveText(/^\d{2}:\d{2}$/);
@@ -129,6 +137,25 @@ test.describe('contact page', () => {
       if (await target.evaluate((el) => el === document.activeElement)) break;
     }
     await expect(target).toBeFocused();
+  });
+
+  test('booking and form actions fill their available width on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto('/contact');
+    const actions = page.locator('.call-card__cta, .contact-form__actions button');
+    await expect(actions).toHaveCount(3);
+    for (const action of await actions.all()) {
+      await expect(action).toBeVisible();
+      const remaining = await action.evaluate((element) => {
+        const parent = element.parentElement;
+        if (!parent) throw new Error('Expected action container.');
+        const styles = getComputedStyle(parent);
+        const contentWidth =
+          parent.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight);
+        return Math.abs(contentWidth - element.getBoundingClientRect().width);
+      });
+      expect(remaining).toBeLessThanOrEqual(1);
+    }
   });
 
   test('does not scroll sideways on narrow and wide screens', async ({ page }) => {

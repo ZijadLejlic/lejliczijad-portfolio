@@ -1,5 +1,5 @@
 // Security headers from tech.md §13.2. Static assets get them from public/_headers; everything the
-// Worker answers (/api/*) gets them from src/middleware.ts. A unit test keeps both copies equal.
+// Worker answers (/api/*, /media/*) gets them from src/middleware.ts. A unit test keeps both copies equal.
 //
 // HSTS has no `preload` until P3.SEC.04 (tech.md §13.2 note). The page Content-Security-Policy is
 // written into the built _headers at build by scripts/security/csp.ts (P3.SEC.02, ADR-020).

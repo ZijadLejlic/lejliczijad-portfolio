@@ -2,6 +2,8 @@ import { z } from 'astro/zod';
 import { describe, expect, it } from 'vitest';
 
 import {
+  CARD_DESCRIPTION_MAX,
+  HEADING_MAX,
   projectIdFromEntry,
   projectSchema,
   SEO_DESCRIPTION_MAX,
@@ -19,6 +21,7 @@ const schema = projectSchema({
 
 const valid = () => ({
   title: 'Example — Clinic Management System',
+  heading: 'Example: clinic management system',
   slug: 'example-clinic-system',
   client: { name: 'Example Clinic', country: 'Germany', industry: 'Healthcare' },
   type: 'app',
@@ -29,6 +32,7 @@ const valid = () => ({
   role: 'Solo full-stack developer',
   services: ['web-app-development'],
   stack: ['Laravel', 'Vue'],
+  cardDescription: 'Patient records and appointments',
   summary: 'Short summary of the project.',
   outcome: 'One-sentence outcome.',
   cover: './cover.png',
@@ -107,6 +111,17 @@ describe('projects schema', () => {
     },
   );
 
+  it('requires a short, nonblank business-purpose description', () => {
+    expect(paths({ ...valid(), heading: undefined })).toEqual(['heading']);
+    expect(paths({ ...valid(), heading: 'x'.repeat(HEADING_MAX + 1) })).toEqual(['heading']);
+    expect(paths({ ...valid(), cardDescription: undefined })).toEqual(['cardDescription']);
+    expect(paths({ ...valid(), cardDescription: '   ' })).toEqual(['cardDescription']);
+    expect(paths({ ...valid(), cardDescription: 'x'.repeat(CARD_DESCRIPTION_MAX + 1) })).toEqual([
+      'cardDescription',
+    ]);
+    expect(paths({ ...valid(), cardDescription: 'x'.repeat(CARD_DESCRIPTION_MAX) })).toEqual([]);
+  });
+
   it('enforces SEO and summary lengths', () => {
     const seo = valid().seo;
     expect(paths({ ...valid(), seo: { ...seo, title: 'x'.repeat(SEO_TITLE_MAX + 1) } })).toEqual([
@@ -154,9 +169,31 @@ describe('projects schema', () => {
     expect(paths({ ...valid(), youtubeId: 'https://youtu.be/dQw4w9WgXcQ' })).toEqual(['youtubeId']);
   });
 
-  it('requires a YouTube ID for video projects', () => {
-    expect(paths({ ...valid(), type: 'video' })).toEqual(['youtubeId']);
+  it('requires a video for video projects', () => {
+    expect(paths({ ...valid(), type: 'video' })).toEqual(['videos']);
     expect(paths({ ...valid(), type: 'video', youtubeId: 'dQw4w9WgXcQ' })).toEqual([]);
+  });
+
+  it('accepts self-hosted videos and rejects paths, odd names and duplicates', () => {
+    const video = {
+      file: 'demo-promo.mp4',
+      title: 'Promo',
+      description: 'A demo promo.',
+      poster: valid().cover,
+      aspect: 'portrait',
+      durationSeconds: 53,
+      addedAt: '2026-12-29',
+    };
+    const withVideos = (...videos: object[]) => paths({ ...valid(), type: 'video', videos });
+    expect(withVideos(video)).toEqual([]);
+    expect(withVideos({ ...video, subtitles: 'demo-promo.en.vtt' })).toEqual([]);
+    expect(withVideos()).toEqual(['videos']);
+    expect(withVideos(video, video)).toEqual(['videos']);
+    for (const file of ['/video/demo.mp4', '../demo.mp4', 'Demo.mp4', 'demo.webm']) {
+      expect(withVideos({ ...video, file })).toEqual(['videos.0.file']);
+    }
+    expect(withVideos({ ...video, aspect: 'square' })).toEqual(['videos.0.aspect']);
+    expect(withVideos({ ...video, durationSeconds: 0 })).toEqual(['videos.0.durationSeconds']);
   });
 
   it('checks dates against each other', () => {

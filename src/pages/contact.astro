@@ -47,6 +47,9 @@ import { CONTACT_PATH, contactGraph } from '@/lib/seo/contact-graph';
         <Text size="lead" tone="muted" shield="muted" measure>
           {CONTACT_COPY.lead}
         </Text>
+        <Text size="small" shield="text" class="contact__reply-time">
+          {CONTACT_COPY.replyTime}
+        </Text>
       </Stack>
     </Stack>
   </Section>
@@ -71,9 +74,6 @@ import { CONTACT_PATH, contactGraph } from '@/lib/seo/contact-graph';
         <Heading level={2} size="h2" id="contact-form-title" {...revealAttributes('words')}>
           {CONTACT_FORM_COPY.title}
         </Heading>
-        <Text tone="muted" shield="muted" measure>
-          {CONTACT_FORM_COPY.lead}
-        </Text>
       </Stack>
       <ContactForm labelledBy="contact-form-title" />
     </Stack>
@@ -100,10 +100,6 @@ import { CONTACT_PATH, contactGraph } from '@/lib/seo/contact-graph';
           </dd>
         </div>
         <div class="contact-info__item">
-          <dt {...fxShieldAttributes('muted')}>Response time</dt>
-          <dd {...fxShieldAttributes('text')}>{CONTACT_COPY.replyTime}</dd>
-        </div>
-        <div class="contact-info__item">
           <dt {...fxShieldAttributes('muted')}>Availability</dt>
           <dd>
             <AvailabilityBadge {...fxShieldAttributes('muted')} />
@@ -123,6 +119,11 @@ import { CONTACT_PATH, contactGraph } from '@/lib/seo/contact-graph';
      the title the same way before the web font arrives (P3.PERF.02). */
   :global(.contact__title) {
     max-inline-size: 11.504em;
+  }
+
+  :global(.contact__reply-time) {
+    padding-inline-start: var(--space-3);
+    border-inline-start: var(--border-width) solid var(--color-accent);
   }
 
   /* Two call types: one column on phones, side by side from tablet up. A fixed two-column grid
@@ -182,7 +183,7 @@ import { CONTACT_PATH, contactGraph } from '@/lib/seo/contact-graph';
 
   @media (width >= 80em) {
     .contact-info {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 </style>

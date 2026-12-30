@@ -52,8 +52,7 @@ const mail = `mailto:${site.email}`;
     .
     {hasImpressum && (
       <Fragment>
-        {' '}
-        My postal address is in the{' '}
+        My name and location are also in the{' '}
         <Link href={IMPRESSUM_PATH} variant="inline">
           Impressum
         </Link>
@@ -170,14 +169,19 @@ const mail = `mailto:${site.email}`;
 
   <h3 id="videos">When you watch a video</h3>
   <p>
-    Videos are hosted on YouTube. Until you press play, the site shows only a still image stored on
-    this site, and nothing is sent to YouTube. When you press play, the video loads from
-    youtube-nocookie.com. From then on Google receives your IP address and browser details, and may
-    store cookies or similar data on your device under its own policy.
+    Project videos are stored on this site. Until you press play, only a still image loads. When you
+    press play, the video comes from this site, and nothing is sent to YouTube or another video
+    service.
   </p>
   <p>
-    <strong>Legal basis:</strong> your consent, given by pressing play (Art. 6(1)(a) GDPR). If you
-    do not press play, nothing loads.
+    If a video is hosted on YouTube instead, nothing is sent to YouTube until you press play. Then
+    the video loads from youtube-nocookie.com. From then on Google receives your IP address and
+    browser details, and may store cookies or similar data on your device under its own policy.
+  </p>
+  <p>
+    <strong>Legal basis:</strong> for videos on this site, my legitimate interest in showing my work
+    (Art. 6(1)(f) GDPR). For videos on YouTube, your consent, given by pressing play (Art. 6(1)(a)
+    GDPR).
   </p>
 
   {hasEstimate && (

@@ -28,7 +28,6 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
     kind: 'about',
     primary: 'web developer from Bosnia and Herzegovina',
     secondary: ['remote web developer in CET timezone'],
-    reserved: true,
   },
   {
     path: '/work',

@@ -1,5 +1,5 @@
-// Home Services section data and rules (P1.HOME.06, prd.md §7.1 and §7.4): four main services and
-// two additional ones. The names match KNOWS_ABOUT in the Home JSON-LD (a test keeps them equal).
+// Home Services section data and rules (P1.HOME.06, prd.md §7.1 and §7.4): two main services and
+// four additional ones. The names match KNOWS_ABOUT in the Home JSON-LD (a test keeps them equal).
 //
 // Links: a card points at the service's own page, `/services/<slug>`, once that service has an entry
 // in the `services` collection (P2.SRV.10), and at its card on the overview, `/services#<slug>`,
@@ -32,10 +32,9 @@ export interface HomeService {
 export const SERVICES_COPY = {
   eyebrow: 'Services',
   title: 'What I can build for you',
-  lead: 'Web apps and websites are my core work. Video and growth services come with the same direct line to me.',
-  mainLabel: 'Core service',
-  additionalLabel: 'Also offered',
-  linkLabel: 'Learn more',
+  mainLabel: 'Core services',
+  additionalLabel: 'Additional services',
+  linkLabel: 'View service details',
 } as const;
 
 export const SERVICES_PATH = '/services';
@@ -44,48 +43,42 @@ export const HOME_SERVICES: readonly HomeService[] = [
   {
     slug: 'web-app-development',
     name: 'Web application development',
-    description:
-      'Custom web apps built around how your team works, from the first sketch to launch and support.',
+    description: 'Manage orders, inventory, invoices and bookings in one place.',
     tier: 'main',
     icon: 'panels-top-left',
   },
   {
     slug: 'website-development',
     name: 'Website development',
-    description:
-      'Fast, accessible business websites that are easy to find and easy to update, with a CMS when you need one.',
+    description: 'Show your products and services and give customers a way to get in touch.',
     tier: 'main',
     icon: 'globe',
   },
   {
     slug: 'promo-videos',
     name: 'Promo videos',
-    description:
-      'Short promo videos and reels that show your product or business in action, ready for your site and social channels.',
-    tier: 'main',
+    description: 'Product demos, launch videos and social media reels.',
+    tier: 'additional',
     icon: 'circle-play',
   },
   {
     slug: 'educational-videos',
     name: 'Educational videos',
-    description:
-      'Clear tutorial and training videos that help your customers and staff learn your product.',
-    tier: 'main',
+    description: 'Animated explainers, product tutorials and staff training videos.',
+    tier: 'additional',
     icon: 'graduation-cap',
   },
   {
     slug: 'seo',
     name: 'Search engine optimization',
-    description:
-      'Technical SEO for speed, structure and redirects, so search engines can find your pages.',
+    description: 'Fix slow pages, broken redirects and indexing issues.',
     tier: 'additional',
     icon: 'search-check',
   },
   {
     slug: 'ai-integration',
     name: 'AI integration',
-    description:
-      'Practical AI features added to your existing product or workflow, where they save real work.',
+    description: 'Add document chat, text automation and smarter search to your app.',
     tier: 'additional',
     icon: 'sparkle',
   },

@@ -5,7 +5,7 @@
 // - Textures come from the <img> elements the browser has loaded anyway: nothing is fetched twice.
 //   They are made one per frame, once the section is near, and only when all of them are ready does
 //   the canvas take over; until then, and whenever the FX stops, the HTML picture is there.
-// - Which picture is on screen is the page's decision (`data-active`, work-preview.ts); how it gets
+// - Which picture is on screen is the page's decision (`data-detail`, work-preview.ts); how it gets
 //   there is createPictureMorph()'s.
 // - The particles that build the picture are part of the Home Orbit (pictureGrain, home-orbit.glsl)
 //   and read the uniforms below.
@@ -81,7 +81,7 @@ interface PicturePage {
   body: HTMLElement;
   anchor: HTMLElement | null;
   slots: Slot[];
-  links: Element[];
+  card: Element | null;
 }
 
 export interface ProjectPicturesOptions {
@@ -101,7 +101,7 @@ function readPage(): PicturePage {
       source: '',
       texture: null,
     })),
-    links: [...document.querySelectorAll('[data-selected-work] a')],
+    card: anchor?.closest('a') ?? null,
   };
 }
 
@@ -214,7 +214,7 @@ export function createProjectPictures({ three, camera, orbit, onError }: Project
       release();
       page = readPage();
     }
-    const { anchor, slots, links } = page;
+    const { anchor, slots, card } = page;
     if (!live || !anchor || slots.length === 0) return;
     const box = anchor.getBoundingClientRect();
     const reach = NEAR_SCREENS * size.height;
@@ -222,8 +222,8 @@ export function createProjectPictures({ three, camera, orbit, onError }: Project
       loadNext(box, size.pixelRatio);
     if (!slots.every(({ texture }) => texture)) return;
 
-    const active = links.findIndex((link) => link.hasAttribute('data-active'));
-    const wanted = Math.min(Math.max(active, 0), slots.length - 1);
+    // The orbit follows all projects, but the panel stays inside the first card.
+    const wanted = card?.hasAttribute('data-detail') && slots.length > 1 ? 1 : 0;
     const share = orbit.workShare();
     if (!drawing) {
       drawing = true;

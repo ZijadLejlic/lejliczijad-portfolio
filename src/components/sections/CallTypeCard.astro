@@ -62,7 +62,7 @@ const titleId = `${call.id}-title`;
     gap: var(--space-4);
     align-items: flex-start;
     min-inline-size: 0;
-    padding: var(--space-6);
+    padding: var(--space-5);
     background-color: var(--color-surface-1);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-lg);
@@ -80,6 +80,12 @@ const titleId = `${call.id}-title`;
     overflow: hidden;
     white-space: nowrap;
     clip-path: inset(50%);
+  }
+
+  @media (width < 48em) {
+    .call-card :global(.call-card__cta) {
+      inline-size: 100%;
+    }
   }
 
   @media (width >= 48em) {

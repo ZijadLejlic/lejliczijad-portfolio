@@ -1,5 +1,6 @@
 ---
 title: 'Rezervacija: a web app and new website for salon booking'
+heading: 'Rezervacija: salon booking web app'
 slug: rezervacija
 client:
   name: Rezervacija
@@ -22,6 +23,7 @@ stack:
   - Vite
   - TanStack Query
   - Astro
+cardDescription: Online salon booking
 summary: A booking platform for salons gets a web app next to its mobile apps, and a new website that presents the product.
 outcome: A web app and a new website, now in preview, let clients book from a browser with the same account they use in the mobile apps.
 liveUrl: https://rezervacija-pregled.vercel.app
@@ -30,6 +32,14 @@ coverAlt: Home page of the new Rezervacija website on desktop, with a large head
 thumb: ./thumb.webp
 thumbAlt: New Rezervacija website with the app icon surrounded by booking figures.
 testimonial: rezervacija-owner
+videos:
+  - file: rezervacija.mp4
+    title: 'Online booking app promo'
+    description: 'A promo video for Rezervacija: clients book on their own, and the salon manages the calendar, time off, cancellations, gallery and ratings. No voiceover; the on-screen text is in Bosnian.'
+    poster: ./video-rezervacija.webp
+    aspect: portrait
+    durationSeconds: 60
+    addedAt: 2026-12-29
 seo:
   title: 'Rezervacija: Salon Booking Web App Case Study'
   description: 'Case study: Rezervacija, a booking platform for salons. I built the web version of its existing app and a new website, so clients can also book online.'
@@ -39,6 +49,7 @@ seo:
     - progressive web app booking
     - Rezervacija
 publishedAt: 2026-12-27
+updatedAt: 2026-12-29
 draft: false
 ---
 
@@ -154,7 +165,11 @@ Two separate front ends, one existing backend. The web app is a single-page app 
   <Architecture />
 </ArchitectureDiagram>
 
+### Match the rendering model to each product
+
 The app is full of state (sign-in, booking steps, lists) and needs no search indexing, so a single-page app fits. The website is the opposite: content that must be fast and readable by search engines, so it is static.
+
+### Reuse the existing API without changing it
 
 The hardest part was building on a backend I could not change. The web app had to share data with the existing mobile apps through their API, so I checked how the real API behaves and developed against a mock of it wherever a call would have created real data.
 

@@ -13,6 +13,7 @@ import { expect, test } from '../fixtures/stable';
 // the first real project (P1.WORK.08).
 const PAGES = [
   { name: 'home', path: '/' },
+  { name: 'about', path: '/about' },
   { name: 'contact', path: '/contact' },
   { name: 'estimate', path: '/estimate' },
   { name: 'guide', path: '/guide/web-app-cost' },
@@ -21,6 +22,7 @@ const PAGES = [
   { name: 'lab-experiment', path: '/lab/face-scan-explained' },
   { name: 'privacy', path: '/privacy' },
   { name: 'terms', path: '/terms' },
+  { name: 'impressum', path: '/impressum' },
   { name: '404', path: '/this-page-does-not-exist' },
 ] as const;
 
@@ -67,6 +69,19 @@ test.describe('visual snapshots', () => {
           const images = [...document.images];
           for (const img of images) img.loading = 'eager';
           await Promise.all(images.map((img) => img.decode().catch(() => undefined)));
+          // The FX poster is a CSS background, which neither `load` nor document.images covers once
+          // the FX status switches it on, so a slow run could be shot without it.
+          const poster = document.querySelector('[data-fx-poster]');
+          const urls = poster
+            ? [...getComputedStyle(poster).backgroundImage.matchAll(/url\("([^"]+)"\)/g)]
+            : [];
+          await Promise.all(
+            urls.map(([, url]) => {
+              const still = new Image();
+              still.src = url ?? '';
+              return still.decode();
+            }),
+          );
           await document.fonts.ready;
         });
 

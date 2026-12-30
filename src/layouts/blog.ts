@@ -137,7 +137,7 @@ export const BLOG_COPY = {
   paginationLabel: 'Pagination',
   previous: 'Newer posts',
   next: 'Older posts',
-  empty: 'The first articles are on the way. Check back soon.',
+  empty: 'No articles have been published yet.',
   emptyTag: 'No posts with this tag yet.',
   allLink: 'All posts',
 } as const;

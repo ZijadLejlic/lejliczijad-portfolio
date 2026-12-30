@@ -114,7 +114,7 @@ export interface VortexParticles {
   /** Add this to the scene. It moves and rotates like any object (the disk's tilt is the owner's). */
   readonly points: Points<BufferGeometry, ShaderMaterial>;
   /** Call once per frame before rendering: picks up the latest positions and geometry size. */
-  update: (pixelRatio: number) => void;
+  update: (pixelRatio: number, intensity?: number) => void;
   /**
    * Depth tests the particles against the hero head, whose occluder (P1.FACE.07) then hides the
    * dust that starts behind it (P1.FACE.16).
@@ -143,7 +143,7 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
     uMoteRatio: { value: PARTICLE_LOOK.MOTE_RATIO },
     uMoteScale: { value: PARTICLE_LOOK.MOTE_SCALE },
     uMoteAlpha: { value: PARTICLE_LOOK.MOTE_ALPHA },
-    uOpacity: { value: PARTICLE_LOOK.OPACITY },
+    uOpacity: { value: PARTICLE_LOOK.OPACITY } as IUniform<number>,
     // Vector3, not three's Color: Color converts hex to linear, but this material writes sRGB.
     uColorWhite: { value: new Vector3(...hexToRgb(PARTICLE_COLORS.white)) },
     uColorGrey: { value: new Vector3(...hexToRgb(PARTICLE_COLORS.grey)) },
@@ -178,7 +178,7 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
 
   return {
     points,
-    update(pixelRatio) {
+    update(pixelRatio, intensity = 1) {
       if (simulation.generation !== generation) {
         generation = simulation.generation;
         if (simulation.size !== size) {
@@ -193,6 +193,7 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
       points.visible = simulation.positionTexture !== null;
       uniforms.texturePosition.value = simulation.positionTexture;
       uniforms.uPixelRatio.value = pixelRatio;
+      uniforms.uOpacity.value = PARTICLE_LOOK.OPACITY * intensity;
     },
     setBehindHead(on) {
       behindHead = on;

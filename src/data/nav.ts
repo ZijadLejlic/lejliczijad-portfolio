@@ -1,7 +1,6 @@
 // Primary navigation (prd.md §5, §6.6). One list for the header (P1.LAY.03), the mobile menu
 // (P1.LAY.05) and anything else that shows the main links, so they never drift apart.
-// Paths are the final URLs from the site map; some pages ship in later tasks (Process in P2.PAGES.01,
-// Services in P2.SRV.01, Blog in P2.BLOG.01); builtLinks() hides a link until its page exists.
+// Paths are the final URLs from the site map; builtLinks() hides a link until its page exists.
 
 export interface NavLink {
   label: string;
@@ -9,13 +8,17 @@ export interface NavLink {
   href: string;
 }
 
-export const PRIMARY_NAV: readonly NavLink[] = [
+const COMMON_NAV: readonly NavLink[] = [
   { label: 'Work', href: '/work' },
   { label: 'Services', href: '/services' },
   { label: 'About', href: '/about' },
   { label: 'Process', href: '/process' },
-  { label: 'Blog', href: '/blog' },
 ];
+const BLOG_LINK: NavLink = { label: 'Blog', href: '/blog' };
+const ESTIMATE_LINK: NavLink = { label: 'Estimate', href: '/estimate' };
+
+// P4.REF.05: keep Blog in the footer until there are published articles.
+export const PRIMARY_NAV: readonly NavLink[] = [...COMMON_NAV, ESTIMATE_LINK];
 
 /** The one call to action in the header: leads to the Cal.com facade on /contact (prd.md §4, F1). */
 export const HEADER_CTA: NavLink = { label: 'Book a call', href: '/contact' };
@@ -26,12 +29,14 @@ export const PRIMARY_NAV_LABEL = 'Primary';
 /** The same links inside the mobile menu: a landmark name must be unique on the page (WCAG 2.2, ARIA11). */
 export const MOBILE_NAV_LABEL = 'Mobile';
 
-// Footer (P1.LAY.06, prd.md §5). Secondary pages sit next to the primary links; legal pages get
-// their own row. Several of these pages ship in later tasks; builtLinks() hides them until then.
+// Footer (P1.LAY.06, prd.md §5). Keep the existing order independently of the header; legal
+// pages get their own row. builtLinks() hides any pages that are not built yet.
 
 export const FOOTER_NAV: readonly NavLink[] = [
+  ...COMMON_NAV,
+  BLOG_LINK,
   { label: 'Lab', href: '/lab' },
-  { label: 'Estimate', href: '/estimate' },
+  ESTIMATE_LINK,
   { label: 'Resume', href: '/resume' },
   { label: 'FAQ', href: '/faq' },
   { label: 'Free guide', href: '/guide/web-app-cost' },

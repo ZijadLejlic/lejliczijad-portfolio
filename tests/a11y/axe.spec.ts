@@ -10,6 +10,7 @@ import { expect, test } from '../fixtures/stable';
 // pages are not covered. Case studies join with the first real project (P1.WORK.08).
 const PAGES = [
   { name: 'home', path: '/' },
+  { name: 'about', path: '/about' },
   { name: 'contact', path: '/contact' },
   { name: 'estimate', path: '/estimate' },
   { name: 'guide', path: '/guide/web-app-cost' },
@@ -18,6 +19,7 @@ const PAGES = [
   { name: 'lab experiment', path: '/lab/face-scan-explained' },
   { name: 'privacy', path: '/privacy' },
   { name: 'terms', path: '/terms' },
+  { name: 'impressum', path: '/impressum' },
   { name: '404', path: '/this-page-does-not-exist' },
 ] as const;
 

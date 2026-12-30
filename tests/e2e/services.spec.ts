@@ -19,6 +19,8 @@ test.describe('Home services', () => {
       'AI integration',
     ]);
     await expect(section.locator('details a')).toHaveCount(6);
+    await expect(section.locator('[data-service-tier="main"]')).toHaveCount(2);
+    await expect(section.locator('[data-service-tier="additional"]')).toHaveCount(4);
     await section.locator('[data-service="seo"] summary').click();
     await expect(section.locator('details[open]')).toHaveCount(1);
     await expect(section.locator('[data-service="seo"] a')).toBeVisible();

@@ -14,6 +14,7 @@
 // (/_dev/service) renders the same layout from fixtures. JSON-LD: Service + FAQPage + breadcrumbs.
 import type { CollectionEntry } from 'astro:content';
 
+import { serviceEstimateHref } from '@/components/sections/estimate-promotion';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import Accordion from '@/components/ui/Accordion.astro';
 import AccordionItem from '@/components/ui/AccordionItem.astro';
@@ -157,9 +158,8 @@ const jsonLd = serviceGraph({
           <ProjectCard
             href={caseStudyPath(project.slug)}
             title={project.title}
-            client={project.client.name}
+            description={project.cardDescription}
             type={project.type}
-            year={project.year}
             stack={project.stack}
             image={project.thumb}
             imageAlt={project.thumbAlt}
@@ -226,7 +226,10 @@ const jsonLd = serviceGraph({
         <Cluster gap={3}>
           <Button href={SERVICE_COPY.cta.book.href}>{SERVICE_COPY.cta.book.label}</Button>
           {estimate && (
-            <Button href={SERVICE_COPY.cta.estimate.href} variant="secondary">
+            <Button
+              href={serviceEstimateHref(service.slug) ?? SERVICE_COPY.cta.estimate.href}
+              variant="secondary"
+            >
               {SERVICE_COPY.cta.estimate.label}
             </Button>
           )}

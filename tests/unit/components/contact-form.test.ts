@@ -38,6 +38,12 @@ describe('buildPayload', () => {
     expect(validateContact(payload)).toBeNull();
   });
 
+  it('accepts an exploratory inquiry without optional details using existing schema options', () => {
+    const payload = buildPayload({ ...VALID, projectType: 'other', budget: 'not-sure' }, 5_000);
+    expect(validateContact(payload)).toBeNull();
+    expect(contactSchema.safeParse(payload).success).toBe(true);
+  });
+
   it('leaves out an empty timeline and keeps a chosen one', () => {
     expect(buildPayload(VALID, 0)).not.toHaveProperty('timeline');
     expect(buildPayload({ ...VALID, timeline: 'asap' }, 0)).toHaveProperty('timeline', 'asap');
@@ -87,6 +93,8 @@ describe('validateContact', () => {
 describe('firstInvalidField', () => {
   it('follows DOM order, not the order of the messages', () => {
     expect(firstInvalidField({ fields: { consent: 'x', email: 'y' } })).toBe('email');
+    expect(firstInvalidField({ fields: { company: 'x', message: 'y' } })).toBe('message');
+    expect(firstInvalidField({ fields: { timeline: 'x', budget: 'y' } })).toBe('budget');
     expect(firstInvalidField({ fields: {}, form: 'x' })).toBeUndefined();
   });
 

@@ -1,5 +1,6 @@
 ---
 title: 'Karamujić Petrol: a website and management software for a gas station network'
+heading: 'Karamujić Petrol: gas station management system'
 slug: karamujic-petrol
 client:
   name: Karamujić Petrol
@@ -24,6 +25,7 @@ stack:
   - PostgreSQL
   - Resend
   - Vercel
+cardDescription: Fuel inventory across six stations
 summary: 'A website and an internal system for a gas station network: fuel prices online, and stock, orders, sales and debts in one place.'
 outcome: Fuel prices are now online for drivers, and the team runs stock, orders, sales and debts from one place.
 liveUrl: https://karamujicpetrol.ba
@@ -184,7 +186,13 @@ The website and the internal system are one Next.js application, written in Type
   <Architecture />
 </ArchitectureDiagram>
 
+### One application, role-based access
+
 It is the same stack I used for [Avicena](/work/avicena), so I could move quickly and keep the system easy to maintain. The owner also gets push notifications on the phone and a morning summary.
+
+### Test the operational rules separately
+
+I wrote unit tests for debt calculations and goods-order logic separately from the interface. Changes to these rules can be checked without going through the admin screens.
 
 ## Process
 

@@ -1,7 +1,7 @@
 ---
 // One key feature in "The solution" (prd.md §7.3, section 5): a heading, a short description
 // (default slot) and an optional screenshot. Two columns once the block is wide enough.
-import Picture from '@/components/media/Picture.astro';
+import Screenshot from './Screenshot.astro';
 
 import type { CaseStudyImage } from './case-study';
 
@@ -25,11 +25,10 @@ const Heading = `h${level}` as const;
       <slot />
     </div>
     {image && (
-      <Picture
-        class="feature__image"
+      <Screenshot
         src={image.src}
         alt={image.alt}
-        sizes="(min-width: 90rem) 50rem, (min-width: 52em) 57vw, 94vw"
+        sizes="(min-width: 90rem) 54rem, (min-width: 52em) 65vw, 94vw"
       />
     )}
   </div>
@@ -44,6 +43,7 @@ const Heading = `h${level}` as const;
     display: grid;
     gap: var(--space-6);
     align-items: center;
+    padding-block: var(--space-3);
   }
 
   .feature__text {
@@ -54,27 +54,19 @@ const Heading = `h${level}` as const;
     max-width: var(--measure-prose);
   }
 
-  /* Dynamic heading tag and <Picture> output: the scoped-CSS lint cannot see their classes. */
+  /* Dynamic heading tag: the scoped-CSS lint cannot see their classes. */
   .feature :global(.feature__title) {
     font-size: var(--text-h3);
-  }
-
-  .feature :global(.feature__image) {
-    display: block;
-    width: 100%;
-    height: auto;
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-md);
   }
 
   /* 48rem of block width, not of viewport, so it also behaves inside narrow layouts. */
   @container (width >= 48rem) {
     .feature--media .feature__inner {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     }
 
     .feature--reverse .feature__inner {
-      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     }
 
     /* Visual order only; the text stays first in the DOM and in reading order. */

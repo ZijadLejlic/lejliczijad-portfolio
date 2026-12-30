@@ -1,6 +1,6 @@
 ---
 // Work listing (P1.WORK.01): every published project, full and short. Drafts are built for dev and
-// preview, never for production (same rule as the case study route).
+// preview, never for production (same rule as the case study route). Below them come all videos.
 import { getCollection } from 'astro:content';
 
 import WorkIndexLayout from '@/layouts/WorkIndexLayout.astro';
@@ -10,6 +10,7 @@ import { isProduction } from '@/lib/deploy-env';
 const projects = (
   await getCollection('projects', ({ data }) => isPublished(data, isProduction))
 ).map((entry) => entry.data);
+const videos = (await getCollection('videos')).map((entry) => entry.data);
 ---
 
-<WorkIndexLayout projects={projects} />
+<WorkIndexLayout projects={projects} videos={videos} />

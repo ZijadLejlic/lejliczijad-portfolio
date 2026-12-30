@@ -5,6 +5,9 @@
 
 import { z } from 'astro/zod';
 
+import { VIDEO_ASPECTS } from '@/components/media/video-player';
+import { SUBTITLES_FILE, VIDEO_FILE } from '@/lib/video';
+
 export const PROJECT_TYPES = ['app', 'website', 'video'] as const;
 export const PROJECT_FORMATS = ['full', 'short'] as const;
 export const SERVICE_SLUGS = [
@@ -22,6 +25,10 @@ export const SEO_DESCRIPTION_MIN = 140;
 export const SEO_DESCRIPTION_MAX = 160;
 // `summary` doubles as a meta description fallback (tech.md §5.1).
 export const SUMMARY_MAX = 160;
+// Short business-purpose labels in project listings.
+export const CARD_DESCRIPTION_MAX = 80;
+// The H1 has to say what was built without filling a phone screen.
+export const HEADING_MAX = 60;
 // Oldest project year we accept; guards against typos such as `202`.
 export const MIN_PROJECT_YEAR = 2000;
 
@@ -55,6 +62,26 @@ const uniqueList = <T extends z.ZodType>(item: T, field: string) =>
       error: `${field} has duplicate items.`,
     });
 
+/** One video hosted on this site; the `videos` collection (schemas/videos.ts) has the same fields. */
+export const videoShape = <Image extends z.ZodType>(image: () => Image) => ({
+  file: z.string().regex(VIDEO_FILE, {
+    error: 'videos.file must be an .mp4 in public/video/, e.g. "kp-bau.mp4".',
+  }),
+  title: text('videos.title'),
+  description: text('videos.description'),
+  poster: image(),
+  aspect: z.enum(VIDEO_ASPECTS),
+  durationSeconds: z.number().int().positive(),
+  // Required by AGENTS.md §9 when somebody speaks in the video.
+  subtitles: z
+    .string()
+    .regex(SUBTITLES_FILE, {
+      error: 'videos.subtitles must be a file in public/video/, e.g. "kp-bau.en.vtt".',
+    })
+    .optional(),
+  addedAt: z.coerce.date({ error: 'videos.addedAt must be a date (YYYY-MM-DD).' }),
+});
+
 export interface ProjectSchemaDeps<
   Image extends z.ZodType,
   ClientRef extends z.ZodType,
@@ -75,6 +102,10 @@ export function projectSchema<
 >({ image, clientRef, testimonialRef }: ProjectSchemaDeps<Image, ClientRef, TestimonialRef>) {
   return strict({
     title: text('title'),
+    // H1 of the case study: client name plus what was built, shorter than `title`.
+    heading: text('heading').max(HEADING_MAX, {
+      error: `heading must be ${HEADING_MAX} characters or fewer.`,
+    }),
     slug: z.string().regex(KEBAB_CASE, {
       error: 'slug must be lowercase kebab-case, e.g. "avicena-clinic-system".',
     }),
@@ -93,6 +124,9 @@ export function projectSchema<
     role: text('role'),
     services: uniqueList(z.enum(SERVICE_SLUGS), 'services'),
     stack: uniqueList(text('stack item'), 'stack'),
+    cardDescription: text('cardDescription').max(CARD_DESCRIPTION_MAX, {
+      error: `cardDescription must be ${CARD_DESCRIPTION_MAX} characters or fewer.`,
+    }),
     summary: text('summary').max(SUMMARY_MAX, {
       error: `summary must be ${SUMMARY_MAX} characters or fewer.`,
     }),
@@ -124,6 +158,15 @@ export function projectSchema<
     youtubeId: z
       .string()
       .regex(YOUTUBE_ID, { error: 'youtubeId must be the 11-character YouTube video ID.' })
+      .optional(),
+    // Finished videos made for the client, hosted on this site (ADR-029). The layout shows them in
+    // their own section, in this order.
+    videos: z
+      .array(strict(videoShape(image)))
+      .min(1, { error: 'videos needs at least one item.' })
+      .refine((list) => new Set(list.map((video) => video.file)).size === list.length, {
+        error: 'videos has the same file twice.',
+      })
       .optional(),
     testimonial: testimonialRef.optional(),
     seo: strict({
@@ -157,12 +200,12 @@ export function projectSchema<
         message: 'year must not be after the publishedAt year.',
       });
     }
-    // Video projects open a short case study with the embed (prd.md §7.2).
-    if (project.type === 'video' && !project.youtubeId) {
+    // Video projects open a short case study with the video (prd.md §7.2).
+    if (project.type === 'video' && !project.videos && !project.youtubeId) {
       ctx.addIssue({
         code: 'custom',
-        path: ['youtubeId'],
-        message: 'youtubeId is required for type "video".',
+        path: ['videos'],
+        message: 'videos (or youtubeId) is required for type "video".',
       });
     }
   });

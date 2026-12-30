@@ -127,6 +127,18 @@ describe('caseStudyGraph (P1.WORK.06)', () => {
     });
   });
 
+  it('uses the short breadcrumb name without changing the project or page title', () => {
+    const graph = caseStudyGraph({
+      ...base,
+      title: 'Demo Clinic: a management system',
+      breadcrumbTitle: 'Demo Clinic',
+    });
+    expect(byType(graph, 'BreadcrumbList')).toMatchObject({
+      itemListElement: expect.arrayContaining([expect.objectContaining({ name: 'Demo Clinic' })]),
+    });
+    expect(byType(graph, 'WebPage')).toMatchObject({ name: 'Demo Clinic: a management system' });
+  });
+
   it('uses SoftwareApplication for apps and CreativeWork for sites and videos', () => {
     expect(byType(caseStudyGraph(base), 'SoftwareApplication')).toBeDefined();
     expect(byType(caseStudyGraph({ ...base, type: 'website' }), 'CreativeWork')).toBeDefined();
@@ -158,6 +170,30 @@ describe('caseStudyGraph (P1.WORK.06)', () => {
       'VideoObject',
     );
     expect(video).toMatchObject({ name: 'Demo Clinic' });
+  });
+
+  it('adds one VideoObject per video hosted here, with its own date and duration', () => {
+    const video = {
+      file: 'demo-promo.mp4',
+      title: 'Promo',
+      description: 'A demo promo.',
+      posterSrc: '/_astro/poster.abc.webp?origWidth=720',
+      durationSeconds: 53,
+      addedAt: new Date('2026-12-29'),
+    };
+    const g = caseStudyGraph({
+      ...base,
+      videos: [video, { ...video, file: 'demo-second.mp4', title: 'Second' }],
+    });
+    const videos = nodes(g).filter((n) => n['@type'] === 'VideoObject');
+    expect(videos).toHaveLength(2);
+    expect(videos[0]).toMatchObject({
+      name: 'Demo Clinic: Promo',
+      contentUrl: 'https://lejliczijad.com/media/demo-promo.mp4',
+      thumbnailUrl: ['https://lejliczijad.com/_astro/poster.abc.webp'],
+      uploadDate: '2026-12-29T00:00:00.000Z',
+      duration: 'PT53S',
+    });
   });
 
   it('adds a Review of the project, verbatim, only with a testimonial', () => {

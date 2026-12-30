@@ -138,8 +138,8 @@ Hero → dugme "Meet me" → modal s intro videom (60–90 s) → CTA u modalu "
 /sitemap-index.xml  /robots.txt  /rss.xml  /llms.txt  /.well-known/security.txt
 ```
 
-**Glavni meni (header):** Work · Services · About · Process · Blog · **[Book a call]** (CTA dugme)
-**Sekundarno (footer):** Lab · Estimate · Resume · FAQ · Free guide · Privacy · Impressum · Terms · Social (LinkedIn, GitHub, Clutch, Google)
+**Glavni meni (header):** Work · Services · About · Process · Estimate · **[Book a call]** (CTA dugme)
+**Sekundarno (footer):** Blog (privremeno samo u footeru, dok nema objavljenih članaka) · Lab · Estimate · Resume · FAQ · Free guide · Privacy · Impressum · Terms · Social (LinkedIn, GitHub, Clutch, Google)
 
 **Pravila za URL-ove:** sve malim slovima, kebab-case, engleski, bez trailing slasha, bez datuma u slugu bloga. **Slug se nakon lansiranja nikad ne mijenja.** Ako mora, ide 301 redirect.
 
@@ -190,8 +190,9 @@ Hero → dugme "Meet me" → modal s intro videom (60–90 s) → CTA u modalu "
 ### 6.8 Footer
 - Veliki završni CTA ("Have a project in mind?" + Book a call + email; ne na početnoj, koja ima svoj), navigacija, social linkovi, lokalno vrijeme (CET/CEST, živi sat), badge dostupnosti, pravni linkovi, © godina.
 
-### 6.9 Video (lite embed)
-- YouTube preko `youtube-nocookie.com`, s lite facadeom (poster slika + Play dugme). Iframe se učitava **tek na klik**.
+### 6.9 Video
+- Videi projekata su na samom sajtu, bez YouTubea ([ADR-029](docs/adr/029-self-hosted-video.md)): poster + Play dugme, a video se učitava **tek na klik**.
+- YouTube (`youtube-nocookie.com`, lite facade, iframe tek na klik) ostaje samo kao mogućnost za intro video.
 - Intro video se otvara u modalu (fokus trap, `Esc`, vraćanje fokusa). Titlovi su uvijek uključeni; transkript je na About stranici.
 
 ### 6.10 Analitika događaja
@@ -210,7 +211,7 @@ Sekcije, redom:
 1. **Hero:** H1 (vrijednosna propozicija), podnaslov, CTA `Book a call` + `View work`, dugme `Meet me` (video), badge dostupnosti, glava od tačaka.
 2. **Logo traka:** logotipi klijenata kruže po prstenu od čestica oko naslova (pauziraju se na hover i fokus logotipa, uz reduced motion su statični).
 3. **Selected work:** 5 glavnih projekata (velike kartice, hover s videom ili slikom, kursor `View`).
-4. **Services:** 4 glavne + 2 dodatne usluge, link na svaku stranicu.
+4. **Services:** 2 glavne (web aplikacije i website development) + 4 dodatne usluge, link na svaku stranicu.
 5. **Results / stats:** 3–4 brojača (godine iskustva, broj projekata, korisnici sistema…), samo provjerene brojke.
 6. **Testimonials:** slider ili mreža (tekst + slika + ime + pozicija), 1 video testimonijal, linkovi na Clutch i Google.
 7. **Process teaser:** 5 koraka, link na `/process`.
@@ -219,14 +220,15 @@ Sekcije, redom:
 
 ### 7.2 Work `/work`
 - H1 + kratki uvod; filter tabovi `All · Web apps · Websites · Videos` (stanje se čuva u URL-u `?type=app`, a link se može dijeliti).
-- Mreža kartica: naslov, klijent, tip, 2–3 taga stacka, godina, thumbnail (AVIF). Puni case studyji su vizuelno istaknuti.
+- Mreža kartica: naslov, kratki opis poslovne namjene, 2–3 taga stacka, thumbnail (AVIF). Tip i godina ostaju u podacima i case studyju. Puni case studyji su vizuelno istaknuti.
 - Video projekti: kartica s posterom; klik vodi na kratki case study s embedom.
+- Videi klijenata: uspravne kartice s plejerom, klijentom, naslovom i linkom na projekat; pod All stoje ispod projekata s naslovom "Videos", pod Videos same. Promjena filtera pauzira video.
 - Bez JS-a su vidljivi svi projekti (filter je progresivno poboljšanje).
 
 ### 7.3 Case study `/work/[slug]`
 **Pun case study** (Avicena, Karamujić Petrol, Limont, KP Bau, Rezervacija):
-1. **Hero:** naslov, klijent, jednorečenični ishod, velika slika ili video.
-2. **Summary kartica:** Client · Industry · Services · Timeline · Stack · Role · Live link · ključni rezultat.
+1. **Hero:** kratak naziv klijenta kao naslov, namjena projekta, jednorečenični ishod, kontekst i velika slika ili video.
+2. **Summary kartica:** Client · Industry · Services · Timeline · Role · Live link; Stack je sekundarni red, a ključni rezultat je već u heroju.
 3. **The challenge:** kako je klijent radio prije i u čemu je bio problem.
 4. **Who uses it & how:** korisnici, uloge, tipičan dan s aplikacijom.
 5. **The solution:** ključne funkcionalnosti (3–6 blokova sa screenshotom).
@@ -234,9 +236,9 @@ Sekcije, redom:
 7. **Process:** skice, wireframes, iteracije, odluke.
 8. **Before / after:** slider za poređenje ili dvije kolone.
 9. **Results:** brojke (okvirne su označene sa "~"), kvalitativni ishodi.
-10. **Video walkthrough:** lite YouTube embed + transkript (sklopivi).
+10. **Video walkthrough:** video na klik + transkript (sklopivi).
 11. **Testimonial** klijenta.
-12. **Next project** + CTA.
+12. **Next project** (thumbnail, kratak naziv, namjena i rezultat) + CTA.
 
 **Kratki case study** (APS Aluminium, Promax Home, Aligner, Limont reels, ostala videa): hero, summary kartica, 1–2 pasusa, galerija ili video, live link, next project.
 
@@ -293,7 +295,7 @@ Svaka stranica usluge:
 
 ### 7.14 Pravne stranice
 - **Privacy Policy (GDPR):** Zijad kao rukovalac podacima (fizičko lice), koji se podaci prikupljaju (forme, kalkulator email, lead magnet, Cal.com), obrađivači (Cloudflare, Resend, Cal.com, Umami, YouTube na klik, Hostinger email), pravni osnov, rokovi čuvanja, prava korisnika, kontakt.
-- **Impressum:** ime i prezime, adresa, email, telefon; napomena da je Zijad fizičko lice (freelancer). Status registracije se ne izmišlja.
+- **Impressum:** ime i prezime, grad i država, email (bez ulice i telefona, Zijad 2026-12-29); napomena da je Zijad fizičko lice (freelancer). Status registracije se ne izmišlja.
 - **Terms of Service:** korištenje sajta, kalkulator je samo okvirna procjena, intelektualna svojina sadržaja, ograničenje odgovornosti, mjerodavno pravo.
 - Sve pravne stranice imaju datum zadnje izmjene. **Napomena:** tekstove piše agent, ali ih prije objave **pregleda Zijad** (po mogućnosti i pravnik), jer agent nije pravni savjetnik.
 
@@ -315,7 +317,7 @@ Svaka stranica usluge:
 | APS Aluminium | Kratki | aps-aluminium.ba | Samo sajt (+ reel) |
 | Promax Home | Kratki | promaxhome.ba | Samo sajt |
 | Aligner | Kratki | ? | |
-| Limont reels i ostala videa | Kratki (video) | YouTube | Videa su bez govora |
+| Limont reels i ostala videa | Kratki (video) | Na sajtu (ADR-029) | Videa su bez govora |
 
 ### 8.2 Upitnik po projektu (Zijad popunjava, agent pretvara u case study)
 1. Ko je klijent (djelatnost, veličina, država)?
@@ -335,7 +337,7 @@ Svaka stranica usluge:
 - 4–10 testimonijala (tekst, fotografija, ime, pozicija, kompanija, LinkedIn URL) + 1–2 video testimonijala (30–60 s).
 - Logotipi klijenata (SVG ili PNG s providnom pozadinom), dozvola za prikaz.
 - YouTube linkovi svih videa ili sirovi fajlovi za upload.
-- Podaci za Impressum: puno ime, adresa, telefon.
+- Podaci za Impressum: puno ime, grad i država.
 - Linkovi profila: LinkedIn, GitHub, YouTube, Clutch, Google Business.
 
 ---
@@ -429,7 +431,7 @@ Svaka stranica usluge:
 - [~] **P0.CNT.14** Uploadovati videa na YouTube (naslov, opis i tagovi na engleskom, šablon priprema agent) · Ko: Z (A piše metapodatke) · Gotovo kad: lista YouTube ID-jeva je u `content/intake/videos.md`. · **Bilješka (2026-12-27, agent: claude):** 10 YouTube ID-jeva s rasporedom po projektima je u `content/intake/videos.md`. **Ostaje:** engleski naslovi, opisi i tagovi (agent) i njihov unos na YouTube (Zijad). **Bilješka (2026-12-29, agent: claude):** engleski naslovi, opisi i tagovi su u `content/intake/videos.md`; unos na YouTube još nije urađen. Kanal je uklonjen sa sajta.
 - [x] **P0.CNT.15** Profesionalna fotografija (portret; neutralna tamna pozadina idealno se uklapa) · Ko: Z · Gotovo kad: fajl je u `content/intake/photo/`. · **Bilješka (2026-12-29):** `content/intake/photo/portrait.jpg` (800×800, tamna pozadina), uređena iz slike iz Zijadovog CV-a; Zijad odobrio. Stvarni detalj je 400 px, pa se na sajtu prikazuje najviše ~400 CSS px.
 - [ ] **P0.CNT.16** Podaci za CV (iskustvo, obrazovanje, jezici, vještine) · Ko: Z · Gotovo kad: `content/intake/resume.md`.
-- [ ] **P0.CNT.17** Podaci za Impressum (ime, adresa, telefon) · Ko: Z · Gotovo kad: podaci su poslani agentu (unose se u `src/data/legal.ts`).
+- [x] **P0.CNT.17** Podaci za Impressum (ime, adresa, telefon) · Ko: Z · Gotovo kad: podaci su poslani agentu (unose se u `src/data/legal.ts`). · **Bilješka (2026-12-29):** Zijad je poslao: ime, Brčko, Bosna i Hercegovina, email; bez ulice i telefona (`src/data/legal.ts`).
 
 #### P0.SCAN: 3D sken glave (iPhone 17 Pro Max)
 - [x] **P0.SCAN.01** Agent napiše uputstvo `docs/face-scan-guide.md` (aplikacija, svjetlo, poza, izvoz) · Ko: A · Gotovo kad: uputstvo postoji.
@@ -603,8 +605,8 @@ Svaka stranica usluge:
 - [ ] **P1.WORK.24** Hover video ili animirani preview za kartice (MP4/WebM ≤ 600 KB, muted, `playsinline`, samo na hover i bez reduced motion) · Ko: A · Gotovo kad: ne učitava se na mobilnom.
 
 #### P1.ABOUT: About
-- [x] **P1.ABOUT.01** Copy (priča, vrijednosti, "Working with me from abroad") na osnovu Zijadovih odgovora · Ko: A+Z · Gotovo kad: odobreno. (agent: claude, 2026-12-29) · **Bilješka:** nacrt je u `docs/drafts/about.md`, Zijad odobrio 2026-12-29.
-- [ ] **P1.ABOUT.02** Stranica (fotografija, tekst, stack grid, timeline, video blok, CTA) · Ko: A · Gotovo kad: responsive 320–2560 px.
+- [x] **P1.ABOUT.01** Copy (priča, vrijednosti, "Working with me from abroad") na osnovu Zijadovih odgovora · Ko: A+Z · Gotovo kad: odobreno. (agent: Sol, 2026-12-29) · **Bilješka:** Task 04 — osvježen H1, priča o Aviceni i poslovnim sistemima, stack i saradnja na daljinu; Zijad je 2026-12-30 odabrao ovaj tekst umjesto nacrta od 2026-12-29.
+- [x] **P1.ABOUT.02** Stranica (fotografija, tekst, stack grid, timeline, video blok, CTA) · Ko: A · Gotovo kad: responsive 320–2560 px.
 - [x] **P1.ABOUT.03** Scenarij za intro video (60–90 s, EN, struktura: ko sam → šta radim → za koga → kako radim → CTA) + uputstvo za snimanje (svjetlo, kadar, zvuk) · Ko: A · Gotovo kad: `docs/intro-video-script.md`. **Bilješka (2026-12-15):** scenarij (159 riječi, ~75–80 s, 5 blokova) i uputstvo (svjetlo, kadar, zvuk, checklista, predaja u `content/intake/intro-video/`) su u `docs/intro-video-script.md`. **Čeka Zijadovo odobrenje teksta** i 3 pitanja iz §2.2 (rečenica o poliklinici je pretpostavka, tvrdnja o podršci se mora uskladiti s Process stranicom).
 - [ ] **P1.ABOUT.04** Snimanje intro videa (telefon + svjetlo + lavalier) · Ko: Z · Zavisi: P1.ABOUT.03 · Gotovo kad: sirovi snimak je predan.
 - [ ] **P1.ABOUT.05** Montaža (rez, kolor, zvuk), engleski titlovi (SRT), upload na YouTube (unlisted ili public) · Ko: A+Z · Gotovo kad: YouTube ID je u `site.ts`; titlovi rade.
@@ -629,7 +631,7 @@ Svaka stranica usluge:
 
 #### P1.LEGAL: Pravne stranice
 - [x] **P1.LEGAL.01** Privacy Policy (GDPR, svi obrađivači iz [tech.md §15](tech.md#15-treće-strane-i-privatnost)) · Ko: A · Gotovo kad: nacrt je u PR-u. · **Bilješka (2026-12-12):** nacrt je na `/privacy` (`src/pages/privacy.astro` + `src/layouts/legal.ts` + `LegalLayout.astro`, koji preuzimaju i Impressum i Terms). Obrađivači su lista `PRIVACY_PROCESSORS` (Cloudflare, Umami, Resend, Hostinger, Cal.com i Google za YouTube i kalendar u koji Cal.com upisuje pozive); unit test provjerava da je pokriven svaki servis iz tech.md §15. Sekcije za kalkulator i vodič se prikazuju tek kad njihove stranice postoje. Adresa nije na stranici nego u Impressumu (P1.LEGAL.02). **Čeka Zijadovu odluku (P1.LEGAL.04):** rok čuvanja upita (predloženo 2 godine od zadnjeg kontakta), pravni osnovi, prenos u BiH i SAD (Art. 49(1)(b) i DPF/SCC), da li treba EU predstavnik (Art. 27), Google Calendar kao obrađivač (nije u tech.md §15). Tekst o analitici opisuje stanje nakon P1.ANL.02–03. Provjereno: `pnpm check`, `pnpm build`, `check:headings`, E2E (privacy, footer, contact, breadcrumbs: 91 prolaz u 4 projekta nad buildom), pogledano na 375 i 1280 px, konzola čista. Agent nije pravni savjetnik.
-- [ ] **P1.LEGAL.02** Impressum (fizičko lice; podaci iz P0.CNT.17) · Ko: A · Zavisi: P0.CNT.17
+- [x] **P1.LEGAL.02** Impressum (fizičko lice; podaci iz P0.CNT.17) · Ko: A · Zavisi: P0.CNT.17 · (agent: claude, 2026-12-29) · **Bilješka (2026-12-29):** `/impressum` na `LegalLayout`; Privacy i Terms sada linkuju na njega, footer ga prikazuje. Tekst čeka Zijadov pregled (P1.LEGAL.04).
 - [x] **P1.LEGAL.03** Terms of Service · Ko: A · Gotovo kad: nacrt je u PR-u. · **Bilješka (2026-12-14):** nacrt je na `/terms` (`src/pages/terms.astro`; konstante, meta i JSON-LD u `src/layouts/legal.ts`, na istom `LegalLayout` kao Privacy). Sekcije: ko vodi sajt, šta pokrivaju uslovi (projekat ima poseban ugovor), korištenje sajta, intelektualna svojina, informacija a ne savjet, dostupnost, treće strane, ograničenje odgovornosti, mjerodavno pravo, izmjene. Sekcija o kalkulatoru (samo okvirna procjena) se prikazuje tek kad postoji `/estimate`. **Čeka Zijadovu odluku (P1.LEGAL.04):** mjerodavno pravo i nadležnost (predloženo pravo BiH, uz obavezna potrošačka prava), pravo na blokiranje zloupotrebe, formulacija ograničenja odgovornosti, pravila za citiranje sadržaja. Agent nije pravni savjetnik.
 - [ ] **P1.LEGAL.04** Zijad (po mogućnosti i pravnik) pregleda sve tri stranice · Ko: Z · Gotovo kad: odobreno.
 - [x] **P1.LEGAL.05** Linkovi u footeru i formama (checkbox "I agree to the Privacy Policy") · Ko: A · Gotovo kad: svaka forma linkuje na Privacy. · **Bilješka (2026-12-16):** footer (`Privacy` u Legal navu) i kontakt forma (obavezan checkbox "I agree to the Privacy Policy" s linkom na `/privacy`) su već postojali; dodan `tests/unit/legal-links.test.ts` koji ruši build ako bilo koja nova forma u `src` nema obavezan consent checkbox s Privacy linkom. Trenutno je jedina forma kontakt forma; estimate i newsletter forme moraju proći isti test.
@@ -696,12 +698,14 @@ Svaka stranica usluge:
 - [x] **P2.SRV.10** Prebaciti linkove s Home na nove podstranice · Ko: A (agent: claude, 2026-12-25) · **Bilješka (2026-12-25):** Home kartice usluga koje imaju unos u kolekciji `services` (web app, website, SEO) vode na `/services/<slug>`; ostale tri i dalje na `/services#<slug>` i same se prebace kad dobiju stranicu. Opis SEO kartice (Home i `/services`) više ne obećava content SEO.
 
 #### P2.WORK: Kratki projekti i videa
-- [~] **P2.WORK.01** APS Aluminium (kratki CS + live link + reel) · Ko: A · Zavisi: P0.CNT.08 (agent: claude, 2026-12-17) · bilješka: case study + live link gotovi (PR otvoren); reel nije dostavljen, ostaje [~] do odluke
+- [x] **P2.WORK.01** APS Aluminium (kratki CS + live link + reel) · Ko: A · Zavisi: P0.CNT.08 (agent: claude, 2026-12-17) · bilješka: case study + live link gotovi (PR otvoren); reel nije dostavljen, ostaje [~] do odluke · **Bilješka (2026-12-29):** reel je dostavljen i dodan kroz P2.WORK.07
 - [x] **P2.WORK.02** Promax Home (kratki CS) · Ko: A (agent: claude, 2026-12-16)
 - [x] **P2.WORK.03** Aligner (kratki CS) · Ko: A (agent: claude, 2026-12-25) · **Bilješka (2026-12-25):** `src/content/projects/aligner/index.mdx`, copy i slike odobrio Zijad. Stack je HTML, CSS, JavaScript i PHP (Zijad potvrdio; ranija bilješka "Astro + Tailwind" ne odgovara živom sajtu). Aligner je dodan u `relatedProjects` usluge website-development.
 - [ ] **P2.WORK.04** Limont reels (video CS) · Ko: A
-- [ ] **P2.WORK.05** Ostala videa (po jedan kratki unos po videu ili grupa) · Ko: A · Zavisi: P0.CNT.14
-- [ ] **P2.WORK.06** `VideoObject` JSON-LD za sve video unose (thumbnail, uploadDate, duration) · Ko: A
+- [x] **P2.WORK.05** Ostala videa (po jedan kratki unos po videu ili grupa) · Ko: A · Zavisi: P0.CNT.14 (agent: claude, 2026-12-29) · **Bilješka (2026-12-29):** Edo Barber i dva videa za Autoelektroniku Ibrišimović su u kolekciji `videos` (tech.md §5.2), prikazani na `/work` (P2.WORK.08). Zijad je odobrio objavu sva tri kako jesu; po spektrogramu nemaju govora, pa nemaju titlove.
+- [ ] **P2.WORK.06** `VideoObject` JSON-LD za sve video unose (thumbnail, uploadDate, duration) · Ko: A · **Napomena (2026-12-29):** videi s projektom ga već imaju na case studyju; ostaju tri videa bez projekta, koji su samo na `/work`.
+- [x] **P2.WORK.07** Videi projekata na samom sajtu, bez YouTubea: kompresija, plejer, polje `videos` u shemi, ADR, provjera na iPhoneu · Ko: A · Zavisi: P0.CNT.14 · Gotovo kad: video se pušta i premotava u Safariju na iPhoneu; 0 zahtjeva za video prije klika; case studyji s videom ga prikazuju. (agent: claude, 2026-12-29) · **Bilješka (2026-12-29):** sedam videa na šest projekata (Avicena dva, KP Bau, Limont, APS Aluminium, Rezervacija, Aligner), oko 48 MB. Tehnika je u tech.md §6.3 i §9.8, odluke u [ADR-029](docs/adr/029-self-hosted-video.md). Puštanje i premotavanje provjereni u WebKitu; provjera na pravom iPhoneu je uslov za merge. Preostala tri videa (Edo barber, dva za Autoelektroniku) čekaju P2.WORK.05.
+- [x] **P2.WORK.08** Filter "Videos" na `/work`: video kartice iz polja `videos` i videi bez projekta · Ko: A · Zavisi: P2.WORK.07 · Gotovo kad: pod Videos su uspravne kartice s plejerom, klijentom, naslovom i linkom na projekat; pod All su videi ispod projekata s naslovom "Videos"; promjena filtera pauzira video koji svira. (agent: claude, 2026-12-29) · **Bilješka (2026-12-29):** tech.md §5.7. Puštanje, pauza i zadržana pozicija provjereni u WebKitu; spajanje čeka Zijadov pregled previewa.
 
 #### P2.BLOG: Blog
 - [x] **P2.BLOG.01** Listing `/blog` (paginacija od 12, tagovi) · Ko: A · **Bilješka (2026-12-16):** `src/pages/blog/[...page].astro` (`/blog`, `/blog/page/<n>`, 12 po stranici, najnoviji prvi), `src/pages/blog/tag/[tag]/[...page].astro` (`/blog/tag/<tag>[/page/<n>]`, indeksabilne), pravila u `src/layouts/blog.ts`, komponente `BlogListing`, `PostCard`, harness `/_dev/blog/[view]`. Filter po temama su obični linkovi (radi bez JS-a), prazno stanje kad nema članaka, `CollectionPage` JSON-LD. Unit (`blog.test.ts`) i E2E (`blog.spec.ts`, chromium) prolaze, `pnpm check` i `pnpm build` prolaze; 375 i 1280 px pogledani. **Nije provjereno:** pravi članci (P2.BLOG.05–07) ne postoje, pa je listing viđen samo s demo podacima; WebKit i mobilni projekti (CI); JSON-LD validacija (P2.BLOG.04).
@@ -826,6 +830,24 @@ Svaka stranica usluge:
 ---
 
 ### FAZA 4: Rast (stalno)
+- [x] **P4.REF.01** Global copy cleanup · Ko: A · Zavisi: pripremljeni Task 00 (Zijad 2026-12-29 odobrio početak prije merge-a) · Gotovo kad: generičke formulacije, suvišne upute i ponavljanja izvan Worka su uklonjeni ili konkretizovani; SEO i činjenice su sačuvani; Hero, Services i About ostaju za 02–04. (agent: Sol, 2026-12-29) · **Provjera (2026-12-30, agent: claude):** pročitani tekstovi svih stranica, SEO polja na mjestu. Vidi [provjeru na produkciji](docs/qa/p4-ref-production-review.md).
+- [x] **P4.REF.02** Hero copy refinement · Ko: A+Z · Gotovo kad: tri varijante, odobren copy i CTA, provjereni prelomi na 320–1920 px. · **Bilješka (2026-12-29):** Zijad odobrio A (postojeći H1, konkretni primjeri narudžbi, zaliha i upita) i rad na istoj grani prije završetka Taska 01. Copy implementiran; ciljani lint i format prolaze, globalni check i vizuelni pregled blokirani (docs/handoff/p4-ref-02.md). (agent: Sol, 2026-12-29) · **Provjera (2026-12-30, agent: claude):** prelomi na 320–1920 px i copy na produkciji ispravni. Vidi [provjeru na produkciji](docs/qa/p4-ref-production-review.md).
+- [x] **P4.REF.03** Services copy & positioning · Ko: A (Z odobrava) · Gotovo kad: web aplikacije i websites su dvije glavne usluge, četiri dodatne su vizuelno odvojene, Home ima sažet copy, Services konkretne opise i linkove na objavljene projekte. (agent: Sol, 2026-12-29) · **Provjera (2026-12-30, agent: claude):** Zijad odobrio copy; podjela i linkovi rade na produkciji. Vidi [provjeru na produkciji](docs/qa/p4-ref-production-review.md).
+- [x] **P4.REF.05** Navigation optimization · Ko: A · Zavisi: P1.LAY.03–06, P2.EST.14 · Gotovo kad: Estimate zamjenjuje Blog u desktop i mobilnom meniju; Blog ostaje dostupan na istom URL-u, active state, sticky header i tastatura provjereni temeljno. (agent: Sol, 2026-12-29) · **Bilješka:** implementirano; temeljna provjera blokirana (EPERM na portu 9229 i postojeći lint u `.output/`), vidi docs/handoff/p4-ref-05.md. · **Provjera (2026-12-30, agent: claude):** navigacija i tastatura prolaze u sva 4 browsera; ispravljen raspored podnožja. Vidi [provjeru na produkciji](docs/qa/p4-ref-production-review.md).
+- [x] **P4.REF.06** Work multi-category filters · Ko: A · Zavisi: P1.WORK.01, P1.WORK.02 · Gotovo kad: svaki projekat je pod svojim glavnim tipom (Zijad, 2026-12-30: Websites samo kad je website glavni dio), URL i FLIP animacija ostaju, broj rezultata i testovi odgovaraju kategorijama; nakon merge-a pregledati Videos filter. (agent: Sol, 2026-12-29) · **Bilješka:** implementirano; 11 izolovanih unit testova prolazi, standardni check/build/E2E blokirani; vidi docs/handoff/p4-ref-06.md. · **Provjera (2026-12-30, agent: claude):** brojevi rezultata, URL i Videos filter ispravni na produkciji. Vidi [provjeru na produkciji](docs/qa/p4-ref-production-review.md).
+- [x] **P4.REF.07** Contact UX improvements · Ko: A · Zavisi: P1.CONT.01–04 · Gotovo kad: jasna razlika poziva, vrijeme odgovora istaknuto, mobilna CTA dugmad i opcionalna polja jasni; validacija i error stateovi provjereni. Serverska shema i sigurnosni pipeline izvan obima. (agent: Sol, 2026-12-30) · **Bilješka:** implementirano, 96 izolovanih unit testova prolazi; puna provjera blokirana, vidi docs/handoff/p4-ref-07.md. · **Provjera (2026-12-30, agent: claude):** greške i stanja forme prolaze u sva 4 browsera, prikaz pregledan. Vidi [provjeru na produkciji](docs/qa/p4-ref-production-review.md).
+- [x] **P4.REF.08** Estimate promotion & CTA · Ko: A · Zavisi: P1.HOME.10, P2.SRV.01, P2.EST.14 · Gotovo kad: Home ima kompaktnu Estimate sekciju bez obaveznog emaila, linkovi s relevantnih usluga odabiru tip projekta i završni CTA ne ponavlja Estimate dugme. (agent: Sol, 2026-12-30) · **Bilješka:** implementirano; 179 izolovanih unit testova prolazi, standardni check/build/E2E blokirani; vidi docs/handoff/p4-ref-08.md. · **Provjera (2026-12-30, agent: claude):** linkovi s usluga biraju tip projekta, Home ima jedno Estimate dugme. Vidi [provjeru na produkciji](docs/qa/p4-ref-production-review.md).
+- [x] **P4.REF.09** Project descriptions · Ko: A · Zavisi: P1.HOME.05, P1.DS.14, P1.CNT.01 · Gotovo kad: Home i Work kartice prikazuju konkretne opise poslovne namjene iz podataka projekta umjesto tipa i godine. (agent: Sol, 2026-12-30) · **Bilješka:** implementirano; 77 ciljanih unit testova prolazi bez Cloudflare plugina, puna provjera blokirana; vidi docs/handoff/p4-ref-09.md. · **Provjera (2026-12-30, agent: claude):** opisi na Home i Work karticama pregledani. Vidi [provjeru na produkciji](docs/qa/p4-ref-production-review.md).
+- [x] **P4.REF.10** Selected Work redesign · Ko: A+Z · High · Zijad odabrao A. Implementirano na Home, 39 ciljanih testova prolazi. Build i E2E blokirani lokalno, čeka vizuelnu i GPU provjeru. (agent: Codex, 2026-12-30) · Vidi docs/handoff/p4-ref-10.md. · **Provjera (2026-12-30, agent: claude):** prikaz na četiri širine i WebGL slika provjereni na pravoj grafičkoj. Vidi [provjeru na produkciji](docs/qa/p4-ref-production-review.md).
+- [x] **P4.REF.11** Case study hierarchy · Ko: A (Z odobrava) · Zavisi: P1.WORK.03–06 · Gotovo kad: opisni H1 do 60 znakova i kraći breadcrumbs, rezultat iznad covera, sažetiji metapodaci, jasnije tehničke odluke i navigacija na sljedeći projekat; bez promjene URL-a ili SEO naslova. (agent: Sol, 2026-12-30) · **Bilješka:** implementirano; 41 ciljani unit test i typecheck prolaze; puna provjera blokirana (docs/handoff/p4-ref-11.md). · **Provjera (2026-12-30, agent: claude):** Zijad odobrio naslove i strukturu; svih osam stranica pregledano na 375 i 1280 px automatski, Avicena i APS i vizuelno. Vidi [provjeru na produkciji](docs/qa/p4-ref-production-review.md).
+- [x] **P4.REF.12** Project media presentation · Ko: A · Zavisi: P2.WORK.07 · Gotovo kad: sedam postojećih videa i postera pregledano, video sekcija ispod priče (Zijad, 2026-12-30), screenshotovi uvećivi preko stranice, ujednačeni okviri i nula video zahtjeva prije klika. (agent: Sol, 2026-12-30) · **Bilješka:** implementirano; 51 ciljani unit test i typecheck prolaze. Build i E2E blokirani, vidi docs/handoff/p4-ref-12.md. · **Provjera (2026-12-30, agent: claude):** uvećanje slika radi, nema video zahtjeva prije klika. Vidi [provjeru na produkciji](docs/qa/p4-ref-production-review.md).
+- [x] **P4.REF.13** Typography & spacing refinement · Ko: A · Gotovo kad: čitljiviji naslovi i sekundarni tekst, umjereniji razmaci i ujednačene širine teksta, provjerena responsive tipografija uz postojeće fontove i paletu. (agent: Codex, 2026-12-30) · **Bilješka:** izmjene tokena pripremljene; vizuelna i responsive provjera blokirane, vidi docs/handoff/p4-ref-13.md. · **Provjera (2026-12-30, agent: claude):** nema prelijevanja na 320–1920 px; ispravljeno zatamnjenje teksta uz poster. Vidi [provjeru na produkciji](docs/qa/p4-ref-production-review.md).
+- [x] **P4.REF.14** Clients section optimization · Ko: A · Zavisi: P1.HOME.04 · Gotovo kad: niža orbita na desktopu, kompaktnija mobilna varijanta, vidljiviji logotipi, pauza na hover i fokus i kraći put do prvog projekta; bez značajne izmjene simulacije. (agent: Sol, 2026-12-30) · **Bilješka:** CSS optimiziran, 19 ciljanih unit testova i typecheck prolaze; puna provjera blokirana, vidi docs/handoff/p4-ref-14.md. · **Provjera (2026-12-30, agent: claude):** prsten pregledan na četiri širine, pauza prolazi u testovima. Vidi [provjeru na produkciji](docs/qa/p4-ref-production-review.md).
+- [x] **P4.REF.15** Testimonials redesign · Ko: A · Zavisi: P1.HOME.08, P1.DS.15 · Gotovo kad: engleski prijevod prvi, original na Read original, kompaktnije kartice, autori i logotipi, linkovi na projekte; swipe, tastatura i a11y provjereni. (agent: Sol, 2026-12-30) · **Bilješka:** implementirano; 81 ciljani unit test i typecheck prolaze; puna provjera čeka browser (docs/handoff/p4-ref-15.md). · **Provjera (2026-12-30, agent: claude):** tastatura i a11y prolaze; swipe provjeren samo u emulaciji, ne na stvarnom telefonu. Vidi [provjeru na produkciji](docs/qa/p4-ref-production-review.md).
+- [x] **P4.REF.16** Personal branding & imagery · Ko: A+Z · Zavisi: P1.ABOUT.02 · Gotovo kad: postojeći portret je bolje prezentovan, Home ima kratak About s potvrđenim iskustvom, dostupni su GitHub i iskustvo/CV, te je planirana nova fotografija. (agent: Sol, 2026-12-30) · **Bilješka:** implementirano s postojećim portretom; 13 ciljanih unit testova i typecheck prolaze. CV ruta i nova fotografija ostaju otvoreni, puna provjera blokirana (docs/handoff/p4-ref-16.md). · **Provjera (2026-12-30, agent: claude):** portret, Home sekcija i linkovi provjereni; iskustvo vodi na About, a CV stranica ostaje u P2.PAGES.03–05. Vidi [provjeru na produkciji](docs/qa/p4-ref-production-review.md).
+- [x] **P4.REF.17** Adaptive particle intensity · Ko: A+Z · Zavisi: P1.FX.21, P1.FX.26 · Gotovo kad: intenzitet prati Home sekcije i mobilni prikaz, lice ostaje istaknuto, provjereni su prelazi, četiri tiera, FPS, memorija, lifecycle, reduced motion i `?fx=off`. (agent: Codex, 2026-12-30) · Varijanta A implementirana, GPU i vizuelna provjera blokirane (docs/handoff/p4-ref-17.md). · **Provjera (2026-12-30, agent: claude):** na GTX 1050 Ti prolaze intenzitet, prelazi i lice, 60 FPS na high, medium i low; memorija poslije 50 navigacija i 10 min: JS +6,2 %, grafička +0 %; reduced motion i `?fx=off` provjereni. Vidi [provjeru na produkciji](docs/qa/p4-ref-production-review.md).
+- [x] **P4.REF.18** Motion & transitions refinement · Ko: A · Zavisi: P1.HOME.11, P1.FX.14 · Gotovo kad: brži reveal i hover projekata, vidljiv sadržaj pri brzom skrolanju, provjereni prelazi i cleanup. (agent: Codex, 2026-12-30) · Implementirano lokalno, provjera u browseru blokirana (docs/handoff/p4-ref-18.md). · **Provjera (2026-12-30, agent: claude):** testovi prelaza i skrola prolaze na pravoj grafičkoj. Vidi [provjeru na produkciji](docs/qa/p4-ref-production-review.md).
+- [x] **P4.REF.19** Microcopy & consistency cleanup · Ko: A · Gotovo kad: CTA, labele, pomoćni tekstovi, terminologija, interna navigacija i prazna stanja pregledani i provjereni. (agent: Codex, 2026-12-30) · Djelimično implementirano; puna provjera blokirana (docs/handoff/p4-ref-19.md). · **Provjera (2026-12-30, agent: claude):** tekstovi i linkovi pregledani; ispravljena dva odgovora u FAQ-u. Vidi [provjeru na produkciji](docs/qa/p4-ref-production-review.md).
 - [ ] **P4.01** 1–2 članka mjesečno prema kalendaru · Ko: A+Z
 - [ ] **P4.02** Mjesečni SEO izvještaj (Search Console + Umami: upiti, pozicije, konverzije, prijedlozi) · Ko: A
 - [ ] **P4.03** Dodavanje novih projekata u roku od 2 sedmice nakon završetka · Ko: A+Z
@@ -861,7 +883,7 @@ Riješiti prije taska koji je naveden.
 | Q1 | Tačan H1 i vrijednosna propozicija | P1.HOME.02 | Agent predlaže 3 varijante (P1.HOME.01) |
 | Q2 | Live linkovi i demo nalozi za 5 glavnih projekata | P1.WORK.* | Bez linka, samo screenshotovi |
 | Q3 | Konačna tabela sati za kalkulator | P2.EST.02 | Draft iz privatnog `content/intake/pricing.md` |
-| Q4 | Smije li telefon biti javan u Impressumu | P1.LEGAL.02 | Samo email + adresa |
+| Q4 | Smije li telefon biti javan u Impressumu | P1.LEGAL.02 | Riješeno 2026-12-29: ne, ni ulica; samo ime, grad, država i email |
 | Q5 | Način plaćanja za strane klijente (Wise, PayPal, Payoneer…) za FAQ i Process | P2.PAGES.01–02 | "Bank transfer (SEPA/SWIFT) or Wise" |
 | Q6 | Jezici koje Zijad govori (za About i CV) | P1.ABOUT.01 | **Riješeno 2026-12-29 (Zijad):** English, Bosnian/Croatian/Serbian i osnovni njemački |
 | Q7 | Koje su godine iskustva i ukupan broj projekata (za Stats) | P1.HOME.07 | Sekcija se ne prikazuje bez potvrde |
@@ -887,6 +909,7 @@ Riješiti prije taska koji je naveden.
 | 2026-11-23 | Analitika: Cloudflare Web Analytics + Umami Cloud; bez kolačića i bez cookie bannera | GDPR, konverzije |
 | 2026-11-23 | Lead magnet: "How Much Does a Custom Web App Cost in 2027?" | Uz kalkulator, privlači klijente s budžetom |
 | 2026-11-23 | Fizičko lice (freelancer): Impressum, Privacy i Terms | Zijadov status |
+| 2026-12-29 | Impressum bez ulice i telefona: ime, Brčko, Bosna i Hercegovina, email | Zijad ne želi javnu kućnu adresu |
 | 2026-11-23 | GitHub privatni repo, PR za svaki task, CI obavezan | Kvalitet i kontrola |
 | 2026-11-23 | Samo EN; i18n struktura spremna za DE i BS | Fokus, kasnije širenje |
 | 2026-11-24 | Testimonijali na bosanskom: agent prevodi na engleski, klijent pismeno odobrava i original i prevod prije objave; za sajt se bira jedan doslovan odlomak ≤ 400 znakova | Sajt je samo EN, a testimonijali se objavljuju doslovno; Zijadov izbor (P0.CNT.10) |
@@ -921,3 +944,5 @@ Riješiti prije taska koji je naveden.
 | 2026-12-28 | Kalkulator je Astro + vanilla TS, a ne Svelte island; stanje je u fragmentu URL-a (`/estimate#type=…&step=…`) (P2.EST.03, P2.EST.08, [ADR-027](docs/adr/027-estimate-astro-vanilla.md)) | Polja već postoje kao Astro komponente, bez nove zavisnosti i Svelte runtimea; Astro router uz fragment ne učitava stranicu ponovo na Nazad; Zijadov izbor (Astro) |
 | 2026-12-28 | Procjena i njeno slanje emailom su dva endpointa: `/api/estimate` računa bez ličnih podataka i Turnstilea, `/api/estimate/email` ima punu zaštitu (P2.EST.09, [ADR-028](docs/adr/028-estimate-two-endpoints.md)) | Stranica obećava rezultat bez emaila, a računati smije samo server; Zijadov izbor |
 | 2026-12-29 | YouTube služi samo za embed videa; kanal se ne linkuje sa sajta | Zijad ne želi da posjetioci idu na njegov YouTube nalog |
+| 2026-12-29 | Videi projekata su na samom sajtu (`public/video/`, `/media/*`), bez YouTubea; mijenja odluku od 2026-11-23 ([ADR-029](docs/adr/029-self-hosted-video.md)) | YouTube plejer prikazuje kanal; Zijadov izbor (repo, a ne R2) |
+| 2026-12-29 | Video jednog pacijenta (Avicena, prije i poslije) smije na sajt; izuzetak od AGENTS.md §7 samo za taj video (ADR-029) | Pacijent je pristao i na prikaz u portfoliju; Zijadov izbor |

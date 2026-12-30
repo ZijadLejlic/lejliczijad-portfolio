@@ -1,11 +1,11 @@
 ---
-// Services overview (P2.SRV.01, prd.md §7.4): intro, the six services as cards (four core, two also
+// Services overview (P2.SRV.01, prd.md §7.4): intro, the six services as cards (two core, four also
 // offered) and the final CTA. Each card has an anchor id, so the Home cards can link to
 // `/services#<slug>` (P1.HOME.06); it links on to its own page only once that page exists.
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import { serviceEstimateHref } from '@/components/sections/estimate-promotion';
 import FinalCta from '@/components/sections/FinalCta.astro';
 import { HOME_SERVICES } from '@/components/sections/services';
-import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Grid from '@/components/ui/Grid.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Link from '@/components/ui/Link.astro';
@@ -18,6 +18,8 @@ import {
   SERVICES_INDEX_COPY,
   SERVICES_INDEX_META,
   SERVICES_PATH,
+  SERVICE_OVERVIEWS,
+  serviceExamples,
   serviceDetailHref,
   servicesIndexGraph,
 } from '@/layouts/services-index';
@@ -26,9 +28,10 @@ import { revealAttributes } from '@/lib/motion';
 interface Props {
   /** Slugs that have their own page in the `services` collection. */
   publishedSlugs: ReadonlySet<string>;
+  publishedProjects: ReadonlySet<string>;
 }
 
-const { publishedSlugs } = Astro.props;
+const { publishedSlugs, publishedProjects } = Astro.props;
 const groups = [
   { title: SERVICES_INDEX_COPY.coreTitle, tier: 'main' as const },
   { title: SERVICES_INDEX_COPY.additionalTitle, tier: 'additional' as const },
@@ -49,7 +52,6 @@ const groups = [
     <Stack gap={7}>
       <Breadcrumbs items={SERVICES_BREADCRUMBS} />
       <Stack gap={5} align="start">
-        <Eyebrow tone="accent">{SERVICES_INDEX_COPY.eyebrow}</Eyebrow>
         <Heading level={1}>{SERVICES_INDEX_COPY.title}</Heading>
         <Text size="lead" tone="muted" shield="muted" measure>
           {SERVICES_INDEX_COPY.lead}
@@ -64,21 +66,49 @@ const groups = [
         <Heading level={2} size="h3" id={group.id} {...revealAttributes('words')}>
           {group.title}
         </Heading>
-        <Grid as="ul" min="md" {...revealAttributes('stagger')} data-services>
+        <Grid
+          as="ul"
+          min={group.tier === 'main' ? 'lg' : 'md'}
+          class={group.tier === 'main' ? 'core-grid' : undefined}
+          {...revealAttributes('stagger')}
+          data-services
+        >
           {group.services.map((service) => {
             const href = serviceDetailHref(service.slug, publishedSlugs);
+            const estimateHref = serviceEstimateHref(service.slug);
+            const examples = serviceExamples(service.slug, publishedProjects);
             return (
-              <li class="service-card" id={service.slug} data-service={service.slug}>
+              <li
+                class="service-card"
+                id={service.slug}
+                data-service={service.slug}
+                data-service-tier={group.tier}
+              >
                 <Heading level={3} size="h3" shield={false}>
                   {service.name}
                 </Heading>
                 <Text tone="muted" shield={false} class="service-card__text">
-                  {service.description}
+                  {SERVICE_OVERVIEWS[service.slug].description}
                 </Text>
+                {examples.length > 0 && (
+                  <Stack gap={2} align="start">
+                    {examples.map((example) => (
+                      <Link href={example.href} variant="inline" shield={false}>
+                        {example.label}
+                      </Link>
+                    ))}
+                  </Stack>
+                )}
+                {estimateHref && (
+                  <Link href={estimateHref} variant="inline" shield={false}>
+                    Get an estimate
+                    <span class="service-card__hint">{` for ${service.name.toLowerCase()}`}</span>
+                  </Link>
+                )}
                 {href && (
-                  <Link href={href} variant="quiet">
+                  <Link href={href} variant="quiet" shield={false}>
                     {SERVICES_INDEX_COPY.linkLabel}
-                    <span class="service-card__hint">{` of ${service.name}`}</span>
+                    <span class="service-card__hint">{` for ${service.name.toLowerCase()}`}</span>
                   </Link>
                 )}
               </li>
@@ -89,7 +119,7 @@ const groups = [
     </Section>
   ))}
 
-  <FinalCta />
+  <FinalCta showEstimate={false} />
 </BaseLayout>
 
 <style>
@@ -108,6 +138,10 @@ const groups = [
     border-radius: var(--radius-lg);
   }
 
+  .service-card[data-service-tier='main'] {
+    border-color: var(--color-accent);
+  }
+
   .service-card :global(.service-card__text) {
     flex-grow: 1;
   }
@@ -122,7 +156,11 @@ const groups = [
   }
 
   @media (width >= 48em) {
-    .service-card {
+    :global(.grid.grid--lg.core-grid) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .service-card[data-service-tier='main'] {
       padding: var(--space-7);
     }
   }

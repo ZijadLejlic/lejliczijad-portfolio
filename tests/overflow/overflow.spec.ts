@@ -9,6 +9,7 @@ import { expect, test } from '../fixtures/stable';
 // Case studies (`/work/<slug>`) join the list with the first real project (P1.WORK.08).
 const PAGES = [
   { name: 'home', path: '/' },
+  { name: 'about', path: '/about' },
   { name: 'contact', path: '/contact' },
   { name: 'estimate', path: '/estimate' },
   { name: 'guide', path: '/guide/web-app-cost' },
@@ -18,6 +19,7 @@ const PAGES = [
   { name: 'lab', path: '/lab' },
   { name: 'lab experiment', path: '/lab/face-scan-explained' },
   { name: 'privacy', path: '/privacy' },
+  { name: 'impressum', path: '/impressum' },
   { name: '404', path: '/this-page-does-not-exist' },
 ] as const;
 

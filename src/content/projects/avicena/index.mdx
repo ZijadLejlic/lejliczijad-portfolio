@@ -1,5 +1,6 @@
 ---
 title: 'Avicena: a management system and website for a dental clinic'
+heading: 'Avicena: dental clinic management system'
 slug: avicena
 client:
   name: PZU Avicena
@@ -23,6 +24,7 @@ stack:
   - Supabase
   - PostgreSQL
   - Resend
+cardDescription: Patient records & clinic management
 summary: One system for appointments, patient records, lab orders and reports at a dental clinic, plus the clinic's first public website.
 outcome: Patient records, appointments and lab orders moved from paper into one system, and the clinic's first website brought in about 50 inquiries in three months.
 metrics:
@@ -36,6 +38,21 @@ coverAlt: Avicena appointment schedule on a desktop screen, with one lane per do
 thumb: ./thumb.webp
 thumbAlt: Close view of the Avicena appointment schedule, with booked visits in one lane per doctor.
 testimonial: avicena-owner
+videos:
+  - file: avicena-clinic.mp4
+    title: 'Clinic promo'
+    description: 'A promo video for the clinic: the team, the two locations and the services, from general and preventive care to prosthetics and cosmetic dentistry. No voiceover; the on-screen text is in Bosnian.'
+    poster: ./video-avicena-clinic.webp
+    aspect: portrait
+    durationSeconds: 80
+    addedAt: 2026-12-29
+  - file: avicena-smile.mp4
+    title: 'Smile makeover, before and after'
+    description: 'A before-and-after video of one cosmetic dentistry case at the clinic. No voiceover; the on-screen text is in Bosnian.'
+    poster: ./video-avicena-smile.webp
+    aspect: portrait
+    durationSeconds: 30
+    addedAt: 2026-12-29
 seo:
   title: 'Avicena: Dental Clinic Management Software Case Study'
   description: 'Case study: dental clinic management software and a bilingual website I built for PZU Avicena, with patient records, appointments, lab orders and reports.'
@@ -46,6 +63,7 @@ seo:
     - dental clinic website
     - PZU Avicena
 publishedAt: 2026-12-24
+updatedAt: 2026-12-29
 draft: false
 ---
 
@@ -182,6 +200,8 @@ The website and the internal system are one Next.js application, written in Type
 <ArchitectureDiagram caption="The website and the internal system share one application and one database. Dashed boxes are external services.">
   <Architecture />
 </ArchitectureDiagram>
+
+### One codebase for the public site and clinic
 
 Keeping both parts in one codebase means one price list, one set of rules and one thing to maintain.
 

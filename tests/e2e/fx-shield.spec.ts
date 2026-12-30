@@ -99,6 +99,14 @@ function expectBrightProbe(probe: Rgb): void {
   );
 }
 
+/** `none` when the first measured block has no poster plate (src/styles/fx-shield.css). */
+function plateContent(page: Page): Promise<string> {
+  return page
+    .locator('[data-measure-tone]')
+    .first()
+    .evaluate((el) => getComputedStyle(el, '::before').content);
+}
+
 test('text keeps its contrast over the live vortex core', async ({ page }) => {
   // CI has only software WebGL: the vortex runs, but too slowly to screenshot, so it times out.
   test.skip(
@@ -116,7 +124,7 @@ test('text keeps its contrast over the live vortex core', async ({ page }) => {
   );
   // Once the poster has faded, the poster plates lift and the canvas shields alone hold contrast.
   await expect(page.locator('[data-fx-poster]')).toHaveAttribute('data-fx-poster-faded', '');
-  await expect(page.locator('[data-measure-tone]').first()).toHaveCSS('box-shadow', 'none');
+  await expect.poll(() => plateContent(page)).toBe('none');
   // Let the disk fill in before measuring.
   await page.waitForTimeout(3000);
   const result = await measure(page);
@@ -129,11 +137,29 @@ test('text keeps its contrast over the static poster', async ({ page }) => {
   await page.goto('/_dev/shield?fx=off');
   await expect(page.locator('[data-fx-poster]')).toHaveAttribute('data-state', 'visible');
   // Over the poster, every shielded block lays a plate (src/styles/fx-shield.css).
-  await expect(page.locator('[data-measure-tone]').first()).not.toHaveCSS('box-shadow', 'none');
+  await expect.poll(() => plateContent(page)).not.toBe('none');
   // The poster image is a CSS background; wait until it has decoded.
   await page.waitForLoadState('networkidle');
   const result = await measure(page);
   report('poster', result);
   expectRatios(result.blocks);
   expectBrightProbe(result.probe);
+});
+
+test('a poster plate never dims the text of the block before it', async ({ page }) => {
+  await page.goto('/work/avicena?fx=off');
+  await expect(page.locator('[data-fx-poster]')).toHaveAttribute('data-state', 'visible');
+  await page.evaluate(() => document.fonts.ready);
+  // The lower part of the last line is where the next block's plate used to reach.
+  const clips: Clip[] = [];
+  for (const selector of ['.case-study__title', '.case-study__outcome']) {
+    const box = await contentBox(page.locator(selector));
+    if (!box) throw new Error(`${selector} is not on screen`);
+    const height = Math.round(box.height * 0.1);
+    clips.push({ ...box, y: box.y + box.height - 2 * height, height });
+  }
+  const text = parseHex(SHIELD_TEXT.text.color);
+  for (const pixel of await brightestPixels(page, await page.screenshot(), clips)) {
+    expect(contrastRatio(text, pixel), `rgb(${pixel.join(' ')})`).toBeLessThan(1.1);
+  }
 });

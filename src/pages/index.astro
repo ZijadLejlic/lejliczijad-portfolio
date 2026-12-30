@@ -3,7 +3,9 @@
 import { getCollection } from 'astro:content';
 
 import headPoster from '@/assets/fx/head-poster.avif?url';
+import AboutTeaser from '@/components/sections/AboutTeaser.astro';
 import Clients from '@/components/sections/Clients.astro';
+import EstimateTeaser from '@/components/sections/EstimateTeaser.astro';
 import FinalCta from '@/components/sections/FinalCta.astro';
 import Hero from '@/components/sections/Hero.astro';
 import ProcessTeaser from '@/components/sections/ProcessTeaser.astro';
@@ -38,7 +40,9 @@ const projects = (
   <Clients published={projects.map((project) => project.slug)} />
   <SelectedWork projects={projects} />
   <Services />
-  <Testimonials />
+  <EstimateTeaser />
+  <Testimonials published={projects.map((project) => project.slug)} />
+  <AboutTeaser />
   <ProcessTeaser />
   <FinalCta orbit />
 </BaseLayout>

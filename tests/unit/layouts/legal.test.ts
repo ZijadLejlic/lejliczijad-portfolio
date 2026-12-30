@@ -4,6 +4,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
   formatLegalDate,
+  IMPRESSUM_META,
+  IMPRESSUM_UPDATED,
+  impressumGraph,
   PRIVACY_META,
   PRIVACY_PROCESSORS,
   PRIVACY_UPDATED,
@@ -27,6 +30,7 @@ describe('formatLegalDate', () => {
   it('keeps the policy date valid', () => {
     expect(() => formatLegalDate(PRIVACY_UPDATED)).not.toThrow();
     expect(() => formatLegalDate(TERMS_UPDATED)).not.toThrow();
+    expect(() => formatLegalDate(IMPRESSUM_UPDATED)).not.toThrow();
   });
 });
 
@@ -108,6 +112,22 @@ describe('termsGraph', () => {
       url: 'https://lejliczijad.com/terms',
       dateModified: TERMS_UPDATED,
       breadcrumb: { '@id': 'https://lejliczijad.com/terms#breadcrumb' },
+    });
+  });
+});
+
+describe('Impressum', () => {
+  it('fits tech.md §12.1', () => {
+    expect(IMPRESSUM_META.title.length).toBeLessThanOrEqual(60);
+    expect(IMPRESSUM_META.description.length).toBeGreaterThanOrEqual(140);
+    expect(IMPRESSUM_META.description.length).toBeLessThanOrEqual(160);
+  });
+
+  it('has a WebPage for /impressum with the change date', () => {
+    expect(impressumGraph()['@graph'][3]).toMatchObject({
+      '@id': 'https://lejliczijad.com/impressum#webpage',
+      url: 'https://lejliczijad.com/impressum',
+      dateModified: IMPRESSUM_UPDATED,
     });
   });
 });

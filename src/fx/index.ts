@@ -272,7 +272,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     pageLock.update(orbit.inFlight());
     pictures.update(frame, renderer.size);
     particles.setBehindPicture(pictures.mesh.visible);
-    particles.update(renderer.size.pixelRatio);
+    particles.update(renderer.size.pixelRatio, orbit.intensity());
     heroFace.update({
       pixelRatio: renderer.size.pixelRatio,
       time: loop.time,

@@ -1,6 +1,6 @@
 ---
 // Summary card at the top of a full case study (prd.md §7.3, section 2): client, industry,
-// services, timeline, stack, role, live link and the key result. A description list, so screen
+// services, timeline, stack, role, live link and an optional key result. A description list, so screen
 // readers pair each label with its value.
 import { trackAttributes } from '@/lib/analytics';
 
@@ -14,8 +14,8 @@ interface Props {
   timeline: string;
   stack: string[];
   role: string;
-  /** One sentence; the number in it needs a source like any metric (AGENTS.md §7). */
-  result: string;
+  /** Only when the outcome is not already in the hero; any number needs a source (AGENTS.md §7). */
+  result?: string;
   liveUrl?: string;
   /** Project slug; the live link reports it as `outbound_live_project`. Required with `liveUrl`. */
   slug?: string;
@@ -52,16 +52,6 @@ const LIST_ROLE = 'list';
       <dd>{timeline}</dd>
     </div>
     <div class="summary__item">
-      <dt>Stack</dt>
-      <dd>
-        <ul role={LIST_ROLE} class="summary__inline">
-          {stack.map((tech) => (
-            <li>{tech}</li>
-          ))}
-        </ul>
-      </dd>
-    </div>
-    <div class="summary__item">
       <dt>Role</dt>
       <dd>{role}</dd>
     </div>
@@ -80,16 +70,28 @@ const LIST_ROLE = 'list';
         </dd>
       </div>
     )}
-    <div class="summary__item summary__item--result">
-      <dt>Result</dt>
-      <dd>{result}</dd>
+    <div class="summary__item summary__item--stack">
+      <dt>Stack</dt>
+      <dd>
+        <ul role={LIST_ROLE} class="summary__inline">
+          {stack.map((tech) => (
+            <li>{tech}</li>
+          ))}
+        </ul>
+      </dd>
     </div>
+    {result && (
+      <div class="summary__item summary__item--result">
+        <dt>Result</dt>
+        <dd>{result}</dd>
+      </div>
+    )}
   </dl>
 </section>
 
 <style>
   .summary {
-    padding: var(--space-5);
+    padding: var(--space-4);
     background-color: var(--color-surface-1);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-lg);
@@ -97,12 +99,23 @@ const LIST_ROLE = 'list';
 
   .summary__list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
-    gap: var(--space-5);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    gap: var(--space-4);
+  }
+
+  @media (width >= 48em) {
+    .summary__list {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    }
   }
 
   .summary__item {
     min-width: 0;
+  }
+
+  .summary__item--stack {
+    grid-column: 1 / -1;
+    color: var(--color-text-muted);
   }
 
   .summary__item--result {
@@ -122,6 +135,8 @@ const LIST_ROLE = 'list';
   }
 
   dd {
+    font-size: var(--text-small);
+    line-height: var(--leading-small);
     overflow-wrap: anywhere;
   }
 

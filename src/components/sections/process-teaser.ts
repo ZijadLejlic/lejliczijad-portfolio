@@ -15,7 +15,7 @@ export interface ProcessStep {
 export const PROCESS_TEASER_COPY = {
   eyebrow: 'Process',
   title: 'How we work together',
-  lead: 'You talk to me from the first call to launch. Five steps, no hand-offs.',
+  lead: 'You’ll review the design before I start coding and see a working demo each week.',
   linkLabel: 'See the full process',
 } as const;
 
