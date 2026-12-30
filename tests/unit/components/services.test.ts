@@ -56,8 +56,8 @@ describe('Services', () => {
     expect(hrefs).toEqual([
       '/services/web-app-development',
       '/services/website-development',
-      '/services#promo-videos',
-      '/services#educational-videos',
+      '/services/promo-videos',
+      '/services/educational-videos',
       '/services/seo',
       '/services#ai-integration',
     ]);

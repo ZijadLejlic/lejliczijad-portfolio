@@ -7,27 +7,40 @@ import type { GetStaticPaths } from 'astro';
 
 import ServiceLayout from '@/layouts/ServiceLayout.astro';
 import { isPublished } from '@/layouts/case-study';
-import { estimatePageExists } from '@/layouts/service';
+import { estimatePageExists, pickVideos } from '@/layouts/service';
+import { listVideos } from '@/layouts/work';
 import { isProduction } from '@/lib/deploy-env';
 
 export const getStaticPaths = (async () => {
   const services = await getCollection('services');
+  const allVideos = listVideos(
+    (await getCollection('projects'))
+      .map((entry) => entry.data)
+      .filter((project) => isPublished(project, isProduction)),
+    (await getCollection('videos')).map((entry) => entry.data),
+  );
   return Promise.all(
     services.map(async (entry) => {
       const related = await getEntries(entry.data.relatedProjects);
       const projects = related
         .map((project) => project.data)
         .filter((project) => isPublished(project, isProduction));
-      return { params: { slug: entry.id }, props: { entry, projects } };
+      const videos = pickVideos(allVideos, entry.data.videos ?? []);
+      return { params: { slug: entry.id }, props: { entry, projects, videos } };
     }),
   );
 }) satisfies GetStaticPaths;
 
-const { entry, projects } = Astro.props;
+const { entry, projects, videos } = Astro.props;
 const { Content } = await render(entry);
 const routeFiles = Object.keys(import.meta.glob('/src/pages/**/*.astro'));
 ---
 
-<ServiceLayout service={entry.data} projects={projects} estimate={estimatePageExists(routeFiles)}>
+<ServiceLayout
+  service={entry.data}
+  projects={projects}
+  videos={videos}
+  estimate={estimatePageExists(routeFiles)}
+>
   <Content />
 </ServiceLayout>

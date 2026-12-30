@@ -12,6 +12,8 @@ export const SERVICE_FAQ_MIN = 4;
 export const SERVICE_FAQ_MAX = 6;
 export const RELATED_PROJECTS_MIN = 1;
 export const RELATED_PROJECTS_MAX = 3;
+// More players than this turns the page into a second /work.
+export const SERVICE_VIDEOS_MAX = 4;
 
 export interface ServiceSchemaDeps<ProjectRef extends z.ZodType> {
   /** `reference('projects')` */
@@ -49,6 +51,8 @@ export function serviceSchema<ProjectRef extends z.ZodType>({
       min: RELATED_PROJECTS_MIN,
       max: RELATED_PROJECTS_MAX,
     }),
+    // File names of videos already on the site (a project's `videos` or the `videos` collection).
+    videos: uniqueList(text('videos item'), 'videos', { max: SERVICE_VIDEOS_MAX }).optional(),
     faq: z
       .array(strictObject(FILE, { q: text('faq.q'), a: text('faq.a') }))
       .min(SERVICE_FAQ_MIN, { error: `faq needs ${SERVICE_FAQ_MIN}–${SERVICE_FAQ_MAX} questions.` })
