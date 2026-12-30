@@ -672,7 +672,7 @@ Svaka stranica usluge:
 - [x] **P1.LAUNCH.03** Smoke test produkcije (sve stranice 200, forma, Cal.com, video, analitika) · Ko: A · Gotovo kad: checklista je zelena. · **Bilješka (2026-12-24, agent: claude):** checklista u `docs/qa/p1-launch-03-smoke.md`. Nađenih 5 linkova na nepostojeće stranice sada sakriva `builtLinks()`; produkcija se ponovo provjerava poslije merge-a ove popravke. Videa još nema.
 - [x] **P1.LAUNCH.04** Poslati sitemap u Search Console + zatražiti indeksiranje ključnih stranica · Ko: Z · Gotovo kad: sitemap ima status "Success". · **Bilješka (2026-12-27, agent: claude):** sitemap poslan i indeksiranje zatraženo 2026-12-25; Search Console 2026-12-27 pokazuje status "Uspješno", 18 otkrivenih stranica.
 - [x] **P1.LAUNCH.05** Uptime monitoring (UptimeRobot ili Cloudflare Health Checks) za `/` i `/api/health` · Ko: A+Z · Gotovo kad: alarm stiže na email. (agent: claude, 2026-12-25) · **Bilješka (2026-12-25):** UptimeRobot (besplatni plan; Cloudflare Health Checks traže Pro), provjera svakih 5 min: HTTP monitor za `/` i Keyword monitor (`"ok":true`) za `/api/health`. Probni pad izazvan pogrešnom ključnom riječi (sajt nije diran) i oporavak; Zijad potvrdio prijem Down i Up emaila. Alarm ide na email naloga (Gmail), ne na `support@` (Zijadova odluka). Runbook §7.2.
-- [~] **P1.LAUNCH.06** Git tag `v1.0.0` + CHANGELOG · Ko: A (agent: claude, 2026-12-30)
+- [~] **P1.LAUNCH.06** Git tag `v1.0.0` + CHANGELOG · Ko: A (agent: claude, 2026-12-30) · **Bilješka (2026-12-30):** `CHANGELOG.md` napisan; anotirani tag `v1.0.0` je na `e93e6ad` (stanje od 2026-12-25, Zijadova odluka), zasad samo lokalno. `[x]` kad tag bude na GitHubu (`git push origin v1.0.0`, uz PR).
 
 ---
 
