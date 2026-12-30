@@ -1,0 +1,47 @@
+---
+// One upright card per client video, with the player in the card and the client, the title and a
+// link to the project below it. Used by /work (WorkVideos) and the video service pages.
+import VideoPlayer from '@/components/media/VideoPlayer.astro';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Grid from '@/components/ui/Grid.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Link from '@/components/ui/Link.astro';
+import Stack from '@/components/ui/Stack.astro';
+import { caseStudyPath } from '@/layouts/case-study';
+import type { WorkVideo } from '@/layouts/work';
+import { fxShieldAttributes } from '@/lib/fx-shield';
+
+interface Props {
+  videos: readonly WorkVideo[];
+}
+
+const { videos } = Astro.props;
+---
+
+<Grid as="ul" min="sm" gap={6}>
+  {videos.map((video) => (
+    <li data-work-video={video.file}>
+      <Stack gap={4}>
+        <VideoPlayer
+          file={video.file}
+          title={`${video.client}, ${video.title}`}
+          poster={video.poster}
+          aspect={video.aspect}
+          subtitles={video.subtitles}
+        />
+        {/* One shield for the whole text: separate ones would darken the line above. */}
+        <Stack gap={2} align="start" {...fxShieldAttributes('accent')}>
+          <Eyebrow shield={false}>{video.client}</Eyebrow>
+          <Heading level={3} size="body" shield={false}>
+            {video.title}
+          </Heading>
+          {video.projectSlug && (
+            <Link href={caseStudyPath(video.projectSlug)} shield={false}>
+              See the {video.client} project
+            </Link>
+          )}
+        </Stack>
+      </Stack>
+    </li>
+  ))}
+</Grid>

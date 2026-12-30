@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   estimatePageExists,
   fromPriceLabel,
+  pickVideos,
   serviceBreadcrumbs,
   serviceGraph,
   serviceName,
@@ -82,5 +83,18 @@ describe('serviceGraph', () => {
   it('carries every visible FAQ question', () => {
     const faq = nodes.find((n) => n['@type'] === 'FAQPage');
     expect(faq?.['mainEntity']).toHaveLength(2);
+  });
+});
+
+describe('pickVideos', () => {
+  const all = [{ file: 'a.mp4' }, { file: 'b.mp4' }, { file: 'c.mp4' }];
+
+  it('keeps the order of the service entry', () => {
+    expect(pickVideos(all, ['c.mp4', 'a.mp4'])).toEqual([{ file: 'c.mp4' }, { file: 'a.mp4' }]);
+    expect(pickVideos(all, [])).toEqual([]);
+  });
+
+  it('stops on a file no video has', () => {
+    expect(() => pickVideos(all, ['gone.mp4'])).toThrow('Unknown video "gone.mp4"');
   });
 });

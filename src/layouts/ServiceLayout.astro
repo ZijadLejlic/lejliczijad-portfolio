@@ -5,6 +5,7 @@
 //    what you get (deliverables)                   frontmatter
 //    who it is for                                 frontmatter
 //    how it works (process, specific to service)   frontmatter
+//    sample videos (video services only)           frontmatter, resolved by the page
 //    relevant projects (1–3 cards)                 frontmatter, resolved by the page
 //    technologies                                  frontmatter
 //    price and timeline ("from €X")                frontmatter
@@ -29,6 +30,7 @@ import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Tag from '@/components/ui/Tag.astro';
 import Text from '@/components/ui/Text.astro';
+import VideoCards from '@/components/media/VideoCards.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { caseStudyPath } from '@/layouts/case-study';
 import {
@@ -38,6 +40,7 @@ import {
   serviceGraph,
   servicePath,
 } from '@/layouts/service';
+import type { WorkVideo } from '@/layouts/work';
 import { fxShieldAttributes } from '@/lib/fx-shield';
 
 type Service = CollectionEntry<'services'>['data'];
@@ -47,13 +50,15 @@ interface Props {
   service: Service;
   /** The projects in `service.relatedProjects`, resolved by the page. */
   projects: readonly Project[];
+  /** The videos in `service.videos`, resolved by the page. */
+  videos?: readonly WorkVideo[];
   /** Show the Estimate button: true once the calculator page exists (P2.EST). */
   estimate?: boolean;
   /** Dev harness only: the demo page must stay out of search. */
   noindex?: boolean;
 }
 
-const { service, projects, estimate = false, noindex } = Astro.props;
+const { service, projects, videos = [], estimate = false, noindex } = Astro.props;
 
 const path = servicePath(service.slug);
 const crumbs = serviceBreadcrumbs(service.title, service.slug);
@@ -147,6 +152,17 @@ const jsonLd = serviceGraph({
       </Grid>
     </Stack>
   </Section>
+
+  {videos.length > 0 && (
+    <Section spacing="compact" aria-labelledby="service-videos-title">
+      <Stack gap={5}>
+        <Heading level={2} size="h2" id="service-videos-title">
+          {SERVICE_COPY.videosTitle}
+        </Heading>
+        <VideoCards videos={videos} />
+      </Stack>
+    </Section>
+  )}
 
   <Section spacing="compact" aria-labelledby="service-projects-title">
     <Stack gap={5}>

@@ -57,11 +57,27 @@ export function serviceName(slug: ServiceSlug): string {
   return name;
 }
 
+/**
+ * The videos a service page shows, in the order the service lists them. An unknown file name stops
+ * the build, so a renamed video can't silently disappear from the page.
+ */
+export function pickVideos<Video extends { file: string }>(
+  all: readonly Video[],
+  files: readonly string[],
+): Video[] {
+  return files.map((file) => {
+    const video = all.find((candidate) => candidate.file === file);
+    if (!video) throw new Error(`Unknown video "${file}" in a service entry.`);
+    return video;
+  });
+}
+
 export const SERVICE_COPY = {
   eyebrow: 'Services',
   deliverablesTitle: 'What you get',
   audienceTitle: 'Who it is for',
   processTitle: 'How it works',
+  videosTitle: 'Sample videos',
   projectsTitle: 'Relevant projects',
   techTitle: 'Technologies',
   priceTitle: 'Price and timeline',
