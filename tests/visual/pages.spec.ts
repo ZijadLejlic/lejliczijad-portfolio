@@ -69,6 +69,19 @@ test.describe('visual snapshots', () => {
           const images = [...document.images];
           for (const img of images) img.loading = 'eager';
           await Promise.all(images.map((img) => img.decode().catch(() => undefined)));
+          // The FX poster is a CSS background, which neither `load` nor document.images covers once
+          // the FX status switches it on, so a slow run could be shot without it.
+          const poster = document.querySelector('[data-fx-poster]');
+          const urls = poster
+            ? [...getComputedStyle(poster).backgroundImage.matchAll(/url\("([^"]+)"\)/g)]
+            : [];
+          await Promise.all(
+            urls.map(([, url]) => {
+              const still = new Image();
+              still.src = url ?? '';
+              return still.decode();
+            }),
+          );
           await document.fonts.ready;
         });
 
