@@ -14,6 +14,13 @@ const BIDI_CONTROL = /[\u202A-\u202E\u2066-\u2069]/u;
 // stay, because emoji sequences and some scripts need them.
 const INVISIBLE = /[\u200B\u2060\uFEFF]/gu;
 
+// Half of a surrogate pair. It is not a character, and it cannot be encoded as UTF-8, so the email
+// provider could refuse the whole email because of it (P3.SEC.11).
+const LONE_SURROGATE = /\p{Surrogate}/u;
+// Everything that draws nothing: default ignorables (soft hyphen, Hangul fillers, direction marks,
+// tag characters), spaces, controls and the blank Braille pattern.
+const DRAWS_NOTHING = /[\p{Default_Ignorable_Code_Point}\p{Z}\p{Cc}\u2800]/gu;
+
 /** NFC first, so the same text always has the same length and the same bytes in the email. */
 function canonical(value: string): string {
   return value.normalize('NFC').replace(INVISIBLE, '');
@@ -31,12 +38,21 @@ export function normalizeMultiline(value: string): string {
   return canonical(value).replace(/\r\n?/gu, '\n').trim();
 }
 
-/** True when a normalized one-line value still contains a control, line break or bidi control. */
+/** True when a normalized one-line value still contains a control, line break, bidi control or half a character. */
 export function hasUnsafeLineChars(value: string): boolean {
-  return CONTROL_OR_LINE_BREAK.test(value) || BIDI_CONTROL.test(value);
+  return (
+    CONTROL_OR_LINE_BREAK.test(value) || BIDI_CONTROL.test(value) || LONE_SURROGATE.test(value)
+  );
 }
 
-/** True when a normalized multi-line value contains a control (other than TAB/LF) or bidi control. */
+/** True when a normalized multi-line value contains a control (other than TAB/LF), bidi control or half a character. */
 export function hasUnsafeTextChars(value: string): boolean {
-  return CONTROL_EXCEPT_TAB_LF.test(value) || BIDI_CONTROL.test(value);
+  return (
+    CONTROL_EXCEPT_TAB_LF.test(value) || BIDI_CONTROL.test(value) || LONE_SURROGATE.test(value)
+  );
+}
+
+/** False for text that would look empty in the notification email, whatever its length. */
+export function hasVisibleText(value: string): boolean {
+  return value.replace(DRAWS_NOTHING, '') !== '';
 }

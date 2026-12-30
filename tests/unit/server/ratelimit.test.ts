@@ -7,6 +7,7 @@ import {
   hashIp,
   MIN_KV_TTL_S,
   MINUTE_PERIOD_S,
+  rateLimitSubject,
   secondsUntilUtcMidnight,
   utcDate,
   type CounterStore,
@@ -201,6 +202,32 @@ describe('checkRateLimit: per day', () => {
     data.set(`daily:2027-03-10:${hash}`, 'garbage');
     expect((await checkRateLimit('203.0.113.7', config({ daily: kv }).config)).ok).toBe(true);
     expect(data.get(`daily:2027-03-10:${hash}`)).toBe('1');
+  });
+});
+
+describe('rateLimitSubject', () => {
+  it.each([
+    ['an IPv4 address as it is', '203.0.113.7', '203.0.113.7'],
+    ['the placeholder for a missing address', 'unknown', 'unknown'],
+    ['a mapped IPv4 address as IPv4', '::ffff:203.0.113.7', '203.0.113.7'],
+    ['a full IPv6 address', '2001:db8:1:2:3:4:5:6', '2001:db8:1:2::/64'],
+    ['a shortened IPv6 address', '2001:db8:1:2::9', '2001:db8:1:2::/64'],
+    ['zeros inside the network part', '2001:db8::9', '2001:db8:0:0::/64'],
+    ['leading zeros and capitals', '2001:0DB8:0001:0002::1', '2001:db8:1:2::/64'],
+    ['an address that starts with zeros', '::1', '0:0:0:0::/64'],
+  ])('keeps %s', (_label, ip, subject) => {
+    expect(rateLimitSubject(ip)).toBe(subject);
+  });
+
+  it('tells two networks apart', () => {
+    expect(rateLimitSubject('2001:db8:1:2::1')).not.toBe(rateLimitSubject('2001:db8:1:3::1'));
+  });
+
+  it('gives one /64 network a single budget', async () => {
+    const { config: c } = config();
+    const results = [];
+    for (let i = 1; i <= 6; i++) results.push((await checkRateLimit(`2001:db8:1:2::${i}`, c)).ok);
+    expect(results).toEqual([true, true, true, true, true, false]);
   });
 });
 

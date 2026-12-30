@@ -96,13 +96,12 @@ export async function verifyGuideToken(token: string, secret: string, now: Date)
   const [, encoded, signature] = TOKEN_FORMAT.exec(token) ?? [];
   if (!encoded || !signature) return false;
   try {
+    const signatureBytes = fromBase64Url(signature);
+    // The last character of 32 encoded bytes has 2 unused bits, so four spellings decode to the
+    // same signature. Only the one we wrote is accepted: one link, one token (P3.SEC.11).
+    if (base64Url(signatureBytes) !== signature) return false;
     const key = await importKey(secret, 'verify');
-    const signed = await crypto.subtle.verify(
-      'HMAC',
-      key,
-      fromBase64Url(signature),
-      encoder.encode(encoded),
-    );
+    const signed = await crypto.subtle.verify('HMAC', key, signatureBytes, encoder.encode(encoded));
     if (!signed) return false;
     return isLivePayload(JSON.parse(new TextDecoder().decode(fromBase64Url(encoded))), now);
   } catch {
