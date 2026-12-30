@@ -248,17 +248,13 @@ const year = new Date().getFullYear();
 
   @media (width >= 48em) {
     .site-footer__grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 1fr) auto auto;
     }
 
     .site-footer :global(.site-footer__list--stack) {
       display: flex;
       flex-flow: row wrap;
       gap: var(--space-1) var(--space-5);
-    }
-
-    .site-footer__nav {
-      grid-column: span 2;
     }
 
     .site-footer__meta {
