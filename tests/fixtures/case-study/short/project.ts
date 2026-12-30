@@ -20,6 +20,7 @@ export const DEMO_SHORT_SITE: Project = {
   duration: '3 weeks (demo)',
   services: ['website-development'],
   stack: ['Astro', 'CSS'],
+  cardDescription: 'Online shop information',
   summary: 'Demo summary of a small website project, shown under the title.',
   outcome: 'Demo result sentence for the summary card.',
   cover: mobile,
@@ -32,6 +33,7 @@ export const DEMO_SHORT_VIDEO: Project = {
   ...DEMO_SHORT_SITE,
   title: 'Demo Reel: a promo video',
   slug: 'demo-reel',
+  cardDescription: 'Product promo video',
   client: { name: 'Demo Reel', country: 'Demo country', industry: 'Media (demo)' },
   type: 'video',
   services: ['promo-videos'],
@@ -48,4 +50,6 @@ export const DEMO_SHORT_NEXT: Project = {
   ...DEMO_PROJECT,
   title: 'Demo Booking: the next demo project',
   slug: 'demo-booking',
+  client: { name: 'Demo Booking', country: 'Demo country', industry: 'Hospitality (demo)' },
+  cardDescription: 'Online reservations',
 };

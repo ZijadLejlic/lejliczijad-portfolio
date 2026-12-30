@@ -41,6 +41,45 @@ test.describe('VideoPlayer', () => {
     ).toBeLessThanOrEqual(0);
   });
 
+  for (const [slug, count] of [
+    ['avicena', 2],
+    ['aligner', 1],
+    ['aps-aluminium', 1],
+    ['kp-bau', 1],
+    ['limont', 1],
+    ['rezervacija', 1],
+  ] as const) {
+    test(`displays all video posters before the case study body for ${slug}`, async ({ page }) => {
+      const requests: string[] = [];
+      page.on('request', (request) => requests.push(new URL(request.url()).pathname));
+      await page.goto(`/work/${slug}`);
+      const region = page.getByRole('region', {
+        name: count === 1 ? 'Project video' : 'Project videos',
+      });
+      const players = region.locator('[data-video-player]');
+      await expect(players).toHaveCount(count);
+      for (const player of await players.all()) {
+        await player.scrollIntoViewIfNeeded();
+        await expect(player.getByRole('button', { name: /^Play video:/ })).toBeVisible();
+        await expect(player.locator('img')).toHaveJSProperty('complete', true);
+        await expect
+          .poll(() => player.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
+          .toBeGreaterThan(0);
+        await expect(player.locator('video')).not.toHaveAttribute('src', /.+/);
+      }
+      expect(requests.filter((path) => path.endsWith('.mp4'))).toEqual([]);
+      expect(
+        await region.evaluate((element) => {
+          const body = document.querySelector('.case-study__body');
+          return (
+            body !== null &&
+            Boolean(element.compareDocumentPosition(body) & Node.DOCUMENT_POSITION_FOLLOWING)
+          );
+        }),
+      ).toBe(true);
+    });
+  }
+
   test('offers English subtitles where somebody speaks', async ({ page }) => {
     await page.goto('/work/aligner');
     const track = page.locator('[data-video-player="aligner-wear-time"] track');

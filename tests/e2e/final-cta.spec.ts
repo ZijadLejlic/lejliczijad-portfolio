@@ -23,13 +23,38 @@ test.describe('Home final CTA', () => {
 
   test('leads to the estimate calculator', async ({ page }) => {
     await page.goto('/');
-    const section = page.getByRole('region', { name: 'Let’s build something' });
-    await expect(section).toContainText('use the calculator to get a rough estimate');
-    await expect(section.getByRole('link', { name: 'Get an estimate' })).toHaveAttribute(
-      'href',
-      '/estimate',
-    );
+    const teaser = page.getByRole('region', { name: 'What would your project cost?' });
+    await expect(teaser).toContainText('No email required to see your result.');
+    const main = page.locator('main');
+    await expect(main.getByRole('link', { name: 'Get an estimate' })).toHaveCount(1);
+    await expect(
+      page.getByRole('region', { name: 'Let’s build something' }).getByRole('link'),
+    ).toHaveCount(1);
+    await teaser.getByRole('link', { name: 'Get an estimate' }).click();
+    await expect(page).toHaveURL(/\/estimate(?:\?|$)/);
+    await expect(
+      page.getByRole('heading', { name: 'What would your project cost?' }),
+    ).toBeVisible();
   });
+
+  for (const width of [375, 1280]) {
+    test(`keeps the estimate promotion within the viewport at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/');
+      const teaser = page.getByRole('region', { name: 'What would your project cost?' });
+      const link = teaser.getByRole('link', { name: 'Get an estimate' });
+      await link.scrollIntoViewIfNeeded();
+      await expect(link).toBeVisible();
+      const bounds = await link.boundingBox();
+      expect(bounds?.x).toBeGreaterThanOrEqual(0);
+      expect((bounds?.x ?? width) + (bounds?.width ?? 1)).toBeLessThanOrEqual(width);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ),
+      ).toBeLessThanOrEqual(0);
+    });
+  }
 
   test('keeps the label dark on the accent while hovered', async ({ page, isMobile }) => {
     test.skip(isMobile, 'Touch devices have no hover.');

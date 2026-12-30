@@ -5,17 +5,16 @@ import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Picture from '@/components/media/Picture.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Link from '@/components/ui/Link.astro';
-import { projectTypeLabel } from '@/components/ui/project-card';
 import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
-import Text from '@/components/ui/Text.astro';
+import { fxShieldAttributes } from '@/lib/fx-shield';
 import { caseStudyPath } from '@/layouts/case-study';
 import { WORK_PATH } from '@/layouts/work';
 import { FLIGHT_ATTRIBUTE, FLIGHT_TITLE_ATTRIBUTE } from '@/fx/flight/anchor';
 import { PICTURE_ATTRIBUTE } from '@/fx/pictures/anchor';
 import { revealAttributes } from '@/lib/motion';
 
-import { SELECTED_WORK_COPY, selectWork } from './selected-work';
+import { SELECTED_WORK_COPY, SPOTLIGHT_COUNT, selectWork } from './selected-work';
 
 interface Props {
   /** Published projects; the section picks the selected ones. */
@@ -42,42 +41,64 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
             </Stack>
           </div>
         </div>
-        <Text size="lead" tone="muted" shield="muted" measure>
-          {SELECTED_WORK_COPY.lead}
-        </Text>
       </Stack>
-
-      <div class="orbit-columns">
-        <Stack as="ul" gap={1} data-selected-work {...revealAttributes('stagger')}>
-          {selected.map((project, i) => (
-            <li class="orbit-row">
-              <Heading level={3} shield="accent">
+      <ul class="projects" data-selected-work {...revealAttributes('stagger')}>
+        {selected.map((project, i) => {
+          const featured = i < SPOTLIGHT_COUNT && project.featured;
+          const metric = project.metrics?.[0];
+          const result = metric
+            ? `${metric.approximate ? 'About ' : ''}${metric.value} ${metric.label}.`
+            : project.outcome;
+          const frame = i === 0 ? { ...picture, 'data-orbit': 'work' } : {};
+          const sizes = '(min-width: 48em) 45vw, 94vw';
+          return (
+            <li class:list={[featured ? 'featured' : 'compact']}>
+              <Heading level={3} shield={false}>
                 <a
                   href={caseStudyPath(project.slug)}
                   data-cursor="view"
                   data-active={i === 0 ? '' : undefined}
+                  aria-labelledby={`work-${project.slug}`}
+                  aria-describedby={`purpose-${project.slug}${featured ? ` result-${project.slug}` : ''}`}
                 >
-                  {project.client.name}
-                  <span>
-                    {projectTypeLabel(project.type)} / {project.year}{' '}
-                    <span aria-hidden="true">↗</span>
+                  <span class="work-preview" {...frame}>
+                    {featured && (
+                      <Picture
+                        src={project.cover}
+                        alt={project.coverAlt}
+                        sizes={sizes}
+                        class="current"
+                      />
+                    )}
+                    <Picture
+                      src={project.thumb}
+                      alt={project.thumbAlt}
+                      sizes={featured ? sizes : '(min-width: 48em) 9rem, 25vw'}
+                      class={featured ? 'detail' : 'current'}
+                    />
+                  </span>
+                  <span class="copy" {...fxShieldAttributes('accent')}>
+                    <span class="project-name" id={`work-${project.slug}`}>
+                      {project.client.name}
+                    </span>
+                    <span class="project-description" id={`purpose-${project.slug}`}>
+                      {project.cardDescription}
+                    </span>
+                    {featured && (
+                      <span class="result" id={`result-${project.slug}`}>
+                        {result}
+                      </span>
+                    )}
+                    <span class="arrow" aria-hidden="true">
+                      ↗
+                    </span>
                   </span>
                 </a>
               </Heading>
             </li>
-          ))}
-        </Stack>
-        <div data-orbit="work" class="work-preview" {...picture}>
-          {selected.map((project, i) => (
-            <Picture
-              src={project.thumb}
-              alt={project.thumbAlt}
-              sizes="(min-width: 64em) 45vw, 94vw"
-              class={i === 0 ? 'current' : ''}
-            />
-          ))}
-        </div>
-      </div>
+          );
+        })}
+      </ul>
       <Link href={WORK_PATH} variant="inline">
         {SELECTED_WORK_COPY.allLabel}
       </Link>
@@ -124,37 +145,100 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
     }
   }
 
+  .projects {
+    display: grid;
+    column-gap: var(--space-5);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .projects li {
+    min-inline-size: 0;
+  }
+
+  .featured {
+    padding-block-end: var(--space-7);
+  }
+
+  .compact {
+    grid-column: 1/-1;
+    border-block-start: var(--border-width) solid var(--color-border-strong);
+  }
+
+  .compact:last-child {
+    border-block-end: var(--border-width) solid var(--color-border-strong);
+  }
+
+  a,
+  .copy {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+
   a {
-    display: flex;
-    gap: var(--space-3);
-    align-items: center;
-    justify-content: space-between;
-    padding-block: var(--space-5);
-    padding-inline-end: var(--space-2);
-    color: var(--color-text-muted);
-    text-decoration: none;
-    transition: transform var(--dur-base) var(--ease-out);
-  }
-
-  a > span {
-    font: var(--text-mono)/var(--leading-mono) var(--font-mono);
-    color: var(--color-text-muted);
-    text-transform: uppercase;
-  }
-
-  a[data-active] {
+    gap: var(--space-4);
     color: var(--color-text);
-    transform: translateX(var(--space-2));
+    text-decoration: none;
+    scroll-margin-block: var(--space-10);
   }
 
-  a[data-active] > span {
+  a:focus-visible {
+    outline: 0.125rem solid var(--color-focus);
+    outline-offset: var(--space-1);
+  }
+
+  .compact a {
+    grid-template-columns: 26% minmax(0, 1fr);
+    align-items: center;
+    padding-block: var(--space-4);
+  }
+
+  .copy {
+    grid-template-columns: minmax(0, 1fr) auto;
+    text-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .arrow {
+    grid-row: 1;
+    grid-column: 2;
+    font-family: var(--font-body);
     color: var(--color-accent-hover);
+  }
+
+  .project-description,
+  .result {
+    grid-column: 1/-1;
+    font: var(--text-body)/var(--leading-body) var(--font-body);
+    color: var(--color-text-muted);
+    letter-spacing: var(--tracking-body);
+  }
+
+  .result {
+    margin-block-start: var(--space-2);
+    color: var(--color-accent-hover);
+  }
+
+  .compact .project-name {
+    font-size: var(--text-lead);
+  }
+
+  .compact .project-description {
+    font-size: var(--text-small);
   }
 
   .work-preview {
     position: relative;
-    aspect-ratio: 16/10;
+    display: block;
+    inline-size: 100%;
+    aspect-ratio: 16/9;
     overflow: clip;
+  }
+
+  .compact .work-preview {
+    aspect-ratio: 4/3;
   }
 
   .work-preview :global(img) {
@@ -163,20 +247,72 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
     inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
+  }
+
+  .work-preview :global(.detail) {
     opacity: 0;
-    transform: scale(1.07);
-    transition:
-      opacity var(--dur-base),
-      transform var(--dur-slow) var(--ease-out);
   }
 
-  .work-preview :global(img.current) {
+  a:global([data-detail]) :global(.detail) {
     opacity: 1;
-    transform: none;
   }
 
-  /* The canvas draws the picture (P1.FX.25, src/fx/pictures). The frame goes, not the images, and
-     without a transition: when the FX stops, the HTML picture is back at once. */
+  a:global([data-detail]) .project-name,
+  a:active .project-name {
+    color: var(--color-accent-hover);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .work-preview :global(img) {
+      transition:
+        opacity var(--dur-fast) var(--ease-out),
+        transform var(--dur-base) var(--ease-out);
+    }
+
+    .arrow {
+      transition: transform var(--dur-fast) var(--ease-out);
+    }
+
+    a:global([data-detail]) .arrow {
+      transform: translateY(calc(-1 * var(--space-1)));
+    }
+
+    .compact a:global([data-detail]) :global(img) {
+      transform: scale(1.04);
+    }
+  }
+
+  @media (width >= 48em) {
+    .projects {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .compact a {
+      grid-template-columns: 9rem minmax(0, 1fr);
+      gap: var(--space-6);
+    }
+
+    .compact .work-preview {
+      aspect-ratio: 16/9;
+    }
+
+    .compact .copy {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) auto;
+      gap: var(--space-4);
+      align-items: center;
+    }
+
+    .compact .arrow {
+      grid-column: 3;
+    }
+
+    .compact .project-description {
+      grid-row: 1;
+      grid-column: 2;
+      font-size: var(--text-body);
+    }
+  }
+
   @media screen {
     .work-preview[data-picture='webgl'] {
       opacity: 0;

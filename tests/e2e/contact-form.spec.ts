@@ -49,10 +49,10 @@ test.describe('contact form', () => {
     const names = {
       name: 'Name',
       email: 'Email',
-      company: 'Company',
+      company: 'Company (optional)',
       'project-type': 'Project type',
       budget: 'Budget',
-      timeline: 'Timeline',
+      timeline: 'Timeline (optional)',
       message: 'Message',
     };
     for (const [id, name] of Object.entries(names)) {
@@ -69,6 +69,30 @@ test.describe('contact form', () => {
     // The honeypot is out of the tab order and hidden from assistive tech.
     await expect(page.locator('#contact-website')).toHaveAttribute('tabindex', '-1');
     await expect(form.getByRole('textbox', { name: 'Leave this field empty' })).toHaveCount(0);
+  });
+
+  test('accepts an inquiry without a fixed budget, company or timeline', async ({ page }) => {
+    let body: Record<string, unknown> = {};
+    await page.route(ENDPOINT, (route) => {
+      body = route.request().postDataJSON() as Record<string, unknown>;
+      return json(route, 200, { ok: true });
+    });
+    const form = page.getByRole('form', { name: 'Send a message' });
+    await expect(form.locator('[required]')).toHaveCount(6);
+    await expect(page.locator('#contact-company')).not.toHaveAttribute('required', /.*/);
+    await expect(page.locator('#contact-timeline')).not.toHaveAttribute('required', /.*/);
+    await expect(form.getByRole('link', { name: 'Email me instead' })).toHaveAttribute(
+      'href',
+      `mailto:${site.email}`,
+    );
+    await fillValid(page);
+    await page.locator('#contact-project-type').selectOption('other');
+    await page.locator('#contact-budget').selectOption('not-sure');
+    await waitForToken(page);
+    await form.getByRole('button', { name: 'Send message' }).click();
+    await expect(page.locator('[data-contact-status]')).toHaveAttribute('data-state', 'success');
+    expect(body).toMatchObject({ projectType: 'other', budget: 'not-sure', company: '' });
+    expect(body).not.toHaveProperty('timeline');
   });
 
   test('an empty submit shows errors, focuses the first field and sends nothing', async ({

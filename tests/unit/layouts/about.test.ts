@@ -6,10 +6,12 @@ import {
   ABOUT_META,
   ABOUT_STACK,
   ABOUT_STORY,
+  ABOUT_TEASER,
   ABOUT_TIMELINE,
   ABOUT_VALUES,
   TIMELINE_YEARS,
   aboutGraph,
+  careerLink,
   splitTitle,
 } from '@/layouts/about';
 
@@ -28,6 +30,36 @@ describe('about page data', () => {
   it('publishes no phone number, email address or excluded skill', () => {
     expect(copy).not.toMatch(/@|\+\d|\d{6,}/);
     expect(copy).not.toMatch(/python|ankora/i);
+  });
+
+  it('grounds the story in the approved clinic and business systems', () => {
+    const story = ABOUT_STORY.join(' ');
+    for (const detail of [
+      'Avicena',
+      'patient records',
+      'lab orders',
+      'Karamujić Petrol',
+      'Limont',
+      'KP Bau',
+    ]) {
+      expect(story).toContain(detail);
+    }
+  });
+
+  it('uses the experience section until a real resume route exists', () => {
+    expect(careerLink([])).toEqual({ href: '/about#timeline-title', label: 'View experience' });
+    expect(careerLink(['/src/pages/resume.astro'])).toEqual({
+      href: '/resume',
+      label: 'View resume',
+    });
+    expect(careerLink(['/src/pages/resume/index.astro']).href).toBe('/resume');
+  });
+
+  it('uses confirmed work from the About story in the Home teaser', () => {
+    expect(ABOUT_TEASER.lead).toContain('Avicena');
+    expect(ABOUT_STORY.join(' ')).toContain('Avicena');
+    expect(ABOUT_TEASER.lead).toContain('patient records');
+    expect(ABOUT_TEASER.lead).not.toMatch(/\d|python|ankora/i);
   });
 
   it('lists every technology once', () => {

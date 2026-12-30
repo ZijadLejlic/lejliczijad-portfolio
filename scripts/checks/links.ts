@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 
 import { LinkChecker, LinkState, type LinkResult } from 'linkinator';
 
+import { PROJECT_TYPES } from '../../src/data/pricing.ts';
 import { site } from '../../src/data/site.ts';
 import { VIDEO_ASSET_DIR } from '../../src/lib/video.ts';
 import { CLIENT_DIR } from './build-output.ts';
@@ -53,6 +54,16 @@ export function isInternal(url: string): boolean {
   } catch {
     return true;
   }
+}
+
+/** Calculator type fragments are URL state, not DOM anchors. The page itself is still checked. */
+export function isEstimateTypeFragment(fragment: string, url: string): boolean {
+  const parsed = new URL(url);
+  return (
+    isInternal(url) &&
+    parsed.pathname === '/estimate' &&
+    PROJECT_TYPES.some((type) => fragment === `type=${type}`)
+  );
 }
 
 /** A link as a short, readable site path. */
@@ -154,6 +165,7 @@ async function main(): Promise<number> {
       path: `http://127.0.0.1:${SERVER_PORT}/`,
       recurse: true,
       checkFragments: true,
+      fragmentsToSkip: (fragment, url) => Promise.resolve(isEstimateTypeFragment(fragment, url)),
       timeout: REQUEST_TIMEOUT_MS,
       retry: true,
       retryErrors: true,

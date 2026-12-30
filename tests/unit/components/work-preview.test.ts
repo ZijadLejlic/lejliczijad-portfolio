@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { projectAtScroll } from '@/components/sections/work-preview';
+import { followWorkPreview, projectAtScroll } from '@/components/sections/work-preview';
 
 describe('project at the scroll position', () => {
   it('gives every project the same part of the way, in order', () => {
@@ -18,5 +18,43 @@ describe('project at the scroll position', () => {
     expect(projectAtScroll(4000, 1000, 3)).toBe(0);
     expect(projectAtScroll(-4000, 1000, 3)).toBe(2);
     expect(projectAtScroll(0, 0, 0)).toBe(0);
+  });
+});
+
+describe('work preview input', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('keeps focus ahead of hover, ignores touch hover and releases listeners', () => {
+    class Card extends EventTarget {
+      attributes = new Set<string>();
+      toggleAttribute(name: string, enabled: boolean) {
+        if (enabled) this.attributes.add(name);
+        else this.attributes.delete(name);
+      }
+    }
+    const first = new Card();
+    const second = new Card();
+    const list = { querySelectorAll: () => [first, second] };
+    vi.stubGlobal('document', { querySelector: () => list });
+    vi.stubGlobal('window', new EventTarget());
+    const controller = new AbortController();
+    followWorkPreview(controller.signal);
+    const enter = (pointerType: string) =>
+      Object.assign(new Event('pointerenter'), { pointerType });
+    first.dispatchEvent(enter('touch'));
+    expect(first.attributes.size).toBe(0);
+    first.dispatchEvent(new Event('focus'));
+    second.dispatchEvent(enter('mouse'));
+    expect(first.attributes.has('data-detail')).toBe(true);
+    expect(second.attributes.has('data-detail')).toBe(false);
+    first.dispatchEvent(new Event('blur'));
+    expect(second.attributes.has('data-detail')).toBe(true);
+    second.dispatchEvent(new Event('pointerleave'));
+    expect(second.attributes.has('data-detail')).toBe(false);
+    second.dispatchEvent(enter('mouse'));
+    controller.abort();
+    expect(second.attributes.size).toBe(0);
+    first.dispatchEvent(new Event('focus'));
+    expect(first.attributes.has('data-detail')).toBe(false);
   });
 });

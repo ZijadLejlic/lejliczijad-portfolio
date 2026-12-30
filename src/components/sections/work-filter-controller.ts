@@ -46,7 +46,7 @@ function setupPage(): (() => void) | undefined {
   const list = listId ? document.getElementById(listId) : null;
   if (!bar || !list || buttons.length === 0) return undefined;
 
-  const items = Array.from(list.querySelectorAll<HTMLElement>(':scope > [data-project-type]'));
+  const items = Array.from(list.querySelectorAll<HTMLElement>(':scope > [data-project-types]'));
   const status = document.querySelector<HTMLElement>(`[${WORK_FILTER_STATUS_ATTR}]`);
   const available = buttons.map((button) => button.dataset.workFilterValue).filter(isFilter);
 
@@ -58,7 +58,7 @@ function setupPage(): (() => void) | undefined {
   function toggle(filter: WorkFilter): number {
     let count = 0;
     for (const item of items) {
-      const shown = matchesFilter(filter, item.dataset.projectType);
+      const shown = matchesFilter(filter, item.dataset.projectTypes);
       item.toggleAttribute(WORK_ITEM_HIDDEN_ATTR, !shown);
       if (shown) count += 1;
     }
@@ -76,7 +76,7 @@ function setupPage(): (() => void) | undefined {
   function apply(filter: WorkFilter, animate: boolean): void {
     if (filter === current) return;
     current = filter;
-    const count = items.filter((item) => matchesFilter(filter, item.dataset.projectType)).length;
+    const count = items.filter((item) => matchesFilter(filter, item.dataset.projectTypes)).length;
     announce(filter, count);
 
     if (!animate || window.matchMedia(REDUCED_MOTION_QUERY).matches) {

@@ -1,4 +1,4 @@
-// Which project the Home work section shows (P1.HOME.13, P1.FX.25). A row that is hovered, touched
+// Which project the Home work section shows (P1.HOME.13, P1.FX.25). A row that is hovered
 // or focused always wins. While the canvas draws the pictures, scrolling through the section also
 // goes through the projects; the scroll itself stays native and is never held.
 import { PICTURE_ATTRIBUTE, PICTURE_LIVE } from '@/fx/pictures/anchor';
@@ -20,43 +20,74 @@ export function projectAtScroll(middle: number, viewportHeight: number, count: n
 export function followWorkPreview(signal: AbortSignal): void {
   const list = document.querySelector('[data-selected-work]');
   const preview = document.querySelector('[data-orbit="work"]');
-  const block = preview?.parentElement;
-  if (!list || !preview || !block) return;
+
+  if (!list || !preview) return;
   const links = [...list.querySelectorAll('a')];
-  const images = [...preview.querySelectorAll('img')];
 
   const select = (index: number): void => {
     links.forEach((link, i) => link.toggleAttribute('data-active', i === index));
-    images.forEach((image, i) => image.classList.toggle('current', i === index));
   };
 
-  let hovered = false;
-  let focused = false;
+  signal.addEventListener(
+    'abort',
+    () => {
+      select(0);
+      for (const link of links) link.toggleAttribute('data-detail', false);
+    },
+    { once: true },
+  );
+
+  let hovered: number | undefined;
+  let focused: number | undefined;
+  const sync = () => {
+    const detail = focused ?? hovered;
+    links.forEach((link, i) => link.toggleAttribute('data-detail', i === detail));
+    if (detail !== undefined) select(detail);
+  };
   links.forEach((link, i) => {
     link.addEventListener(
       'pointerenter',
-      () => {
-        hovered = true;
-        select(i);
+      (event) => {
+        if (event.pointerType === 'touch') return;
+        hovered = i;
+        sync();
       },
       { signal },
     );
-    // A finger that starts to scroll leaves the row as well, so the scroll takes over again.
-    link.addEventListener('pointerleave', () => (hovered = false), { signal });
+    link.addEventListener(
+      'pointerleave',
+      () => {
+        if (hovered === i) hovered = undefined;
+        sync();
+      },
+      { signal },
+    );
     link.addEventListener(
       'focus',
       () => {
-        focused = true;
-        select(i);
+        focused = i;
+        sync();
       },
       { signal },
     );
-    link.addEventListener('blur', () => (focused = false), { signal });
+    link.addEventListener(
+      'blur',
+      () => {
+        focused = undefined;
+        sync();
+      },
+      { signal },
+    );
   });
 
   const follow = (): void => {
-    if (hovered || focused || preview.getAttribute(PICTURE_ATTRIBUTE) !== PICTURE_LIVE) return;
-    const { top, height } = block.getBoundingClientRect();
+    if (
+      hovered !== undefined ||
+      focused !== undefined ||
+      preview.getAttribute(PICTURE_ATTRIBUTE) !== PICTURE_LIVE
+    )
+      return;
+    const { top, height } = preview.getBoundingClientRect();
     select(projectAtScroll(top + height / 2, window.innerHeight, links.length));
   };
   window.addEventListener('scroll', follow, { signal, passive: true });

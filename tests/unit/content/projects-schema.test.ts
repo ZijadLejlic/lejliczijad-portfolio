@@ -2,6 +2,7 @@ import { z } from 'astro/zod';
 import { describe, expect, it } from 'vitest';
 
 import {
+  CARD_DESCRIPTION_MAX,
   projectIdFromEntry,
   projectSchema,
   SEO_DESCRIPTION_MAX,
@@ -29,6 +30,7 @@ const valid = () => ({
   role: 'Solo full-stack developer',
   services: ['web-app-development'],
   stack: ['Laravel', 'Vue'],
+  cardDescription: 'Patient records and appointments',
   summary: 'Short summary of the project.',
   outcome: 'One-sentence outcome.',
   cover: './cover.png',
@@ -106,6 +108,15 @@ describe('projects schema', () => {
       expect(paths({ ...valid(), slug })).toEqual(['slug']);
     },
   );
+
+  it('requires a short, nonblank business-purpose description', () => {
+    expect(paths({ ...valid(), cardDescription: undefined })).toEqual(['cardDescription']);
+    expect(paths({ ...valid(), cardDescription: '   ' })).toEqual(['cardDescription']);
+    expect(paths({ ...valid(), cardDescription: 'x'.repeat(CARD_DESCRIPTION_MAX + 1) })).toEqual([
+      'cardDescription',
+    ]);
+    expect(paths({ ...valid(), cardDescription: 'x'.repeat(CARD_DESCRIPTION_MAX) })).toEqual([]);
+  });
 
   it('enforces SEO and summary lengths', () => {
     const seo = valid().seo;

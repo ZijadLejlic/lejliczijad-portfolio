@@ -27,6 +27,7 @@ import {
   REVEAL_ATTRIBUTE,
   REVEAL_DISTANCE_PX,
   REVEAL_DURATION_S,
+  REVEAL_END,
   REVEAL_STAGGER_S,
   REVEAL_START,
   REVEAL_STATE_ATTRIBUTE,
@@ -58,7 +59,17 @@ function revealTween(
     ease: EASE,
     clearProps: 'opacity,transform',
     ...vars,
-    scrollTrigger: { trigger: element, start: REVEAL_START, once: true },
+    scrollTrigger: {
+      trigger: element,
+      start: REVEAL_START,
+      end: REVEAL_END,
+      once: true,
+      // Crossing both boundaries in one frame also fires onLeave. Run normal completion
+      // so SplitText restores the heading and clearProps releases every staggered child.
+      onLeave: (trigger) => {
+        trigger.animation?.progress(1);
+      },
+    },
     onComplete: onDone,
   });
 }
@@ -205,7 +216,16 @@ function followFlight(
         const waits = element.getAttribute(REVEAL_STATE_ATTRIBUTE) === 'pending';
         if (waits && title.contains(element)) undo();
       }
-      context = gsap.context(() => flyTitle(stage, title, running));
+      context = gsap.context(() => {
+        // The stage can switch off and on within a visit. Print must only finish live tweens.
+        const flight = new Set<Motion>();
+        flyTitle(stage, title, flight);
+        for (const animation of flight) running.add(animation);
+        return () => {
+          for (const animation of flight) running.delete(animation);
+          title.querySelector(`[${REVEAL_ATTRIBUTE}]`)?.removeAttribute(REVEAL_STATE_ATTRIBUTE);
+        };
+      });
     } else {
       context?.revert();
       context = null;

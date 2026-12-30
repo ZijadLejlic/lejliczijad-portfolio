@@ -1,0 +1,61 @@
+// Use real WebGL uniforms so a broken connection between the orbit and the draw pass fails here.
+import { expect, test } from '@playwright/test';
+
+declare global {
+  interface Window {
+    readOrbitOpacity?: () => number;
+  }
+}
+
+test.use({ reducedMotion: 'no-preference' });
+for (const tier of ['high', 'medium', 'low']) {
+  test(`Home dims the orbit through the reading sections on ${tier}`, async ({ page }, info) => {
+    await page.addInitScript(() => {
+      const proto = WebGL2RenderingContext.prototype;
+      const lookup = proto.getUniformLocation;
+      proto.getUniformLocation = function (program, name) {
+        const location = lookup.call(this, program, name);
+        if (name === 'uOrbitGain' && location) {
+          const opacity = lookup.call(this, program, 'uOpacity');
+          if (opacity) window.readOrbitOpacity = () => Number(this.getUniform(program, opacity));
+        }
+        return location;
+      };
+    });
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('/?fx=' + tier);
+    const canvas = page.locator('#fx');
+    await expect(canvas).toHaveAttribute('data-fx-status', /^(running|failed|static)$/);
+    test.skip(
+      (await canvas.getAttribute('data-fx-status')) === 'static',
+      'Hardware WebGL required',
+    );
+    await expect(canvas).toHaveAttribute('data-fx-status', 'running');
+    const opacity = () => page.evaluate(() => window.readOrbitOpacity?.() ?? 0);
+    await expect.poll(opacity).toBeGreaterThan(0);
+    const hero = await opacity();
+    await page.evaluate(() => {
+      const start = document.querySelector('[data-orbit="services"]')?.closest('section');
+      const end = document.querySelector('[data-orbit="process"]')?.closest('section');
+      if (!start || !end) throw new Error('Missing reading section boundaries');
+      const middle = (start.getBoundingClientRect().bottom + end.getBoundingClientRect().top) / 2;
+      window.scrollBy({ top: middle - innerHeight / 2, behavior: 'instant' });
+    });
+    await expect.poll(opacity).toBeCloseTo(hero * (0.3 / 0.75), 2);
+    const fps = await page.evaluate(async () => {
+      const start = performance.now();
+      let frames = 0;
+      let now = start;
+      while (now - start < 2000) {
+        now = await new Promise<number>((resolve) => requestAnimationFrame(resolve));
+        frames++;
+      }
+      return (1000 * frames) / (now - start);
+    });
+    await info.attach('reading-fps', { body: String(fps), contentType: 'text/plain' });
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect.poll(opacity).toBeCloseTo(hero, 2);
+    expect(errors).toEqual([]);
+  });
+}

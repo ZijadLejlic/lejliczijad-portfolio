@@ -8,6 +8,21 @@ export const WORK_TYPES = ['app', 'website', 'video'] as const;
 export type WorkType = (typeof WORK_TYPES)[number];
 export type WorkFilter = 'all' | WorkType;
 
+/** Keep the primary type for case study presentation and derive listing categories from deliverables. */
+export function projectWorkTypes(project: {
+  type: WorkType;
+  services: readonly string[];
+  videos?: readonly unknown[];
+}): WorkType[] {
+  return WORK_TYPES.filter(
+    (type) =>
+      type === project.type ||
+      (type === 'app' && project.services.includes('web-app-development')) ||
+      (type === 'website' && project.services.includes('website-development')) ||
+      (type === 'video' && Boolean(project.videos?.length)),
+  );
+}
+
 /** Root of the tab bar; `hidden` until the controller runs, because without JS it cannot work. */
 export const WORK_FILTER_ATTR = 'data-work-filter';
 /** On each tab button: the filter it selects. */
@@ -32,10 +47,9 @@ export const WORK_FILTER_GROUP_LABEL = 'Filter projects by type';
 /** Longest the rearrangement may take (tech.md §8: at most 500 ms). */
 export const WORK_FLIP_DURATION_S = 0.45;
 
-const NOUNS: Readonly<Record<WorkType, readonly [string, string]>> = {
+const NOUNS: Readonly<Record<Exclude<WorkType, 'video'>, readonly [string, string]>> = {
   app: ['web app', 'web apps'],
   website: ['website', 'websites'],
-  video: ['video', 'videos'],
 };
 
 function isWorkType(value: string | null | undefined): value is WorkType {
@@ -65,13 +79,15 @@ export function filterUrl(filter: WorkFilter, current: URL | string): string {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
-export function matchesFilter(filter: WorkFilter, type: string | null | undefined): boolean {
-  return filter === 'all' || filter === type;
+export function matchesFilter(filter: WorkFilter, types: string | null | undefined): boolean {
+  return filter === 'all' || (types?.split(' ').includes(filter) ?? false);
 }
 
 /** What the live region says after a change: "Showing 2 web apps." */
 export function resultText(filter: WorkFilter, count: number): string {
   if (filter === 'all') return `Showing all ${count} ${count === 1 ? 'project' : 'projects'}.`;
+  if (filter === 'video')
+    return `Showing ${count} ${count === 1 ? 'project' : 'projects'} with videos.`;
   const [one, many] = NOUNS[filter];
   return `Showing ${count} ${count === 1 ? one : many}.`;
 }

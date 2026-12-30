@@ -39,6 +39,13 @@ test.describe('work listing', () => {
       );
     }
     await expect(main.getByText('Full case study', { exact: true })).toHaveCount(2);
+    await expect(main.locator('.project-card__meta')).toHaveText([
+      'Clinic appointments and patient records',
+      'Online reservations',
+      'Online shop information',
+      'Portfolio and client inquiries',
+      'Product promo video',
+    ]);
   });
 
   test('the card is one keyboard stop on its title link', async ({ page }) => {
@@ -93,8 +100,8 @@ test.describe('work listing', () => {
   });
 });
 
-// Filter tabs (P1.WORK.02). Fixture types: clinic and booking are web apps, shop and studio
-// websites, reel a video.
+// Filter tabs (P1.WORK.02). Clinic belongs to both web categories, booking is app-only,
+// shop and studio are website-only, reel a video.
 async function shownSlugs(page: Page): Promise<string[]> {
   return page
     .locator('[data-work-item]:visible')
@@ -130,6 +137,13 @@ test.describe('work filter', () => {
       'Showing 2 web apps.',
     );
 
+    await tab(page, 'Websites').click();
+    await expect(tab(page, 'Websites')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => shownSlugs(page)).toEqual(['demo-clinic', 'demo-shop', 'demo-studio']);
+    await expect(page.getByRole('status').filter({ hasText: 'Showing' })).toHaveText(
+      'Showing 3 websites.',
+    );
+
     await tab(page, 'All').click();
     await expect.poll(() => shownSlugs(page)).toEqual(ORDER);
     await expect.poll(() => typeParam(page)).toBeNull();
@@ -142,6 +156,44 @@ test.describe('work filter', () => {
     await page.goto(`${HARNESS}?type=video`);
     await expect(tab(page, 'Videos')).toHaveAttribute('aria-pressed', 'true');
     expect(await shownSlugs(page)).toEqual(['demo-reel']);
+  });
+
+  test('a shared website link includes the combined project once', async ({ page }) => {
+    await page.goto(`${HARNESS}?type=website`);
+    await expect(tab(page, 'Websites')).toHaveAttribute('aria-pressed', 'true');
+    expect(await shownSlugs(page)).toEqual(['demo-clinic', 'demo-shop', 'demo-studio']);
+    await expect(page.locator('[data-work-item="demo-clinic"]')).toHaveCount(1);
+  });
+
+  test('published combined projects appear under both web categories', async ({ page }) => {
+    const combined = ['avicena', 'karamujic-petrol', 'kp-bau', 'limont', 'rezervacija'];
+    await page.goto('/work?type=app');
+    await expect(tab(page, 'Web apps')).toHaveAttribute('aria-pressed', 'true');
+    const apps = await shownSlugs(page);
+    expect(apps).toEqual(expect.arrayContaining(combined));
+
+    await tab(page, 'Websites').click();
+    await expect(tab(page, 'Websites')).toHaveAttribute('aria-pressed', 'true');
+    const websites = await shownSlugs(page);
+    expect(websites).toEqual(expect.arrayContaining(combined));
+    expect(new Set(websites).size).toBe(websites.length);
+
+    await tab(page, 'Videos').click();
+    await expect(tab(page, 'Videos')).toHaveAttribute('aria-pressed', 'true');
+    const videos = await shownSlugs(page);
+    expect(videos).toEqual(
+      expect.arrayContaining([
+        'avicena',
+        'aligner',
+        'aps-aluminium',
+        'kp-bau',
+        'limont',
+        'rezervacija',
+      ]),
+    );
+    await expect(page.getByRole('status').filter({ hasText: 'Showing' })).toHaveText(
+      `Showing ${videos.length} projects with videos.`,
+    );
   });
 
   test('an unknown type shows everything', async ({ page }) => {
@@ -171,7 +223,7 @@ test.describe('work filter', () => {
     await page.goBack();
     await expect.poll(() => typeParam(page)).toBe('website');
     await expect(tab(page, 'Websites')).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(() => shownSlugs(page)).toEqual(['demo-shop', 'demo-studio']);
+    await expect.poll(() => shownSlugs(page)).toEqual(['demo-clinic', 'demo-shop', 'demo-studio']);
   });
 
   test('works from the keyboard', async ({ page }) => {
@@ -190,7 +242,9 @@ test.describe('work filter', () => {
       await page.goto(HARNESS);
       await expect(tab(page, 'All')).toBeVisible();
       await tab(page, 'Websites').click();
-      await expect.poll(() => shownSlugs(page)).toEqual(['demo-shop', 'demo-studio']);
+      await expect
+        .poll(() => shownSlugs(page))
+        .toEqual(['demo-clinic', 'demo-shop', 'demo-studio']);
       // The FLIP run ends within 500 ms; afterwards every card is at rest.
       await expect
         .poll(() =>

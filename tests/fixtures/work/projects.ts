@@ -22,7 +22,9 @@ export const DEMO_WORK: readonly Project[] = [
   demo({
     title: 'Demo Shop: a small website',
     slug: 'demo-shop',
+    cardDescription: 'Online shop information',
     type: 'website',
+    services: ['website-development'],
     format: 'short',
     featured: false,
     order: 5,
@@ -34,6 +36,7 @@ export const DEMO_WORK: readonly Project[] = [
   demo({
     title: 'Demo Booking: reservations in one app',
     slug: 'demo-booking',
+    cardDescription: 'Online reservations',
     featured: true,
     order: 2,
     year: 2025,
@@ -43,7 +46,9 @@ export const DEMO_WORK: readonly Project[] = [
   demo({
     title: 'Demo Reel: a promo video',
     slug: 'demo-reel',
+    cardDescription: 'Product promo video',
     type: 'video',
+    services: ['promo-videos'],
     format: 'short',
     featured: false,
     order: 6,
@@ -53,11 +58,17 @@ export const DEMO_WORK: readonly Project[] = [
     thumb: poster,
     thumbAlt: 'Demo video poster',
   }),
-  demo({ title: 'Demo Clinic: one place for every appointment', slug: 'demo-clinic' }),
+  demo({
+    title: 'Demo Clinic: one place for every appointment',
+    slug: 'demo-clinic',
+    services: ['web-app-development', 'website-development'],
+  }),
   demo({
     title: 'Demo Studio: a portfolio website',
     slug: 'demo-studio',
+    cardDescription: 'Portfolio and client inquiries',
     type: 'website',
+    services: ['website-development'],
     format: 'short',
     featured: false,
     order: 4,

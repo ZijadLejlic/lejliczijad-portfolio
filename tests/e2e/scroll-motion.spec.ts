@@ -60,6 +60,20 @@ test.describe('scroll motion with motion allowed', () => {
     expect(styles.every((style) => style === '')).toBe(true);
   });
 
+  test('finishes a skipped entrance without waiting for the stagger', async ({ page }) => {
+    await page.goto(withFxOff('/contact'));
+    const info = page.locator('#contact-info-title');
+    await expect(info).toHaveAttribute(STATE, 'pending');
+    const result = await info.evaluate(async (heading, state) => {
+      heading.scrollIntoView({ block: 'center', behavior: 'instant' });
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
+      return [heading.getAttribute(state), heading.children.length];
+    }, STATE);
+    expect(result).toEqual(['done', 0]);
+  });
+
   test('reveals on the next page after a client-side navigation', async ({ page }) => {
     await page.goto(withFxOff('/contact'));
     await expect(page.locator('#contact-info-title')).toHaveAttribute(STATE, 'pending');

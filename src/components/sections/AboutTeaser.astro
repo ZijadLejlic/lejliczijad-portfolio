@@ -1,0 +1,81 @@
+---
+import portrait from '@/assets/images/about/portrait.jpg';
+import Picture from '@/components/media/Picture.astro';
+import Button from '@/components/ui/Button.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Link from '@/components/ui/Link.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import { site } from '@/data/site';
+import { ABOUT_COPY, ABOUT_PATH, ABOUT_TEASER, careerLink } from '@/layouts/about';
+
+const career = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro')));
+---
+
+<Section spacing="compact" aria-labelledby="about-teaser-title">
+  <div class="about-teaser">
+    <div class="about-teaser__portrait">
+      <Picture src={portrait} alt={ABOUT_COPY.portraitAlt} width={192} height={192} />
+    </div>
+    <Stack gap={3} align="start">
+      <Heading level={2} size="h3" id="about-teaser-title" shield={false}>
+        {ABOUT_TEASER.title}
+      </Heading>
+      <Text tone="muted" measure shield={false}>
+        {ABOUT_TEASER.lead}
+      </Text>
+      <div class="about-teaser__links">
+        <Button href={ABOUT_PATH} variant="secondary">
+          {ABOUT_TEASER.aboutLabel}
+        </Button>
+        <Link href={career.href} shield={false}>
+          {career.label}
+        </Link>
+        {site.social.github && (
+          <Link href={site.social.github} shield={false}>
+            GitHub
+          </Link>
+        )}
+      </div>
+    </Stack>
+  </div>
+</Section>
+
+<style>
+  .about-teaser {
+    display: grid;
+    gap: var(--space-5);
+    align-items: center;
+    padding: var(--space-5);
+    background-color: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .about-teaser__portrait {
+    inline-size: min(100%, 12rem);
+    overflow: clip;
+    border-radius: var(--radius-md);
+  }
+
+  .about-teaser__portrait :global(img) {
+    display: block;
+    inline-size: 100%;
+  }
+
+  .about-teaser__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-5);
+    align-items: center;
+  }
+
+  @media (width >= 48em) {
+    .about-teaser {
+      grid-template-columns: 12rem minmax(0, 1fr);
+      gap: var(--space-7);
+      padding: var(--space-6);
+    }
+  }
+</style>

@@ -25,6 +25,8 @@ export const SEO_DESCRIPTION_MIN = 140;
 export const SEO_DESCRIPTION_MAX = 160;
 // `summary` doubles as a meta description fallback (tech.md §5.1).
 export const SUMMARY_MAX = 160;
+// Short business-purpose labels in project listings.
+export const CARD_DESCRIPTION_MAX = 80;
 // Oldest project year we accept; guards against typos such as `202`.
 export const MIN_PROJECT_YEAR = 2000;
 
@@ -96,6 +98,9 @@ export function projectSchema<
     role: text('role'),
     services: uniqueList(z.enum(SERVICE_SLUGS), 'services'),
     stack: uniqueList(text('stack item'), 'stack'),
+    cardDescription: text('cardDescription').max(CARD_DESCRIPTION_MAX, {
+      error: `cardDescription must be ${CARD_DESCRIPTION_MAX} characters or fewer.`,
+    }),
     summary: text('summary').max(SUMMARY_MAX, {
       error: `summary must be ${SUMMARY_MAX} characters or fewer.`,
     }),

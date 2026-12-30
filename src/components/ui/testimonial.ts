@@ -40,7 +40,7 @@ export interface TestimonialInput {
   source?: TestimonialSource;
   /** Language of `quote`; `en` when missing. */
   lang?: TestimonialLanguage;
-  /** English translation, shown under the original when `lang` is not `en`. */
+  /** English translation, shown before the original when `lang` is not `en`. */
   quoteEn?: string;
 }
 

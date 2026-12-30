@@ -4,8 +4,15 @@
 import { getCollection } from 'astro:content';
 
 import ServicesIndexLayout from '@/layouts/ServicesIndexLayout.astro';
+import { isPublished } from '@/layouts/case-study';
+import { isProduction } from '@/lib/deploy-env';
 
 const publishedSlugs = new Set((await getCollection('services')).map((entry) => entry.id));
+const publishedProjects = new Set(
+  (await getCollection('projects', ({ data }) => isPublished(data, isProduction))).map(
+    (entry) => entry.id,
+  ),
+);
 ---
 
-<ServicesIndexLayout publishedSlugs={publishedSlugs} />
+<ServicesIndexLayout publishedSlugs={publishedSlugs} publishedProjects={publishedProjects} />

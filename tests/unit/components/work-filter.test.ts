@@ -6,8 +6,39 @@ import {
   filterUrl,
   matchesFilter,
   parseFilter,
+  projectWorkTypes,
   resultText,
 } from '@/components/sections/work-filter';
+
+describe('projectWorkTypes', () => {
+  it('includes both web categories for combined projects, without duplicates', () => {
+    expect(
+      projectWorkTypes({ type: 'app', services: ['web-app-development', 'website-development'] }),
+    ).toEqual(['app', 'website']);
+    expect(
+      projectWorkTypes({
+        type: 'website',
+        services: ['web-app-development', 'website-development'],
+      }),
+    ).toEqual(['app', 'website']);
+  });
+
+  it('includes client videos independently of the primary category', () => {
+    expect(
+      projectWorkTypes({
+        type: 'app',
+        services: ['website-development'],
+        videos: [{ file: 'demo.mp4' }, { file: 'demo-2.mp4' }],
+      }),
+    ).toEqual(['app', 'website', 'video']);
+    expect(projectWorkTypes({ type: 'website', services: [], videos: [] })).toEqual(['website']);
+    expect(projectWorkTypes({ type: 'video', services: [] })).toEqual(['video']);
+  });
+
+  it('keeps categories independent of unrelated services', () => {
+    expect(projectWorkTypes({ type: 'app', services: ['seo', 'ai-integration'] })).toEqual(['app']);
+  });
+});
 
 describe('availableFilters', () => {
   it('offers All plus every present type, in a fixed order', () => {
@@ -55,10 +86,15 @@ describe('filterUrl', () => {
 });
 
 describe('matchesFilter', () => {
-  it('matches everything for all and only the type otherwise', () => {
+  it('matches everything for all and any listed category otherwise', () => {
     expect(matchesFilter('all', 'video')).toBe(true);
     expect(matchesFilter('app', 'app')).toBe(true);
     expect(matchesFilter('app', 'website')).toBe(false);
+    expect(matchesFilter('app', 'app website')).toBe(true);
+    expect(matchesFilter('website', 'app website')).toBe(true);
+    expect(matchesFilter('video', 'app website')).toBe(false);
+    expect(matchesFilter('video', 'app website video')).toBe(true);
+    expect(matchesFilter('app', 'web-app')).toBe(false);
     expect(matchesFilter('app', undefined)).toBe(false);
   });
 });
@@ -69,7 +105,8 @@ describe('resultText', () => {
     expect(resultText('all', 1)).toBe('Showing all 1 project.');
     expect(resultText('app', 2)).toBe('Showing 2 web apps.');
     expect(resultText('website', 1)).toBe('Showing 1 website.');
-    expect(resultText('video', 3)).toBe('Showing 3 videos.');
+    expect(resultText('video', 3)).toBe('Showing 3 projects with videos.');
+    expect(resultText('video', 1)).toBe('Showing 1 project with videos.');
   });
 });
 

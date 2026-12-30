@@ -25,7 +25,6 @@ import {
   assertPreviewVideo,
   mediaCursor,
   projectCardClasses,
-  projectTypeLabel,
   visibleStack,
 } from './project-card';
 import type {
@@ -40,9 +39,9 @@ interface Props extends Omit<HTMLAttributes<'article'>, 'title'> {
   /** Case study path on this site, e.g. `/work/avicena`. */
   href: string;
   title: string;
-  client: string;
+  /** Short business-purpose label from the project collection. */
+  description: string;
   type: ProjectCardType;
-  year: number;
   stack: readonly string[];
   /** Thumbnail from the content collection (`thumb`). */
   image: ImageMetadata;
@@ -66,9 +65,8 @@ interface Props extends Omit<HTMLAttributes<'article'>, 'title'> {
 const {
   href,
   title,
-  client,
+  description,
   type,
-  year,
   stack,
   image,
   imageAlt,
@@ -135,7 +133,7 @@ const loading = resolveLoading({ priority });
 
   <div class="project-card__body">
     <Eyebrow class="project-card__meta" shield={false}>
-      {client} · {projectTypeLabel(type)} · {year}
+      {description}
     </Eyebrow>
 
     <Title class="project-card__title">

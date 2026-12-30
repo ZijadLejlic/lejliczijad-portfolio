@@ -75,13 +75,6 @@ const turnstileSiteKey = checkSiteKey(PUBLIC_TURNSTILE_SITE_KEY, isProduction);
       spellcheck="false"
       maxlength={CONTACT_LIMITS.emailMax}
     />
-    <Input
-      id={IDS.company}
-      name="company"
-      label={COPY.company}
-      autocomplete="organization"
-      maxlength={CONTACT_LIMITS.companyMax}
-    />
     <Select
       id={IDS.projectType}
       name="projectType"
@@ -89,6 +82,7 @@ const turnstileSiteKey = checkSiteKey(PUBLIC_TURNSTILE_SITE_KEY, isProduction);
       required
       options={PROJECT_TYPE_OPTIONS}
       placeholder={COPY.projectTypePlaceholder}
+      hint={COPY.projectTypeHint}
     />
     <Select
       id={IDS.budget}
@@ -97,13 +91,7 @@ const turnstileSiteKey = checkSiteKey(PUBLIC_TURNSTILE_SITE_KEY, isProduction);
       required
       options={BUDGET_OPTIONS}
       placeholder={COPY.budgetPlaceholder}
-    />
-    <Select
-      id={IDS.timeline}
-      name="timeline"
-      label={COPY.timeline}
-      options={TIMELINE_OPTIONS}
-      placeholder={COPY.timelinePlaceholder}
+      hint={COPY.budgetHint}
     />
     <Textarea
       id={IDS.message}
@@ -111,9 +99,23 @@ const turnstileSiteKey = checkSiteKey(PUBLIC_TURNSTILE_SITE_KEY, isProduction);
       label={COPY.message}
       hint={COPY.messageHint}
       required
-      rows={7}
+      rows={5}
       maxlength={CONTACT_LIMITS.messageMax}
       class="contact-form__wide"
+    />
+    <Input
+      id={IDS.company}
+      name="company"
+      label={COPY.company}
+      autocomplete="organization"
+      maxlength={CONTACT_LIMITS.companyMax}
+    />
+    <Select
+      id={IDS.timeline}
+      name="timeline"
+      label={COPY.timeline}
+      options={TIMELINE_OPTIONS}
+      placeholder={COPY.timelinePlaceholder}
     />
   </div>
 
@@ -167,6 +169,7 @@ const turnstileSiteKey = checkSiteKey(PUBLIC_TURNSTILE_SITE_KEY, isProduction);
     <Button type="submit" size="lg">
       {COPY.submit}
     </Button>
+    <Link href={`mailto:${site.email}`}>{COPY.emailInstead}</Link>
   </div>
 
   {/* Error markup for fields that had none at build time; matches FieldError. */}
@@ -256,6 +259,23 @@ const turnstileSiteKey = checkSiteKey(PUBLIC_TURNSTILE_SITE_KEY, isProduction);
 
   .contact-form__actions {
     display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    align-items: center;
+  }
+
+  .contact-form__actions :global(.button) {
+    inline-size: 100%;
+  }
+
+  @media (width >= 48em) {
+    .contact-form__actions {
+      flex-direction: row;
+    }
+
+    .contact-form__actions :global(.button) {
+      inline-size: auto;
+    }
   }
 
   .contact-form__noscript {

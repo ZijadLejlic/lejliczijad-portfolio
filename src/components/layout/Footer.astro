@@ -18,7 +18,6 @@ import {
   HEADER_CTA,
   LEGAL_NAV,
   LEGAL_NAV_LABEL,
-  PRIMARY_NAV,
   SOCIAL_NAV_LABEL,
 } from '@/data/nav';
 import { site } from '@/data/site';
@@ -71,7 +70,7 @@ const year = new Date().getFullYear();
     <div class="site-footer__grid">
       <nav class="site-footer__nav" aria-label={FOOTER_NAV_LABEL} {...fxShieldAttributes('muted')}>
         <Cluster as="ul" gap={3} class="site-footer__list site-footer__list--stack">
-          {builtLinks([...PRIMARY_NAV, ...FOOTER_NAV]).map((item) => (
+          {builtLinks(FOOTER_NAV).map((item) => (
             <li>
               <Link variant="quiet" href={item.href} aria-current={navCurrent(path, item.href)}>
                 {item.label}

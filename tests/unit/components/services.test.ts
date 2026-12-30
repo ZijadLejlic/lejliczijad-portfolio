@@ -13,9 +13,12 @@ beforeAll(async () => {
 });
 
 describe('HOME_SERVICES', () => {
-  it('lists the six services of prd.md §7.4: four core and two also offered', () => {
+  it('lists the six services of prd.md §7.4: two core and four additional', () => {
     expect(HOME_SERVICES).toHaveLength(6);
-    expect(HOME_SERVICES.filter((s) => s.tier === 'main')).toHaveLength(4);
+    expect(HOME_SERVICES.filter((s) => s.tier === 'main').map((s) => s.slug)).toEqual([
+      'web-app-development',
+      'website-development',
+    ]);
     expect(new Set(HOME_SERVICES.map((s) => s.slug)).size).toBe(6);
   });
 
@@ -59,6 +62,10 @@ describe('Services', () => {
       '/services#ai-integration',
     ]);
     expect(html.match(/<details/g)).toHaveLength(6);
+    expect(html.match(/data-service-tier="main"/g)).toHaveLength(2);
+    expect(html.match(/data-service-tier="additional"/g)).toHaveLength(4);
+    expect(html).toContain('Core services');
+    expect(html).toContain('Additional services');
     expect(html.slice(html.indexOf('<ul'), html.indexOf('</ul>'))).toContain('data-fx-shield');
   });
 
@@ -77,7 +84,7 @@ describe('Services', () => {
     HOME_SERVICES.forEach((service, i) => {
       const [tag, inner] = links[i] ?? [];
       expect(tag).not.toContain('aria-label');
-      expect(inner).toContain('Learn more');
+      expect(inner).toContain('View service details');
       expect(inner).toContain(` about ${service.name}</span>`);
     });
   });

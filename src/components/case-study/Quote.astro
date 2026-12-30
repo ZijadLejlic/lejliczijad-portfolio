@@ -29,17 +29,21 @@ const PHOTO_SIZE = 56;
 ---
 
 <figure class="quote">
-  {translated && <p class="quote__label">{originalLabel(lang)}</p>}
-  <blockquote class="quote__text" lang={lang}>
-    <p>{quote}</p>
+  {translated && <p class="quote__label">{TRANSLATION_LABEL}</p>}
+  <blockquote class="quote__text" lang={translated ? 'en' : lang}>
+    <p>{translated ? quoteEn : quote}</p>
   </blockquote>
   {translated && (
-    <>
-      <p class="quote__label">{TRANSLATION_LABEL}</p>
-      <blockquote class="quote__text quote__text--translation" lang="en">
-        <p>{quoteEn}</p>
+    <details class="quote__original">
+      <summary>Read original (Bosnian)</summary>
+      <blockquote
+        class="quote__text quote__text--original"
+        lang={lang}
+        aria-label={originalLabel(lang)}
+      >
+        <p>{quote}</p>
       </blockquote>
-    </>
+    </details>
   )}
   <figcaption class="quote__author">
     {photo && (
@@ -65,7 +69,7 @@ const PHOTO_SIZE = 56;
   .quote {
     display: flex;
     flex-direction: column;
-    gap: var(--space-5);
+    gap: var(--space-3);
     max-width: var(--measure-prose);
     padding-inline-start: var(--space-5);
     border-inline-start: var(--border-width-strong) solid var(--color-accent);
@@ -95,7 +99,16 @@ const PHOTO_SIZE = 56;
     letter-spacing: var(--tracking-mono);
   }
 
-  .quote__text--translation {
+  .quote__original summary {
+    min-block-size: var(--control-height-sm);
+    padding-block: var(--space-2);
+    font-size: var(--text-small);
+    text-decoration: underline;
+    text-underline-offset: var(--space-1);
+    cursor: pointer;
+  }
+
+  .quote__text--original {
     font-size: var(--text-body);
     line-height: var(--leading-body);
     color: var(--color-text-muted);

@@ -7,8 +7,24 @@ test('renders all sections of a full case study in order', async ({ page }) => {
   await page.goto(PAGE);
 
   await expect(page.locator('main h1')).toHaveCount(1);
-  await expect(page.locator('main h1')).toHaveText('Demo Clinic: one place for every appointment');
-  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Work');
+  await expect(page.locator('main h1')).toHaveText('Demo Clinic');
+  const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+  await expect(breadcrumb).toContainText('Work');
+  await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText('Demo Clinic');
+  const outcome = page.locator('.case-study__outcome');
+  await expect(outcome).toHaveText('Demo result sentence for the summary card.');
+  expect(
+    await outcome.evaluate((element) => {
+      const cover = document.querySelector('.case-study__cover');
+      return (
+        cover !== null &&
+        Boolean(element.compareDocumentPosition(cover) & Node.DOCUMENT_POSITION_FOLLOWING)
+      );
+    }),
+  ).toBe(true);
+  await expect(page.getByRole('region', { name: 'Project summary' })).not.toContainText(
+    'Demo result sentence for the summary card.',
+  );
   await expect(page.getByRole('region', { name: 'Project summary' })).toContainText(
     'Web app development',
   );
@@ -38,9 +54,10 @@ test('renders all sections of a full case study in order', async ({ page }) => {
     /noopener/,
   );
 
-  await expect(
-    page.getByRole('link', { name: 'Demo Booking: the next demo project' }),
-  ).toHaveAttribute('href', '/work/demo-booking');
+  await expect(page.getByRole('link', { name: 'Demo Booking' })).toHaveAttribute(
+    'href',
+    '/work/demo-booking',
+  );
   await expect(page.getByRole('link', { name: 'All projects' })).toHaveAttribute('href', '/work');
 });
 
@@ -80,7 +97,7 @@ test.describe('short case study', () => {
     await page.goto('/_dev/case-study-short/site');
 
     await expect(page.locator('main h1')).toHaveCount(1);
-    await expect(page.locator('main h1')).toHaveText('Demo Shop: a small website');
+    await expect(page.locator('main h1')).toHaveText('Demo Shop');
     const summary = page.getByRole('region', { name: 'Project summary' });
     await expect(summary).toContainText('Website development');
     await expect(summary.locator('a[href="https://www.example.com"]')).toHaveAttribute(
@@ -93,9 +110,10 @@ test.describe('short case study', () => {
 
     const sections = await page.locator('main h2').allTextContents();
     expect(sections.map((s) => s.trim())).toEqual(['Next project']);
-    await expect(
-      page.getByRole('link', { name: 'Demo Booking: the next demo project' }),
-    ).toHaveAttribute('href', '/work/demo-booking');
+    await expect(page.getByRole('link', { name: 'Demo Booking' })).toHaveAttribute(
+      'href',
+      '/work/demo-booking',
+    );
   });
 
   test('video: the hero is the player and nothing loads from YouTube before the click', async ({
@@ -114,7 +132,7 @@ test.describe('short case study', () => {
     });
     await page.goto('/_dev/case-study-short/video');
 
-    await expect(page.locator('main h1')).toHaveText('Demo Reel: a promo video');
+    await expect(page.locator('main h1')).toHaveText('Demo Reel');
     await expect(page.locator('main .case-study__video')).toHaveCount(1);
     await expect(page.locator('main .case-study__cover')).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Play video: Demo Reel/ })).toHaveAttribute(
@@ -161,4 +179,38 @@ test('emits one JSON-LD graph with the project, breadcrumb and page nodes (P1.WO
   expect(graph['@graph'].find((n) => n['@type'] === 'SoftwareApplication')?.['@id']).toBe(
     'https://lejliczijad.com/work/demo-clinic#project',
   );
+});
+
+test.describe('case study without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('shows the outcome and a keyboard-accessible next project', async ({ page }) => {
+    await page.goto('/work/avicena');
+    await expect(page.locator('main h1')).toHaveText('PZU Avicena');
+    await expect(page.locator('.case-study__outcome')).toContainText('about 50 inquiries');
+    const next = page.locator('a.case-study__next');
+    await expect(next).toBeVisible();
+    await expect(next.locator('img')).toHaveAttribute('alt', /.+/);
+    const href = await next.getAttribute('href');
+    expect(href).toMatch(/^\/work\/.+/);
+    expect(href).not.toBe('/work/avicena');
+    await next.focus();
+    await expect(next).toBeFocused();
+    await next.press('Enter');
+    await expect.poll(() => new URL(page.url()).pathname).toBe(href);
+  });
+});
+
+test('mobile screenshots remain readable through a larger native image link', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 850 });
+  await page.goto('/work/aps-aluminium');
+  const link = page.getByRole('link', { name: /^View larger image:/ }).first();
+  await link.scrollIntoViewIfNeeded();
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute('data-astro-prefetch', 'false');
+  const href = await link.getAttribute('href');
+  expect(href).toBeTruthy();
+  const response = await page.request.get(href ?? '');
+  expect(response.ok()).toBe(true);
+  expect(response.headers()['content-type']).toContain('image/webp');
 });

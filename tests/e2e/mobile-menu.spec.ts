@@ -32,7 +32,7 @@ test.describe('Mobile menu', () => {
     await expect(page.locator('html')).toHaveAttribute('data-scroll-lock', /.+/);
     await expect(
       menu(page).getByRole('navigation', { name: 'Mobile' }).getByRole('link'),
-    ).toHaveText(['Work', 'Services', 'About', 'Process', 'Blog']);
+    ).toHaveText(['Work', 'Services', 'About', 'Process', 'Estimate']);
     await expect(menu(page).getByRole('link', { name: 'Book a call' })).toBeVisible();
   });
 
@@ -47,12 +47,24 @@ test.describe('Mobile menu', () => {
 
   test('a tap on a link navigates and the menu is closed on the next page', async ({ page }) => {
     await toggle(page).click();
-    await menu(page).getByRole('link', { name: 'Work' }).click();
-    // /work ships in P1.WORK.01 and the 404 page has no header yet (P1.LAY.11), so only the URL,
-    // the missing dialog and the released scroll lock can be checked.
-    await expect(page).toHaveURL(/\/work(\?|$)/);
+    await menu(page).getByRole('link', { name: 'Estimate' }).click();
+    await expect(page).toHaveURL(/\/estimate(\?|$)/);
     await expect(menu(page)).toBeHidden();
     await expect(page.locator('html')).not.toHaveAttribute('data-scroll-lock', /.*/);
+    await toggle(page).click();
+    const nav = menu(page).getByRole('navigation', { name: 'Mobile' });
+    await expect(nav.getByRole('link', { name: 'Estimate' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(nav.locator('[aria-current]')).toHaveCount(1);
+    await expect
+      .poll(() =>
+        nav
+          .locator('a[href="/estimate"] .link__label')
+          .evaluate((el) => getComputedStyle(el).backgroundSize.startsWith('100%')),
+      )
+      .toBe(true);
   });
 
   test('a link to the current page closes the menu too', async ({ page }) => {
@@ -124,7 +136,7 @@ test.describe('Mobile menu, keyboard', () => {
       'Services',
       'About',
       'Process',
-      'Blog',
+      'Estimate',
       'Book a call',
     ];
     const seen: string[] = [];
@@ -158,9 +170,9 @@ test.describe('Mobile menu, keyboard', () => {
   test('opens a link with Enter and the menu is gone on the next page', async ({ page }) => {
     await toggle(page).focus();
     await page.keyboard.press('Enter');
-    await menu(page).getByRole('link', { name: 'Work' }).focus();
+    await menu(page).getByRole('link', { name: 'Estimate' }).focus();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/\/work(\?|$)/);
+    await expect(page).toHaveURL(/\/estimate(\?|$)/);
     await expect(menu(page)).toBeHidden();
   });
 });
@@ -188,8 +200,11 @@ test.describe('Mobile menu, motion and no script', () => {
       await page.goto('/');
       await expect(toggle(page)).toBeHidden();
       await expect(
-        page.locator('header.site-header').getByRole('link', { name: 'Services' }),
+        page.locator('header.site-header').getByRole('link', { name: 'Estimate' }),
       ).toBeVisible();
+      await expect(
+        page.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Blog' }),
+      ).toHaveCount(0);
     });
   });
 });

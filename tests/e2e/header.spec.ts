@@ -24,7 +24,7 @@ test.describe('Header', () => {
       'Services',
       'About',
       'Process',
-      'Blog',
+      'Estimate',
     ]);
     // On Home the CTA is hidden next to the hero (P1.LAY.12), so find it by markup, not by role.
     await expect(page.locator(`${header} .site-header__echo--cta a`)).toHaveAttribute(
@@ -102,7 +102,7 @@ test.describe('Header', () => {
       'Services',
       'About',
       'Process',
-      'Blog',
+      'Estimate',
       'Book a call',
     ]);
   });
@@ -110,13 +110,15 @@ test.describe('Header', () => {
   test('the current link keeps its underline drawn', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
-    // No nav link is current on Home, so check the rule through an explicit aria-current.
-    await page.evaluate(() => {
-      document
-        .querySelector('.site-header__list a[href="/work"]')
-        ?.setAttribute('aria-current', 'page');
-    });
-    const label = page.locator('.site-header__list a[href="/work"] .link__label');
+    const nav = page.getByRole('navigation', { name: 'Primary' });
+    await nav.getByRole('link', { name: 'Estimate' }).click();
+    await expect(page).toHaveURL(/\/estimate(\?|$)/);
+    await expect(nav.getByRole('link', { name: 'Estimate' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(nav.locator('[aria-current]')).toHaveCount(1);
+    const label = nav.locator('a[href="/estimate"] .link__label');
     // background-size transitions (link.css), so wait for it to settle.
     await expect
       .poll(() => label.evaluate((el) => getComputedStyle(el).backgroundSize.startsWith('100%')))
@@ -188,7 +190,10 @@ test.describe('Header', () => {
       await scrollTo(page, 900);
       await expect(page.locator(header)).toHaveAttribute('data-header-state', 'hidden');
 
-      await page.getByRole('link', { name: 'Book a call' }).first().focus();
+      await page
+        .getByRole('navigation', { name: 'Primary' })
+        .getByRole('link', { name: 'Estimate' })
+        .focus();
       await expect(page.locator(header)).toHaveAttribute('data-header-state', 'shown');
     });
 

@@ -33,7 +33,15 @@ const publishedSlugs = new Set(
       {HOME_SERVICES.map((service, i) => {
         const href = serviceHref(service.slug, linked, publishedSlugs);
         return (
-          <li class="orbit-row" data-service={service.slug}>
+          <li class="orbit-row" data-service={service.slug} data-service-tier={service.tier}>
+            {(i === 0 || HOME_SERVICES[i - 1]?.tier !== service.tier) && (
+              <Eyebrow
+                tone={service.tier === 'main' ? 'accent' : 'muted'}
+                class="service-group-label"
+              >
+                {service.tier === 'main' ? SERVICES_COPY.mainLabel : SERVICES_COPY.additionalLabel}
+              </Eyebrow>
+            )}
             <details name="home-service" open={i === 0}>
               <summary>
                 <Heading level={3} shield="accent">
@@ -76,6 +84,14 @@ const publishedSlugs = new Set(
     padding-block: var(--space-4);
     cursor: pointer;
     list-style: none;
+  }
+
+  :global(.service-group-label) {
+    margin-block-start: var(--space-4);
+  }
+
+  [data-service-tier='main'] summary :global(h3) {
+    color: var(--color-text);
   }
 
   summary::-webkit-details-marker {

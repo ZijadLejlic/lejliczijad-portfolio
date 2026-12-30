@@ -4,7 +4,7 @@
  */
 
 .video-player {
-  --video-player-button-size: 4.5rem;
+  --video-player-button-size: var(--control-height-md);
   --video-player-portrait-width: 22rem;
 
   position: relative;
@@ -52,9 +52,9 @@
   position: absolute;
   inset: 0;
   display: grid;
-  place-items: center;
+  place-items: end start;
   inline-size: 100%;
-  padding: 0;
+  padding: var(--space-3);
   color: var(--color-on-accent);
   cursor: pointer;
   background: none;
@@ -70,7 +70,7 @@
   place-items: center;
   inline-size: var(--video-player-button-size);
   block-size: var(--video-player-button-size);
-  font-size: 1.75rem;
+  font-size: var(--icon-size-lg);
   background-color: var(--color-accent);
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-2);

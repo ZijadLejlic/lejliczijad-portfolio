@@ -1,6 +1,4 @@
-// Home final CTA data and rules (P1.HOME.10, prd.md §7.1 item 9): "Let's build something" with
-// Book a call and Estimate. A link to a missing page is a dead link, so the Estimate button renders
-// only when the page file is in `src/pages` (`estimatePageExists()`).
+// Shared final CTA and Estimate promotion data (P1.HOME.10, P4.REF.08).
 
 import { pageExists } from '@/lib/seo/llms-txt';
 
@@ -8,7 +6,7 @@ export const FINAL_CTA_COPY = {
   title: 'Let’s build something',
   lead: 'Tell me what you need. I’ll tell you plainly how I would build it, and what it takes.',
   homeLead:
-    'Book a call to talk through your project, or use the calculator to get a rough estimate.',
+    'Tell me what you want to build or improve. Let’s talk through your goals and agree on the next step.',
   estimateLabel: 'Get an estimate',
 } as const;
 

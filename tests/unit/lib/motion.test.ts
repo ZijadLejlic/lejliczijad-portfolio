@@ -4,6 +4,8 @@ import controllerSource from '@/lib/motion-controller.ts?raw';
 import {
   REVEAL_ATTRIBUTE,
   REVEAL_DURATION_S,
+  REVEAL_END,
+  REVEAL_START,
   REVEAL_KINDS,
   REVEAL_MAX_S,
   REVEAL_STAGGER_S,
@@ -37,6 +39,12 @@ describe('reveal rules', () => {
   it('never hide content for longer than prd.md §6.5 allows', () => {
     expect(REVEAL_DURATION_S + REVEAL_STAGGER_S).toBeLessThanOrEqual(REVEAL_MAX_S);
     expect(REVEAL_MAX_S).toBeLessThanOrEqual(0.6);
+  });
+
+  it('starts at the viewport edge and caps the full sequence at 400 ms', () => {
+    expect(REVEAL_START).toBe('clamp(top bottom)');
+    expect(REVEAL_END).toBe('clamp(top 85%)');
+    expect(REVEAL_DURATION_S + REVEAL_STAGGER_S).toBeLessThanOrEqual(0.4);
   });
 
   it('only hide what starts below the first screen', () => {
