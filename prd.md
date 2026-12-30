@@ -716,7 +716,7 @@ Svaka stranica usluge:
 - [ ] **P2.BLOG.06** Članak 2: "How Much Does a Custom Web App Cost in 2027?" (podržava lead magnet i kalkulator) · Ko: A+Z
 - [ ] **P2.BLOG.07** Članak 3: "Building a Booking System That Actually Gets Used" (Rezervacija) · Ko: A+Z
 - [ ] **P2.BLOG.08** Sekcija Insights na Home (3 najnovija) · Ko: A
-- [~] **P2.BLOG.09** IndexNow ping pri deployu novih članaka · Ko: A (agent: claude, 2026-12-30)
+- [x] **P2.BLOG.09** IndexNow ping pri deployu novih članaka · Ko: A · **Bilješka (2026-12-30):** `scripts/seo/indexnow.ts` + dva koraka u produkcijskom jobu `deploy.yml`; šalju se samo novi, izmijenjeni i uklonjeni URL-ovi (razlika živog sitemapa prije i poslije deploya). Unit testovi i `pnpm check` prolaze; `snapshot` i `ping` probani nad živim sitemapom (bez izmjena, ništa nije poslano). **Nije provjereno:** stvarni odgovor IndexNow-a, vidi se na prvom deployu koji mijenja sadržaj; potvrda u Bing Webmasteru je P3.SEO.05.
 
 #### P2.EST: Kalkulator procjene
 - [x] **P2.EST.01** Zijad pregleda i potvrdi tabelu sati i množioce iz privatnog `content/intake/pricing.md` (model u [tech.md §11](tech.md#11-kalkulator-procjene)) · Ko: Z · Gotovo kad: tabela ima oznaku "approved". · **Bilješka (2026-12-26):** Zijad je odobrio brojke bez izmjena i razjasnio popust za seriju videa, uključene stranice, dodatke za video i zaokruživanje fast-track sedmica.
