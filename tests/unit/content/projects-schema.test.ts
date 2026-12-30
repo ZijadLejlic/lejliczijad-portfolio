@@ -2,6 +2,8 @@ import { z } from 'astro/zod';
 import { describe, expect, it } from 'vitest';
 
 import {
+  CARD_DESCRIPTION_MAX,
+  HEADING_MAX,
   projectIdFromEntry,
   projectSchema,
   SEO_DESCRIPTION_MAX,
@@ -19,6 +21,7 @@ const schema = projectSchema({
 
 const valid = () => ({
   title: 'Example — Clinic Management System',
+  heading: 'Example: clinic management system',
   slug: 'example-clinic-system',
   client: { name: 'Example Clinic', country: 'Germany', industry: 'Healthcare' },
   type: 'app',
@@ -29,6 +32,7 @@ const valid = () => ({
   role: 'Solo full-stack developer',
   services: ['web-app-development'],
   stack: ['Laravel', 'Vue'],
+  cardDescription: 'Patient records and appointments',
   summary: 'Short summary of the project.',
   outcome: 'One-sentence outcome.',
   cover: './cover.png',
@@ -106,6 +110,17 @@ describe('projects schema', () => {
       expect(paths({ ...valid(), slug })).toEqual(['slug']);
     },
   );
+
+  it('requires a short, nonblank business-purpose description', () => {
+    expect(paths({ ...valid(), heading: undefined })).toEqual(['heading']);
+    expect(paths({ ...valid(), heading: 'x'.repeat(HEADING_MAX + 1) })).toEqual(['heading']);
+    expect(paths({ ...valid(), cardDescription: undefined })).toEqual(['cardDescription']);
+    expect(paths({ ...valid(), cardDescription: '   ' })).toEqual(['cardDescription']);
+    expect(paths({ ...valid(), cardDescription: 'x'.repeat(CARD_DESCRIPTION_MAX + 1) })).toEqual([
+      'cardDescription',
+    ]);
+    expect(paths({ ...valid(), cardDescription: 'x'.repeat(CARD_DESCRIPTION_MAX) })).toEqual([]);
+  });
 
   it('enforces SEO and summary lengths', () => {
     const seo = valid().seo;

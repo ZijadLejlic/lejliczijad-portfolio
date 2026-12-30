@@ -6,8 +6,8 @@
 // The layout builds the sections
 // that come from frontmatter and other collections; the MDX body (default slot, rendered with
 // CASE_STUDY_MDX_COMPONENTS) tells the story in between:
-//    1 hero (client, title, summary, cover)       layout
-//    2 summary card                               layout (Summary)
+//    1 hero (client, outcome, summary, cover)     layout
+//    2 compact project details                    layout (Summary)
 //    3–10 challenge … video walkthrough           MDX body, `##` headings checked in order
 //      videos made for the client                layout (`videos`, ADR-029), only when there are any
 //   11 testimonial                                layout (Quote, verbatim from the collection)
@@ -19,21 +19,21 @@ import type { MarkdownHeading } from 'astro';
 import type { CollectionEntry } from 'astro:content';
 
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import Lightbox from '@/components/case-study/Lightbox.astro';
+import ProjectVideos from '@/components/case-study/ProjectVideos.astro';
 import Quote from '@/components/case-study/Quote.astro';
 import Summary from '@/components/case-study/Summary.astro';
 import LiteYouTube from '@/components/media/LiteYouTube.astro';
 import { FULL_WIDTH_SIZES, FULL_WIDTH_WIDTHS } from '@/components/media/picture';
 import Picture from '@/components/media/Picture.astro';
 import PicturePreload from '@/components/media/PicturePreload.astro';
-import VideoPlayer from '@/components/media/VideoPlayer.astro';
 import Button from '@/components/ui/Button.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Heading from '@/components/ui/Heading.astro';
-import ProjectCard from '@/components/ui/ProjectCard.astro';
+import Icon from '@/components/ui/Icon.astro';
 import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
-import { projectTypeLabel } from '@/components/ui/project-card';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import {
   assertCaseStudySections,
@@ -73,11 +73,12 @@ const videoId = heroVideoId(project);
 const videos = project.videos ?? [];
 
 const path = caseStudyPath(project.slug);
-const crumbs = caseStudyBreadcrumbs(project.title, project.slug);
+const crumbs = caseStudyBreadcrumbs(project.client.name, project.slug);
 const jsonLd = caseStudyGraph(
   {
     slug: project.slug,
     title: project.title,
+    breadcrumbTitle: project.client.name,
     summary: project.summary,
     type: project.type,
     coverSrc: project.cover.src,
@@ -111,16 +112,17 @@ const jsonLd = caseStudyGraph(
     widths={FULL_WIDTH_WIDTHS}
   />
   <Section spacing="compact" class="case-study__hero">
-    <Stack gap={7}>
+    <Stack gap={6}>
       <Breadcrumbs items={crumbs} />
-      <Stack gap={5} align="start">
-        <Eyebrow tone="accent">
-          {project.client.name} · {projectTypeLabel(project.type)} · {project.year}
-        </Eyebrow>
+      <Stack gap={3} align="start">
+        <Eyebrow tone="accent">{project.cardDescription}</Eyebrow>
         <Heading level={1} class="case-study__title">
-          {project.title}
+          {project.heading}
         </Heading>
-        <Text size="lead" tone="muted" shield="muted" measure>
+        <Text size="lead" shield="text" measure class="case-study__outcome">
+          {project.outcome}
+        </Text>
+        <Text tone="muted" shield="muted" measure>
           {project.summary}
         </Text>
       </Stack>
@@ -153,7 +155,6 @@ const jsonLd = caseStudyGraph(
       timeline={summaryTimeline(project.duration, project.year)}
       stack={project.stack}
       role={project.role}
-      result={project.outcome}
       liveUrl={project.liveUrl}
       slug={project.slug}
     />
@@ -165,34 +166,7 @@ const jsonLd = caseStudyGraph(
     </div>
   </Section>
 
-  {videos.length > 0 && (
-    <Section spacing="compact" aria-labelledby="case-study-videos-title">
-      <Stack gap={6}>
-        <Heading level={2} size="h2" id="case-study-videos-title">
-          {videos.length === 1 ? 'The video' : 'The videos'}
-        </Heading>
-        {videos.map((video) => (
-          <div class="case-study__video-item">
-            <VideoPlayer
-              file={video.file}
-              title={video.title}
-              poster={video.poster}
-              aspect={video.aspect}
-              subtitles={video.subtitles}
-            />
-            <Stack gap={3}>
-              <Heading level={3} size="h3">
-                {video.title}
-              </Heading>
-              <Text tone="muted" shield="accent" measure>
-                {video.description}
-              </Text>
-            </Stack>
-          </div>
-        ))}
-      </Stack>
-    </Section>
-  )}
+  {videos.length > 0 && <ProjectVideos videos={videos} />}
 
   {testimonial && (
     <Section spacing="compact" aria-labelledby="case-study-testimonial-title">
@@ -211,34 +185,50 @@ const jsonLd = caseStudyGraph(
         {next ? 'Next project' : 'More work'}
       </Heading>
       {next && (
-        <ProjectCard
+        <a
           class="case-study__next"
-          sizes="(min-width: 44em) 42rem, 94vw"
           href={caseStudyPath(next.slug)}
-          title={next.title}
-          client={next.client.name}
-          type={next.type}
-          year={next.year}
-          stack={next.stack}
-          image={next.thumb}
-          imageAlt={next.thumbAlt}
-          headingLevel={3}
-          size="small"
-          format={next.format}
-        />
+          data-cursor="view"
+          data-astro-prefetch="hover"
+          aria-labelledby="case-study-next-name"
+        >
+          <Picture
+            class="case-study__next-image"
+            src={next.thumb}
+            alt={next.thumbAlt}
+            sizes="(min-width: 48em) 38vw, 94vw"
+            widths={[320, 480, 800]}
+          />
+          <div class="case-study__next-copy">
+            <Text size="small" tone="muted" shield={false}>
+              {next.cardDescription}
+            </Text>
+            <Heading level={3} size="h2" id="case-study-next-name" shield={false}>
+              {next.client.name}
+            </Heading>
+            <Text shield={false}>{next.outcome}</Text>
+            <span class="case-study__next-action">
+              View project <Icon name="arrow-right" />
+            </span>
+          </div>
+        </a>
       )}
       <Button href="/work" variant="secondary">
         All projects
       </Button>
     </Stack>
   </Section>
+
+  <Lightbox />
 </BaseLayout>
 
 <style>
-  /* 12.942em = 18ch of Clash Display 600 ("0" = 0.719em); em, not ch, so the fallback font wraps
-     the title the same way before the web font arrives (P3.PERF.02). */
   :global(.case-study__title) {
-    max-inline-size: 12.942em;
+    overflow-wrap: anywhere;
+  }
+
+  :global(.case-study__outcome) {
+    font-weight: var(--weight-medium);
   }
 
   /* <Picture> renders the img, so the class is reached globally. The cover is cropped to 16:9 so a
@@ -260,22 +250,51 @@ const jsonLd = caseStudyGraph(
     border-radius: var(--radius-lg);
   }
 
-  /* Player above its text on a phone, beside it from 48em. */
-  .case-study__video-item {
+  .case-study__next {
     display: grid;
-    gap: var(--space-5);
+    grid-template-columns: minmax(0, 1fr);
+    inline-size: 100%;
+    overflow: hidden;
+    color: var(--color-text);
+    text-decoration: none;
+    background-color: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .case-study__next :global(.case-study__next-image) {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .case-study__next-copy {
+    display: grid;
+    gap: var(--space-3);
+    align-content: center;
+    min-inline-size: 0;
+    padding: var(--space-6);
+  }
+
+  .case-study__next-action {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    font-weight: var(--weight-medium);
+  }
+
+  .case-study__next:is(:hover, :focus-visible) .case-study__next-action {
+    text-decoration: underline;
   }
 
   @media (width >= 48em) {
-    .case-study__video-item {
-      grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
-      gap: var(--space-8);
+    .case-study__next {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
       align-items: center;
     }
-  }
-
-  :global(.case-study__next) {
-    max-inline-size: 32rem;
   }
 
   /* MDX body: blocks stack with the prose rhythm; components (features, galleries, diagrams) use
@@ -292,12 +311,16 @@ const jsonLd = caseStudyGraph(
   }
 
   .case-study__body > :global(h2) {
+    padding-block-start: var(--space-5);
     margin-block-start: var(--space-9);
     scroll-margin-block-start: var(--space-9);
+    border-block-start: var(--border-width) solid var(--color-border);
   }
 
   .case-study__body > :global(h2:first-child) {
+    padding-block-start: 0;
     margin-block-start: 0;
+    border-block-start: 0;
   }
 
   .case-study__body > :global(h3) {

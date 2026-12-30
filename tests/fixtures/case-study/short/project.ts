@@ -12,6 +12,7 @@ type Project = CollectionEntry<'projects'>['data'];
 export const DEMO_SHORT_SITE: Project = {
   ...DEMO_PROJECT,
   title: 'Demo Shop: a small website',
+  heading: 'Demo Shop: small website',
   slug: 'demo-shop',
   client: { name: 'Demo Shop', country: 'Demo country', industry: 'Retail (demo)' },
   type: 'website',
@@ -20,6 +21,7 @@ export const DEMO_SHORT_SITE: Project = {
   duration: '3 weeks (demo)',
   services: ['website-development'],
   stack: ['Astro', 'CSS'],
+  cardDescription: 'Online shop information',
   summary: 'Demo summary of a small website project, shown under the title.',
   outcome: 'Demo result sentence for the summary card.',
   cover: mobile,
@@ -31,7 +33,9 @@ export const DEMO_SHORT_SITE: Project = {
 export const DEMO_SHORT_VIDEO: Project = {
   ...DEMO_SHORT_SITE,
   title: 'Demo Reel: a promo video',
+  heading: 'Demo Reel: promo video',
   slug: 'demo-reel',
+  cardDescription: 'Product promo video',
   client: { name: 'Demo Reel', country: 'Demo country', industry: 'Media (demo)' },
   type: 'video',
   services: ['promo-videos'],
@@ -47,5 +51,8 @@ export const DEMO_SHORT_VIDEO: Project = {
 export const DEMO_SHORT_NEXT: Project = {
   ...DEMO_PROJECT,
   title: 'Demo Booking: the next demo project',
+  heading: 'Demo Booking: reservations app',
   slug: 'demo-booking',
+  client: { name: 'Demo Booking', country: 'Demo country', industry: 'Hospitality (demo)' },
+  cardDescription: 'Online reservations',
 };

@@ -7,8 +7,24 @@ test('renders all sections of a full case study in order', async ({ page }) => {
   await page.goto(PAGE);
 
   await expect(page.locator('main h1')).toHaveCount(1);
-  await expect(page.locator('main h1')).toHaveText('Demo Clinic: one place for every appointment');
-  await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Work');
+  await expect(page.locator('main h1')).toHaveText('Demo Clinic: appointment system');
+  const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });
+  await expect(breadcrumb).toContainText('Work');
+  await expect(breadcrumb.locator('[aria-current="page"]')).toHaveText('Demo Clinic');
+  const outcome = page.locator('.case-study__outcome');
+  await expect(outcome).toHaveText('Demo result sentence for the summary card.');
+  expect(
+    await outcome.evaluate((element) => {
+      const cover = document.querySelector('.case-study__cover');
+      return (
+        cover !== null &&
+        Boolean(element.compareDocumentPosition(cover) & Node.DOCUMENT_POSITION_FOLLOWING)
+      );
+    }),
+  ).toBe(true);
+  await expect(page.getByRole('region', { name: 'Project summary' })).not.toContainText(
+    'Demo result sentence for the summary card.',
+  );
   await expect(page.getByRole('region', { name: 'Project summary' })).toContainText(
     'Web app development',
   );
@@ -38,9 +54,10 @@ test('renders all sections of a full case study in order', async ({ page }) => {
     /noopener/,
   );
 
-  await expect(
-    page.getByRole('link', { name: 'Demo Booking: the next demo project' }),
-  ).toHaveAttribute('href', '/work/demo-booking');
+  await expect(page.getByRole('link', { name: 'Demo Booking' })).toHaveAttribute(
+    'href',
+    '/work/demo-booking',
+  );
   await expect(page.getByRole('link', { name: 'All projects' })).toHaveAttribute('href', '/work');
 });
 
@@ -80,7 +97,7 @@ test.describe('short case study', () => {
     await page.goto('/_dev/case-study-short/site');
 
     await expect(page.locator('main h1')).toHaveCount(1);
-    await expect(page.locator('main h1')).toHaveText('Demo Shop: a small website');
+    await expect(page.locator('main h1')).toHaveText('Demo Shop: small website');
     const summary = page.getByRole('region', { name: 'Project summary' });
     await expect(summary).toContainText('Website development');
     await expect(summary.locator('a[href="https://www.example.com"]')).toHaveAttribute(
@@ -93,9 +110,10 @@ test.describe('short case study', () => {
 
     const sections = await page.locator('main h2').allTextContents();
     expect(sections.map((s) => s.trim())).toEqual(['Next project']);
-    await expect(
-      page.getByRole('link', { name: 'Demo Booking: the next demo project' }),
-    ).toHaveAttribute('href', '/work/demo-booking');
+    await expect(page.getByRole('link', { name: 'Demo Booking' })).toHaveAttribute(
+      'href',
+      '/work/demo-booking',
+    );
   });
 
   test('video: the hero is the player and nothing loads from YouTube before the click', async ({
@@ -114,7 +132,7 @@ test.describe('short case study', () => {
     });
     await page.goto('/_dev/case-study-short/video');
 
-    await expect(page.locator('main h1')).toHaveText('Demo Reel: a promo video');
+    await expect(page.locator('main h1')).toHaveText('Demo Reel: promo video');
     await expect(page.locator('main .case-study__video')).toHaveCount(1);
     await expect(page.locator('main .case-study__cover')).toHaveCount(0);
     await expect(page.getByRole('link', { name: /Play video: Demo Reel/ })).toHaveAttribute(
@@ -161,4 +179,94 @@ test('emits one JSON-LD graph with the project, breadcrumb and page nodes (P1.WO
   expect(graph['@graph'].find((n) => n['@type'] === 'SoftwareApplication')?.['@id']).toBe(
     'https://lejliczijad.com/work/demo-clinic#project',
   );
+});
+
+test.describe('case study without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('shows the outcome and a keyboard-accessible next project', async ({ page }) => {
+    await page.goto('/work/avicena');
+    await expect(page.locator('main h1')).toHaveText('Avicena: dental clinic management system');
+    await expect(page.locator('.case-study__outcome')).toContainText('about 50 inquiries');
+    const next = page.locator('a.case-study__next');
+    await expect(next).toBeVisible();
+    await expect(next.locator('img')).toHaveAttribute('alt', /.+/);
+    const href = await next.getAttribute('href');
+    expect(href).toMatch(/^\/work\/.+/);
+    expect(href).not.toBe('/work/avicena');
+    await next.focus();
+    await expect(next).toBeFocused();
+    await next.press('Enter');
+    await expect.poll(() => new URL(page.url()).pathname).toBe(href);
+  });
+});
+
+test.describe('larger screenshots', () => {
+  const PROJECT = '/work/aps-aluminium';
+
+  for (const width of [375, 1280]) {
+    test(`open over the page and close with Esc at ${width} px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(PROJECT);
+      const link = page.getByRole('link', { name: /^View larger image:/ }).first();
+      const dialog = page.getByRole('dialog', { name: 'Larger image' });
+      await expect(dialog).toBeHidden();
+
+      await link.click();
+      await expect(dialog).toBeVisible();
+      expect(new URL(page.url()).pathname).toBe(PROJECT);
+      const image = dialog.getByRole('img');
+      await expect(image).toHaveAttribute('alt', /.+/);
+      await expect(image).toHaveJSProperty('complete', true);
+      expect(await image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+      const box = await dialog.boundingBox();
+      expect(box?.x).toBeGreaterThanOrEqual(0);
+      expect((box?.x ?? 0) + (box?.width ?? width)).toBeLessThanOrEqual(width);
+      expect((box?.y ?? 0) + (box?.height ?? 800)).toBeLessThanOrEqual(800);
+
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(link).toBeFocused();
+      await expect(page.locator('html')).not.toHaveAttribute('data-scroll-lock', /.*/);
+    });
+  }
+
+  test('are larger than on the page for every screenshot of a project', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/work/avicena');
+    const dialog = page.getByRole('dialog', { name: 'Larger image' });
+    const links = await page.getByRole('link', { name: /^View larger image:/ }).all();
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      const inline = await link.evaluate((element) => element.getBoundingClientRect().width);
+      await link.click();
+      const large = await dialog
+        .getByRole('img')
+        .evaluate((element) => element.getBoundingClientRect().width);
+      expect(large).toBeGreaterThan(inline);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+    }
+  });
+
+  test('open from the keyboard and close with the button', async ({ page }) => {
+    await page.goto(PROJECT);
+    const link = page.getByRole('link', { name: /^View larger image:/ }).first();
+    await link.focus();
+    await page.keyboard.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Larger image' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Close image' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(link).toBeFocused();
+  });
+
+  test('stay plain links to the image file without the script', async ({ page }) => {
+    await page.goto(PROJECT);
+    const link = page.getByRole('link', { name: /^View larger image:/ }).first();
+    await expect(link).toHaveAttribute('data-astro-prefetch', 'false');
+    const response = await page.request.get((await link.getAttribute('href')) ?? '');
+    expect(response.ok()).toBe(true);
+    expect(response.headers()['content-type']).toContain('image/webp');
+  });
 });

@@ -178,3 +178,23 @@ describe('particle look (P1.FX.09)', () => {
     expect(new Set(Object.keys(points.material.uniforms))).toEqual(declared);
   });
 });
+
+describe('section intensity', () => {
+  it.each(['high', 'medium', 'low'] as const)(
+    'scales opacity without replacing %s buffers',
+    (tier) => {
+      const simulation = fakeSimulation(SIMULATION_SIZE[tier]);
+      const particles = createVortexParticles({ simulation });
+      const { geometry, material } = particles.points;
+      const dispose = vi.spyOn(geometry, 'dispose');
+      for (const intensity of [1, 0.75, 0.3, 0.85, 1]) {
+        particles.update(2, intensity);
+        expect(material.uniforms.uOpacity?.value).toBeCloseTo(PARTICLE_LOOK.OPACITY * intensity);
+        expect(particles.points.geometry).toBe(geometry);
+      }
+      expect(dispose).not.toHaveBeenCalled();
+      particles.dispose();
+      expect(dispose).toHaveBeenCalledOnce();
+    },
+  );
+});

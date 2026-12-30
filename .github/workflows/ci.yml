@@ -109,7 +109,7 @@ jobs:
           pnpm check:dist-leaks
 
   e2e:
-    name: E2E (${{ matrix.project }})
+    name: E2E (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -117,10 +117,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { project: chromium, browser: chromium }
-          - { project: pixel-7, browser: chromium }
-          - { project: webkit, browser: webkit }
-          - { project: iphone-15, browser: webkit }
+          # WebKit is split in two: in one job it took 15-18 minutes and sometimes hit the limit.
+          - { project: chromium, browser: chromium, shard: 1, shards: 1 }
+          - { project: pixel-7, browser: chromium, shard: 1, shards: 1 }
+          - { project: webkit, browser: webkit, shard: 1, shards: 2 }
+          - { project: webkit, browser: webkit, shard: 2, shards: 2 }
+          - { project: iphone-15, browser: webkit, shard: 1, shards: 2 }
+          - { project: iphone-15, browser: webkit, shard: 2, shards: 2 }
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -161,13 +164,13 @@ jobs:
         run: pnpm exec playwright install-deps ${{ matrix.browser }}
 
       - name: E2E, overflow and a11y tests
-        run: pnpm exec playwright test tests/e2e tests/overflow tests/a11y --project=${{ matrix.project }}
+        run: pnpm exec playwright test tests/e2e tests/overflow tests/a11y --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }}
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report-${{ matrix.project }}
+          name: playwright-report-${{ matrix.project }}-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/

@@ -33,6 +33,7 @@ import {
   REVEAL_WORD_DISTANCE_PERCENT,
   SCROLL_OUT_ATTRIBUTE,
   SCROLL_OUT_SHIFT,
+  isScrollJump,
   parseReveal,
   startsBelowFold,
   type RevealKind,
@@ -58,7 +59,18 @@ function revealTween(
     ease: EASE,
     clearProps: 'opacity,transform',
     ...vars,
-    scrollTrigger: { trigger: element, start: REVEAL_START, once: true },
+    scrollTrigger: {
+      trigger: element,
+      start: REVEAL_START,
+      once: true,
+      // After a jump the group is completed here, which also restores the SplitText heading and
+      // clears the styles. Never complete it later (onLeave): that would cut a running reveal.
+      onEnter: (trigger) => {
+        if (isScrollJump(element.getBoundingClientRect().top, window.innerHeight)) {
+          trigger.animation?.progress(1);
+        }
+      },
+    },
     onComplete: onDone,
   });
 }
@@ -205,7 +217,16 @@ function followFlight(
         const waits = element.getAttribute(REVEAL_STATE_ATTRIBUTE) === 'pending';
         if (waits && title.contains(element)) undo();
       }
-      context = gsap.context(() => flyTitle(stage, title, running));
+      context = gsap.context(() => {
+        // The stage can switch off and on within a visit. Print must only finish live tweens.
+        const flight = new Set<Motion>();
+        flyTitle(stage, title, flight);
+        for (const animation of flight) running.add(animation);
+        return () => {
+          for (const animation of flight) running.delete(animation);
+          title.querySelector(`[${REVEAL_ATTRIBUTE}]`)?.removeAttribute(REVEAL_STATE_ATTRIBUTE);
+        };
+      });
     } else {
       context?.revert();
       context = null;

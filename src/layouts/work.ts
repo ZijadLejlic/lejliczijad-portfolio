@@ -26,9 +26,8 @@ export const WORK_COPY = {
   lead: 'Web apps, websites and videos I built for clients. Full case studies walk through the problem, the solution and the result.',
   listLabel: 'Projects',
   videosTitle: 'Videos',
-  emptyTitle: 'Case studies are on their way',
-  emptyText:
-    'I am writing up my projects right now. In the meantime, book a call and ask me about them.',
+  emptyTitle: 'No case studies available yet',
+  emptyText: 'Book a call to ask me about my work.',
   emptyCta: 'Book a call',
 } as const;
 

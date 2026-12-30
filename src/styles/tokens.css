@@ -74,9 +74,9 @@
   --text-mono: clamp(0.75rem, 0.71rem + 0.2vw, 0.875rem);
 
   /* Line height per size step */
-  --leading-display: 0.92;
-  --leading-h1: 0.98;
-  --leading-h2: 1.05;
+  --leading-display: 1;
+  --leading-h1: 1.05;
+  --leading-h2: 1.1;
   --leading-h3: 1.15;
   --leading-lead: 1.5;
   --leading-body: 1.65;
@@ -84,9 +84,9 @@
   --leading-mono: 1.4;
 
   /* Letter spacing per size step (mono labels are uppercase, so they open up) */
-  --tracking-display: -0.03em;
-  --tracking-h1: -0.025em;
-  --tracking-h2: -0.02em;
+  --tracking-display: -0.02em;
+  --tracking-h1: -0.015em;
+  --tracking-h2: -0.01em;
   --tracking-h3: -0.01em;
   --tracking-body: 0;
   --tracking-mono: 0.08em;
@@ -117,7 +117,7 @@
   --space-11: 12rem;
 
   /* Layout rhythm */
-  --section-padding-block: clamp(4rem, 2rem + 8vw, 10rem);
+  --section-padding-block: clamp(3.5rem, 2rem + 6vw, 8rem);
   --container-max: 90rem;
   --gutter: clamp(1rem, 0.5rem + 2.5vw, 3rem);
 

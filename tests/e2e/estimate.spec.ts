@@ -60,8 +60,8 @@ test('works with the keyboard and announces the new step', async ({ page }) => {
   await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('radio', { name: 'Business website' })).toBeChecked();
   await page.keyboard.press('Enter');
-  await expect(heading(page, 'How big is it?')).toBeFocused();
-  await expect(heading(page, 'How big is it?')).toHaveAccessibleDescription('Step 2 of 5');
+  await expect(heading(page, 'Project size')).toBeFocused();
+  await expect(heading(page, 'Project size')).toHaveAccessibleDescription('Step 2 of 5');
 });
 
 test('Back and Forward move between steps without reloading the page', async ({ page }) => {
@@ -71,16 +71,16 @@ test('Back and Forward move between steps without reloading the page', async ({ 
   expect(hash(page)).toBe('#type=web-app');
   await next(page).click();
   await next(page).click();
-  await expect(heading(page, 'What should it do?')).toBeVisible();
+  await expect(heading(page, 'Features and add-ons')).toBeVisible();
   expect(hash(page)).toBe('#type=web-app&step=features');
 
   await page.goBack();
-  await expect(heading(page, 'How big is it?')).toBeFocused();
+  await expect(heading(page, 'Project size')).toBeFocused();
   await page.goBack();
   await expect(heading(page, 'What do you need?')).toBeVisible();
   await expect(page.getByRole('radio', { name: 'Custom web app (MVP)' })).toBeChecked();
   await page.goForward();
-  await expect(heading(page, 'How big is it?')).toBeVisible();
+  await expect(heading(page, 'Project size')).toBeVisible();
   await expect(page.locator('h1[data-same-page]')).toHaveCount(1);
 });
 
@@ -88,11 +88,11 @@ test('Forward keeps a type that was changed after going back', async ({ page }) 
   await page.goto(PATH);
   await page.getByRole('radio', { name: 'Custom web app (MVP)' }).check();
   await next(page).click();
-  await expect(heading(page, 'How big is it?')).toBeVisible();
+  await expect(heading(page, 'Project size')).toBeVisible();
   await page.goBack();
   await page.getByRole('radio', { name: 'Landing page' }).check();
   await page.goForward();
-  await expect(heading(page, 'What should it do?')).toBeVisible();
+  await expect(heading(page, 'Features and add-ons')).toBeVisible();
   await expect.poll(() => hash(page)).toBe('#type=landing&step=features');
 });
 
@@ -101,7 +101,7 @@ test('the Back button returns to the previous step', async ({ page }) => {
   await expect(heading(page, 'When do you need it?')).toBeVisible();
   await expect(page.getByText('Step 3 of 4')).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();
-  await expect(heading(page, 'How big is it?')).toBeVisible();
+  await expect(heading(page, 'Project size')).toBeVisible();
   expect(hash(page)).toBe('#type=promo-video&videos=3&step=scope');
 });
 
@@ -109,11 +109,11 @@ test('keeps the step after a visit to another page', async ({ page }) => {
   await page.goto(PATH);
   await page.getByRole('radio', { name: 'Web shop' }).check();
   await next(page).click();
-  await expect(heading(page, 'What should it do?')).toBeVisible();
+  await expect(heading(page, 'Features and add-ons')).toBeVisible();
   await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).first().click();
   await expect(page).toHaveURL(/\/privacy$/);
   await page.goBack();
-  await expect(heading(page, 'What should it do?')).toBeVisible();
+  await expect(heading(page, 'Features and add-ons')).toBeVisible();
   expect(hash(page)).toBe('#type=shop&step=features');
 });
 
@@ -137,7 +137,7 @@ test('the scope step asks one question, chosen by the project type', async ({ pa
   await expect(roles).toHaveValue('1');
   await roles.fill('3');
   await next(page).click();
-  await expect(heading(page, 'What should it do?')).toBeFocused();
+  await expect(heading(page, 'Features and add-ons')).toBeFocused();
   expect(hash(page)).toBe('#type=web-app&roles=3&step=features');
 
   await page.goto(`${PATH}#type=edu-video&step=scope`);
@@ -150,7 +150,7 @@ test('a wrong number stops the step until it is fixed', async ({ page }) => {
   const pages = page.getByRole('spinbutton', { name: 'Number of pages' });
   await pages.fill('500');
   await next(page).click();
-  await expect(heading(page, 'How big is it?')).toBeVisible();
+  await expect(heading(page, 'Project size')).toBeVisible();
   await expect(pages).toBeFocused();
   await expect(pages).toHaveAttribute('aria-invalid', 'true');
   await expect(pages).toHaveAccessibleDescription(/Enter a whole number from 1 to 100\.$/);
@@ -159,7 +159,7 @@ test('a wrong number stops the step until it is fixed', async ({ page }) => {
   await pages.fill('8');
   await expect(pages).not.toHaveAttribute('aria-invalid');
   await pages.press('Enter');
-  await expect(heading(page, 'What should it do?')).toBeVisible();
+  await expect(heading(page, 'Features and add-ons')).toBeVisible();
   expect(hash(page)).toBe('#type=business&pages=8&step=features');
 });
 
@@ -420,13 +420,13 @@ for (const { type, label, scope, features, body } of FLOWS) {
     await next(page).click();
 
     if (scope) {
-      await expect(heading(page, 'How big is it?')).toBeVisible();
+      await expect(heading(page, 'Project size')).toBeVisible();
       await noOverflow(page);
       await page.getByRole('spinbutton', { name: scope[0] }).fill('2');
       await next(page).click();
     }
     if (features) {
-      await expect(heading(page, 'What should it do?')).toBeVisible();
+      await expect(heading(page, 'Features and add-ons')).toBeVisible();
       await noOverflow(page);
       await next(page).click();
     }
@@ -448,7 +448,7 @@ test('a whole estimate can be made with the keyboard alone', async ({ page }) =>
   await page.keyboard.press('Space');
   await page.keyboard.press('Enter');
 
-  await expect(heading(page, 'What should it do?')).toBeFocused();
+  await expect(heading(page, 'Features and add-ons')).toBeFocused();
   await page.keyboard.press('Tab');
   const first = page.getByRole('group', { name: 'Features' }).getByRole('checkbox').first();
   await expect(first).toBeFocused();

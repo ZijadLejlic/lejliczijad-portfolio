@@ -28,9 +28,8 @@ beforeAll(async () => {
 const BASE = {
   href: '/work/demo',
   title: 'Demo project',
-  client: 'Demo Client',
+  description: 'Patient records and appointments',
   type: 'app' as const,
-  year: 2026,
   stack: ['Astro', 'Svelte', 'PostgreSQL', 'Cloudflare'],
   image: thumb,
   imageAlt: 'Demo thumbnail',
@@ -92,6 +91,13 @@ describe('ProjectCard markup', () => {
     expect(html).toMatch(/<h3 [^>]*class="[^"]*project-card__title/);
     expect(html.match(/<a /g)).toHaveLength(1);
     expect(html).toMatch(/<a [^>]*href="\/work\/demo"[^>]*>Demo project<\/a>/);
+  });
+
+  it('shows the business purpose instead of the project type and year', async () => {
+    const html = await container.renderToString(ProjectCard, { props: { ...BASE } });
+    expect(html).toContain('Patient records and appointments');
+    expect(html).not.toContain('Web app');
+    expect(html).not.toContain('2026');
   });
 
   it('keeps the thumbnail outside the link and describes it', async () => {

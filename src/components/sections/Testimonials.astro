@@ -7,24 +7,35 @@ import Heading from '@/components/ui/Heading.astro';
 import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import TestimonialSlider from '@/components/ui/TestimonialSlider.astro';
-import Text from '@/components/ui/Text.astro';
 import { revealAttributes } from '@/lib/motion';
+import { caseStudyPath } from '@/layouts/case-study';
 
 import { TESTIMONIALS_COPY, orderTestimonials } from './testimonials';
 
-const items = orderTestimonials(await getCollection('testimonials')).map((entry) => entry.data);
+interface Props {
+  published: readonly string[];
+}
+
+const published = new Set(Astro.props.published);
+const logos = new Map((await getCollection('clients')).map(({ data }) => [data.id, data.logo]));
+const items = orderTestimonials(await getCollection('testimonials')).map(({ data }) => {
+  // Client and project ids share the existing slug convention used by the Home orbit.
+  const slug = data.projectRef?.id;
+  return {
+    ...data,
+    logo: slug ? logos.get(slug) : undefined,
+    projectHref: slug && published.has(slug) ? caseStudyPath(slug) : undefined,
+  };
+});
 ---
 
-<Section aria-labelledby="testimonials-title">
-  <Stack gap={6}>
+<Section aria-labelledby="testimonials-title" spacing="compact">
+  <Stack gap={5}>
     <Stack gap={4} align="start">
       <Eyebrow tone="accent">03 / {TESTIMONIALS_COPY.eyebrow}</Eyebrow>
       <Heading level={2} id="testimonials-title" {...revealAttributes('words')}>
         {TESTIMONIALS_COPY.title}
       </Heading>
-      <Text size="lead" tone="muted" shield="muted">
-        {TESTIMONIALS_COPY.lead}
-      </Text>
     </Stack>
     <TestimonialSlider label={TESTIMONIALS_COPY.label} items={items} />
   </Stack>

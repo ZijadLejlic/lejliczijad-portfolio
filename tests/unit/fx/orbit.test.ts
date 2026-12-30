@@ -61,7 +61,7 @@ describe('Home orbit', () => {
   it('travels through the sections on a jump instead of teleporting', () => {
     let contactTop = 4000;
     const at = (top: () => number) => {
-      const rect = () => ({ left: 0, top: top(), width: 10, height: 10 });
+      const rect = () => ({ left: 0, top: top(), bottom: top() + 10, width: 10, height: 10 });
       return { getBoundingClientRect: rect, closest: () => ({ getBoundingClientRect: rect }) };
     };
     vi.stubGlobal('document', {
@@ -103,7 +103,7 @@ describe('Home orbit', () => {
   it('flies through the tunnel between the hero and the work, and keeps its place without it', () => {
     let stage: { top: number; bottom: number } | null = { top: -500, bottom: 900 };
     const at = (top: number) => {
-      const rect = () => ({ left: 0, top, width: 10, height: 10 });
+      const rect = () => ({ left: 0, top, bottom: top + 10, width: 10, height: 10 });
       return { getBoundingClientRect: rect, closest: () => ({ getBoundingClientRect: rect }) };
     };
     const tops: Record<string, number> = { hero: -1200, work: -400 };
@@ -115,17 +115,19 @@ describe('Home orbit', () => {
           : at(Object.entries(tops).find(([id]) => selector.includes(id))?.[1] ?? 4000),
       querySelectorAll: () => [],
     });
-    const { uniforms, update, workShare } = createOrbit(pointer, () => stage);
+    const { uniforms, update, workShare, intensity } = createOrbit(pointer, () => stage);
     update(frame, viewport, 0, 0);
     expect(workShare()).toBe(0);
     // Section 5 is the tunnel; the page has scrolled 1.5 screens since the hero.
     expect([uniforms.uFrom.value, uniforms.uTo.value, uniforms.uMix.value]).toEqual([5, 1, 0]);
     expect(uniforms.uFlight.value).toBe(1.5);
+    expect(intensity()).toBeCloseTo(0.7);
 
     stage = { top: -1500, bottom: 0 };
     for (let i = 0; i < 10; i += 1) update(frame, viewport, 0, 0);
     expect([uniforms.uFrom.value, uniforms.uMix.value]).toEqual([1, 0]);
     expect(workShare()).toBe(1);
+    expect(intensity()).toBeCloseTo(0.85);
     // The stage goes away above the viewport: the work ring stays where it is, with no jump.
     stage = null;
     update({ ...frame, delta: 1 / 60 }, viewport, 0, 0);
@@ -336,5 +338,72 @@ describe('Home orbit', () => {
     doc.body = {};
     update(frame, viewport, 0, 0);
     expect(uniforms.uOrbit.value).toBe(0);
+  });
+});
+
+describe('Home background intensity', () => {
+  function scene() {
+    let scroll = 0;
+    const anchor = (start: number) => {
+      const rect = () => ({
+        top: start - scroll,
+        bottom: start + 800 - scroll,
+        left: 0,
+        width: 500,
+        height: 800,
+      });
+      return { getBoundingClientRect: rect, closest: () => ({ getBoundingClientRect: rect }) };
+    };
+    const doc = {
+      body: {},
+      querySelector: (selector: string) => {
+        if (selector.includes('hero')) return anchor(0);
+        if (selector.includes('services')) return anchor(800);
+        if (selector.includes('process')) return anchor(4000);
+        return null;
+      },
+      querySelectorAll: () => [],
+    };
+    vi.stubGlobal('document', doc);
+    const orbit = createOrbit(pointer);
+    return (offset: number, width = 1280, delta = 1) => {
+      scroll = offset;
+      orbit.update({ ...frame, delta }, { ...viewport, width }, 0, 0);
+      return orbit.intensity();
+    };
+  }
+
+  it('fades at the same rate at 30, 60 and 120 FPS without advancing on pause', () => {
+    const values = [30, 60, 120].map((fps) => {
+      const sample = scene();
+      const start = sample(800);
+      expect(sample(2400, 1280, 0)).toBe(start);
+      let current = start;
+      for (let i = 0; i < fps / 5; i++) {
+        const next = sample(2400, 1280, 1 / fps);
+        expect(next).toBeLessThan(current);
+        expect(next).toBeGreaterThan(0.3);
+        current = next;
+      }
+      return current;
+    });
+    for (const value of values) expect(value).toBeCloseTo(values[0] ?? 0, 8);
+  });
+
+  it('protects the reading sections and recovers in either direction', () => {
+    const sample = scene();
+    const hero = sample(0);
+    const services = sample(800);
+    const reading = sample(1600);
+    expect(hero).toBeCloseTo(0.75);
+    expect(services).toBeCloseTo(0.65);
+    expect(reading).toBeCloseTo(0.3);
+    expect(sample(2400)).toBeCloseTo(reading);
+    expect(sample(3200)).toBeCloseTo(reading);
+    expect(sample(4000)).toBeGreaterThan(reading);
+    expect(sample(0)).toBeCloseTo(hero);
+    expect(sample(0, 375)).toBeCloseTo(0.6);
+    vi.stubGlobal('document', { body: {}, querySelector: () => null, querySelectorAll: () => [] });
+    expect(sample(0)).toBe(1);
   });
 });

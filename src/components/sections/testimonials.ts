@@ -5,7 +5,6 @@
 export const TESTIMONIALS_COPY = {
   eyebrow: 'Testimonials',
   title: 'What changed for my clients',
-  lead: 'In their own words. The originals are in Bosnian, each with an English translation.',
   label: 'Client testimonials',
 } as const;
 

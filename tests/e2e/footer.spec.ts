@@ -11,6 +11,7 @@ test.describe('Footer', () => {
 
     const bar = page.getByRole('contentinfo');
     await expect(bar).toBeVisible();
+    await expect(bar.getByText("Let's work together", { exact: true })).toHaveCount(0);
     await expect(
       bar.getByRole('heading', { level: 2, name: 'Have a project in mind?' }),
     ).toBeVisible();

@@ -15,6 +15,21 @@ const WORK = SECTIONS.indexOf('work');
 const FLIGHT = SECTIONS.length;
 /** The ring of client logos between the hero and the flight (P1.HOME.04). */
 const CLIENTS = FLIGHT + 1;
+// Keep the same indices as orbitShape in home-orbit.glsl.
+const INTENSITY = {
+  hero: 0.75,
+  work: 0.85,
+  services: 0.65,
+  process: 0.55,
+  contact: 0.8,
+  flight: 0.7,
+  clients: 0.6,
+  reading: 0.3,
+} as const;
+const GAINS = [...SECTIONS.map((name) => INTENSITY[name]), INTENSITY.flight, INTENSITY.clients];
+const MOBILE_WIDTH = 375;
+const TABLET_WIDTH = 768;
+const MOBILE_GAIN = 0.8;
 const STEPS = 5;
 /** How fast values follow the page (1/s), independent of the frame rate. */
 const FOLLOW = 9;
@@ -141,6 +156,7 @@ export function createOrbit(
   // Sections passed so far; null until the first frame on a page, which starts in place.
   let position: number | null = null;
   let flying = false;
+  let intensity = 1;
   /** Reads the ring from its first logo, which CSS moves (Clients.astro), so both stay together. */
   function updateClients(ring: Element) {
     const [first] = page.logos;
@@ -191,6 +207,7 @@ export function createOrbit(
       position = null;
     }
     if (!page.anchors[0]) {
+      intensity = 1;
       uniforms.uOrbit.value = 0;
       return;
     }
@@ -208,6 +225,8 @@ export function createOrbit(
     // A page without projects has no Work section; the ring then goes straight to Services.
     const present: number[] = [];
     let target = 0;
+    let readingStart = 0;
+    let readingEnd = 1;
     const stage = flightBox();
     frames.forEach((frame, i) => {
       const section = page.sections[i];
@@ -215,7 +234,11 @@ export function createOrbit(
       if (!section || !anchor) return;
       const box = anchor.getBoundingClientRect();
       frame.set(box.left + box.width / 2, box.top + box.height / 2, box.width, box.height);
-      const { top } = section.getBoundingClientRect();
+      const { top, bottom } = section.getBoundingClientRect();
+      // Estimate, Testimonials and About share the gap between these two shapes.
+      // Reuse their bounds so there are no additional DOM reads on scroll.
+      if (SECTIONS[i] === 'services') readingStart = sectionProgress(bottom, height);
+      if (SECTIONS[i] === 'process') readingEnd = sectionProgress(top, height);
       if (i === WORK && stage) {
         target += flightProgress(top, stage.bottom, height);
         present.push(FLIGHT);
@@ -238,8 +261,17 @@ export function createOrbit(
       if (position !== null && position >= before) position += flying ? 1 : -1;
     }
     // A jump (End, an anchor link) travels through the sections instead of teleporting.
+    const initial = position === null;
     position = position === null ? target : follow(position, target, FOLLOW, delta);
     const leg = orbitLeg(position, present);
+    const from = GAINS[leg.from] ?? 1;
+    const to = GAINS[leg.to] ?? from;
+    const mix = leg.mix * leg.mix * (3 - 2 * leg.mix);
+    const shape = from + (to - from) * mix;
+    const reading = Math.max(0, readingStart - readingEnd);
+    const scale = MOBILE_GAIN + (1 - MOBILE_GAIN) * between(width, MOBILE_WIDTH, TABLET_WIDTH);
+    const goal = (shape + (INTENSITY.reading - shape) * reading) * scale;
+    intensity = initial ? goal : follow(intensity, goal, FOLLOW, delta);
     uniforms.uFrom.value = leg.from;
     uniforms.uTo.value = leg.to;
     uniforms.uMix.value = leg.mix;
@@ -271,5 +303,12 @@ export function createOrbit(
     const { uOrbit, uFrom, uTo, uMix } = uniforms;
     return uOrbit.value > 0 && (uMix.value < 0.5 ? uFrom : uTo).value === FLIGHT;
   }
-  return { uniforms, update, workShare, inFlight };
+  // Give the shared page transition its normal brightness as the orbit collapses.
+  return {
+    uniforms,
+    update,
+    workShare,
+    inFlight,
+    intensity: () => 1 + (intensity - 1) * uniforms.uOrbit.value,
+  };
 }

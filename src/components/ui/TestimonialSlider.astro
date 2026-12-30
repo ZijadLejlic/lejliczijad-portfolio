@@ -30,6 +30,8 @@ import type { ImageMetadata } from 'astro';
 
 export interface SliderTestimonial extends TestimonialInput {
   photo?: ImageMetadata;
+  logo?: ImageMetadata;
+  projectHref?: string;
 }
 
 interface Props extends Omit<HTMLAttributes<'div'>, 'role' | 'aria-label'> {
@@ -43,7 +45,7 @@ const { label, items, class: className, id, ...rest } = Astro.props;
 if (items.length === 0) throw new Error('TestimonialSlider: items cannot be empty.');
 if (!label.trim()) throw new Error('TestimonialSlider: label is required.');
 
-const slides = items.map((item) => ({ ...validateTestimonial(item), photo: item.photo }));
+const slides = items.map((item) => validateTestimonial(item));
 // The buttons point at the row they scroll; ids must start with a letter.
 const trackId = `${id ?? 'testimonials'}-track`;
 const buttonClass = [
@@ -126,6 +128,8 @@ const buttonClass = [
           position={slide.role}
           company={slide.company}
           photo={slide.photo}
+          logo={slide.logo}
+          projectHref={slide.projectHref}
           rating={slide.rating}
           source={slide.source}
           lang={slide.lang}

@@ -7,12 +7,19 @@ test.describe('about', () => {
   test('shows the story, stack, timeline and the call to action', async ({ page }) => {
     await page.goto('/about');
     await expect(page.locator('main h1')).toHaveCount(1);
+    await expect(page.locator('main h1')).toHaveText(
+      'A developer with firsthand business experience',
+    );
+    await expect(
+      page.getByRole('link', { name: 'See the Avicena management system' }),
+    ).toHaveAttribute('href', '/work/avicena');
+    await expect(page.locator('.story')).toContainText('Karamujić Petrol');
     await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('About');
     for (const name of [
-      'Story',
+      'My story',
       'How I work',
-      'Stack',
-      'Timeline',
+      'Tools I build with',
+      'Experience',
       'Working with me from abroad',
       'Have a project in mind?',
     ]) {
@@ -22,6 +29,25 @@ test.describe('about', () => {
       'href',
       '/contact',
     );
+  });
+
+  test('provides working experience and profile links near the portrait', async ({ page }) => {
+    await page.goto('/about');
+    const intro = page.locator('.intro');
+    await expect(intro.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
+      'href',
+      'https://github.com/ZijadLejlic',
+    );
+    await expect(intro.getByRole('link', { name: 'LinkedIn' })).toHaveAttribute(
+      'href',
+      'https://www.linkedin.com/in/zijad-lejlic-7563a728a',
+    );
+    const experience = intro.getByRole('link', { name: 'View experience' });
+    await expect(experience).toHaveAttribute('href', '/about#timeline-title');
+    await experience.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/#timeline-title$/);
+    await expect(page.locator('#timeline-title')).toBeVisible();
   });
 
   test('asks for a project once: the footer leaves its call to action out', async ({ page }) => {

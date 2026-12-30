@@ -1,5 +1,6 @@
 ---
 title: 'Limont: a website and an invoicing system for a sheet-metal company'
+heading: 'Limont: invoicing system for a sheet-metal company'
 slug: limont
 client:
   name: Limont
@@ -25,6 +26,7 @@ stack:
   - PostgreSQL
   - Resend
   - Vercel
+cardDescription: Invoicing & delivery note management
 summary: 'A public website with quote requests, and an internal system that issues invoices and delivery notes as PDFs.'
 outcome: Customers can request a quote online, and the office creates and tracks invoices and delivery notes in one system.
 liveUrl: https://limont.ba
@@ -170,6 +172,8 @@ The website and the internal system are one Next.js application, written in Type
 <ArchitectureDiagram caption="The website and the internal system are one application. Dashed boxes are external services.">
   <Architecture />
 </ArchitectureDiagram>
+
+### Assign document numbers in the database
 
 The database accepts requests only from the server, never directly from a browser. Document numbers are assigned inside the database, so two documents saved at the same moment can't get the same number.
 

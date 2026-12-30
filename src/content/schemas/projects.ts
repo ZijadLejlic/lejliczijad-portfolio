@@ -25,6 +25,10 @@ export const SEO_DESCRIPTION_MIN = 140;
 export const SEO_DESCRIPTION_MAX = 160;
 // `summary` doubles as a meta description fallback (tech.md §5.1).
 export const SUMMARY_MAX = 160;
+// Short business-purpose labels in project listings.
+export const CARD_DESCRIPTION_MAX = 80;
+// The H1 has to say what was built without filling a phone screen.
+export const HEADING_MAX = 60;
 // Oldest project year we accept; guards against typos such as `202`.
 export const MIN_PROJECT_YEAR = 2000;
 
@@ -98,6 +102,10 @@ export function projectSchema<
 >({ image, clientRef, testimonialRef }: ProjectSchemaDeps<Image, ClientRef, TestimonialRef>) {
   return strict({
     title: text('title'),
+    // H1 of the case study: client name plus what was built, shorter than `title`.
+    heading: text('heading').max(HEADING_MAX, {
+      error: `heading must be ${HEADING_MAX} characters or fewer.`,
+    }),
     slug: z.string().regex(KEBAB_CASE, {
       error: 'slug must be lowercase kebab-case, e.g. "avicena-clinic-system".',
     }),
@@ -116,6 +124,9 @@ export function projectSchema<
     role: text('role'),
     services: uniqueList(z.enum(SERVICE_SLUGS), 'services'),
     stack: uniqueList(text('stack item'), 'stack'),
+    cardDescription: text('cardDescription').max(CARD_DESCRIPTION_MAX, {
+      error: `cardDescription must be ${CARD_DESCRIPTION_MAX} characters or fewer.`,
+    }),
     summary: text('summary').max(SUMMARY_MAX, {
       error: `summary must be ${SUMMARY_MAX} characters or fewer.`,
     }),

@@ -138,8 +138,8 @@ Hero → dugme "Meet me" → modal s intro videom (60–90 s) → CTA u modalu "
 /sitemap-index.xml  /robots.txt  /rss.xml  /llms.txt  /.well-known/security.txt
 ```
 
-**Glavni meni (header):** Work · Services · About · Process · Blog · **[Book a call]** (CTA dugme)
-**Sekundarno (footer):** Lab · Estimate · Resume · FAQ · Free guide · Privacy · Impressum · Terms · Social (LinkedIn, GitHub, Clutch, Google)
+**Glavni meni (header):** Work · Services · About · Process · Estimate · **[Book a call]** (CTA dugme)
+**Sekundarno (footer):** Blog (privremeno samo u footeru, dok nema objavljenih članaka) · Lab · Estimate · Resume · FAQ · Free guide · Privacy · Impressum · Terms · Social (LinkedIn, GitHub, Clutch, Google)
 
 **Pravila za URL-ove:** sve malim slovima, kebab-case, engleski, bez trailing slasha, bez datuma u slugu bloga. **Slug se nakon lansiranja nikad ne mijenja.** Ako mora, ide 301 redirect.
 
@@ -211,7 +211,7 @@ Sekcije, redom:
 1. **Hero:** H1 (vrijednosna propozicija), podnaslov, CTA `Book a call` + `View work`, dugme `Meet me` (video), badge dostupnosti, glava od tačaka.
 2. **Logo traka:** logotipi klijenata kruže po prstenu od čestica oko naslova (pauziraju se na hover i fokus logotipa, uz reduced motion su statični).
 3. **Selected work:** 5 glavnih projekata (velike kartice, hover s videom ili slikom, kursor `View`).
-4. **Services:** 4 glavne + 2 dodatne usluge, link na svaku stranicu.
+4. **Services:** 2 glavne (web aplikacije i website development) + 4 dodatne usluge, link na svaku stranicu.
 5. **Results / stats:** 3–4 brojača (godine iskustva, broj projekata, korisnici sistema…), samo provjerene brojke.
 6. **Testimonials:** slider ili mreža (tekst + slika + ime + pozicija), 1 video testimonijal, linkovi na Clutch i Google.
 7. **Process teaser:** 5 koraka, link na `/process`.
@@ -220,15 +220,15 @@ Sekcije, redom:
 
 ### 7.2 Work `/work`
 - H1 + kratki uvod; filter tabovi `All · Web apps · Websites · Videos` (stanje se čuva u URL-u `?type=app`, a link se može dijeliti).
-- Mreža kartica: naslov, klijent, tip, 2–3 taga stacka, godina, thumbnail (AVIF). Puni case studyji su vizuelno istaknuti.
+- Mreža kartica: naslov, kratki opis poslovne namjene, 2–3 taga stacka, thumbnail (AVIF). Tip i godina ostaju u podacima i case studyju. Puni case studyji su vizuelno istaknuti.
 - Video projekti: kartica s posterom; klik vodi na kratki case study s embedom.
 - Videi klijenata: uspravne kartice s plejerom, klijentom, naslovom i linkom na projekat; pod All stoje ispod projekata s naslovom "Videos", pod Videos same. Promjena filtera pauzira video.
 - Bez JS-a su vidljivi svi projekti (filter je progresivno poboljšanje).
 
 ### 7.3 Case study `/work/[slug]`
 **Pun case study** (Avicena, Karamujić Petrol, Limont, KP Bau, Rezervacija):
-1. **Hero:** naslov, klijent, jednorečenični ishod, velika slika ili video.
-2. **Summary kartica:** Client · Industry · Services · Timeline · Stack · Role · Live link · ključni rezultat.
+1. **Hero:** kratak naziv klijenta kao naslov, namjena projekta, jednorečenični ishod, kontekst i velika slika ili video.
+2. **Summary kartica:** Client · Industry · Services · Timeline · Role · Live link; Stack je sekundarni red, a ključni rezultat je već u heroju.
 3. **The challenge:** kako je klijent radio prije i u čemu je bio problem.
 4. **Who uses it & how:** korisnici, uloge, tipičan dan s aplikacijom.
 5. **The solution:** ključne funkcionalnosti (3–6 blokova sa screenshotom).
@@ -238,7 +238,7 @@ Sekcije, redom:
 9. **Results:** brojke (okvirne su označene sa "~"), kvalitativni ishodi.
 10. **Video walkthrough:** video na klik + transkript (sklopivi).
 11. **Testimonial** klijenta.
-12. **Next project** + CTA.
+12. **Next project** (thumbnail, kratak naziv, namjena i rezultat) + CTA.
 
 **Kratki case study** (APS Aluminium, Promax Home, Aligner, Limont reels, ostala videa): hero, summary kartica, 1–2 pasusa, galerija ili video, live link, next project.
 
@@ -605,7 +605,7 @@ Svaka stranica usluge:
 - [ ] **P1.WORK.24** Hover video ili animirani preview za kartice (MP4/WebM ≤ 600 KB, muted, `playsinline`, samo na hover i bez reduced motion) · Ko: A · Gotovo kad: ne učitava se na mobilnom.
 
 #### P1.ABOUT: About
-- [ ] **P1.ABOUT.01** Copy (priča, vrijednosti, "Working with me from abroad") na osnovu Zijadovih odgovora · Ko: A+Z · Gotovo kad: odobreno.
+- [x] **P1.ABOUT.01** Copy (priča, vrijednosti, "Working with me from abroad") na osnovu Zijadovih odgovora · Ko: A+Z · Gotovo kad: odobreno. (agent: Sol, 2026-12-29) · **Bilješka:** Task 04 — osvježen H1, priča o Aviceni i poslovnim sistemima, stack i saradnja na daljinu; Zijad je 2026-12-30 odabrao ovaj tekst umjesto nacrta od 2026-12-29.
 - [x] **P1.ABOUT.02** Stranica (fotografija, tekst, stack grid, timeline, video blok, CTA) · Ko: A · Gotovo kad: responsive 320–2560 px.
 - [x] **P1.ABOUT.03** Scenarij za intro video (60–90 s, EN, struktura: ko sam → šta radim → za koga → kako radim → CTA) + uputstvo za snimanje (svjetlo, kadar, zvuk) · Ko: A · Gotovo kad: `docs/intro-video-script.md`. **Bilješka (2026-12-15):** scenarij (159 riječi, ~75–80 s, 5 blokova) i uputstvo (svjetlo, kadar, zvuk, checklista, predaja u `content/intake/intro-video/`) su u `docs/intro-video-script.md`. **Čeka Zijadovo odobrenje teksta** i 3 pitanja iz §2.2 (rečenica o poliklinici je pretpostavka, tvrdnja o podršci se mora uskladiti s Process stranicom).
 - [ ] **P1.ABOUT.04** Snimanje intro videa (telefon + svjetlo + lavalier) · Ko: Z · Zavisi: P1.ABOUT.03 · Gotovo kad: sirovi snimak je predan.
@@ -830,6 +830,24 @@ Svaka stranica usluge:
 ---
 
 ### FAZA 4: Rast (stalno)
+- [~] **P4.REF.01** Global copy cleanup · Ko: A · Zavisi: pripremljeni Task 00 (Zijad 2026-12-29 odobrio početak prije merge-a) · Gotovo kad: generičke formulacije, suvišne upute i ponavljanja izvan Worka su uklonjeni ili konkretizovani; SEO i činjenice su sačuvani; Hero, Services i About ostaju za 02–04. (agent: Sol, 2026-12-29)
+- [~] **P4.REF.02** Hero copy refinement · Ko: A+Z · Gotovo kad: tri varijante, odobren copy i CTA, provjereni prelomi na 320–1920 px. · **Bilješka (2026-12-29):** Zijad odobrio A (postojeći H1, konkretni primjeri narudžbi, zaliha i upita) i rad na istoj grani prije završetka Taska 01. Copy implementiran; ciljani lint i format prolaze, globalni check i vizuelni pregled blokirani (docs/handoff/p4-ref-02.md). (agent: Sol, 2026-12-29)
+- [~] **P4.REF.03** Services copy & positioning · Ko: A (Z odobrava) · Gotovo kad: web aplikacije i websites su dvije glavne usluge, četiri dodatne su vizuelno odvojene, Home ima sažet copy, Services konkretne opise i linkove na objavljene projekte. (agent: Sol, 2026-12-29)
+- [~] **P4.REF.05** Navigation optimization · Ko: A · Zavisi: P1.LAY.03–06, P2.EST.14 · Gotovo kad: Estimate zamjenjuje Blog u desktop i mobilnom meniju; Blog ostaje dostupan na istom URL-u, active state, sticky header i tastatura provjereni temeljno. (agent: Sol, 2026-12-29) · **Bilješka:** implementirano; temeljna provjera blokirana (EPERM na portu 9229 i postojeći lint u `.output/`), vidi docs/handoff/p4-ref-05.md.
+- [~] **P4.REF.06** Work multi-category filters · Ko: A · Zavisi: P1.WORK.01, P1.WORK.02 · Gotovo kad: svaki projekat je pod svojim glavnim tipom (Zijad, 2026-12-30: Websites samo kad je website glavni dio), URL i FLIP animacija ostaju, broj rezultata i testovi odgovaraju kategorijama; nakon merge-a pregledati Videos filter. (agent: Sol, 2026-12-29) · **Bilješka:** implementirano; 11 izolovanih unit testova prolazi, standardni check/build/E2E blokirani; vidi docs/handoff/p4-ref-06.md.
+- [~] **P4.REF.07** Contact UX improvements · Ko: A · Zavisi: P1.CONT.01–04 · Gotovo kad: jasna razlika poziva, vrijeme odgovora istaknuto, mobilna CTA dugmad i opcionalna polja jasni; validacija i error stateovi provjereni. Serverska shema i sigurnosni pipeline izvan obima. (agent: Sol, 2026-12-30) · **Bilješka:** implementirano, 96 izolovanih unit testova prolazi; puna provjera blokirana, vidi docs/handoff/p4-ref-07.md.
+- [~] **P4.REF.08** Estimate promotion & CTA · Ko: A · Zavisi: P1.HOME.10, P2.SRV.01, P2.EST.14 · Gotovo kad: Home ima kompaktnu Estimate sekciju bez obaveznog emaila, linkovi s relevantnih usluga odabiru tip projekta i završni CTA ne ponavlja Estimate dugme. (agent: Sol, 2026-12-30) · **Bilješka:** implementirano; 179 izolovanih unit testova prolazi, standardni check/build/E2E blokirani; vidi docs/handoff/p4-ref-08.md.
+- [~] **P4.REF.09** Project descriptions · Ko: A · Zavisi: P1.HOME.05, P1.DS.14, P1.CNT.01 · Gotovo kad: Home i Work kartice prikazuju konkretne opise poslovne namjene iz podataka projekta umjesto tipa i godine. (agent: Sol, 2026-12-30) · **Bilješka:** implementirano; 77 ciljanih unit testova prolazi bez Cloudflare plugina, puna provjera blokirana; vidi docs/handoff/p4-ref-09.md.
+- [~] **P4.REF.10** Selected Work redesign · Ko: A+Z · High · Zijad odabrao A. Implementirano na Home, 39 ciljanih testova prolazi. Build i E2E blokirani lokalno, čeka vizuelnu i GPU provjeru. (agent: Codex, 2026-12-30) · Vidi docs/handoff/p4-ref-10.md.
+- [~] **P4.REF.11** Case study hierarchy · Ko: A (Z odobrava) · Zavisi: P1.WORK.03–06 · Gotovo kad: opisni H1 do 60 znakova i kraći breadcrumbs, rezultat iznad covera, sažetiji metapodaci, jasnije tehničke odluke i navigacija na sljedeći projekat; bez promjene URL-a ili SEO naslova. (agent: Sol, 2026-12-30) · **Bilješka:** implementirano; 41 ciljani unit test i typecheck prolaze; puna provjera blokirana (docs/handoff/p4-ref-11.md).
+- [~] **P4.REF.12** Project media presentation · Ko: A · Zavisi: P2.WORK.07 · Gotovo kad: sedam postojećih videa i postera pregledano, video sekcija ispod priče (Zijad, 2026-12-30), screenshotovi uvećivi preko stranice, ujednačeni okviri i nula video zahtjeva prije klika. (agent: Sol, 2026-12-30) · **Bilješka:** implementirano; 51 ciljani unit test i typecheck prolaze. Build i E2E blokirani, vidi docs/handoff/p4-ref-12.md.
+- [~] **P4.REF.13** Typography & spacing refinement · Ko: A · Gotovo kad: čitljiviji naslovi i sekundarni tekst, umjereniji razmaci i ujednačene širine teksta, provjerena responsive tipografija uz postojeće fontove i paletu. (agent: Codex, 2026-12-30) · **Bilješka:** izmjene tokena pripremljene; vizuelna i responsive provjera blokirane, vidi docs/handoff/p4-ref-13.md.
+- [~] **P4.REF.14** Clients section optimization · Ko: A · Zavisi: P1.HOME.04 · Gotovo kad: niža orbita na desktopu, kompaktnija mobilna varijanta, vidljiviji logotipi, pauza na hover i fokus i kraći put do prvog projekta; bez značajne izmjene simulacije. (agent: Sol, 2026-12-30) · **Bilješka:** CSS optimiziran, 19 ciljanih unit testova i typecheck prolaze; puna provjera blokirana, vidi docs/handoff/p4-ref-14.md.
+- [~] **P4.REF.15** Testimonials redesign · Ko: A · Zavisi: P1.HOME.08, P1.DS.15 · Gotovo kad: engleski prijevod prvi, original na Read original, kompaktnije kartice, autori i logotipi, linkovi na projekte; swipe, tastatura i a11y provjereni. (agent: Sol, 2026-12-30) · **Bilješka:** implementirano; 81 ciljani unit test i typecheck prolaze; puna provjera čeka browser (docs/handoff/p4-ref-15.md).
+- [~] **P4.REF.16** Personal branding & imagery · Ko: A+Z · Zavisi: P1.ABOUT.02 · Gotovo kad: postojeći portret je bolje prezentovan, Home ima kratak About s potvrđenim iskustvom, dostupni su GitHub i iskustvo/CV, te je planirana nova fotografija. (agent: Sol, 2026-12-30) · **Bilješka:** implementirano s postojećim portretom; 13 ciljanih unit testova i typecheck prolaze. CV ruta i nova fotografija ostaju otvoreni, puna provjera blokirana (docs/handoff/p4-ref-16.md).
+- [~] **P4.REF.17** Adaptive particle intensity · Ko: A+Z · Zavisi: P1.FX.21, P1.FX.26 · Gotovo kad: intenzitet prati Home sekcije i mobilni prikaz, lice ostaje istaknuto, provjereni su prelazi, četiri tiera, FPS, memorija, lifecycle, reduced motion i `?fx=off`. (agent: Codex, 2026-12-30) · Varijanta A implementirana, GPU i vizuelna provjera blokirane (docs/handoff/p4-ref-17.md).
+- [~] **P4.REF.18** Motion & transitions refinement · Ko: A · Zavisi: P1.HOME.11, P1.FX.14 · Gotovo kad: brži reveal i hover projekata, vidljiv sadržaj pri brzom skrolanju, provjereni prelazi i cleanup. (agent: Codex, 2026-12-30) · Implementirano lokalno, provjera u browseru blokirana (docs/handoff/p4-ref-18.md).
+- [~] **P4.REF.19** Microcopy & consistency cleanup · Ko: A · Gotovo kad: CTA, labele, pomoćni tekstovi, terminologija, interna navigacija i prazna stanja pregledani i provjereni. (agent: Codex, 2026-12-30) · Djelimično implementirano; puna provjera blokirana (docs/handoff/p4-ref-19.md).
 - [ ] **P4.01** 1–2 članka mjesečno prema kalendaru · Ko: A+Z
 - [ ] **P4.02** Mjesečni SEO izvještaj (Search Console + Umami: upiti, pozicije, konverzije, prijedlozi) · Ko: A
 - [ ] **P4.03** Dodavanje novih projekata u roku od 2 sedmice nakon završetka · Ko: A+Z

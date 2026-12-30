@@ -1,5 +1,6 @@
 ---
 title: 'KP Bau: a website and management software for a construction company'
+heading: 'KP Bau: construction company management system'
 slug: kp-bau
 client:
   name: KP Bau
@@ -24,6 +25,7 @@ stack:
   - PostgreSQL
   - Resend
   - Vercel
+cardDescription: Construction site & equipment tracking
 summary: 'A website that brings in inquiries, and an internal system for job sites, material stock, vehicles and reminders.'
 outcome: Customers can see services and prices and send an inquiry, and the team tracks job sites, stock and vehicles in one place.
 liveUrl: https://kpbau.ba
@@ -184,7 +186,13 @@ The website and the internal system are one Next.js application, written in Type
   <Architecture />
 </ArchitectureDiagram>
 
+### Enforce permissions in the database
+
 Internal rates and purchase prices are kept away from the driver role by row-level security, so the rule holds in the database and not only on the screen. One codebase for both parts keeps the system simple to maintain for a small company.
+
+### Static pages with on-demand updates
+
+The public site uses static generation and on-demand revalidation. Content updates can refresh the affected public pages without rendering every page from scratch on each visit.
 
 ## Process
 

@@ -161,6 +161,8 @@ export interface CaseStudyGraphVideo {
 export interface CaseStudyGraphProject {
   slug: string;
   title: string;
+  /** Short visible project name, also used for the breadcrumb. */
+  breadcrumbTitle?: string;
   summary: string;
   type: 'app' | 'website' | 'video';
   /** Cover URL as Astro serves it; a dev-only query string is stripped (JSON-LD URLs have none). */
@@ -207,7 +209,7 @@ export function caseStudyGraph(
   const nodes: JsonLdNode[] = [
     webSite(),
     person(),
-    breadcrumbList(caseStudyBreadcrumbs(project.title, project.slug)),
+    breadcrumbList(caseStudyBreadcrumbs(project.breadcrumbTitle ?? project.title, project.slug)),
     webPage({
       path,
       name: project.title,

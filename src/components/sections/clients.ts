@@ -6,9 +6,7 @@ import type { ImageMetadata } from 'astro';
 import { caseStudyPath } from '@/layouts/case-study';
 
 export const CLIENTS_COPY = {
-  eyebrow: 'Clients',
   title: 'Who I build for',
-  lead: 'From a dental clinic to gas stations. Pick a logo to see the work.',
   label: 'Clients',
 } as const;
 

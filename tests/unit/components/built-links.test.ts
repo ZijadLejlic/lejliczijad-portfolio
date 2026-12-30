@@ -4,9 +4,31 @@ import { builtLinks } from '@/components/layout/built-links';
 import { FOOTER_NAV, LEGAL_NAV, PRIMARY_NAV } from '@/data/nav';
 
 const hrefs = (files?: readonly string[]): string[] =>
-  builtLinks([...PRIMARY_NAV, ...FOOTER_NAV, ...LEGAL_NAV], files).map((link) => link.href);
+  builtLinks([...FOOTER_NAV, ...LEGAL_NAV], files).map((link) => link.href);
 
 describe('builtLinks', () => {
+  it('shows Estimate instead of Blog in the primary navigation and preserves the footer', () => {
+    expect(builtLinks(PRIMARY_NAV).map((link) => link.href)).toEqual([
+      '/work',
+      '/services',
+      '/about',
+      '/process',
+      '/estimate',
+    ]);
+    expect(FOOTER_NAV.map((link) => link.href)).toEqual([
+      '/work',
+      '/services',
+      '/about',
+      '/process',
+      '/blog',
+      '/lab',
+      '/estimate',
+      '/resume',
+      '/faq',
+      '/guide/web-app-cost',
+    ]);
+  });
+
   it('drops pages that are not built and keeps paginated index routes', () => {
     expect(hrefs(['/src/pages/blog/[...page].astro', '/src/pages/work/index.astro'])).toEqual([
       '/work',

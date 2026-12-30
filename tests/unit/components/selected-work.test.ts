@@ -23,12 +23,28 @@ const project = (slug: string, featured = true, order = 1) => ({
   order,
   featured,
   stack: ['Astro'],
+  cardDescription: `Business purpose for ${slug}`,
   outcome: 'A demo outcome.',
+  cover: thumb,
+  coverAlt: 'Demo cover',
   thumb,
   thumbAlt: 'Demo thumbnail',
 });
 
 describe('selectWork', () => {
+  it('pins the two Home spotlights without changing the listing input', () => {
+    const projects = [
+      project('rezervacija', true, 2),
+      project('karamujic-petrol', true, 3),
+      project('avicena'),
+    ];
+    expect(selectWork(projects).map((item) => item.slug)).toEqual([
+      'avicena',
+      'karamujic-petrol',
+      'rezervacija',
+    ]);
+    expect(projects[0]?.slug).toBe('rezervacija');
+  });
   it('ranks featured projects first, in listing order, at most five', () => {
     const projects = [
       project('hidden', false),
@@ -51,13 +67,19 @@ describe('SelectedWork', () => {
     expect(html).toContain('href="/work/two"');
     expect(html).toContain('href="/work/three"');
     expect(html).toContain('href="/work"');
+    expect(html).toContain('Business purpose for one');
+    expect(html).toContain('Business purpose for two');
+    expect(html.match(/<img/g)).toHaveLength(5);
+    expect(html.match(/A demo outcome/g)).toHaveLength(2);
+    expect(html.match(/ data-picture\b/g)).toHaveLength(1);
+    expect(html).not.toContain('Web app / 2026');
   });
 
   it('shields the title of each transparent row', async () => {
     const html = await container.renderToString(SelectedWork, {
       props: { projects: [project('one')] },
     });
-    expect(html).toMatch(/<h3[^>]*data-fx-shield/);
+    expect(html).toMatch(/<span[^>]*class="copy"[^>]*data-fx-shield/);
   });
 
   it('renders nothing without a published project', async () => {

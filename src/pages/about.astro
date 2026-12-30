@@ -32,6 +32,7 @@ import {
   ABOUT_TIMELINE,
   ABOUT_VALUES,
   aboutGraph,
+  careerLink,
   splitTitle,
 } from '@/layouts/about';
 import BaseLayout from '@/layouts/BaseLayout.astro';
@@ -46,6 +47,7 @@ const [titleStart, titleAccent] = splitTitle(ABOUT_COPY.title, ABOUT_COPY.titleA
 const [storyLead, ...storyRest] = ABOUT_STORY;
 const [timeZone, ...facts] = ABOUT_ABROAD;
 const videoId = site.introVideoYoutubeId;
+const career = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro')));
 ---
 
 <BaseLayout
@@ -64,6 +66,16 @@ const videoId = site.introVideoYoutubeId;
             {titleStart}
             <span class="intro__accent">{titleAccent}</span>
           </Heading>
+          <Text size="lead" tone="muted" shield="muted" measure>
+            {site.name} · {site.jobTitle}
+          </Text>
+          <div class="links profile-links">
+            <Button href={career.href} variant="secondary">
+              {career.label}
+            </Button>
+            {site.social.github && <Link href={site.social.github}>GitHub</Link>}
+            {site.social.linkedin && <Link href={site.social.linkedin}>LinkedIn</Link>}
+          </div>
         </Stack>
         <div class="intro__portrait">
           <Picture
@@ -94,6 +106,11 @@ const videoId = site.introVideoYoutubeId;
               {paragraph}
             </Text>
           ))}
+        </div>
+        <div class="links">
+          <Link href="/work/avicena" variant="inline">
+            {ABOUT_COPY.avicenaLabel}
+          </Link>
         </div>
       </div>
     </div>
@@ -211,11 +228,6 @@ const videoId = site.introVideoYoutubeId;
 </BaseLayout>
 
 <style>
-  /* The glow behind the portrait is wider than its column; it must not widen the page. */
-  :global(.about-top) {
-    overflow-x: clip;
-  }
-
   .intro {
     display: grid;
     gap: var(--space-5);
@@ -238,29 +250,23 @@ const videoId = site.introVideoYoutubeId;
     position: relative;
     justify-self: center;
     inline-size: min(100%, 25rem);
+    overflow: clip;
+    background-color: var(--color-surface-1);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 0 0 var(--border-width) var(--color-border-strong);
   }
 
-  /* The light the portrait comes out of. */
-  .intro__portrait::before {
-    position: absolute;
-    inset: -20%;
-    content: '';
-    background: radial-gradient(
-      closest-side,
-      color-mix(in srgb, var(--color-accent) 26%, transparent),
-      transparent
-    );
-  }
-
-  /* No frame: the photo's own dark backdrop fades into the page and the vortex on every side. The
-     mask only reads alpha, so any opaque token does. */
   .intro__portrait :global(img) {
-    position: relative;
     display: block;
-    mask-image:
-      radial-gradient(56% 62% at 50% 44%, var(--color-bg) 62%, transparent),
-      linear-gradient(var(--color-bg) 62%, transparent 97%);
-    mask-composite: intersect;
+    inline-size: 100%;
+  }
+
+  .profile-links {
+    align-items: center;
+  }
+
+  :global(#timeline-title) {
+    scroll-margin-block-start: var(--space-9);
   }
 
   @media (width >= 64rem) {

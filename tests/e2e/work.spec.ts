@@ -40,6 +40,13 @@ test.describe('work listing', () => {
       );
     }
     await expect(main.getByText('Full case study', { exact: true })).toHaveCount(2);
+    await expect(main.locator('.project-card__meta')).toHaveText([
+      'Clinic appointments and patient records',
+      'Online reservations',
+      'Online shop information',
+      'Portfolio and client inquiries',
+      'Product promo video',
+    ]);
   });
 
   test('the card is one keyboard stop on its title link', async ({ page }) => {
@@ -94,8 +101,8 @@ test.describe('work listing', () => {
   });
 });
 
-// Filter tabs (P1.WORK.02). Fixture types: clinic and booking are web apps, shop and studio
-// websites, reel a video.
+// Filter tabs (P1.WORK.02). A project is listed under its main type only: clinic has a website too
+// but is a web app, like booking; shop and studio are websites, reel a video.
 async function shownSlugs(page: Page): Promise<string[]> {
   return page
     .locator('[data-work-item]:visible')
@@ -131,6 +138,13 @@ test.describe('work filter', () => {
       'Showing 2 web apps.',
     );
 
+    await tab(page, 'Websites').click();
+    await expect(tab(page, 'Websites')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => shownSlugs(page)).toEqual(['demo-shop', 'demo-studio']);
+    await expect(page.getByRole('status').filter({ hasText: 'Showing' })).toHaveText(
+      'Showing 2 websites.',
+    );
+
     await tab(page, 'All').click();
     await expect.poll(() => shownSlugs(page)).toEqual(ORDER);
     await expect.poll(() => typeParam(page)).toBeNull();
@@ -160,6 +174,28 @@ test.describe('work filter', () => {
     await page.goto(`${HARNESS}?type=video`);
     await expect(tab(page, 'Videos')).toHaveAttribute('aria-pressed', 'true');
     expect(await shownSlugs(page)).toEqual(['demo-reel']);
+  });
+
+  test('published combined projects appear under Web apps only', async ({ page }) => {
+    const combined = ['avicena', 'karamujic-petrol', 'kp-bau', 'limont', 'rezervacija'];
+    await page.goto('/work?type=app');
+    await expect(tab(page, 'Web apps')).toHaveAttribute('aria-pressed', 'true');
+    const apps = await shownSlugs(page);
+    expect(apps).toEqual(expect.arrayContaining(combined));
+
+    await tab(page, 'Websites').click();
+    await expect(tab(page, 'Websites')).toHaveAttribute('aria-pressed', 'true');
+    const websites = await shownSlugs(page);
+    expect(websites.length).toBeGreaterThan(0);
+    expect(websites.filter((slug) => apps.includes(slug))).toEqual([]);
+
+    await tab(page, 'Videos').click();
+    await expect(tab(page, 'Videos')).toHaveAttribute('aria-pressed', 'true');
+    // Videos stand in their own section, not as project cards.
+    await expect(page.getByRole('region', { name: 'Videos' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Showing' })).toHaveText(
+      /^Showing \d+ videos\.$/,
+    );
   });
 
   test('an unknown type shows everything', async ({ page }) => {

@@ -127,6 +127,18 @@ describe('caseStudyGraph (P1.WORK.06)', () => {
     });
   });
 
+  it('uses the short breadcrumb name without changing the project or page title', () => {
+    const graph = caseStudyGraph({
+      ...base,
+      title: 'Demo Clinic: a management system',
+      breadcrumbTitle: 'Demo Clinic',
+    });
+    expect(byType(graph, 'BreadcrumbList')).toMatchObject({
+      itemListElement: expect.arrayContaining([expect.objectContaining({ name: 'Demo Clinic' })]),
+    });
+    expect(byType(graph, 'WebPage')).toMatchObject({ name: 'Demo Clinic: a management system' });
+  });
+
   it('uses SoftwareApplication for apps and CreativeWork for sites and videos', () => {
     expect(byType(caseStudyGraph(base), 'SoftwareApplication')).toBeDefined();
     expect(byType(caseStudyGraph({ ...base, type: 'website' }), 'CreativeWork')).toBeDefined();

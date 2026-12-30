@@ -1,7 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 
-import { PROJECT_LINES } from '@/components/sections/work-preview';
-
 import { withFxOff } from '../fixtures/fx-off';
 
 // The project pictures from particles (P1.FX.25). The first group switches the canvas pictures on by
@@ -16,15 +14,11 @@ const active = (page: Page): Promise<number> =>
 /** Scrolls until the middle of the work block is `share` of the viewport height from its top. */
 const scrollBlock = (page: Page, share: number): Promise<void> =>
   page.locator(PREVIEW).evaluate((preview, line) => {
-    const box = preview.parentElement?.getBoundingClientRect();
+    const box = preview.getBoundingClientRect();
     if (!box) return;
     const top = box.top + box.height / 2 - line * window.innerHeight;
     window.scrollBy({ top, behavior: 'instant' });
   }, share);
-
-/** The `share` for scrollBlock at which project `index` of `count` is halfway through its turn. */
-const shareOfProject = (index: number, count: number): number =>
-  PROJECT_LINES.FIRST - ((index + 0.5) / count) * (PROJECT_LINES.FIRST - PROJECT_LINES.LAST);
 
 test.describe('project selection', () => {
   test.use({ reducedMotion: 'no-preference' });
@@ -78,6 +72,18 @@ test.describe('project selection', () => {
     await expect.poll(() => active(page)).toBe(0);
   });
 
+  test('gives keyboard focus priority over hover', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'No hover on touch projects.');
+    await open(page, '');
+    const rows = page.locator(ROWS);
+    await rows.first().focus();
+    await rows.nth(1).hover();
+    await expect(rows.first()).toHaveAttribute('data-detail', '');
+    await expect(rows.nth(1)).not.toHaveAttribute('data-detail', '');
+    await rows.first().blur();
+    await expect(rows.nth(1)).toHaveAttribute('data-detail', '');
+  });
+
   test('a hovered row wins over the scroll', async ({ page, isMobile }) => {
     test.skip(isMobile, 'No hover on touch projects.');
     const count = await open(page, 'webgl');
@@ -90,10 +96,10 @@ test.describe('project selection', () => {
   });
 
   test('keeps the images and their alt text behind the canvas', async ({ page }) => {
-    const count = await open(page, 'webgl');
+    await open(page, 'webgl');
     await expect(page.locator(PREVIEW)).toHaveCSS('opacity', '0');
     const images = page.locator(`${PREVIEW} img`);
-    await expect(images).toHaveCount(count);
+    await expect(images).toHaveCount(2);
     for (const alt of await images.evaluateAll((all) => all.map((i) => i.getAttribute('alt'))))
       expect(alt).toBeTruthy();
     // Back at once: the frame has no transition of its own.
@@ -141,7 +147,10 @@ test.describe('project pictures with the FX', () => {
       await open(page, fx);
       await arrive(page);
       await settled(page, 0);
-      await scrollBlock(page, shareOfProject(1, await page.locator(ROWS).count()));
+      await page
+        .locator(ROWS)
+        .first()
+        .evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }));
       await expect(page.locator(PREVIEW)).not.toHaveAttribute('data-picture-settled', '0');
       await settled(page, 1);
     });
@@ -155,7 +164,7 @@ test.describe('project pictures with the FX', () => {
     await expect(page.locator(PREVIEW)).toHaveCSS('opacity', '1');
   });
 
-  test('ends on the last project after a burst of changes, and fetches nothing twice', async ({
+  test('keeps the first cover after focusing other projects, and fetches nothing twice', async ({
     page,
   }) => {
     const images: string[] = [];
@@ -171,7 +180,8 @@ test.describe('project pictures with the FX', () => {
         .evaluate((row) => (row as HTMLElement).focus({ preventScroll: true }));
       await page.waitForTimeout(60);
     }
-    await settled(page, await active(page));
+    await rows.last().evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }));
+    await settled(page, 0);
     expect(new Set(images).size).toBe(images.length);
   });
 

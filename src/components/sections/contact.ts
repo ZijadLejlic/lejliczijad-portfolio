@@ -23,7 +23,7 @@ export const CALL_TYPES: readonly CallType[] = [
     title: 'Intro call',
     meta: '15 min · Free',
     description:
-      'A short first conversation about what you want to build and whether I am the right fit for it.',
+      'Best if you’re still exploring an idea. We’ll discuss what you need and see if we’re a good fit.',
     href: site.cal.intro,
     cta: 'Book an intro call',
   },
@@ -32,7 +32,7 @@ export const CALL_TYPES: readonly CallType[] = [
     title: 'Project consultation',
     meta: '45 min',
     description:
-      'A deeper look at your project. When you book, you share the project type, budget and timeline, so we can use the time well.',
+      'Best if you already have a project in mind. We’ll discuss requirements, scope, budget, and next steps.',
     href: site.cal.consultation,
     cta: 'Book a consultation',
   },
@@ -41,9 +41,9 @@ export const CALL_TYPES: readonly CallType[] = [
 export const CONTACT_COPY = {
   eyebrow: 'Contact',
   title: "Let's talk about your project",
-  lead: 'Book a call that fits where you are, or send me an email. You talk to me directly, from the first message on.',
+  lead: 'Book a call or send me a message.',
   callsTitle: 'Book a call',
-  infoTitle: 'Other ways to reach me',
+  infoTitle: 'Contact details',
   /** prd.md §7.10. */
   replyTime: 'I reply within 24h on business days.',
 } as const;
@@ -57,5 +57,5 @@ export const CONTACT_BREADCRUMBS: readonly BreadcrumbItem[] = [
 export const CONTACT_META = {
   title: `Contact & Book a Call — ${site.name}`,
   description:
-    'Book a free 15-minute intro call or a 45-minute project consultation with full-stack developer Zijad Lejlić, or email me directly. Replies within 24h.',
+    'Book a free 15-minute intro call or 45-minute consultation with full-stack developer Zijad Lejlić. Send a message for a reply within 24h on business days.',
 } as const;

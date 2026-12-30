@@ -72,13 +72,13 @@
 }
 
 .project-card__image {
-  transition: transform var(--dur-slow) var(--ease-out);
+  transition: transform var(--dur-base) var(--ease-out);
 }
 
 /* Over the image, hidden until the preview is really playing (no black frame while it loads). */
 .project-card__video {
   opacity: 0;
-  transition: opacity var(--dur-base) var(--ease-out);
+  transition: opacity var(--dur-fast) var(--ease-out);
 }
 
 .project-card[data-preview='playing'] .project-card__video {

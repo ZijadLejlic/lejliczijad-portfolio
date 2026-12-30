@@ -7,7 +7,9 @@ import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.ast
 import BeforeAfter from '@/components/case-study/BeforeAfter.astro';
 import Feature from '@/components/case-study/Feature.astro';
 import Gallery from '@/components/case-study/Gallery.astro';
+import Lightbox from '@/components/case-study/Lightbox.astro';
 import Metric from '@/components/case-study/Metric.astro';
+import ProjectVideos from '@/components/case-study/ProjectVideos.astro';
 import Quote from '@/components/case-study/Quote.astro';
 import Summary from '@/components/case-study/Summary.astro';
 import VideoWalkthrough from '@/components/case-study/VideoWalkthrough.astro';
@@ -17,6 +19,7 @@ import {
   metricValue,
   youtubeWatchUrl,
 } from '@/components/case-study/case-study';
+import { lightboxFit } from '@/components/case-study/lightbox';
 
 import Example from '../../fixtures/case-study/example.mdx';
 import after from '../../fixtures/case-study/images/after.png';
@@ -87,6 +90,14 @@ describe('Summary', () => {
     expect(html).toContain('<li>SEO</li>');
   });
 
+  it('can omit the result when the page leads with it', async () => {
+    const { result, ...props } = SUMMARY;
+    const html = await container.renderToString(Summary, { props });
+    expect(html).not.toContain(result);
+    expect(html).not.toContain('<dt>Result</dt>');
+    expect(html).toContain('<dt>Stack</dt>');
+  });
+
   it('leaves out the live row without a link', async () => {
     const html = await container.renderToString(Summary, { props: SUMMARY });
     expect(html).not.toContain('<dt>Live</dt>');
@@ -113,6 +124,11 @@ describe('Feature', () => {
     expect(html).toContain('alt="Booking screen"');
     expect(html).toContain('loading="lazy"');
     expect(html).toContain('feature--media');
+    expect(html).toContain('aria-label="View larger image: Booking screen"');
+    expect(html).toContain('data-astro-prefetch="false"');
+    expect(html).toMatch(/data-lightbox-width="\d+" data-lightbox-height="\d+"/);
+    // The name is on the link; the visible part is an icon, not a line of text under every image.
+    expect(html).not.toContain('>View larger image<');
   });
 
   it('supports h4, reverse order and no image', async () => {
@@ -123,6 +139,22 @@ describe('Feature', () => {
     expect(html).toContain('feature--reverse');
     expect(html).not.toContain('<picture');
     expect(html).not.toContain('feature--media');
+  });
+});
+
+describe('Lightbox', () => {
+  it('scrolls almost square screenshots instead of shrinking them to the screen height', () => {
+    expect(lightboxFit(1440, 900)).toBe('screen');
+    expect(lightboxFit(780, 1590)).toBe('screen');
+    expect(lightboxFit(1580, 1400)).toBe('width');
+  });
+
+  it('is a closed, named dialog with a close button and no image yet', async () => {
+    const html = await container.renderToString(Lightbox);
+    expect(html).toMatch(/<dialog[^>]*aria-label="Larger image"/);
+    expect(html).not.toMatch(/<dialog[^>]*\sopen/);
+    expect(html).toContain('aria-label="Close image"');
+    expect(html).not.toContain('<img');
   });
 });
 
@@ -153,12 +185,43 @@ describe('Gallery', () => {
     expect(html.match(/<li/g)).toHaveLength(2);
     expect(html.match(/<figcaption/g)).toHaveLength(1);
     expect(html).toContain('alt="Second"');
+    expect(html.match(/aria-label="View larger image:/g)).toHaveLength(2);
   });
 
   it('fails the build on an empty gallery', async () => {
     await expect(
       container.renderToString(Gallery, { props: { label: 'Empty', images: [] } }),
     ).rejects.toThrow(/must not be empty/);
+  });
+});
+
+describe('ProjectVideos', () => {
+  it('renders the existing player, poster, duration and copy without an active video source', async () => {
+    const html = await container.renderToString(ProjectVideos, {
+      props: {
+        videos: [
+          {
+            file: 'example.mp4',
+            title: 'Example video',
+            description: 'Example description',
+            durationSeconds: 80,
+            aspect: 'portrait',
+            poster: dashboard,
+            addedAt: new Date('2026-12-29'),
+          },
+        ],
+      },
+    });
+    expect(html).toContain('Project video');
+    expect(html).toContain('Example description');
+    expect(html).toContain('1:20');
+    expect(html).toContain('data-video-player-src="/media/example.mp4"');
+    expect(html.split('<noscript>')[0]).not.toMatch(/<video[^>]*\ssrc=/);
+  });
+
+  it('does not render an empty video section', async () => {
+    const html = await container.renderToString(ProjectVideos, { props: { videos: [] } });
+    expect(html).not.toContain('case-study-videos-title');
   });
 });
 
@@ -199,6 +262,21 @@ describe('Quote', () => {
     expect(html).toContain('Ana');
     expect(html).toContain('Director, Demo');
     expect(html).not.toContain('<picture');
+  });
+  it('shows the approved English translation before the expandable original', async () => {
+    const html = await container.renderToString(Quote, {
+      props: {
+        quote: 'Izvorni citat.',
+        quoteEn: 'The quote.',
+        lang: 'bs',
+        author: 'Ana',
+        role: 'Director',
+        company: 'Demo',
+      },
+    });
+    expect(html.indexOf('The quote.')).toBeLessThan(html.indexOf('Izvorni citat.'));
+    expect(html).toContain('Read original (Bosnian)');
+    expect(html).toMatch(/<details[^>]*>.*<blockquote[^>]*lang="bs"/s);
   });
 });
 

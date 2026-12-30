@@ -33,7 +33,7 @@ test('shows every section of the template in order', async ({ page }) => {
   );
   await expect(page.getByRole('link', { name: 'Get an estimate' })).toHaveAttribute(
     'href',
-    '/estimate',
+    '/estimate#type=web-app',
   );
 });
 

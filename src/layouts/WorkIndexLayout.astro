@@ -84,9 +84,8 @@ const VIDEOS_ID = 'work-videos';
               <ProjectCard
                 href={caseStudyPath(project.slug)}
                 title={project.title}
-                client={project.client.name}
+                description={project.cardDescription}
                 type={project.type}
-                year={project.year}
                 stack={project.stack}
                 image={project.thumb}
                 imageAlt={project.thumbAlt}

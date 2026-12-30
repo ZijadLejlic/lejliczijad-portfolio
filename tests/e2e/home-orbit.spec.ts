@@ -22,7 +22,7 @@ test('changes the preview and progress on keyboard activation', async ({ page })
   await page.goto('/');
   const projects = page.locator('[data-selected-work] h3 a');
   await projects.nth(1).focus();
-  await expect(page.locator('[data-orbit="work"] img').nth(1)).toHaveCSS('opacity', '1');
+  await expect(projects.nth(1).locator('img.detail')).toHaveCSS('opacity', '1');
   const steps = page.locator('[data-process-steps] button');
   await steps.last().focus();
   await page.keyboard.press('Enter');

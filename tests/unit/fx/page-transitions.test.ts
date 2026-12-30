@@ -37,7 +37,7 @@ function setup(overrides: Partial<PageTransitionDeps> = {}) {
   const target = new EventTarget();
   const state = createStateController();
   const phases: (TransitionPhase | null)[] = [];
-  const content = { leave: vi.fn(), enter: vi.fn() };
+  const content = { leave: vi.fn(), enter: vi.fn(), cancel: vi.fn() };
   let page: FxState = 'idle';
   const deps: PageTransitionDeps = {
     target,
@@ -139,7 +139,7 @@ describe('attachPageTransitions', () => {
       setState: (next, options) => state.setState(next, options),
       enabled: () => true,
       pageState: () => 'hero',
-      content: { leave: vi.fn(), enter: vi.fn() },
+      content: { leave: vi.fn(), enter: vi.fn(), cancel: vi.fn() },
       setPhase: vi.fn(),
       wait: () => Promise.resolve(),
     });
@@ -237,6 +237,39 @@ describe('attachPageTransitions', () => {
     await t.flush();
     expect(t.state.state).toBe('transition-out');
     expect(t.phases.at(-1)).toBe('out');
+  });
+
+  it('releases the outgoing fill if FX stops before the swap', () => {
+    const t = setup();
+    t.target.dispatchEvent(preparation());
+    t.transitions.dispose();
+    t.transitions.dispose();
+    expect(t.content.cancel).toHaveBeenCalledTimes(1);
+    expect(t.phases.at(-1)).toBeNull();
+  });
+
+  it('clears an interrupted exit when the next navigation disables motion', () => {
+    let enabled = true;
+    const t = setup({ enabled: () => enabled });
+    t.target.dispatchEvent(preparation());
+    enabled = false;
+    t.target.dispatchEvent(preparation());
+    expect(t.content.cancel).toHaveBeenCalledTimes(1);
+    expect(t.phases.at(-1)).toBeNull();
+  });
+
+  it('ignores a late entrance completion after motion is disabled', async () => {
+    let enabled = true;
+    const t = setup({ enabled: () => enabled });
+    t.target.dispatchEvent(preparation());
+    t.target.dispatchEvent(new Event('astro:after-swap'));
+    enabled = false;
+    t.target.dispatchEvent(preparation());
+    expect(t.phases.at(-1)).toBeNull();
+    t.run(1);
+    await t.flush();
+    expect(t.content.cancel).toHaveBeenCalledTimes(1);
+    expect(t.phases).toEqual(['out', 'in', null]);
   });
 
   it('removes its listeners on dispose', () => {
