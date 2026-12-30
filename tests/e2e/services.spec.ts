@@ -30,7 +30,7 @@ test.describe('Home services', () => {
     );
     await expect(section.locator('[data-service="promo-videos"] a')).toHaveAttribute(
       'href',
-      '/services#promo-videos',
+      '/services/promo-videos',
     );
   });
 
