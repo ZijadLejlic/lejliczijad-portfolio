@@ -29,7 +29,8 @@ test.describe('work listing', () => {
     // A real list of cards (role restored after list-style: none), one item per project.
     await expect(page.locator('[data-work-list]')).toHaveAttribute('role', 'list');
     await expect(page.locator('[data-work-list] > li')).toHaveCount(ORDER.length);
-    await expect(main.getByRole('heading', { level: 2 })).toHaveCount(ORDER.length);
+    // Plus the heading of the Videos section.
+    await expect(main.getByRole('heading', { level: 2 })).toHaveCount(ORDER.length + 1);
 
     // One link per card, to the case study; full case studies carry the highlighted mark.
     for (const slug of ORDER) {
@@ -126,7 +127,7 @@ test.describe('work filter', () => {
       'Websites',
       'Videos',
     ]);
-    await expect(tab(page, 'Web apps')).toHaveAttribute('aria-controls', 'work-list');
+    await expect(tab(page, 'Web apps')).toHaveAttribute('aria-controls', 'work-list work-videos');
 
     await tab(page, 'Web apps').click();
     await expect(tab(page, 'Web apps')).toHaveAttribute('aria-pressed', 'true');
@@ -148,8 +149,25 @@ test.describe('work filter', () => {
     await expect.poll(() => shownSlugs(page)).toEqual(ORDER);
     await expect.poll(() => typeParam(page)).toBeNull();
     await expect(page.getByRole('status').filter({ hasText: 'Showing' })).toHaveText(
-      'Showing all 5 projects.',
+      'Showing all 5 projects and 2 videos.',
     );
+  });
+
+  test('the cards do not move when the tabs appear', async ({ page }) => {
+    // Narrow enough for the tabs to take two rows.
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(HARNESS);
+    await expect(tab(page, 'All')).toBeVisible();
+    const cardTop = () =>
+      page
+        .locator('[data-work-item]')
+        .first()
+        .evaluate((card) => card.getBoundingClientRect().top + window.scrollY);
+    const after = await cardTop();
+    const bar = page.locator('[data-work-filter]');
+    await bar.evaluate((element) => element.removeAttribute('data-work-filter-ready'));
+    await expect(bar).toBeHidden();
+    expect(await cardTop()).toBe(after);
   });
 
   test('a shared link opens with its filter applied', async ({ page }) => {
@@ -180,19 +198,10 @@ test.describe('work filter', () => {
 
     await tab(page, 'Videos').click();
     await expect(tab(page, 'Videos')).toHaveAttribute('aria-pressed', 'true');
-    const videos = await shownSlugs(page);
-    expect(videos).toEqual(
-      expect.arrayContaining([
-        'avicena',
-        'aligner',
-        'aps-aluminium',
-        'kp-bau',
-        'limont',
-        'rezervacija',
-      ]),
-    );
+    // Videos stand in their own section, not as project cards.
+    await expect(page.getByRole('region', { name: 'Videos' })).toBeVisible();
     await expect(page.getByRole('status').filter({ hasText: 'Showing' })).toHaveText(
-      `Showing ${videos.length} projects with videos.`,
+      /^Showing \d+ videos\.$/,
     );
   });
 
@@ -224,6 +233,45 @@ test.describe('work filter', () => {
     await expect.poll(() => typeParam(page)).toBe('website');
     await expect(tab(page, 'Websites')).toHaveAttribute('aria-pressed', 'true');
     await expect.poll(() => shownSlugs(page)).toEqual(['demo-clinic', 'demo-shop', 'demo-studio']);
+  });
+
+  test('Videos shows the video cards with a link to their project', async ({ page }) => {
+    await page.goto(HARNESS);
+    const section = page.getByRole('region', { name: 'Videos' });
+    await expect(section).toBeVisible();
+    await tab(page, 'Web apps').click();
+    await expect(section).toBeHidden();
+    await tab(page, 'Videos').click();
+    await expect(section).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Showing' })).toHaveText(
+      'Showing 3 videos.',
+    );
+
+    const cards = section.locator('[data-work-video]');
+    await expect(cards).toHaveCount(2);
+    await expect(cards.first().getByRole('heading', { level: 3 })).toHaveText('Clinic promo');
+    await expect(cards.first().getByRole('link')).toHaveAttribute('href', '/work/demo-clinic');
+    // A video without a project has no link.
+    await expect(cards.last()).toContainText('Demo Barber');
+    await expect(cards.last().getByRole('link')).toHaveCount(0);
+  });
+
+  test('changing the filter pauses the video that plays', async ({ page }) => {
+    await page.goto(HARNESS);
+    // Playwright's Chromium has no H.264, so the calls are recorded instead of real playback.
+    await page.evaluate(() => {
+      const calls: string[] = [];
+      Object.assign(window, { pauseCalls: calls });
+      HTMLMediaElement.prototype.pause = function pause() {
+        calls.push(this.getAttribute('src') ?? '');
+      };
+    });
+    await page.getByRole('button', { name: 'Play video: Demo Barber, Barbershop promo' }).click();
+    const paused = () =>
+      page.evaluate(() => (window as unknown as { pauseCalls: string[] }).pauseCalls);
+    expect(await paused()).not.toContain('/media/limont.mp4');
+    await tab(page, 'Websites').click();
+    expect(await paused()).toContain('/media/limont.mp4');
   });
 
   test('works from the keyboard', async ({ page }) => {

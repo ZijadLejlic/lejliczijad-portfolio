@@ -1,7 +1,8 @@
 ---
 // Work listing (P1.WORK.01, prd.md §7.2): heading, intro and one grid of ProjectCards, featured
 // projects first and then newest year first (sortProjects). Every card is plain HTML, so the whole
-// list is there without JavaScript; the filter tabs (WorkFilter, P1.WORK.02) only enhance it. Used by
+// list is there without JavaScript; the filter tabs (WorkFilter, P1.WORK.02) only enhance it. The
+// client videos (WorkVideos, P2.WORK.08) stand below the projects. Used by
 // src/pages/work/index.astro (the content collection) and /_dev/work (demo fixtures).
 import type { CollectionEntry } from 'astro:content';
 
@@ -12,6 +13,7 @@ import Grid from '@/components/ui/Grid.astro';
 import Heading from '@/components/ui/Heading.astro';
 import WorkFilter from '@/components/sections/WorkFilter.astro';
 import { projectWorkTypes } from '@/components/sections/work-filter';
+import WorkVideos from '@/components/sections/WorkVideos.astro';
 import ProjectCard from '@/components/ui/ProjectCard.astro';
 import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
@@ -23,24 +25,34 @@ import {
   WORK_COPY,
   WORK_META,
   WORK_PATH,
+  listVideos,
   sortProjects,
   workGraph,
 } from '@/layouts/work';
 import { revealAttributes } from '@/lib/motion';
 
 type Project = CollectionEntry<'projects'>['data'];
+type Video = CollectionEntry<'videos'>['data'];
 
 interface Props {
   projects: readonly Project[];
+  /** Videos without a project; the others come from `videos` of the projects. */
+  videos?: readonly Video[];
   noindex?: boolean;
 }
 
-const { projects, noindex = false } = Astro.props;
+const { projects, videos = [], noindex = false } = Astro.props;
 const sorted = sortProjects(projects).map((project) => ({
   project,
   types: projectWorkTypes(project),
 }));
+const workVideos = listVideos(projects, videos);
+const types = [
+  ...sorted.flatMap(({ types }) => types),
+  ...(workVideos.length > 0 ? ['video'] : []),
+];
 const LIST_ID = 'work-list';
+const VIDEOS_ID = 'work-videos';
 ---
 
 <BaseLayout
@@ -66,7 +78,10 @@ const LIST_ID = 'work-list';
   <Section aria-label={WORK_COPY.listLabel}>
     {sorted.length > 0 ? (
       <Stack gap={7}>
-        <WorkFilter types={sorted.flatMap(({ types }) => types)} listId={LIST_ID} />
+        <WorkFilter
+          types={types}
+          listIds={workVideos.length > 0 ? [LIST_ID, VIDEOS_ID] : [LIST_ID]}
+        />
         <Grid as="ul" id={LIST_ID} min="lg" gap={6} data-work-list {...revealAttributes('stagger')}>
           {sorted.map(({ project, types }, index) => (
             <li
@@ -91,6 +106,7 @@ const LIST_ID = 'work-list';
             </li>
           ))}
         </Grid>
+        {workVideos.length > 0 && <WorkVideos id={VIDEOS_ID} videos={workVideos} />}
       </Stack>
     ) : (
       <Stack gap={5} align="start" data-work-empty>

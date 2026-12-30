@@ -71,6 +71,8 @@ Videi stoje na samom sajtu, ne na YouTubeu ([ADR-029](adr/029-self-hosted-video.
 
    Uz titlove dodaj i `subtitles: example-bakery.en.vtt`.
 
+Video bez projekta ide u `src/content/videos/<id>.json` (poster pored njega) s istim poljima, uz `id` i `client`; vidi se samo na `/work`.
+
 Prije objave pogledaj cijeli video: bez ličnih podataka krajnjih korisnika (AGENTS.md §7).
 
 ## 4. Napiši frontmatter

@@ -1,7 +1,7 @@
 ---
 // Filter tabs above the Work grid (P1.WORK.02, prd.md §7.2): All · Web apps · Websites · Videos as
-// toggle buttons with aria-pressed. The bar is `hidden` until the controller runs, because without
-// JavaScript nothing can filter and every project is already listed. The status paragraph sits
+// toggle buttons with aria-pressed. The bar is invisible until the controller runs, but keeps its place,
+// so the cards do not jump (CLS). Without JavaScript nothing can filter, so it is not there at all. The status paragraph sits
 // outside the bar and is always in the DOM, so screen readers pick up its first announcement.
 import { fxShieldAttributes } from '@/lib/fx-shield';
 
@@ -15,19 +15,19 @@ import {
 } from './work-filter';
 
 interface Props {
-  /** Categories across the listed projects; tabs exist only for categories that have a project. */
+  /** Types on the page (projects and videos); tabs exist only for types that have one. */
   types: readonly string[];
-  /** id of the list the buttons control. */
-  listId: string;
+  /** ids of the lists the buttons control. */
+  listIds: readonly string[];
 }
 
-const { types, listId } = Astro.props;
+const { types, listIds } = Astro.props;
 const filters = availableFilters(types);
 ---
 
 {filters.length > 0 && (
   <>
-    <div class="work-filter" hidden {...{ [WORK_FILTER_ATTR]: '' }}>
+    <div class="work-filter" {...{ [WORK_FILTER_ATTR]: '' }}>
       <div
         class="work-filter__group"
         role="group"
@@ -39,7 +39,7 @@ const filters = availableFilters(types);
             type="button"
             class="work-filter__button"
             aria-pressed={filter === 'all' ? 'true' : 'false'}
-            aria-controls={listId}
+            aria-controls={listIds.join(' ')}
             {...{ [WORK_FILTER_VALUE_ATTR]: filter }}
           >
             {WORK_FILTER_LABELS[filter]}
@@ -67,6 +67,16 @@ const filters = availableFilters(types);
      display: none !important would stop the FLIP animation from fading it out. */
   :global([data-work-hidden]) {
     display: none;
+  }
+
+  .work-filter:not([data-work-filter-ready]) {
+    visibility: hidden;
+  }
+
+  @media (scripting: none) {
+    .work-filter {
+      display: none;
+    }
   }
 
   .work-filter__group {

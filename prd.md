@@ -222,6 +222,7 @@ Sekcije, redom:
 - H1 + kratki uvod; filter tabovi `All · Web apps · Websites · Videos` (stanje se čuva u URL-u `?type=app`, a link se može dijeliti).
 - Mreža kartica: naslov, kratki opis poslovne namjene, 2–3 taga stacka, thumbnail (AVIF). Tip i godina ostaju u podacima i case studyju. Puni case studyji su vizuelno istaknuti.
 - Video projekti: kartica s posterom; klik vodi na kratki case study s embedom.
+- Videi klijenata: uspravne kartice s plejerom, klijentom, naslovom i linkom na projekat; pod All stoje ispod projekata s naslovom "Videos", pod Videos same. Promjena filtera pauzira video.
 - Bez JS-a su vidljivi svi projekti (filter je progresivno poboljšanje).
 
 ### 7.3 Case study `/work/[slug]`
@@ -604,7 +605,7 @@ Svaka stranica usluge:
 - [ ] **P1.WORK.24** Hover video ili animirani preview za kartice (MP4/WebM ≤ 600 KB, muted, `playsinline`, samo na hover i bez reduced motion) · Ko: A · Gotovo kad: ne učitava se na mobilnom.
 
 #### P1.ABOUT: About
-- [~] **P1.ABOUT.01** Copy (priča, vrijednosti, "Working with me from abroad") na osnovu Zijadovih odgovora · Ko: A+Z · Gotovo kad: odobreno. (agent: Sol, 2026-12-29) · **Bilješka:** Task 04 — osvježen H1, priča o Aviceni i poslovnim sistemima, stack i saradnja na daljinu; čeka Zijadovo odobrenje i objedinjenu provjeru.
+- [x] **P1.ABOUT.01** Copy (priča, vrijednosti, "Working with me from abroad") na osnovu Zijadovih odgovora · Ko: A+Z · Gotovo kad: odobreno. (agent: Sol, 2026-12-29) · **Bilješka:** Task 04 — osvježen H1, priča o Aviceni i poslovnim sistemima, stack i saradnja na daljinu; Zijad je 2026-12-30 odabrao ovaj tekst umjesto nacrta od 2026-12-29.
 - [x] **P1.ABOUT.02** Stranica (fotografija, tekst, stack grid, timeline, video blok, CTA) · Ko: A · Gotovo kad: responsive 320–2560 px.
 - [x] **P1.ABOUT.03** Scenarij za intro video (60–90 s, EN, struktura: ko sam → šta radim → za koga → kako radim → CTA) + uputstvo za snimanje (svjetlo, kadar, zvuk) · Ko: A · Gotovo kad: `docs/intro-video-script.md`. **Bilješka (2026-12-15):** scenarij (159 riječi, ~75–80 s, 5 blokova) i uputstvo (svjetlo, kadar, zvuk, checklista, predaja u `content/intake/intro-video/`) su u `docs/intro-video-script.md`. **Čeka Zijadovo odobrenje teksta** i 3 pitanja iz §2.2 (rečenica o poliklinici je pretpostavka, tvrdnja o podršci se mora uskladiti s Process stranicom).
 - [ ] **P1.ABOUT.04** Snimanje intro videa (telefon + svjetlo + lavalier) · Ko: Z · Zavisi: P1.ABOUT.03 · Gotovo kad: sirovi snimak je predan.
@@ -701,9 +702,10 @@ Svaka stranica usluge:
 - [x] **P2.WORK.02** Promax Home (kratki CS) · Ko: A (agent: claude, 2026-12-16)
 - [x] **P2.WORK.03** Aligner (kratki CS) · Ko: A (agent: claude, 2026-12-25) · **Bilješka (2026-12-25):** `src/content/projects/aligner/index.mdx`, copy i slike odobrio Zijad. Stack je HTML, CSS, JavaScript i PHP (Zijad potvrdio; ranija bilješka "Astro + Tailwind" ne odgovara živom sajtu). Aligner je dodan u `relatedProjects` usluge website-development.
 - [ ] **P2.WORK.04** Limont reels (video CS) · Ko: A
-- [ ] **P2.WORK.05** Ostala videa (po jedan kratki unos po videu ili grupa) · Ko: A · Zavisi: P0.CNT.14
-- [ ] **P2.WORK.06** `VideoObject` JSON-LD za sve video unose (thumbnail, uploadDate, duration) · Ko: A
+- [x] **P2.WORK.05** Ostala videa (po jedan kratki unos po videu ili grupa) · Ko: A · Zavisi: P0.CNT.14 (agent: claude, 2026-12-29) · **Bilješka (2026-12-29):** Edo Barber i dva videa za Autoelektroniku Ibrišimović su u kolekciji `videos` (tech.md §5.2), prikazani na `/work` (P2.WORK.08). Zijad je odobrio objavu sva tri kako jesu; po spektrogramu nemaju govora, pa nemaju titlove.
+- [ ] **P2.WORK.06** `VideoObject` JSON-LD za sve video unose (thumbnail, uploadDate, duration) · Ko: A · **Napomena (2026-12-29):** videi s projektom ga već imaju na case studyju; ostaju tri videa bez projekta, koji su samo na `/work`.
 - [x] **P2.WORK.07** Videi projekata na samom sajtu, bez YouTubea: kompresija, plejer, polje `videos` u shemi, ADR, provjera na iPhoneu · Ko: A · Zavisi: P0.CNT.14 · Gotovo kad: video se pušta i premotava u Safariju na iPhoneu; 0 zahtjeva za video prije klika; case studyji s videom ga prikazuju. (agent: claude, 2026-12-29) · **Bilješka (2026-12-29):** sedam videa na šest projekata (Avicena dva, KP Bau, Limont, APS Aluminium, Rezervacija, Aligner), oko 48 MB. Tehnika je u tech.md §6.3 i §9.8, odluke u [ADR-029](docs/adr/029-self-hosted-video.md). Puštanje i premotavanje provjereni u WebKitu; provjera na pravom iPhoneu je uslov za merge. Preostala tri videa (Edo barber, dva za Autoelektroniku) čekaju P2.WORK.05.
+- [x] **P2.WORK.08** Filter "Videos" na `/work`: video kartice iz polja `videos` i videi bez projekta · Ko: A · Zavisi: P2.WORK.07 · Gotovo kad: pod Videos su uspravne kartice s plejerom, klijentom, naslovom i linkom na projekat; pod All su videi ispod projekata s naslovom "Videos"; promjena filtera pauzira video koji svira. (agent: claude, 2026-12-29) · **Bilješka (2026-12-29):** tech.md §5.7. Puštanje, pauza i zadržana pozicija provjereni u WebKitu; spajanje čeka Zijadov pregled previewa.
 
 #### P2.BLOG: Blog
 - [x] **P2.BLOG.01** Listing `/blog` (paginacija od 12, tagovi) · Ko: A · **Bilješka (2026-12-16):** `src/pages/blog/[...page].astro` (`/blog`, `/blog/page/<n>`, 12 po stranici, najnoviji prvi), `src/pages/blog/tag/[tag]/[...page].astro` (`/blog/tag/<tag>[/page/<n>]`, indeksabilne), pravila u `src/layouts/blog.ts`, komponente `BlogListing`, `PostCard`, harness `/_dev/blog/[view]`. Filter po temama su obični linkovi (radi bez JS-a), prazno stanje kad nema članaka, `CollectionPage` JSON-LD. Unit (`blog.test.ts`) i E2E (`blog.spec.ts`, chromium) prolaze, `pnpm check` i `pnpm build` prolaze; 375 i 1280 px pogledani. **Nije provjereno:** pravi članci (P2.BLOG.05–07) ne postoje, pa je listing viđen samo s demo podacima; WebKit i mobilni projekti (CI); JSON-LD validacija (P2.BLOG.04).

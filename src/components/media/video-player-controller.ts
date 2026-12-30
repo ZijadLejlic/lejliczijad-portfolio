@@ -62,6 +62,13 @@ export function startVideoPlayers(doc: Document): PageCleanup | undefined {
   };
 }
 
+/** Pauses whatever plays, e.g. when a filter hides the card. The position stays. */
+export function pauseVideoPlayers(root: ParentNode): void {
+  for (const video of root.querySelectorAll<HTMLVideoElement>(`[${VIDEO_PLAYER_ATTR}] > video`)) {
+    video.pause();
+  }
+}
+
 export function installVideoPlayers(): void {
   onPage(() => startVideoPlayers(document));
 }

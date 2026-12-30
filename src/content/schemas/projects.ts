@@ -60,6 +60,26 @@ const uniqueList = <T extends z.ZodType>(item: T, field: string) =>
       error: `${field} has duplicate items.`,
     });
 
+/** One video hosted on this site; the `videos` collection (schemas/videos.ts) has the same fields. */
+export const videoShape = <Image extends z.ZodType>(image: () => Image) => ({
+  file: z.string().regex(VIDEO_FILE, {
+    error: 'videos.file must be an .mp4 in public/video/, e.g. "kp-bau.mp4".',
+  }),
+  title: text('videos.title'),
+  description: text('videos.description'),
+  poster: image(),
+  aspect: z.enum(VIDEO_ASPECTS),
+  durationSeconds: z.number().int().positive(),
+  // Required by AGENTS.md §9 when somebody speaks in the video.
+  subtitles: z
+    .string()
+    .regex(SUBTITLES_FILE, {
+      error: 'videos.subtitles must be a file in public/video/, e.g. "kp-bau.en.vtt".',
+    })
+    .optional(),
+  addedAt: z.coerce.date({ error: 'videos.addedAt must be a date (YYYY-MM-DD).' }),
+});
+
 export interface ProjectSchemaDeps<
   Image extends z.ZodType,
   ClientRef extends z.ZodType,
@@ -136,26 +156,7 @@ export function projectSchema<
     // Finished videos made for the client, hosted on this site (ADR-029). The layout shows them in
     // their own section, in this order.
     videos: z
-      .array(
-        strict({
-          file: z.string().regex(VIDEO_FILE, {
-            error: 'videos.file must be an .mp4 in public/video/, e.g. "kp-bau.mp4".',
-          }),
-          title: text('videos.title'),
-          description: text('videos.description'),
-          poster: image(),
-          aspect: z.enum(VIDEO_ASPECTS),
-          durationSeconds: z.number().int().positive(),
-          // Required by AGENTS.md §9 when somebody speaks in the video.
-          subtitles: z
-            .string()
-            .regex(SUBTITLES_FILE, {
-              error: 'videos.subtitles must be a file in public/video/, e.g. "kp-bau.en.vtt".',
-            })
-            .optional(),
-          addedAt: z.coerce.date({ error: 'videos.addedAt must be a date (YYYY-MM-DD).' }),
-        }),
-      )
+      .array(strict(videoShape(image)))
       .min(1, { error: 'videos needs at least one item.' })
       .refine((list) => new Set(list.map((video) => video.file)).size === list.length, {
         error: 'videos has the same file twice.',

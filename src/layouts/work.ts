@@ -1,6 +1,9 @@
 // Pure rules behind the Work listing /work (P1.WORK.01, prd.md §7.2): copy, meta, sort order and the
 // JSON-LD graph. Kept out of the .astro files so unit tests cover them without rendering.
 
+import type { ImageMetadata } from 'astro';
+
+import type { VideoAspect } from '@/components/media/video-player';
 import type { BreadcrumbItem } from '@/components/layout/breadcrumbs';
 import { site } from '@/data/site';
 import { assertMeta, type PageMeta } from '@/layouts/lab';
@@ -22,6 +25,7 @@ export const WORK_COPY = {
   title: 'Work',
   lead: 'Web apps, websites and videos I built for clients. Full case studies walk through the problem, the solution and the result.',
   listLabel: 'Projects',
+  videosTitle: 'Videos',
   emptyTitle: 'No case studies available yet',
   emptyText: 'Book a call to ask me about my work.',
   emptyCta: 'Book a call',
@@ -71,6 +75,55 @@ export function nextProject<T extends WorkSortable & { slug: string }>(
   const index = sorted.findIndex((project) => project.slug === slug);
   if (index === -1 || sorted.length < 2) return undefined;
   return sorted[(index + 1) % sorted.length];
+}
+
+/** The fields of one video, in a project's `videos` or in the `videos` collection. */
+interface VideoSource {
+  file: string;
+  title: string;
+  poster: ImageMetadata;
+  aspect: VideoAspect;
+  subtitles?: string | undefined;
+}
+
+/** One video card on /work. */
+export interface WorkVideo extends VideoSource {
+  client: string;
+  /** Slug of the project the video belongs to; undefined for a video without one. */
+  projectSlug?: string | undefined;
+}
+
+/**
+ * Every video on /work: first the videos of the projects, in listing order, then the ones without
+ * a project, by client and title.
+ */
+export function listVideos(
+  projects: readonly (WorkSortable & {
+    slug: string;
+    client: { name: string };
+    videos?: readonly VideoSource[] | undefined;
+  })[],
+  standalone: readonly (VideoSource & { client: string })[],
+): WorkVideo[] {
+  const pick = ({ file, title, poster, aspect, subtitles }: VideoSource): VideoSource => ({
+    file,
+    title,
+    poster,
+    aspect,
+    subtitles,
+  });
+  return [
+    ...sortProjects(projects).flatMap((project) =>
+      (project.videos ?? []).map((video) => ({
+        ...pick(video),
+        client: project.client.name,
+        projectSlug: project.slug,
+      })),
+    ),
+    ...[...standalone]
+      .sort((a, b) => a.client.localeCompare(b.client) || a.title.localeCompare(b.title))
+      .map((video) => ({ ...pick(video), client: video.client })),
+  ];
 }
 
 export function workGraph(): JsonLdGraph {

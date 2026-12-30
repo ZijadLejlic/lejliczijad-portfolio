@@ -9,6 +9,7 @@ import mobile from '../case-study/images/screen-mobile.png';
 import poster from '../case-study/images/poster.png';
 
 type Project = CollectionEntry<'projects'>['data'];
+type Video = CollectionEntry<'videos'>['data'];
 
 function demo(overrides: Partial<Project> & Pick<Project, 'title' | 'slug'>): Project {
   return {
@@ -17,6 +18,24 @@ function demo(overrides: Partial<Project> & Pick<Project, 'title' | 'slug'>): Pr
     client: { ...DEMO_PROJECT.client, name: overrides.title.split(':')[0] ?? overrides.title },
   };
 }
+
+/** The files are real, so the player has something to load. */
+function demoVideo(title: string, file: string): Omit<Video, 'id' | 'client'> {
+  return {
+    file,
+    title,
+    description: 'Demo video.',
+    poster: mobile,
+    aspect: 'portrait',
+    durationSeconds: 45,
+    addedAt: new Date('2026-12-29'),
+  };
+}
+
+/** A video without a project. */
+export const DEMO_VIDEOS: readonly Video[] = [
+  { id: 'demo-barber', client: 'Demo Barber', ...demoVideo('Barbershop promo', 'limont.mp4') },
+];
 
 export const DEMO_WORK: readonly Project[] = [
   demo({
@@ -62,6 +81,7 @@ export const DEMO_WORK: readonly Project[] = [
     title: 'Demo Clinic: one place for every appointment',
     slug: 'demo-clinic',
     services: ['web-app-development', 'website-development'],
+    videos: [demoVideo('Clinic promo', 'kp-bau.mp4')],
   }),
   demo({
     title: 'Demo Studio: a portfolio website',

@@ -11,9 +11,16 @@ const MAX_ASSET_BYTES = 25 * 1024 * 1024;
 const frontmatter = globSync('src/content/projects/*/index.mdx')
   .map((path) => readFileSync(path, 'utf8'))
   .join('\n');
-const used = [...frontmatter.matchAll(/^\s+(?:- file|subtitles): (\S+\.(?:mp4|vtt))$/gm)].map(
-  (match) => match[1] ?? '',
+// Videos without a project (P2.WORK.05).
+const standalone = globSync('src/content/videos/*.json').map(
+  (path) => JSON.parse(readFileSync(path, 'utf8')) as { file: string; subtitles?: string },
 );
+const used = [
+  ...[...frontmatter.matchAll(/^\s+(?:- file|subtitles): (\S+\.(?:mp4|vtt))$/gm)].map(
+    (match) => match[1] ?? '',
+  ),
+  ...standalone.flatMap(({ file, subtitles }) => (subtitles ? [file, subtitles] : [file])),
+];
 const files = readdirSync(VIDEO_DIR);
 
 /** Names of the top-level MP4 boxes, in file order. */
@@ -33,6 +40,7 @@ describe('project videos', () => {
     expect(used.length).toBeGreaterThan(0);
     for (const file of used) expect(existsSync(join(VIDEO_DIR, file)), file).toBe(true);
     expect(files.filter((file) => !used.includes(file))).toEqual([]);
+    expect(new Set(used).size, 'a video is listed twice').toBe(used.length);
   });
 
   it.each(files.filter((file) => file.endsWith('.mp4')))(
