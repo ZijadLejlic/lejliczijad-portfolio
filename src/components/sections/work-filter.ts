@@ -8,8 +8,10 @@ export const WORK_TYPES = ['app', 'website', 'video'] as const;
 export type WorkType = (typeof WORK_TYPES)[number];
 export type WorkFilter = 'all' | WorkType;
 
-/** Root of the tab bar; `hidden` until the controller runs, because without JS it cannot work. */
+/** Root of the tab bar. */
 export const WORK_FILTER_ATTR = 'data-work-filter';
+/** Set by the controller. Until then the bar is invisible but keeps its place, so no card moves. */
+export const WORK_FILTER_READY_ATTR = 'data-work-filter-ready';
 /** On each tab button: the filter it selects. */
 export const WORK_FILTER_VALUE_ATTR = 'data-work-filter-value';
 /** On the list: the active filter, for tests and styling. */
@@ -19,6 +21,9 @@ export const WORK_FILTER_ACTIVE_ATTR = 'data-work-filter-active';
 export const WORK_ITEM_HIDDEN_ATTR = 'data-work-hidden';
 /** The polite live region that announces the number of results. */
 export const WORK_FILTER_STATUS_ATTR = 'data-work-filter-status';
+
+/** On the Videos section: how many videos it holds, for the announced count. */
+export const WORK_VIDEO_COUNT_ATTR = 'data-work-video-count';
 
 export const WORK_FILTER_LABELS: Readonly<Record<WorkFilter, string>> = {
   all: 'All',
@@ -31,6 +36,10 @@ export const WORK_FILTER_GROUP_LABEL = 'Filter projects by type';
 
 /** Longest the rearrangement may take (tech.md §8: at most 500 ms). */
 export const WORK_FLIP_DURATION_S = 0.45;
+
+function counted(count: number, [one, many]: readonly [string, string]): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
 
 const NOUNS: Readonly<Record<WorkType, readonly [string, string]>> = {
   app: ['web app', 'web apps'],
@@ -69,9 +78,15 @@ export function matchesFilter(filter: WorkFilter, type: string | null | undefine
   return filter === 'all' || filter === type;
 }
 
+/** How many shown projects and how many videos in the Videos section. */
+export interface ResultCount {
+  projects: number;
+  videos: number;
+}
+
 /** What the live region says after a change: "Showing 2 web apps." */
-export function resultText(filter: WorkFilter, count: number): string {
-  if (filter === 'all') return `Showing all ${count} ${count === 1 ? 'project' : 'projects'}.`;
-  const [one, many] = NOUNS[filter];
-  return `Showing ${count} ${count === 1 ? one : many}.`;
+export function resultText(filter: WorkFilter, { projects, videos }: ResultCount): string {
+  if (filter !== 'all') return `Showing ${counted(projects + videos, NOUNS[filter])}.`;
+  const all = `Showing all ${counted(projects, ['project', 'projects'])}`;
+  return videos === 0 ? `${all}.` : `${all} and ${counted(videos, NOUNS.video)}.`;
 }

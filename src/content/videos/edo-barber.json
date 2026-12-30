@@ -1,0 +1,11 @@
+{
+  "id": "edo-barber",
+  "client": "Edo Barber",
+  "file": "edo-barber.mp4",
+  "title": "Barbershop promo",
+  "description": "A promo video for Edo Barber: fades, beard work and color, the new shop and how to book a slot. No voiceover; the on-screen text is in Bosnian.",
+  "poster": "./edo-barber.webp",
+  "aspect": "portrait",
+  "durationSeconds": 43,
+  "addedAt": "2026-12-29"
+}

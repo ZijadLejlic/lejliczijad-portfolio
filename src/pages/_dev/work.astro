@@ -4,7 +4,7 @@
 // project lands. Never built for production (src/lib/dev-pages.ts).
 import WorkIndexLayout from '@/layouts/WorkIndexLayout.astro';
 
-import { DEMO_WORK } from '../../../tests/fixtures/work/projects';
+import { DEMO_VIDEOS, DEMO_WORK } from '../../../tests/fixtures/work/projects';
 ---
 
-<WorkIndexLayout projects={DEMO_WORK} noindex />
+<WorkIndexLayout projects={DEMO_WORK} videos={DEMO_VIDEOS} noindex />
