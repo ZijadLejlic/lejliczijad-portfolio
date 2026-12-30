@@ -1,0 +1,78 @@
+# OWASP ZAP baseline (P3.SEC.08, tech.md §13.5 and §17): crawls every page of the production site and
+# runs ZAP's passive rules on the responses. It sends no attacks and submits no forms (.zap/baseline.yaml).
+# Fails on any High or Medium finding that is not accepted in scripts/checks/zap-report.ts.
+#
+# Production and not the PR preview, because the headers, the CSP and the third-party scripts are only
+# complete there. That makes it a check of what is live, so it runs weekly and by hand instead of
+# gating every PR; it runs on a PR only when the scan itself changes.
+#
+# The image is pinned by digest; ZAP then updates its add-ons, so each run uses the current rules.
+
+name: ZAP baseline
+
+on:
+  schedule:
+    # Mondays 06:41 UTC (off the hour to avoid the scheduler rush).
+    - cron: '41 6 * * 1'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/zap.yml
+      - .zap/**
+      - scripts/checks/zap-report.ts
+
+concurrency:
+  group: zap-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # ghcr.io/zaproxy/zaproxy:stable on 2026-12-30 (ZAP 2.17.1).
+  ZAP_IMAGE: ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+
+jobs:
+  baseline:
+    name: ZAP baseline (production)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      # The limits of 0 list every instance of an alert. By default ZAP keeps 5 of a site-wide one,
+      # and a new problem could hide behind five accepted instances.
+      - name: Scan
+        run: |
+          mkdir -p .output/zap
+          # The container writes as its own user.
+          chmod 777 .output/zap
+          docker run --rm \
+            -v "$PWD/.output/zap:/zap/wrk" \
+            -v "$PWD/.zap/baseline.yaml:/zap/baseline.yaml:ro" \
+            "$ZAP_IMAGE" bash -c '
+              zap.sh -cmd -addonupdate -addoninstall pscanrulesBeta &&
+              zap.sh -cmd -autorun /zap/baseline.yaml \
+                -config alert.systemicLimit=0 -config alert.maxInstances=0'
+
+      # No install: the script uses only Node built-ins and src/data/site.ts.
+      - name: Fail on High and Medium findings
+        run: node scripts/checks/zap-report.ts .output/zap
+
+      - name: Upload ZAP report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-report
+          include-hidden-files: true
+          path: .output/zap/
+          retention-days: 30
+          if-no-files-found: ignore
