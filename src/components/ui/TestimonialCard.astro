@@ -10,7 +10,6 @@ import Picture from '@/components/media/Picture.astro';
 
 import {
   TRANSLATION_LABEL,
-  originalLabel,
   testimonialMeta,
   validateTestimonial,
   type TestimonialLanguage,
@@ -94,7 +93,6 @@ const logoScale = logo
         <blockquote
           class="testimonial-card__quote testimonial-card__quote--original"
           lang={originalLang}
-          aria-label={originalLabel(originalLang)}
         >
           <p>{testimonial.quote}</p>
         </blockquote>

@@ -5,11 +5,7 @@
 import type { ImageMetadata } from 'astro';
 
 import Picture from '@/components/media/Picture.astro';
-import {
-  TRANSLATION_LABEL,
-  originalLabel,
-  type TestimonialLanguage,
-} from '@/components/ui/testimonial';
+import { TRANSLATION_LABEL, type TestimonialLanguage } from '@/components/ui/testimonial';
 
 interface Props {
   quote: string;
@@ -36,11 +32,7 @@ const PHOTO_SIZE = 56;
   {translated && (
     <details class="quote__original">
       <summary>Read original (Bosnian)</summary>
-      <blockquote
-        class="quote__text quote__text--original"
-        lang={lang}
-        aria-label={originalLabel(lang)}
-      >
+      <blockquote class="quote__text quote__text--original" lang={lang}>
         <p>{quote}</p>
       </blockquote>
     </details>

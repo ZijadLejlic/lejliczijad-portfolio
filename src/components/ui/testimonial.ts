@@ -44,13 +44,6 @@ export interface TestimonialInput {
   quoteEn?: string;
 }
 
-const LANGUAGE_NAMES: Record<TestimonialLanguage, string> = { en: 'English', bs: 'Bosnian' };
-
-/** What the reader sees above a quote that is not in English ("Original (Bosnian)"). */
-export function originalLabel(lang: TestimonialLanguage): string {
-  return `Original (${LANGUAGE_NAMES[lang]})`;
-}
-
 /** Label above the English translation. */
 export const TRANSLATION_LABEL = 'English translation';
 

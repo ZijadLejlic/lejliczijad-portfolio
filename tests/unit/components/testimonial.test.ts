@@ -5,7 +5,6 @@ import TestimonialCard from '@/components/ui/TestimonialCard.astro';
 import TestimonialSlider from '@/components/ui/TestimonialSlider.astro';
 import {
   QUOTE_MAX,
-  originalLabel,
   overflows,
   scrollEdges,
   slideLabel,
@@ -81,15 +80,11 @@ describe('translated testimonials', () => {
     expect(() => validateTestimonial({ ...BASE, quoteEn: 'Extra.' })).toThrow(/quoteEn/);
   });
 
-  it('labels the original by language', () => {
-    expect(originalLabel('bs')).toBe('Original (Bosnian)');
-  });
-
   it('renders the translation first and the original in a closed native disclosure', async () => {
     const html = await container.renderToString(TestimonialCard, {
       props: { ...CARD, quote: 'Izvorni citat.', lang: 'bs', quoteEn: 'The quote.' },
     });
-    expect(html).toContain('Original (Bosnian)');
+    expect(html).toContain('(Bosnian)');
     expect(html).toContain('Read original');
     expect(html).toMatch(/<details(?![^>]*\bopen(?:=|\s|>))[^>]*>/);
     expect(html.indexOf('The quote.')).toBeLessThan(html.indexOf('Izvorni citat.'));

@@ -64,10 +64,10 @@ function revealTween(
       start: REVEAL_START,
       end: REVEAL_END,
       once: true,
-      // Crossing both boundaries in one frame also fires onLeave. Run normal completion
-      // so SplitText restores the heading and clearProps releases every staggered child.
-      onLeave: (trigger) => {
-        trigger.animation?.progress(1);
+      // A jump past both boundaries enters with progress 1. `once` then kills the trigger, so
+      // onLeave never runs. Completing here restores the SplitText heading and clears the styles.
+      onEnter: (trigger) => {
+        if (trigger.progress === 1) trigger.animation?.progress(1);
       },
     },
     onComplete: onDone,

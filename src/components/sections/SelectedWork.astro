@@ -58,8 +58,7 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
                   href={caseStudyPath(project.slug)}
                   data-cursor="view"
                   data-active={i === 0 ? '' : undefined}
-                  aria-labelledby={`work-${project.slug}`}
-                  aria-describedby={`purpose-${project.slug}${featured ? ` result-${project.slug}` : ''}`}
+                  aria-labelledby={`work-${project.slug} purpose-${project.slug}${featured ? ` result-${project.slug}` : ''}`}
                 >
                   <span class="work-preview" {...frame}>
                     {featured && (
@@ -81,9 +80,10 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
                     <span class="project-name" id={`work-${project.slug}`}>
                       {project.client.name}
                     </span>
+                    {/* The spaces keep the words apart for label-in-name (WCAG 2.5.3). */}{' '}
                     <span class="project-description" id={`purpose-${project.slug}`}>
                       {project.cardDescription}
-                    </span>
+                    </span>{' '}
                     {featured && (
                       <span class="result" id={`result-${project.slug}`}>
                         {result}
