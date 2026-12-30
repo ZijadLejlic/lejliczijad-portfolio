@@ -143,7 +143,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # Browser binaries are cached per Playwright version; system libraries are not cacheable,
-      # so on a cache hit only the OS dependencies are installed.
+      # so the OS dependencies are installed every time.
       - name: Read Playwright version
         id: playwright
         run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
@@ -157,11 +157,26 @@ jobs:
 
       - name: Install Playwright browser
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+        run: pnpm exec playwright install ${{ matrix.browser }}
 
+      # Takes under a minute, but apt once hung until the job limit (20 minutes), so a stuck attempt
+      # is stopped and repeated once. The whole command runs as root: `timeout` started by the runner
+      # user could not kill apt, which would keep the package lock and fail the second attempt.
       - name: Install Playwright system dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps ${{ matrix.browser }}
+        env:
+          BROWSER: ${{ matrix.browser }}
+          ATTEMPT_LIMIT: 3m
+        run: |
+          for attempt in 1 2; do
+            if sudo env "PATH=$PATH" timeout --kill-after=10s "$ATTEMPT_LIMIT" \
+              node_modules/.bin/playwright install-deps "$BROWSER"; then
+              exit 0
+            fi
+            echo "::warning::Installing system dependencies failed or hung (attempt $attempt of 2)"
+            # Finish what a stopped attempt left half-configured.
+            sudo dpkg --configure -a || true
+          done
+          exit 1
 
       - name: E2E, overflow and a11y tests
         run: pnpm exec playwright test tests/e2e tests/overflow tests/a11y --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }}
