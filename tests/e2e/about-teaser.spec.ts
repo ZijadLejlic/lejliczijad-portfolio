@@ -6,7 +6,9 @@ test.describe('Home About teaser', () => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto('/');
       const section = page.getByRole('region', { name: 'Meet the developer behind the work' });
-      await expect(section).toContainText('Avicena');
+      await expect(section).toContainText('patient records');
+      // The clinic job is explained on /about only.
+      await expect(section).not.toContainText('Avicena');
       await expect(section.getByRole('img', { name: /^Zijad Lejlić/ })).toHaveAttribute(
         'loading',
         'lazy',
