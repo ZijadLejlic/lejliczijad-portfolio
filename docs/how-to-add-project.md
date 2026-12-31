@@ -121,6 +121,7 @@ Polja koja nisu očigledna:
 | `videos` | videi na samom sajtu (korak 3a); opciono |
 | `featured`, `order` | redoslijed na `/work`: prvo `featured`, pa novija `year`, pa manji `order`, pa naslov |
 | `services` | samo `web-app-development`, `website-development`, `promo-videos`, `educational-videos`, `seo`, `ai-integration` |
+| `problem` | ≤ 200 znakova; obavezno za `full` (Problem u sažetku na vrhu, uz `summary` i `outcome`) |
 | `summary` | ≤ 160 znakova |
 | `seo.title` / `seo.description` | ≤ 60 / 140–160 znakova |
 | `year` | ne smije biti poslije godine `publishedAt` |
@@ -170,9 +171,11 @@ Example Bakery takes cake orders by phone and needed a way to get them in writin
 7. `## Results`
 8. `## Video walkthrough` (opciono)
 
+`Architecture` i `Process` idu u `<Details>` (otvaraju se na klik), a naslov u `<Fragment slot="heading">`; bez toga pada unit test.
+
 Hero, summary, testimonijal i „Next project“ pravi layout iz frontmattera; ne piši ih u tijelu.
 
-Komponente: `Feature`, `Gallery`, `ArchitectureDiagram` ([vodič za dijagrame](design/architecture-diagrams.md)), `BeforeAfter`, `Metric`, `VideoWalkthrough`. Gotov primjer sa svim sekcijama: [`tests/fixtures/case-study/full/body.mdx`](../tests/fixtures/case-study/full/body.mdx) (kopiraj strukturu, ne demo sadržaj). Props: tech.md §5.4.
+Komponente: `Feature`, `Gallery`, `ArchitectureDiagram` ([vodič za dijagrame](design/architecture-diagrams.md)), `BeforeAfter`, `Details`, `Metric`, `VideoWalkthrough`. Gotov primjer sa svim sekcijama: [`tests/fixtures/case-study/full/body.mdx`](../tests/fixtures/case-study/full/body.mdx) (kopiraj strukturu, ne demo sadržaj). Props: tech.md §5.4.
 
 ## 6. Testimonijal i logo (ako postoje)
 

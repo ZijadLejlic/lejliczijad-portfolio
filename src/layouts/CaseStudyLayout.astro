@@ -6,9 +6,11 @@
 // The layout builds the sections
 // that come from frontmatter and other collections; the MDX body (default slot, rendered with
 // CASE_STUDY_MDX_COMPONENTS) tells the story in between:
-//    1 hero (client, outcome, summary, cover)     layout
+//    1 hero (client, brief, cover)                layout; Brief is problem, solution, result and
+//                                                 the call button (P5.UP.11)
 //    2 compact project details                    layout (Summary)
-//    3–10 challenge … video walkthrough           MDX body, `##` headings checked in order
+//    3–10 challenge … video walkthrough           MDX body, `##` headings checked in order;
+//                                                 Architecture and Process open on click (Details)
 //      videos made for the client                layout (`videos`, ADR-029), only when there are any
 //   11 testimonial                                layout (Quote, verbatim from the collection)
 //      related articles                          layout, only when a post links here (P2.SEO.04)
@@ -23,6 +25,7 @@ import type { CollectionEntry } from 'astro:content';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import RelatedArticles from '@/components/blog/RelatedArticles.astro';
 import type { ListedPost } from '@/components/blog/listing';
+import Brief from '@/components/case-study/Brief.astro';
 import Lightbox from '@/components/case-study/Lightbox.astro';
 import ProjectVideos from '@/components/case-study/ProjectVideos.astro';
 import Quote from '@/components/case-study/Quote.astro';
@@ -139,12 +142,18 @@ const jsonLd = caseStudyGraph(
         <Heading level={1} class="case-study__title">
           {project.heading}
         </Heading>
-        <Text size="lead" shield="text" measure class="case-study__outcome">
-          {project.outcome}
-        </Text>
-        <Text tone="muted" shield="muted" measure>
-          {project.summary}
-        </Text>
+        {project.format === 'full' && project.problem ? (
+          <Brief problem={project.problem} solution={project.summary} result={project.outcome} />
+        ) : (
+          <>
+            <Text size="lead" shield="text" measure class="case-study__outcome">
+              {project.outcome}
+            </Text>
+            <Text tone="muted" shield="muted" measure>
+              {project.summary}
+            </Text>
+          </>
+        )}
       </Stack>
       {videoId ? (
         <LiteYouTube
@@ -181,7 +190,7 @@ const jsonLd = caseStudyGraph(
   </Section>
 
   <Section spacing="compact">
-    <div class="case-study__body">
+    <div class:list={['case-study__body', { 'case-study__body--full': project.format === 'full' }]}>
       <slot />
     </div>
   </Section>
@@ -358,6 +367,22 @@ const jsonLd = caseStudyGraph(
   .case-study__body > :global(h2:first-child) {
     padding-block-start: 0;
     margin-block-start: 0;
+    border-block-start: 0;
+  }
+
+  /* Sections that open on click form one ruled list; the heading after it needs no second line. */
+  .case-study__body > :global(details) {
+    margin-block-start: calc(-1 * var(--space-5));
+  }
+
+  .case-study__body > :global(:not(details) + details) {
+    margin-block-start: var(--space-9);
+    border-block-start: var(--border-width) solid var(--color-border-strong);
+  }
+
+  .case-study__body > :global(details + h2) {
+    padding-block-start: 0;
+    margin-block-start: var(--space-7);
     border-block-start: 0;
   }
 

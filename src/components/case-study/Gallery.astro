@@ -23,7 +23,12 @@ const LIST_ROLE = 'list';
 
 <ul role={LIST_ROLE} class="gallery" aria-label={label}>
   {images.map((image) => (
-    <li class="gallery__item">
+    <li
+      class:list={[
+        'gallery__item',
+        { 'gallery__item--portrait': image.src.height > image.src.width },
+      ]}
+    >
       <figure class="gallery__figure">
         <Screenshot
           src={image.src}
@@ -58,6 +63,27 @@ const LIST_ROLE = 'list';
   @media (width >= 41em) {
     .gallery {
       grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    }
+  }
+
+  /* Full case studies are long, so on a phone the screens sit in one row that scrolls sideways
+     (P5.UP.11). Part of the next one stays visible, which shows there is more. */
+  @media (width < 41em) {
+    :global(.case-study__body--full) .gallery {
+      display: flex;
+      align-items: flex-start;
+      overflow-x: auto;
+      scroll-snap-type: inline proximity;
+      scrollbar-width: none;
+    }
+
+    :global(.case-study__body--full) .gallery__item {
+      flex: 0 0 85%;
+      scroll-snap-align: start;
+    }
+
+    :global(.case-study__body--full) .gallery__item--portrait {
+      flex-basis: 60%;
     }
   }
 

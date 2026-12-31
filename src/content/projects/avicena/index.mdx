@@ -25,6 +25,7 @@ stack:
   - PostgreSQL
   - Resend
 cardDescription: Patient records & clinic management
+problem: Patient records lived in paper notebooks and an older program that only worked inside the clinic. The owner had no reports, and billing was added up by hand.
 summary: One system for appointments, patient records, lab orders and reports at a dental clinic, plus the clinic's first public website.
 outcome: Patient records, appointments and lab orders moved from paper into one system, and the clinic's first website brought in about 50 inquiries in three months.
 callQuestion: Still managing records on paper?
@@ -69,6 +70,7 @@ draft: false
 ---
 
 import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.astro';
+import Details from '@/components/case-study/Details.astro';
 import Feature from '@/components/case-study/Feature.astro';
 import Gallery from '@/components/case-study/Gallery.astro';
 import Metric from '@/components/case-study/Metric.astro';
@@ -194,7 +196,12 @@ The screens of the internal system below show invented demo data, not real patie
   ]}
 />
 
+<Details>
+<Fragment slot="heading">
+
 ## Architecture
+
+</Fragment>
 
 The website and the internal system are one Next.js application, written in TypeScript. Supabase provides the PostgreSQL database, sign-in and file storage. Reports, patient records and lab orders are turned into PDFs on the server, and Resend delivers messages from the contact form. The application runs on a server at the clinic.
 
@@ -229,7 +236,14 @@ So I split access by role and by type of data:
   and a dash replaces the rest.
 </Feature>
 
+</Details>
+
+<Details>
+<Fragment slot="heading">
+
 ## Process
+
+</Fragment>
 
 I wrote down the requirements before the code: who does what, what each role may see, and what stays out of scope. The work then went in phases.
 
@@ -240,6 +254,8 @@ I wrote down the requirements before the code: who does what, what each role may
 Some ideas waited on purpose. Online booking was one of them: patients cannot know how long a treatment takes, so reception still sets the start and end of each appointment.
 
 The logo, texts and photos came from the clinic. The rest was my work, and I still maintain the system.
+
+</Details>
 
 ## Results
 

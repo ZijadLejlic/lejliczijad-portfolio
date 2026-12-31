@@ -26,6 +26,7 @@ stack:
   - Resend
   - Vercel
 cardDescription: Fuel inventory across six stations
+problem: Sales were written down by hand, records lived in Excel and Word, and drivers could not find fuel prices online.
 summary: 'A website and an internal system for a gas station network: fuel prices online, and stock, orders, sales and debts in one place.'
 outcome: Fuel prices are now online for drivers, and the team runs stock, orders, sales and debts from one place.
 callQuestion: Managing inventory across multiple locations?
@@ -48,6 +49,7 @@ draft: false
 ---
 
 import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.astro';
+import Details from '@/components/case-study/Details.astro';
 import Feature from '@/components/case-study/Feature.astro';
 import Gallery from '@/components/case-study/Gallery.astro';
 
@@ -179,7 +181,12 @@ The screens of the internal system below show invented demo data, not real stock
   ]}
 />
 
+<Details>
+<Fragment slot="heading">
+
 ## Architecture
+
+</Fragment>
 
 The website and the internal system are one Next.js application, written in TypeScript. Supabase provides the PostgreSQL database and sign-in, and row-level security in the database decides what each role can read and change. Reports are generated as PDFs, Resend sends email, and the application is deployed on Vercel.
 
@@ -195,13 +202,22 @@ It is the same stack I used for [Avicena](/work/avicena), so I could move quickl
 
 I wrote unit tests for debt calculations and goods-order logic separately from the interface. Changes to these rules can be checked without going through the admin screens.
 
+</Details>
+
+<Details>
+<Fragment slot="heading">
+
 ## Process
+
+</Fragment>
 
 The work went in steps, starting with what the public sees.
 
 1. **The public website.** Stations, fuel prices and the contact form.
 2. **The core of the system.** Pricing, fuel orders with debts, and stock, followed by a role for each group of users.
 3. **Daily routine.** Meetings and notifications, goods ordering from the stations and the accounting role.
+
+</Details>
 
 ## Before and after
 

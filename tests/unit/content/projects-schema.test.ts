@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CARD_DESCRIPTION_MAX,
   HEADING_MAX,
+  PROBLEM_MAX,
   projectIdFromEntry,
   projectSchema,
   SEO_DESCRIPTION_MAX,
@@ -33,6 +34,7 @@ const valid = () => ({
   services: ['web-app-development'],
   stack: ['Laravel', 'Vue'],
   cardDescription: 'Patient records and appointments',
+  problem: 'What hurt before the project.',
   summary: 'Short summary of the project.',
   outcome: 'One-sentence outcome.',
   callQuestion: 'Still doing this by hand?',
@@ -64,6 +66,13 @@ function issues(input: Input) {
 const paths = (input: Input) => issues(input).map((issue) => issue.path);
 
 describe('projects schema', () => {
+  it('requires a short problem sentence for full case studies only (P5.UP.11)', () => {
+    const { problem: _problem, ...without } = valid();
+    expect(paths(without)).toEqual(['problem']);
+    expect(paths({ ...without, format: 'short' })).toEqual([]);
+    expect(paths({ ...valid(), problem: 'x'.repeat(PROBLEM_MAX + 1) })).toEqual(['problem']);
+  });
+
   it('accepts a complete project and coerces dates', () => {
     const result = schema.safeParse({
       ...valid(),

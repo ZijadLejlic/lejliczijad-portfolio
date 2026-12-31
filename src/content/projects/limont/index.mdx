@@ -28,6 +28,7 @@ stack:
   - Resend
   - Vercel
 cardDescription: Invoicing & delivery note management
+problem: Invoices and delivery notes were made by hand with older software, and customers had no easy way to ask for a quote online.
 summary: 'A public website with quote requests, and an internal system that issues invoices and delivery notes as PDFs.'
 outcome: Customers can request a quote online, and the office creates and tracks invoices and delivery notes in one system.
 callQuestion: Still writing invoices and delivery notes by hand?
@@ -59,6 +60,7 @@ draft: false
 ---
 
 import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.astro';
+import Details from '@/components/case-study/Details.astro';
 import Feature from '@/components/case-study/Feature.astro';
 import Gallery from '@/components/case-study/Gallery.astro';
 
@@ -167,7 +169,12 @@ The screens of the internal system below show invented demo data, not real clien
   ]}
 />
 
+<Details>
+<Fragment slot="heading">
+
 ## Architecture
+
+</Fragment>
 
 The website and the internal system are one Next.js application, written in TypeScript. Clients and documents are stored in a PostgreSQL database in Supabase. Products and projects are typed files in the code, so the website needs no separate content system. The PDFs are generated on the server, Resend sends the inquiry emails, and the application is deployed on Vercel.
 
@@ -181,11 +188,20 @@ The database accepts requests only from the server, never directly from a browse
 
 The old addresses redirect to the new pages, and the site has a sitemap and structured data for search engines.
 
+</Details>
+
+<Details>
+<Fragment slot="heading">
+
 ## Process
+
+</Fragment>
 
 I started from written requirements and a content plan, and shared a live preview while the website was being built.
 
 The internal system came after the website. I then adjusted it to the way the office works: a client can be saved without a full address, a document can be deleted, and its number can be used again.
+
+</Details>
 
 ## Before and after
 

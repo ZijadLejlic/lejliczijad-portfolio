@@ -27,6 +27,7 @@ stack:
   - Resend
   - Vercel
 cardDescription: Construction site & equipment tracking
+problem: Job sites and materials were tracked on paper and in Excel and Word, and the company had no website.
 summary: 'A website that brings in inquiries, and an internal system for job sites, material stock, vehicles and reminders.'
 outcome: Customers can see services and prices and send an inquiry, and the team tracks job sites, stock and vehicles in one place.
 callQuestion: Tracking job sites and equipment by hand?
@@ -58,6 +59,7 @@ draft: false
 ---
 
 import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.astro';
+import Details from '@/components/case-study/Details.astro';
 import Feature from '@/components/case-study/Feature.astro';
 import Gallery from '@/components/case-study/Gallery.astro';
 
@@ -180,7 +182,12 @@ The screens of the internal system below show invented demo data, not real clien
   ]}
 />
 
+<Details>
+<Fragment slot="heading">
+
 ## Architecture
+
+</Fragment>
 
 The website and the internal system are one Next.js application, written in TypeScript. Supabase provides the PostgreSQL database, sign-in and file storage. The admin can be installed on a phone as a web app. Resend sends the email notices, work orders are turned into PDFs on the server, and the application is deployed on Vercel. Website analytics do not use cookies.
 
@@ -196,11 +203,20 @@ Internal rates and purchase prices are kept away from the driver role by row-lev
 
 The public site uses static generation and on-demand revalidation. Content updates can refresh the affected public pages without rendering every page from scratch on each visit.
 
+</Details>
+
+<Details>
+<Fragment slot="heading">
+
 ## Process
+
+</Fragment>
 
 The website and its admin came first, so the owner could publish services, materials and vehicles.
 
 The internal system followed as a separate phase, with written requirements for who does what and what each role may see. Job sites came before the fleet and stock, because stock depends on what the job sites use. I also wrote automated tests that check the access rules for every role in the database.
+
+</Details>
 
 ## Before and after
 

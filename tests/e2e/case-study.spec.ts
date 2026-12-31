@@ -22,6 +22,12 @@ test('renders all sections of a full case study in order', async ({ page }) => {
       );
     }),
   ).toBe(true);
+  const brief = page.locator('.brief');
+  await expect(brief.locator('dt')).toHaveText(['Problem', 'Solution', 'Result']);
+  await expect(brief.getByRole('link', { name: 'Book a free intro call' })).toHaveAttribute(
+    'data-cal-embed',
+    /cal\.com/,
+  );
   await expect(page.getByRole('region', { name: 'Project summary' })).not.toContainText(
     'Demo result sentence for the summary card.',
   );
@@ -62,6 +68,25 @@ test('renders all sections of a full case study in order', async ({ page }) => {
     '/work/demo-booking',
   );
   await expect(page.getByRole('link', { name: 'All projects' })).toHaveAttribute('href', '/work');
+});
+
+test('opens Architecture and Process on click, with the text always in the HTML', async ({
+  page,
+}) => {
+  await page.goto(PAGE);
+  const text = page.getByText('Demo paragraph on why the stack was chosen.');
+  await expect(text).toHaveCount(1);
+  await expect(text).toBeHidden();
+  const summary = page.locator('summary', { hasText: 'Architecture' });
+  await summary.click();
+  await expect(text).toBeVisible();
+  await summary.press('Enter');
+  await expect(text).toBeHidden();
+
+  const step = page.getByText('Demo step one: sketches.');
+  await expect(step).toBeHidden();
+  await page.locator('summary', { hasText: 'Process' }).press('Enter');
+  await expect(step).toBeVisible();
 });
 
 // The cover (or the video poster made from it) is the mobile LCP (P3.PERF.12). If the preload and
@@ -190,6 +215,14 @@ test('emits one JSON-LD graph with the project, breadcrumb and page nodes (P1.WO
 test.describe('case study without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
+  test('opens Architecture on click', async ({ page }) => {
+    await page.goto('/work/avicena');
+    const heading = page.getByRole('heading', { name: 'One codebase for the public site' });
+    await expect(heading).toBeHidden();
+    await page.locator('summary', { hasText: 'Architecture' }).click();
+    await expect(heading).toBeVisible();
+  });
+
   test('shows the outcome and a keyboard-accessible next project', async ({ page }) => {
     await page.goto('/work/avicena');
     await expect(page.locator('main h1')).toHaveText('Avicena: dental clinic management system');
@@ -240,6 +273,8 @@ test.describe('larger screenshots', () => {
   test('are larger than on the page for every screenshot of a project', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/work/avicena');
+    // One screenshot sits in Architecture, which is closed until it is opened.
+    await page.locator('summary', { hasText: 'Architecture' }).click();
     const dialog = page.getByRole('dialog', { name: 'Larger image' });
     const links = await page.getByRole('link', { name: /^View larger image:/ }).all();
     expect(links.length).toBeGreaterThan(0);

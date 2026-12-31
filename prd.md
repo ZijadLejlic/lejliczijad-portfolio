@@ -227,13 +227,13 @@ Sekcije, redom:
 
 ### 7.3 Case study `/work/[slug]`
 **Pun case study** (Avicena, Karamujić Petrol, Limont, KP Bau, Rezervacija):
-1. **Hero:** kratak naziv klijenta kao naslov, namjena projekta, jednorečenični ishod, kontekst i velika slika ili video.
+1. **Hero:** kratak naziv klijenta kao naslov, namjena projekta, sažetak (Problem · Solution · Result) s dugmetom "Book a free intro call" i velika slika ili video.
 2. **Summary kartica:** Client · Industry · Services · Timeline · Role · Live link; Stack je sekundarni red, a ključni rezultat je već u heroju.
 3. **The challenge:** kako je klijent radio prije i u čemu je bio problem.
 4. **Who uses it & how:** korisnici, uloge, tipičan dan s aplikacijom.
 5. **The solution:** ključne funkcionalnosti (3–6 blokova sa screenshotom).
-6. **Architecture:** dijagram (SVG) + stack + zašto je izabran.
-7. **Process:** skice, wireframes, iteracije, odluke.
+6. **Architecture** (otvara se na klik)**:** dijagram (SVG) + stack + zašto je izabran.
+7. **Process** (otvara se na klik)**:** skice, wireframes, iteracije, odluke.
 8. **Before / after:** slider za poređenje ili dvije kolone.
 9. **Results:** brojke (okvirne su označene sa "~"), kvalitativni ishodi.
 10. **Video walkthrough:** video na klik + transkript (sklopivi).
@@ -880,7 +880,7 @@ Svaka stranica usluge:
 - [x] **P5.UP.08** Kalkulator: uži rasponi i novi minimum. Gornja granica najviše oko 2x veća od donje. Minimum za Business website podigni na €2,000. Landing page ostaje posebna, jeftinija stavka. Obračun je na serveru (`/api/estimate`). Dodaj testove za tipične kombinacije. · Ko: A · Gotovo kad: aplikacija s 3 vrste korisnika, prijavom i adminom daje oko €8,000–16,000. · Težina: srednja · Sonnet 5.6, high (agent: claude, 2026-12-31) · Brojke su u privatnom `content/intake/pricing.json`. **Pri objavi Faze 5** ponovo postaviti tajnu `ESTIMATE_PRICING` u produkciji (secrets-rotation.md §4.8); do tada kalkulator uživo pokazuje stare raspone. Ispod oko €2,000 raspon može biti do 2,7x zbog zaokruživanja na €250.
 - [x] **P5.UP.09** Cijene na stranicama usluga i u FAQ. Umjesto "Every project is different. Book a call" napiši "Web apps from €6,000" i "Business websites from €2,000", uz link na kalkulator. Uskladi FAQ odgovore o cijeni. · Ko: A · Zavisi: P5.UP.08 · Gotovo kad: nijedna stranica ne protivrječi kalkulatoru. · Težina: laka · Sonnet 5.6, low (agent: claude, 2026-12-31) · Javne su samo te dvije cijene ([ADR-030](docs/adr/030-public-starting-prices.md)); ostale usluge nemaju početnu cijenu.
 - [x] **P5.UP.10** PDF vodič uskladi s novim cijenama. Vodič "How Much Does a Custom Web App Cost in 2027?" sadrži Zijadove raspone cijena. Uporedi ih s novim kalkulatorom i ispravi razlike. · Ko: A · Zavisi: P5.UP.08 · Gotovo kad: vodič, kalkulator i stranice usluga govore isto. · Težina: srednja · Sonnet 5.6, medium (agent: claude, 2026-12-31) · Tekst je u privatnom repou. **Pri objavi Faze 5** ponovo generisati oba PDF-a (`pnpm pdf:guide`) i postaviti ih u R2; do tada se šalje stari vodič.
-- [ ] **P5.UP.11** Case studies: sažetak gore, detalji na klik. Na vrhu problem, rješenje, rezultat i poziv na razgovor. Architecture i Process se otvaraju na klik. Tekst mora ostati u HTML-u zbog Googlea. Primijeni na svih 5 punih case studyja. · Ko: A · Gotovo kad: Avicena na telefonu je znatno kraća (sad oko 20 ekrana), a ništa nije izbrisano. · Težina: srednja do teška · Sonnet 5.6, high
+- [x] **P5.UP.11** Case studies: sažetak gore, detalji na klik. Na vrhu problem, rješenje, rezultat i poziv na razgovor. Architecture i Process se otvaraju na klik. Tekst mora ostati u HTML-u zbog Googlea. Primijeni na svih 5 punih case studyja. · Ko: A · Gotovo kad: Avicena na telefonu je znatno kraća (sad oko 20 ekrana), a ništa nije izbrisano. · Težina: srednja do teška · Sonnet 5.6, high (agent: claude, 2026-12-31) · Avicena na 390x664 je s 22,2 na oko 16,5 ekrana. Uz Architecture i Process na klik, galerija je na telefonu jedan red koji se pomjera u stranu. Novo polje `problem` (5 rečenica) Zijad treba pregledati.
 - [ ] **P5.UP.12** Avicena i About: jasno reci svoju ulogu. U case study Avicene dodaj: "I have been the clinic's IT administrator since 2020, so I built the system around work I see every day." Na About vremensku liniju dodaj kao prvu stavku "Freelance Full-Stack Developer, 2024 – present". · Ko: A · Gotovo kad: obje stranice pričaju istu priču. · Težina: laka · Sonnet 5.6, low
 - [ ] **P5.UP.13** Četiri izjave na početnoj. Avicena, Karamujić Petrol, Limont i Rezervacija; ostale dvije ostaju u svojim case studyjima. Oznaku "English translation" spusti ispod citata i sakrij sivi scrollbar. · Ko: A · Gotovo kad: brojač kaže "of 4", a strelice i tastatura rade. · Težina: laka · Haiku 5.5, medium
 - [ ] **P5.UP.14** Sitne ispravke sadržaja. Rezervacija dobija oznaku "In preview" umjesto "Live". Naslov "Work I have shipped" zamijeni sa "Selected work" ili sličnim. Blog ukloni iz footera i sitemapa i stavi `noindex` dok nema članaka. U footer dodaj Contact i email. · Ko: A · Gotovo kad: nijedna tvrdnja na sajtu nije netačna i nema linka na praznu stranicu. · Težina: laka · Haiku 5.5, medium

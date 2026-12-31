@@ -23,6 +23,7 @@ export const DEMO_PROJECT: Project = {
   services: ['web-app-development', 'seo'],
   stack: ['Astro', 'TypeScript', 'PostgreSQL'],
   cardDescription: 'Clinic appointments and patient records',
+  problem: 'Demo problem sentence: what hurt before the project.',
   summary: 'Demo summary of the project in one or two sentences, shown under the title.',
   outcome: 'Demo result sentence for the summary card.',
   callQuestion: 'Still tracking appointments on paper?',

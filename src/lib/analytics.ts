@@ -16,7 +16,8 @@ export type CtaLocation =
   | 'final-cta'
   | 'estimate'
   | 'about'
-  | 'case-study';
+  | 'case-study'
+  | 'case-study-brief';
 
 /** Every event and the properties it must carry (`Record<never, never>` = none). */
 export interface AnalyticsEvents {

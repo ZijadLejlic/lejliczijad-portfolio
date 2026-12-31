@@ -1,0 +1,38 @@
+---
+// A case study section that opens on click (P5.UP.11). Native <details>: the text is always in the
+// HTML, so search engines and find-in-page reach it, and it works without JavaScript. The `heading`
+// slot takes the section's `##`, which stays a real h2 and keeps its place in the outline.
+import Icon from '@/components/ui/Icon.astro';
+import '@/styles/accordion.css';
+
+if (!Astro.slots.has('heading'))
+  throw new Error('Details needs a `heading` slot with a ## heading.');
+---
+
+<details class="accordion__item case-study-details">
+  <summary class="accordion__summary">
+    <slot name="heading" />
+    <Icon name="chevron-down" class="accordion__icon" />
+  </summary>
+  <div class="case-study-details__panel">
+    <slot />
+  </div>
+</details>
+
+<style>
+  .case-study-details__panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-inline-size: 0;
+    padding-block: var(--space-3) var(--space-6);
+  }
+
+  .case-study-details__panel > :global(*) {
+    min-inline-size: 0;
+  }
+
+  .case-study-details__panel > :global(h3) {
+    margin-block-start: var(--space-6);
+  }
+</style>
