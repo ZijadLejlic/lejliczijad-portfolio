@@ -247,6 +247,24 @@ describe('attachAdaptiveQuality', () => {
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ from: 'high', to: 'medium' }));
   });
 
+  it('learns nothing from frames that draw nothing', () => {
+    const fake = fakeLoop();
+    const setQuality = vi.fn();
+    let idle = true;
+    attachAdaptiveQuality({
+      loop: fake.loop,
+      renderer: target(setQuality),
+      initial: 'high',
+      isMobile: false,
+      idle: () => idle,
+    });
+    feed(fake, 20, 5);
+    expect(setQuality).not.toHaveBeenCalled();
+    idle = false;
+    feed(fake, 20, 2.1);
+    expect(setQuality).toHaveBeenCalledWith('medium');
+  });
+
   it('hands static to the owner and stops listening', () => {
     const fake = fakeLoop();
     const setQuality = vi.fn();

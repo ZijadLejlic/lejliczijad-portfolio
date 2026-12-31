@@ -1,6 +1,6 @@
 // The hero head (P1.HOME.02, tech.md §7.1 step 5): draws face.bin inside the box of the page's face
-// anchor (`[data-fx-face]`, only the Home hero has one). The head loads the first time an anchor is
-// on the page, after the vortex already runs (so after LCP), and stays in memory for the visit; on
+// anchor (`[data-fx-face]`: the Home hero, and the page shape on About, P5.UP.15). The head loads
+// the first time an anchor is on the page, after the vortex already runs (so after LCP), and stays in memory for the visit; on
 // pages without an anchor it is just hidden.
 //
 // The canvas is fixed and the anchor scrolls with the page, so placing the head on the anchor's box

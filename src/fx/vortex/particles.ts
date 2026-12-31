@@ -19,6 +19,7 @@ import {
 import type { StateController } from '../core/state';
 import fragmentShader from '../shaders/vortex-points.frag.glsl?raw';
 import orbitShader from '../shaders/home-orbit.glsl?raw';
+import shapesShader from '../shaders/page-shapes.glsl?raw';
 import vertexShader from '../shaders/vortex-points.vert.glsl?raw';
 import type { ProjectPictures } from '../pictures/pictures';
 import type { createOrbit } from './orbit';
@@ -101,6 +102,12 @@ function createGeometry(size: SimulationSize): BufferGeometry {
   return geometry;
 }
 
+/**
+ * The particles have two programs with the same uniforms: Home's sections, and the shapes of the
+ * other pages (P5.UP.15). One program with both would take seconds to compile on Direct3D.
+ */
+export type ParticleProgram = 'home' | 'page';
+
 export interface VortexParticlesOptions {
   orbit?: ReturnType<typeof createOrbit>['uniforms'];
   /** The project pictures the Home Orbit builds (P1.FX.25). */
@@ -108,12 +115,29 @@ export interface VortexParticlesOptions {
   simulation: Pick<VortexSimulation, 'size' | 'generation' | 'positionTexture'>;
   /** FX state, for `uDim`. Without one the vortex is not dimmed. */
   state?: Pick<StateController, 'writeUniforms'>;
+  /**
+   * Compiles the program of these points without blocking the page and resolves when it can draw
+   * (three's `compileAsync`). Without it a program compiles when it draws for the first time.
+   */
+  compile?: (points: Points) => Promise<unknown>;
 }
 
 export interface VortexParticles {
   /** Add this to the scene. It moves and rotates like any object (the disk's tilt is the owner's). */
   readonly points: Points<BufferGeometry, ShaderMaterial>;
-  /** Call once per frame before rendering: picks up the latest positions and geometry size. */
+  /** True once there are positions to draw and a program to draw them with. */
+  readonly ready: boolean;
+  /**
+   * Switches to this program. While it still compiles the answer is false and the other one stays
+   * on; only what both draw, the plain vortex (uOrbit = 0), is right then.
+   */
+  use: (program: ParticleProgram) => boolean;
+  /** Compiles both programs, so the first visit to another kind of page does not wait for one. */
+  prepare: () => void;
+  /**
+   * Call once per frame before rendering: picks up the latest positions and geometry size. An
+   * intensity of 0 draws nothing.
+   */
   update: (pixelRatio: number, intensity?: number) => void;
   /**
    * Depth tests the particles against the hero head, whose occluder (P1.FACE.07) then hides the
@@ -149,35 +173,71 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
     uColorGrey: { value: new Vector3(...hexToRgb(PARTICLE_COLORS.grey)) },
     uColorAccent: { value: new Vector3(...hexToRgb(PARTICLE_COLORS.accent)) },
   };
-  const material = new ShaderMaterial({
-    uniforms,
-    vertexShader: orbitShader + vertexShader,
-    fragmentShader,
-    transparent: true,
-    depthWrite: false,
-    // Off until something in the scene writes depth: the hero head's occluder (setBehindHead) or a
-    // project picture (setBehindPicture).
-    depthTest: false,
-    blending: AdditiveBlending,
-  });
-  // three binds `position` to attribute 0 by default; the shader never reads it, and Firefox warns
-  // about binding an attribute that does not exist. `reference` is the one every vertex uses.
-  material.index0AttributeName = 'reference';
+  const createMaterial = (program: ParticleProgram): ShaderMaterial => {
+    const material = new ShaderMaterial({
+      uniforms,
+      defines: program === 'page' ? { PAGE_SHAPE: 1 } : {},
+      vertexShader: orbitShader + shapesShader + vertexShader,
+      fragmentShader,
+      transparent: true,
+      depthWrite: false,
+      // Off until something in the scene writes depth: the hero head's occluder (setBehindHead) or
+      // a project picture (setBehindPicture).
+      depthTest: false,
+      blending: AdditiveBlending,
+    });
+    // three binds `position` to attribute 0 by default; the shader never reads it, and Firefox warns
+    // about binding an attribute that does not exist. `reference` is the one every vertex uses.
+    material.index0AttributeName = 'reference';
+    return material;
+  };
+  const materials: Readonly<Record<ParticleProgram, ShaderMaterial>> = {
+    home: createMaterial('home'),
+    page: createMaterial('page'),
+  };
 
   let generation = simulation.generation;
   let size = simulation.size;
   let behindHead = false;
   let behindPicture = false;
   const syncDepthTest = (): void => {
-    material.depthTest = behindHead || behindPicture;
+    materials.home.depthTest = materials.page.depthTest = behindHead || behindPicture;
   };
   if (options.orbit) options.orbit.uOrbitGain.value = orbitGain(size);
-  const points = new Points(createGeometry(size), material);
+  const points = new Points(createGeometry(size), materials.home);
   // Positions come from a texture, so three's bounding sphere (all zeros) means nothing.
   points.frustumCulled = false;
 
+  const { compile } = options;
+  const asked = new Set<ParticleProgram>();
+  const compiled = new Set<ParticleProgram>(compile ? [] : ['home', 'page']);
+  const ask = (program: ParticleProgram): void => {
+    if (!compile || asked.has(program)) return;
+    asked.add(program);
+    const done = (): void => {
+      compiled.add(program);
+    };
+    // A program that failed is reported by three when it draws; waiting for it would hide that.
+    compile(new Points(points.geometry, materials[program])).then(done, done);
+  };
+  const isCompiled = (): boolean =>
+    compiled.has(points.material === materials.home ? 'home' : 'page');
+
   return {
     points,
+    get ready() {
+      return simulation.positionTexture !== null && isCompiled();
+    },
+    use(program) {
+      ask(program);
+      if (!compiled.has(program)) return false;
+      points.material = materials[program];
+      return true;
+    },
+    prepare() {
+      ask('home');
+      ask('page');
+    },
     update(pixelRatio, intensity = 1) {
       if (simulation.generation !== generation) {
         generation = simulation.generation;
@@ -189,8 +249,8 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
         }
       }
       state?.writeUniforms(uniforms);
-      // Nothing to draw while the simulation is (re)building.
-      points.visible = simulation.positionTexture !== null;
+      // Nothing to draw while the simulation is (re)building or the program compiles.
+      points.visible = simulation.positionTexture !== null && isCompiled() && intensity > 0;
       uniforms.texturePosition.value = simulation.positionTexture;
       uniforms.uPixelRatio.value = pixelRatio;
       uniforms.uOpacity.value = PARTICLE_LOOK.OPACITY * intensity;
@@ -205,7 +265,8 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
     },
     dispose() {
       points.geometry.dispose();
-      material.dispose();
+      materials.home.dispose();
+      materials.page.dispose();
       points.removeFromParent();
     },
   };

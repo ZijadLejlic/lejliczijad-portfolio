@@ -8,6 +8,9 @@
 // swing to the same side on the way, so the change reads as one turn of the vortex. Blending the
 // positions of all sections at once (P1.FX.22) pulled the particles through one point.
 //
+// The pages other than Home draw one shape with the same pass (page-shapes.glsl, P5.UP.15). That is a
+// second program with PAGE_SHAPE defined, so each of the two compiles without the other's code.
+//
 // Uniforms: uOrbit (1 = Orbit, 0 = the simulation, for a route transition), uOrbitTime,
 //           uOrbitSize (viewport, CSS px), uOrbitMouse (px, z = strength), uOrbitGain (brightness
 //           for tiers with fewer particles), uFrames (centre and size of each section's anchor,
@@ -20,6 +23,8 @@
 //           CSS px), uClientWay (angle of the first logo, number of logos, half width of one). The project pictures (P1.FX.25, src/fx/pictures): uPictures
 //           (1 = drawn on the canvas), uPictureA, uPictureB, uPictureChange, uPictureShown (see
 //           project-picture.frag.glsl), uPicturePanel (plane px → page px), uPictureSize (px).
+//           With PAGE_SHAPE: uFrom is the shape's index in PAGE_SHAPES (src/fx/shapes/anchor.ts),
+//           uScatter how much of it is dust, uCalm 1 on the low tier (hardly any movement).
 uniform float uOrbit;
 uniform float uOrbitTime;
 uniform vec2 uOrbitSize;
@@ -48,6 +53,8 @@ uniform vec2 uPictureSize;
 uniform mat4 uPicturePanel;
 uniform sampler2D uPictureA;
 uniform sampler2D uPictureB;
+uniform float uScatter;
+uniform float uCalm;
 
 varying float vSoft;
 // A colour of its own instead of white, grey and blue: rgb premultiplied by a.
@@ -573,9 +580,18 @@ Grain orbitShape(int section, vec4 a, vec4 b) {
   return g;
 }
 
+// The shapes of the other pages and how they come apart (page-shapes.glsl). They are a program of
+// their own (PAGE_SHAPE): both sets together would take the graphics driver twice as long to compile.
+Grain pageShape(int shape, vec4 a, vec4 b);
+void scatterGrain(inout Grain g, vec4 a, vec4 b);
+
 void applyOrbit(vec2 id, float life, float pixelRatio, inout float white, inout float accent, inout float alpha) {
   vec4 a = orbitHash(id + 3.7);
   vec4 b = orbitHash(id.yx + 71.9);
+#ifdef PAGE_SHAPE
+  Grain g = pageShape(uFrom, a, b);
+  if (uScatter > 0.0) scatterGrain(g, a, b);
+#else
   Grain g = orbitShape(uFrom, a, b);
   if (uMix > 0.0) {
     Grain next = orbitShape(uTo, a, b);
@@ -597,6 +613,7 @@ void applyOrbit(vec2 id, float life, float pixelRatio, inout float white, inout 
     g.size = mix(g.size, next.size, e);
     g.tint = mix(g.tint, next.tint, e);
   }
+#endif
 
   // CSS px → world: the camera looks down −z at the page's plane through the origin.
   float cameraZ = cameraPosition.z;
@@ -607,12 +624,17 @@ void applyOrbit(vec2 id, float life, float pixelRatio, inout float white, inout 
 
   vec2 px = (clip.xy / max(clip.w, 0.001) * vec2(0.5, -0.5) + 0.5) * uOrbitSize;
   vec2 offset = px - uOrbitMouse.xy;
+#ifdef PAGE_SHAPE
+  // Nor does a drawing; on the low tier it does not move at all.
+  float still = mix(0.7, 1.0, uCalm);
+#else
   // The process path never opens under the mouse, because it has to lead to the steps. Neither does
   // the ring around the button, where the mouse is on its way to a click.
   float still = uFrom == 3 ? 1.0 - uMix : (uTo == 3 ? uMix : 0.0);
   // A sign gives way only a little, or its straight lines would bend out of shape.
   still = max(still, 0.75 * (uFrom == 2 ? 1.0 - uMix : (uTo == 2 ? uMix : 0.0)));
   still = max(still, uGather * step(b.y, BUTTON_SHARE));
+#endif
   float push = uOrbitMouse.z * exp(-dot(offset, offset) / 11200.0) * (1.0 - still);
   vec2 shift = push * (offset + vec2(offset.y, -offset.x)) * 0.64;
   clip.xy += shift / uOrbitSize * vec2(2.0, -2.0) * clip.w;

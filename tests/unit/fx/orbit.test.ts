@@ -421,7 +421,8 @@ describe('Home background intensity', () => {
     expect(sample(4000)).toBeGreaterThan(reading);
     expect(sample(0)).toBeCloseTo(hero);
     expect(sample(0, 375)).toBeCloseTo(0.6);
+    // Any other page: no particles at rest (P5.UP.15).
     vi.stubGlobal('document', { body: {}, querySelector: () => null, querySelectorAll: () => [] });
-    expect(sample(0)).toBe(1);
+    expect(sample(0)).toBe(0);
   });
 });

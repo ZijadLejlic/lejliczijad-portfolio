@@ -1,12 +1,22 @@
 // Home uses the existing draw pass (P1.FX.22). This module reads where the sections are; the vertex
 // shader (home-orbit.glsl) places the particles around them in CSS px and projects them with the FX
 // camera, so the ring shares its depth with the hero head (P1.FX.23).
+// The same pass draws the shape of any other page (P5.UP.15, src/fx/shapes): one box, one shape and
+// how much of it is dust. A page without a shape has no particles, except during a page transition.
 import { Vector2, Vector3, Vector4 } from 'three';
 
 import type { PointerSnapshot } from '../core/input';
 import type { FrameInfo } from '../core/loop';
 import type { StageBox } from '../flight/stage';
 import { createPictureMorph } from '../pictures/morph';
+import {
+  PAGE_SHAPES,
+  parsePageShape,
+  SHAPE_ANCHOR_ATTRIBUTE,
+  type PageShapeName,
+} from '../shapes/anchor';
+import { createPageShapeMotion, shapeScatter } from '../shapes/page-shape';
+import type { VortexParticles } from './particles';
 import type { ViewportSize } from './shields';
 
 const SECTIONS = ['hero', 'work', 'services', 'process', 'contact'] as const;
@@ -27,6 +37,15 @@ const INTENSITY = {
   reading: 0.3,
 } as const;
 const GAINS = [...SECTIONS.map((name) => INTENSITY[name]), INTENSITY.flight, INTENSITY.clients];
+const PAGE_SHAPE_GAIN: Readonly<Record<PageShapeName, number>> = {
+  head: INTENSITY.hero,
+  windows: 0.8,
+  vortex: 1,
+};
+/** On a page without a shape the vortex of a page transition is at full brightness from here on. */
+const TRANSITION_FULL = 0.5;
+/** Shapes move this much slower on the low tier. */
+const CALM_SPEED = 0.35;
 const MOBILE_WIDTH = 375;
 const TABLET_WIDTH = 768;
 const MOBILE_GAIN = 0.8;
@@ -133,14 +152,18 @@ export function createOrbit(
     uFlight: { value: 0 },
     uClients: { value: new Vector4(0, 0, 1, 1) },
     uClientWay: { value: new Vector3(0, 1, 0) },
+    uScatter: { value: 0 },
+    uCalm: { value: 0 },
   };
   function readPage() {
     const button = document.querySelector('[data-orbit="contact"] [data-magnetic]');
     const clients = document.querySelector('[data-orbit="clients"]');
     const anchors = SECTIONS.map((id) => document.querySelector(`[data-orbit="${id}"]`));
+    const shapeAnchor = document.querySelector(`[${SHAPE_ANCHOR_ATTRIBUTE}]`);
     return {
       body: document.body,
       anchors,
+      shapeAnchor,
       sections: anchors.map((a) => a?.closest('section')),
       clients,
       clientSection: clients?.closest('section'),
@@ -158,6 +181,38 @@ export function createOrbit(
   let position: number | null = null;
   let flying = false;
   let intensity = 1;
+  let brightness = 1;
+  let calm = false;
+  const shapeMotion = createPageShapeMotion();
+  /** No shape: the particles only show as the vortex of a page transition. */
+  function updateBare(attract: number) {
+    uniforms.uOrbit.value = 0;
+    brightness = Math.min(attract / TRANSITION_FULL, 1);
+  }
+  /** The shape of a page that is not Home, if it has one. */
+  function updateShape(delta: number, attract: number) {
+    const { shapeAnchor } = page;
+    const name = parsePageShape(shapeAnchor?.getAttribute(SHAPE_ANCHOR_ATTRIBUTE));
+    if (!shapeAnchor || !name) {
+      updateBare(attract);
+      return;
+    }
+    if (name === 'vortex') {
+      uniforms.uOrbit.value = 0;
+      brightness = 1;
+      return;
+    }
+    const box = shapeAnchor.getBoundingClientRect();
+    frames[0]?.set(box.left + box.width / 2, box.top + box.height / 2, box.width, box.height);
+    const { scrollY } = window;
+    const scatter = shapeMotion.step(shapeScatter(scrollY, box.bottom + scrollY), delta);
+    uniforms.uScatter.value = scatter;
+    uniforms.uCalm.value = Number(calm);
+    uniforms.uFrom.value = PAGE_SHAPES.indexOf(name);
+    uniforms.uOrbit.value = 1 - attract;
+    const gone = scatter >= 1 && attract <= 0;
+    brightness = gone ? 0 : 1 + (PAGE_SHAPE_GAIN[name] - 1) * (1 - attract);
+  }
   /** Reads the ring from its first logo, which CSS moves (Clients.astro), so both stay together. */
   function updateClients(ring: Element) {
     const [first] = page.logos;
@@ -202,19 +257,16 @@ export function createOrbit(
     { width, height }: ViewportSize,
     scroll: number,
     attract: number,
+    use: VortexParticles['use'] = () => true,
   ) {
     if (page.body !== document.body) {
       page = readPage();
       position = null;
+      shapeMotion.reset();
     }
-    if (!page.anchors[0]) {
-      intensity = 1;
-      uniforms.uOrbit.value = 0;
-      return;
-    }
+    const home = Boolean(page.anchors[0]);
     const blend = 1 - Math.exp(-FOLLOW * delta);
-    uniforms.uOrbit.value = 1 - attract;
-    uniforms.uOrbitTime.value += delta * (1 + scroll * 2);
+    uniforms.uOrbitTime.value += delta * (1 + scroll * 2) * (calm && !home ? CALM_SPEED : 1);
     uniforms.uOrbitSize.value.set(width, height);
     const mouse = uniforms.uOrbitMouse.value;
     if (pointer.present) {
@@ -223,6 +275,17 @@ export function createOrbit(
       mouse.y += (((1 - pointer.ndcY) * height) / 2 - mouse.y) * lag;
     }
     mouse.z += (Number(pointer.present) - mouse.z) * blend;
+    if (!use(home ? 'home' : 'page')) {
+      // The shapes of this page still compile; they come in from the dark once they can be drawn.
+      updateBare(attract);
+      intensity = 0;
+      return;
+    }
+    if (!home) {
+      updateShape(delta, attract);
+      return;
+    }
+    uniforms.uOrbit.value = 1 - attract;
     // A page without projects has no Work section; the ring then goes straight to Services.
     const present: number[] = [];
     let target = 0;
@@ -272,7 +335,9 @@ export function createOrbit(
     const reading = Math.max(0, readingStart - readingEnd);
     const scale = MOBILE_GAIN + (1 - MOBILE_GAIN) * between(width, MOBILE_WIDTH, TABLET_WIDTH);
     const goal = (shape + (INTENSITY.reading - shape) * reading) * scale;
-    intensity = initial ? goal : follow(intensity, goal, FOLLOW, delta);
+    intensity = initial && intensity > 0 ? goal : follow(intensity, goal, FOLLOW, delta);
+    // Give the shared page transition its normal brightness as the orbit collapses.
+    brightness = 1 + (intensity - 1) * uniforms.uOrbit.value;
     uniforms.uFrom.value = leg.from;
     uniforms.uTo.value = leg.to;
     uniforms.uMix.value = leg.mix;
@@ -304,12 +369,16 @@ export function createOrbit(
     const { uOrbit, uFrom, uTo, uMix } = uniforms;
     return uOrbit.value > 0 && (uMix.value < 0.5 ? uFrom : uTo).value === FLIGHT;
   }
-  // Give the shared page transition its normal brightness as the orbit collapses.
   return {
     uniforms,
     update,
     workShare,
     inFlight,
-    intensity: () => 1 + (intensity - 1) * uniforms.uOrbit.value,
+    /** Brightness of the particles; 0 = there is nothing to draw. */
+    intensity: () => brightness,
+    /** The low tier: shapes stay almost still and fade instead of flying apart. */
+    setCalm: (next: boolean) => {
+      calm = next;
+    },
   };
 }

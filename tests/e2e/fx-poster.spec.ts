@@ -45,14 +45,15 @@ test('the static poster is a decorative, click-through layer right under the can
   expect(hit).toBe(false);
 });
 
-test('the poster paints a vortex AVIF over a CSS gradient, so the screen is never empty', async ({
+test('on Home the poster paints a vortex AVIF over a CSS gradient, so the screen is never empty', async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   const images: string[] = [];
   page.on('response', (response) => {
     if (response.url().includes('vortex-poster')) images.push(response.url());
   });
-  await page.goto('/_dev/ui');
+  await page.goto('/');
   // The still is added once the FX is known not to run.
   await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'static');
   await page.waitForLoadState('networkidle');
@@ -121,9 +122,42 @@ test('Home without the FX but with full motion shows the vortex, not the head', 
   await expect(page.locator('[data-fx-poster]')).toHaveCSS('background-image', /vortex-poster/);
 });
 
+test('the other pages have no vortex, with reduced motion or without', async ({ page }) => {
+  const poster = page.locator('[data-fx-poster]');
+  for (const path of ['/work', '/faq']) {
+    await page.goto(path);
+    await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'static');
+    for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+      await page.emulateMedia({ reducedMotion });
+      await expect(poster).toHaveCSS('background-image', /^radial-gradient/);
+    }
+  }
+});
+
+test('a page shape shows its still where the FX does not run', async ({ page }) => {
+  for (const [path, still] of [
+    ['/work', /windows-poster/],
+    ['/about', /head-poster/],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'static');
+    const shape = page.locator('[data-fx-shape]');
+    await expect(shape).toHaveAttribute('aria-hidden', 'true');
+    for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+      await page.emulateMedia({ reducedMotion });
+      await expect
+        .poll(() => shape.evaluate((el) => getComputedStyle(el, '::before').backgroundImage))
+        .toMatch(still);
+      await expect
+        .poll(() => shape.evaluate((el) => getComputedStyle(el, '::before').opacity))
+        .toBe('1');
+    }
+  }
+});
+
 test('no still flashes while the FX loads', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/_dev/ui');
+  await page.goto('/');
   await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'static');
   await page.evaluate(() =>
     document.querySelector('#fx')?.setAttribute('data-fx-status', 'loading'),

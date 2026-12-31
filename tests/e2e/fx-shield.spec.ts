@@ -134,6 +134,7 @@ test('text keeps its contrast over the live vortex core', async ({ page }) => {
 });
 
 test('text keeps its contrast over the static poster', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/_dev/shield?fx=off');
   await expect(page.locator('[data-fx-poster]')).toHaveAttribute('data-state', 'visible');
   // Over the poster, every shielded block lays a plate (src/styles/fx-shield.css).

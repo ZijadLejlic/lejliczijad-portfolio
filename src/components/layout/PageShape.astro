@@ -1,0 +1,114 @@
+---
+// The box in which the FX particles draw a page's shape (P5.UP.15, src/fx/shapes). It is empty and
+// decorative: the vortex particles settle into the shape when the page opens and come apart with
+// the first scroll (src/fx/vortex/orbit.ts). A page without this component has no particles.
+//
+// The page positions the box (`position` is up to it, but not `static`) with a class of its own, to
+// the right of its title and never under text.
+// The renderer reads the box every frame, so any size works; the shape is fitted inside it.
+//
+// Where nothing moves (reduced motion, no JavaScript, no WebGL, `?fx=off`) the box shows a still of
+// the same shape. The stills are taken with scripts/fx/capture-shape.ts.
+import { FACE_ANCHOR_ATTRIBUTE } from '@/fx/face/hero-anchor';
+import { SHAPE_ANCHOR_ATTRIBUTE, type PageShapeName } from '@/fx/shapes/anchor';
+
+interface Props {
+  shape: PageShapeName;
+  class?: string;
+}
+
+const { shape, class: className } = Astro.props;
+const attributes = {
+  [SHAPE_ANCHOR_ATTRIBUTE]: shape,
+  // The head is the face scan itself (src/fx/face/hero.ts); the particles add the dust behind it.
+  ...(shape === 'head' && { [FACE_ANCHOR_ATTRIBUTE]: '' }),
+};
+---
+
+<div
+  class:list={['page-shape', `page-shape--${shape}`, className]}
+  aria-hidden="true"
+  {...attributes}
+></div>
+
+<style>
+  .page-shape {
+    z-index: var(--z-fx);
+    min-inline-size: 0;
+    pointer-events: none;
+
+    /* For the still, which is on black: blended in, it has no edge. */
+    mix-blend-mode: screen;
+  }
+
+  .page-shape--head {
+    /* The neck of the scan fades out (src/fx/face/hero.ts). */
+    --fx-face-dim: 0;
+    --fx-face-fade: 0.2;
+  }
+
+  /* The still: as large as fits the box, in the middle, like the live shape. */
+  .page-shape::before {
+    position: absolute;
+    inset: 0;
+    max-inline-size: 100%;
+    block-size: 100%;
+    margin-inline: auto;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+  }
+
+  .page-shape--head::before {
+    aspect-ratio: 1;
+    mask-image: radial-gradient(closest-side, var(--color-text) 75%, transparent);
+  }
+
+  .page-shape--windows::before {
+    aspect-ratio: 832 / 629;
+  }
+
+  /* Only where nothing live will replace it. Both media queries are known from CSS, so the image is
+     requested early. */
+  @media (scripting: none), (prefers-reduced-motion: reduce) {
+    .page-shape--head::before {
+      content: '';
+      background-image: url('../../assets/fx/head-poster.avif');
+    }
+
+    .page-shape--windows::before {
+      content: '';
+      background-image: url('../../assets/fx/windows-poster.avif');
+    }
+  }
+
+  /* No WebGL is known only once the FX has tried: the still then fades in, so it is never the
+     largest paint of the page. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:has(#fx:is([data-fx-status='static'], [data-fx-status='failed'])))
+      .page-shape--head::before {
+      content: '';
+      background-image: url('../../assets/fx/head-poster.avif');
+      animation: page-shape-in var(--dur-slow) var(--ease-out) backwards;
+    }
+
+    :global(html:has(#fx:is([data-fx-status='static'], [data-fx-status='failed'])))
+      .page-shape--windows::before {
+      content: '';
+      background-image: url('../../assets/fx/windows-poster.avif');
+      animation: page-shape-in var(--dur-slow) var(--ease-out) backwards;
+    }
+  }
+
+  @keyframes page-shape-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media print, (forced-colors: active) {
+    .page-shape {
+      display: none;
+    }
+  }
+</style>
