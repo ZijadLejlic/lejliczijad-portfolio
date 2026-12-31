@@ -5,7 +5,7 @@
 >
 > Povezani dokumenti: [tech.md](tech.md) (tehnička specifikacija) · [AGENTS.md](AGENTS.md) (pravila za agente)
 >
-> Dokumentacija je na bosanskom. Sav kod, komentari, commit poruke i **sav sadržaj sajta su na engleskom (US English)**.
+> Dokumentacija je na bosanskom. Sav kod, komentari, commit poruke i **sav sadržaj sajta su na engleskom (US English)**, osim bosanskih stranica pod `/bs` ([ADR-034](docs/adr/034-bosnian-version.md)).
 
 ---
 
@@ -72,7 +72,7 @@ Primarna konverzija je **Book a call** (Cal.com). Sekundarne su kalkulator procj
 - Nema zasebnih stranica po industrijama.
 - Nema prodaje kurseva ni plaćanja na sajtu.
 - Nema kolačića ni cookie bannera (analitika bez kolačića).
-- Za sada nema drugih jezika osim engleskog, ali je struktura spremna za `/de/` i `/bs/`.
+- Glavne stranice postoje i na bosanskom (`/bs`, P5.UP.25). Drugih jezika nema; struktura je spremna za `/de/`.
 
 ---
 
@@ -898,7 +898,7 @@ Svaka stranica usluge:
 #### Kasnije ili čeka nešto
 - [ ] **P5.UP.23** Prave brojke u case studies. Kad klijenti odgovore, dodaj po jedan mjerljiv rezultat na početnu i u case study. · Ko: A+Z · Čeka: odgovore klijenata · Težina: laka · Sonnet 5.6, low
 - [ ] **P5.UP.24** Nova fotografija. Zamijeni fotografiju na početnoj i na About, uz optimizaciju za sve veličine. · Ko: A+Z · Čeka: fotografiju · Težina: laka · Haiku 5.5, low
-- [ ] **P5.UP.25** Bosanska verzija. Početna, Services, Work, Contact i glavni case studies na bosanskom, s prebacivanjem jezika i ispravnim `hreflang` oznakama. Prirodan tekst, ne doslovan prevod. · Ko: A+Z · Čeka: završene dijelove 1–3 · Težina: teška · Opus 5.6, high
+- [~] **P5.UP.25** (agent: claude, 2026-12-31; urađeno i provjereno, čeka Zijadovo odobrenje tekstova; [ADR-034](docs/adr/034-bosnian-version.md)) Bosanska verzija. Početna, Services, Work, Contact i glavni case studies na bosanskom, s prebacivanjem jezika i ispravnim `hreflang` oznakama. Prirodan tekst, ne doslovan prevod. · Ko: A+Z · Čeka: završene dijelove 1–3 · Težina: teška · Opus 5.6, high
 - [x] **P5.UP.26** Termini u kalendaru. Kalendar nudi termine od 3:45 ujutro i vikendom; postaviti stvarne sate u Cal.com. · Ko: Z · Model i effort: nisu potrebni · **Bilješka (2026-12-31, agent: claude):** Zijad odabrao pon–pet 10:00–22:00 (Europe/Sarajevo); postavljeno u Cal.com rasporedu "Working hours" za oba poziva i provjereno upitom slobodnih termina (vikend bez termina).
 - [~] **P5.UP.27** (agent: claude, 2026-12-31; tekstovi, cjenovnik i vodič su izmijenjeni, Zijad odobrio cijene; pri objavi ostaju tajna `ESTIMATE_PRICING` i novi PDF u R2) Niže početne cijene: web aplikacije od €3,000, poslovne web stranice od €1,250, održavanje od €100 mjesečno ([ADR-033](docs/adr/033-lower-starting-prices.md)). · Ko: A+Z · Zavisi: P5.UP.08–10 · Gotovo kad: stranice, FAQ, kalkulator i vodič imaju iste cijene. · Težina: laka · Sonnet 5.6, medium
 
@@ -996,3 +996,4 @@ Riješiti prije taska koji je naveden.
 | 2026-12-31 | Podstranice nemaju čestica osim oblika po temi: Work prozori, About glava ([ADR-031](docs/adr/031-page-shapes.md)); fotografija na About prelazi u "My story" | Provođenje plana od 2026-12-30 (P5.UP.15) |
 | 2026-12-31 | Home od prvog prikaza ima mirni portret, koji se pretopi u živu glavu; zato na Home nema intra glave, a bez WebGL-a stoji portret umjesto vortexa ([ADR-032](docs/adr/032-hero-still-portrait.md)) | Provođenje plana od 2026-12-30 (P5.UP.18) |
 | 2026-12-31 | Niže javne početne cijene: web aplikacije od €3,000 (bilo €6,000), poslovne web stranice od €1,250 (bilo €2,000), održavanje od €100 mjesečno ([ADR-033](docs/adr/033-lower-starting-prices.md)) | Zijad želi nekoliko manjih projekata uz posao; ulazna cijena aplikacije je bila visoka za prve klijente (P5.UP.27) |
+| 2026-12-31 | Početna, Work sa svim case studies, Services i Contact postoje i na bosanskom pod `/bs`; ostalo je samo na engleskom, bez automatskog preusmjeravanja ([ADR-034](docs/adr/034-bosnian-version.md)). Mijenja odluku "Samo EN" od 2026-11-23 | Provođenje plana od 2026-12-30 (P5.UP.25) |
