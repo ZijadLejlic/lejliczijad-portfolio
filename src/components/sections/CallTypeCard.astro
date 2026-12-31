@@ -12,8 +12,6 @@ import Heading from '@/components/ui/Heading.astro';
 import Icon from '@/components/ui/Icon.astro';
 import Text from '@/components/ui/Text.astro';
 
-import { trackAttributes } from '@/lib/analytics';
-
 import { CAL_EMBED_ATTR, CAL_EMBED_TITLE_ATTR } from './cal-embed';
 
 import type { CallType } from './contact';
@@ -45,9 +43,6 @@ const titleId = `${call.id}-title`;
     class="call-card__cta"
     magnetic
     {...{ [CAL_EMBED_ATTR]: '', [CAL_EMBED_TITLE_ATTR]: `${call.title} booking calendar` }}
-    {...trackAttributes('cal_booking_opened', {
-      call: call.id === 'intro-call' ? 'intro' : 'consultation',
-    })}
   >
     {call.cta}
     <span class="call-card__hint">{` ${newTabLabel}`}</span>

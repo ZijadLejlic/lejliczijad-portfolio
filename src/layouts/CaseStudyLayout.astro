@@ -230,7 +230,9 @@ const jsonLd = caseStudyGraph(
         <Heading level={2} size="h2" id="case-study-testimonial-title">
           In the client's words
         </Heading>
-        <Quote {...testimonial} />
+        <div data-track-view="case-study">
+          <Quote {...testimonial} />
+        </div>
       </Stack>
     </Section>
   )}

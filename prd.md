@@ -196,7 +196,7 @@ Hero → dugme "Meet me" → modal s intro videom (60–90 s) → CTA u modalu "
 - Intro video se otvara u modalu (fokus trap, `Esc`, vraćanje fokusa). Titlovi su uvijek uključeni; transkript je na About stranici.
 
 ### 6.10 Analitika događaja
-Prate se događaji: `cta_book_call_click`, `cal_booking_opened`, `contact_submit_success`, `estimate_started`, `estimate_step` (step), `estimate_completed`, `estimate_email_sent`, `lead_magnet_submit`, `resume_download`, `video_play` (id), `outbound_live_project` (slug), `meet_me_open`.
+Prate se događaji: `cta_book_call_click`, `project_open` (slug), `testimonial_view` (page), `cal_booking_opened` (call), `contact_submit_success`, `estimate_started`, `estimate_step` (step), `estimate_completed`, `estimate_email_sent`, `lead_magnet_submit`, `resume_download`, `video_play` (id), `outbound_live_project` (slug), `meet_me_open`.
 
 ---
 
@@ -892,7 +892,7 @@ Svaka stranica usluge:
 - [x] **P5.UP.18** Statični portret dok se lice učitava. Prikaži statični portret od čestica odmah, pa ga neprimjetno zamijeni animacijom kad WebGL bude spreman. Ako WebGL ne radi, portret ostaje. · Ko: A · Gotovo kad: desna strana heroja nikad nije prazna, ni na sporom telefonu. · Težina: srednja · Sonnet 5.6, medium (agent: claude, 2026-12-31) · Na Home zato nema intra glave, a bez WebGL-a stoji portret umjesto vortexa ([ADR-032](docs/adr/032-hero-still-portrait.md)). LCP provjeriti u P5.UP.22.
 - [x] **P5.UP.19** Razmak između riječi u naslovima. Font Clash Display ima uzak razmak, pa se riječi skoro spajaju ("Launch&support"). Dodaj blagi `word-spacing` na naslove, najviše na manje veličine. · Ko: A · Gotovo kad: riječi su jasno odvojene, a prelomi redova i dalje izgledaju dobro. · Težina: laka · Haiku 5.5, low (agent: claude, 2026-12-31)
 - [x] **P5.UP.20** Engleski screenshotovi. Zamijeni bosanske screenshotove za Karamujić Petrol, KP Bau i Limont engleskim, s izmišljenim podacima. Popravi sliku Rezervacije kojoj je tekst odsječen. · Ko: A+Z (treba pristup tim projektima) · Gotovo kad: stranac razumije svaki ekran bez prevoda. · Težina: srednja · Sonnet 5.6, medium · Prošireno 2026-12-31 (Zijad): i ekrani Rezervacije su na engleskom (agent: claude, 2026-12-31)
-- [ ] **P5.UP.21** Praćenje puta do poziva. Preko postojeće Umami analitike prati: klik na projekat, dolazak do izjave klijenta, otvaranje kalendara i završen kalkulator. Bez kolačića i ličnih podataka. · Ko: A · Gotovo kad: Zijad vidi koliko ljudi od projekta dođe do kalendara. · Težina: laka · Sonnet 5.6, low
+- [~] **P5.UP.21** (agent: claude, 2026-12-31; kod je gotov i lokalno provjeren; ostaje nakon objave faze 5: u Umamiju napraviti funnel `project_open` → `cal_booking_opened` i potvrditi da događaji stižu) Praćenje puta do poziva. Preko postojeće Umami analitike prati: klik na projekat, dolazak do izjave klijenta, otvaranje kalendara i završen kalkulator. Bez kolačića i ličnih podataka. · Ko: A · Gotovo kad: Zijad vidi koliko ljudi od projekta dođe do kalendara. · Težina: laka · Sonnet 5.6, low
 - [ ] **P5.UP.22** Završna provjera prije objave. Prođi sve stranice od 320 do 1920 px. Provjeri tastaturu, kontrast, reduced motion, rad bez JavaScripta, brzinu i trajanje prelaza između stranica. Provjeri i prijavljenu grešku pristupačnosti na "Next project" linku. Na kraju testiraj na pravom iPhoneu i Androidu. · Ko: A+Z · Gotovo kad: postoji lista nalaza, ozbiljni su popravljeni, a Zijad odobri objavu. · Težina: srednja · Opus 5.6, high
 
 #### Kasnije ili čeka nešto

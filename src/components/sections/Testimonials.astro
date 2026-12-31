@@ -37,6 +37,8 @@ const items = homeTestimonials(await getCollection('testimonials')).map(({ data 
         {TESTIMONIALS_COPY.title}
       </Heading>
     </Stack>
-    <TestimonialSlider label={TESTIMONIALS_COPY.label} items={items} />
+    <div data-track-view="home">
+      <TestimonialSlider label={TESTIMONIALS_COPY.label} items={items} />
+    </div>
   </Stack>
 </Section>

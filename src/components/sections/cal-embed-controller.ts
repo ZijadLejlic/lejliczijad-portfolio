@@ -2,6 +2,8 @@
 // covers pages that arrive through a view transition. The click opens the dialog and creates the
 // iframe; closing the dialog removes it again, so a closed calendar holds no Cal.com page.
 import { closeModal, openModal } from '@/components/ui/modal-controller';
+import { site } from '@/data/site';
+import { track } from '@/lib/analytics';
 
 import {
   CAL_EMBED,
@@ -60,14 +62,23 @@ export function openCalEmbed(link: HTMLElement): boolean {
 }
 
 function onClick(event: MouseEvent): void {
-  // ctrl/cmd/shift/middle clicks keep doing what a link does (open Cal.com in a tab).
   if (event.defaultPrevented || event.button !== 0) return;
-  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const target = event.target;
   if (!(target instanceof Element)) return;
   const link = target.closest<HTMLElement>(`[${CAL_EMBED_ATTR}]`);
   if (!link) return;
-  if (openCalEmbed(link)) event.preventDefault();
+  // ctrl/cmd/shift/alt clicks keep doing what a link does (open Cal.com in a tab).
+  const modified = event.ctrlKey || event.metaKey || event.shiftKey || event.altKey;
+  const opened = !modified && openCalEmbed(link);
+  if (opened) event.preventDefault();
+
+  // A call type card links to Cal.com itself, so following it opens the calendar too.
+  const href = link.getAttribute('href') ?? '';
+  if (!opened && calEmbedUrl(href) === null) return;
+  const booking = link.getAttribute(CAL_EMBED_ATTR) || href;
+  track('cal_booking_opened', {
+    call: booking === site.cal.consultation ? 'consultation' : 'intro',
+  });
 }
 
 export function installCalEmbed(doc: Document): void {
