@@ -3,7 +3,8 @@
 // (aria-labelledby). Open it with any button that carries modalTriggerAttributes(id), e.g.
 // <Button {...modalTriggerAttributes('meet-me')}>Meet me</Button>, or call openModal() from
 // modal-controller.ts. Focus trap, Esc, focus return and scroll lock live in the controller;
-// styles in src/styles/modal.css so Svelte islands can render the same markup.
+// styles in src/styles/modal.css so Svelte islands can render the same markup. Its head and foot are
+// plain divs: a <dialog> does not scope <header> and <footer>, so they would be page landmarks.
 import type { HTMLAttributes } from 'astro/types';
 
 import Icon from './Icon.astro';
@@ -54,7 +55,7 @@ const hasFooter = Astro.slots.has('footer');
   {...(closeOnBackdrop ? { [MODAL_BACKDROP_CLOSE_ATTR]: '' } : {})}
 >
   <div class="modal__panel">
-    <header class="modal__header">
+    <div class="modal__header">
       <div class="modal__heading">
         <TitleTag id={ids.title} class="modal__title">
           {title}
@@ -73,14 +74,14 @@ const hasFooter = Astro.slots.has('footer');
       >
         <Icon name="x" size="md" />
       </button>
-    </header>
+    </div>
     <div class="modal__body">
       <slot />
     </div>
     {hasFooter && (
-      <footer class="modal__footer">
+      <div class="modal__footer">
         <slot name="footer" />
-      </footer>
+      </div>
     )}
   </div>
 </dialog>
