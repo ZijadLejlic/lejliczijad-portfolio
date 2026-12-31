@@ -35,6 +35,7 @@ const valid = () => ({
   cardDescription: 'Patient records and appointments',
   summary: 'Short summary of the project.',
   outcome: 'One-sentence outcome.',
+  callQuestion: 'Still doing this by hand?',
   cover: './cover.png',
   coverAlt: 'Dashboard of the example app',
   thumb: './thumb.png',

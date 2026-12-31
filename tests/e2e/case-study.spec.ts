@@ -40,6 +40,7 @@ test('renders all sections of a full case study in order', async ({ page }) => {
     'Results',
     'Video walkthrough',
     "In the client's words",
+    'Still tracking appointments on paper?',
     'Next project',
   ]);
 
@@ -111,7 +112,10 @@ test.describe('short case study', () => {
     );
 
     const sections = await page.locator('main h2').allTextContents();
-    expect(sections.map((s) => s.trim())).toEqual(['Next project']);
+    expect(sections.map((s) => s.trim())).toEqual(['Want to sell online?', 'Next project']);
+    await expect(
+      page.locator('main').getByRole('link', { name: 'Book a free intro call' }),
+    ).toHaveAttribute('data-cal-embed', /cal\.com/);
     await expect(page.getByRole('link', { name: 'Demo Booking' })).toHaveAttribute(
       'href',
       '/work/demo-booking',

@@ -131,6 +131,8 @@ export function projectSchema<
       error: `summary must be ${SUMMARY_MAX} characters or fewer.`,
     }),
     outcome: text('outcome'),
+    // Asks about the reader's own problem above the "Book a free intro call" button (P5.UP.06).
+    callQuestion: text('callQuestion'),
     // `source` is internal (never rendered): every number on the site must be traceable to
     // content/intake (AGENTS.md §7).
     metrics: z

@@ -25,6 +25,7 @@ export const DEMO_PROJECT: Project = {
   cardDescription: 'Clinic appointments and patient records',
   summary: 'Demo summary of the project in one or two sentences, shown under the title.',
   outcome: 'Demo result sentence for the summary card.',
+  callQuestion: 'Still tracking appointments on paper?',
   liveUrl: 'https://www.example.com',
   cover: dashboard,
   coverAlt: 'Demo dashboard with placeholder charts',

@@ -12,6 +12,7 @@
 //      videos made for the client                layout (`videos`, ADR-029), only when there are any
 //   11 testimonial                                layout (Quote, verbatim from the collection)
 //      related articles                          layout, only when a post links here (P2.SEO.04)
+//      call prompt (P5.UP.06)                     layout, `callQuestion` and "Book a free intro call"
 //   12 next project                               layout; the page passes `next` (P1.WORK.05).
 //      The closing CTA (Book a call) is the site footer's, right below, so it is not repeated.
 // The page resolves references (testimonial) and passes plain data, so the dev harness
@@ -30,6 +31,7 @@ import LiteYouTube from '@/components/media/LiteYouTube.astro';
 import { FULL_WIDTH_SIZES, FULL_WIDTH_WIDTHS } from '@/components/media/picture';
 import Picture from '@/components/media/Picture.astro';
 import PicturePreload from '@/components/media/PicturePreload.astro';
+import { BOOK_CALL_ATTRS } from '@/components/sections/cal-embed';
 import Button from '@/components/ui/Button.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Heading from '@/components/ui/Heading.astro';
@@ -37,8 +39,10 @@ import Icon from '@/components/ui/Icon.astro';
 import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
+import { HEADER_CTA } from '@/data/nav';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import {
+  CASE_STUDY_CALL_LABEL,
   assertCaseStudySections,
   assertShortCaseStudyBody,
   caseStudyBreadcrumbs,
@@ -48,6 +52,7 @@ import {
   summaryTimeline,
 } from '@/layouts/case-study';
 import { serviceLinks } from '@/layouts/service';
+import { trackAttributes } from '@/lib/analytics';
 
 type Project = CollectionEntry<'projects'>['data'];
 type Testimonial = Pick<
@@ -193,6 +198,22 @@ const jsonLd = caseStudyGraph(
       </Stack>
     </Section>
   )}
+
+  <Section spacing="compact" aria-labelledby="case-study-call-title">
+    <Stack gap={5} align="start">
+      <Heading level={2} size="h2" id="case-study-call-title">
+        {project.callQuestion}
+      </Heading>
+      <Button
+        href={HEADER_CTA.href}
+        {...BOOK_CALL_ATTRS}
+        magnetic
+        {...trackAttributes('cta_book_call_click', { location: 'case-study' })}
+      >
+        {CASE_STUDY_CALL_LABEL}
+      </Button>
+    </Stack>
+  </Section>
 
   <RelatedArticles articles={articles} />
 

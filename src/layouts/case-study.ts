@@ -31,6 +31,9 @@ export interface CaseStudySection {
   required: boolean;
 }
 
+/** Button under the call question, between the testimonial and Next project (P5.UP.06). */
+export const CASE_STUDY_CALL_LABEL = 'Book a free intro call';
+
 /** Sections 3–10 of prd.md §7.3, as `##` headings in the MDX body. */
 export const CASE_STUDY_SECTIONS: readonly CaseStudySection[] = [
   { heading: 'The challenge', required: true },

@@ -7,7 +7,16 @@
 
 /** Where a "Book a call" button sits; one label per placement, so the dashboard shows which works. */
 export type CtaLocation =
-  'header' | 'menu' | 'hero' | 'footer' | 'meet-me' | '404' | 'final-cta' | 'estimate' | 'about';
+  | 'header'
+  | 'menu'
+  | 'hero'
+  | 'footer'
+  | 'meet-me'
+  | '404'
+  | 'final-cta'
+  | 'estimate'
+  | 'about'
+  | 'case-study';
 
 /** Every event and the properties it must carry (`Record<never, never>` = none). */
 export interface AnalyticsEvents {
