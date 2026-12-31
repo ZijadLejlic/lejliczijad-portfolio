@@ -146,6 +146,19 @@ describe('features', () => {
   });
 });
 
+describe('typical combination', () => {
+  it('adds up a web app with an extra kind of user, login and admin', () => {
+    const input: EstimateInput = {
+      type: 'web-app',
+      roles: 4,
+      ...NOTHING,
+      features: ['auth', 'admin'],
+    };
+    // 400–500 base + 30–40 role + 1–2 login + 7–8 admin = 438–550 h.
+    expect(rangeOf(input)).toEqual([4300, 11_000, 22, 55]);
+  });
+});
+
 describe('fast-track', () => {
   it('multiplies the price and shortens the weeks', () => {
     expect(rangeOf({ ...landing, fastTrack: true })).toEqual([800, 2400, 1, 3]);

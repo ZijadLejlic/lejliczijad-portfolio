@@ -1163,6 +1163,7 @@ Procjena se računa samo na serveru, a brojke su u Worker tajni `ESTIMATE_PRICIN
 - `src/data/pricing.ts`: tipovi projekata i funkcionalnosti, `EstimateInput`, `PricingConfig`, limiti unosa. Bez brojki iz cjenovnika.
 - `src/lib/estimate.ts`: čista funkcija `estimate(input, pricing)`; vraća `{ kind: 'range', priceLow, priceHigh, weeksLow, weeksHigh }` ili `{ kind: 'scope', priceFrom }`.
 - `src/server/schemas/estimate.ts`: `estimateInputSchema` (strict, po tipu projekta) i `parsePricingConfig()`, koji za praznu ili neispravnu tajnu vraća `null`.
+- `tests/unit/lib/estimate-price-list.test.ts` (P5.UP.08): provjerava pravi cjenovnik iz `content/intake/pricing.json` (tipične kombinacije, gornja granica oko 2x donje). Bez tog fajla, pa i u CI-u, preskače se. U testu smiju stajati samo rezultati koje vidi posjetilac, nikad sati ni satnica. Pokrenuti ga prije svake promjene tajne.
 - Ulaz: stranice samo za Business website i Website + CMS/blog, uloge samo za web aplikacije, pisanje sadržaja kao broj stranica teksta. Trajanje videa se ne unosi, jer je cijena po videu zadata tipom.
 
 ### 11.4 UI i stanje u URL-u (P2.EST.03–10, [ADR-027](docs/adr/027-estimate-astro-vanilla.md))
