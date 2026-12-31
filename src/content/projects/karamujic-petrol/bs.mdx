@@ -7,8 +7,10 @@ role: Samostalni full-stack developer
 cardDescription: Zalihe goriva na šest pumpi
 problem: Prodaja se zapisivala ručno, evidencija je bila u Excelu i Wordu, a vozači nisu mogli naći cijene goriva na internetu.
 summary: 'Web stranica i interni sistem za mrežu benzinskih pumpi: cijene goriva na internetu, a zalihe, narudžbe, prodaja i dugovi na jednom mjestu.'
-outcome: Vozači sada vide cijene goriva na internetu, a tim vodi zalihe, narudžbe, prodaju i dugove na jednom mjestu.
+outcome: Vozači sada vide cijene goriva na internetu, a vođenje zaliha, narudžbi, prodaje i dugova na jednom mjestu štedi zaposlenima oko 50 sati sedmično.
 callQuestion: Pratite zalihe na više lokacija?
+metrics:
+  - sati rada zaposlenih ušteđeno sedmično
 coverAlt: Tabela zaliha goriva firme Karamujić Petrol na računaru, s redom za svaku pumpu, pored dnevnog unosa zaliha jedne pumpe na mobitelu.
 thumbAlt: Tabela zaliha goriva izbliza, s jednim rezervoarom označenim crveno jer je ispod minimuma.
 seo:
@@ -25,6 +27,7 @@ import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.ast
 import Details from '@/components/case-study/Details.astro';
 import Feature from '@/components/case-study/Feature.astro';
 import Gallery from '@/components/case-study/Gallery.astro';
+import Metric from '@/components/case-study/Metric.astro';
 
 import Architecture from './architecture.bs.svg';
 import goodsOrders from './images/goods-orders.webp';
@@ -199,6 +202,13 @@ Posao je išao u koracima, počevši od onoga što vide kupci.
 | Izvještaji složeni ručno          | PDF izvještaji iz sistema                                          |
 
 ## Rezultati
+
+<Metric
+  value="50"
+  label="sati rada zaposlenih ušteđeno sedmično"
+  approximate
+  source="content/intake/karamujic-petrol-notes.md, addendum 2026-12-31 (the client told Zijad)"
+/>
 
 Promjena se vidi u svakodnevnom radu:
 

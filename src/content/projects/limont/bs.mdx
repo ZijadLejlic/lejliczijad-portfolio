@@ -7,8 +7,10 @@ role: Samostalni full-stack developer
 cardDescription: Izrada faktura i otpremnica
 problem: Fakture i otpremnice pravile su se ručno u starijem programu, a kupci nisu imali jednostavan način da preko interneta zatraže ponudu.
 summary: Javna web stranica sa zahtjevom za ponudu i interni sistem koji pravi fakture i otpremnice u PDF-u.
-outcome: Kupci mogu zatražiti ponudu preko interneta, a kancelarija pravi i prati fakture i otpremnice u jednom sistemu.
+outcome: Kupci su poslali 24 zahtjeva za ponudu u otprilike prva dva mjeseca od objave nove web stranice, a kancelarija pravi i prati fakture i otpremnice u jednom sistemu.
 callQuestion: Još uvijek ručno pišete fakture i otpremnice?
+metrics:
+  - zahtjeva za ponudu u otprilike prva dva mjeseca od objave nove web stranice
 coverAlt: Lista faktura i otpremnica firme Limont na računaru, pored odštampane fakture.
 thumbAlt: Lista dokumenata firme Limont izbliza, s datumima, klijentima i brojevima faktura.
 videos:
@@ -29,6 +31,7 @@ import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.ast
 import Details from '@/components/case-study/Details.astro';
 import Feature from '@/components/case-study/Feature.astro';
 import Gallery from '@/components/case-study/Gallery.astro';
+import Metric from '@/components/case-study/Metric.astro';
 
 import Architecture from './architecture.bs.svg';
 import document from './images/document.webp';
@@ -176,6 +179,12 @@ Interni sistem je došao poslije web stranice. Zatim sam ga prilagodio načinu n
 | Fakture i otpremnice pravljene ručno u starijem programu          | Jedan sistem za klijente, fakture i otpremnice, s PDF-om               |
 
 ## Rezultati
+
+<Metric
+  value="24"
+  label="zahtjeva za ponudu u otprilike prva dva mjeseca od objave nove web stranice"
+  source="content/intake/limont-notes.md, addendum 2026-12-31 (stated by Zijad)"
+/>
 
 Promjena se vidi u svakodnevnom radu:
 

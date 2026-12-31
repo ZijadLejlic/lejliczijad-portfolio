@@ -30,8 +30,13 @@ stack:
 cardDescription: Invoicing & delivery note management
 problem: Invoices and delivery notes were made by hand with older software, and customers had no easy way to ask for a quote online.
 summary: 'A public website with quote requests, and an internal system that issues invoices and delivery notes as PDFs.'
-outcome: Customers can request a quote online, and the office creates and tracks invoices and delivery notes in one system.
+outcome: Customers sent 24 quote requests in about the first two months after the new website launched, and the office creates and tracks invoices and delivery notes in one system.
 callQuestion: Still writing invoices and delivery notes by hand?
+metrics:
+  - label: quote requests in about the first two months after the new website launched
+    value: '24'
+    approximate: false
+    source: content/intake/limont-notes.md, addendum 2026-12-31 (stated by Zijad)
 liveUrl: https://limont.ba
 cover: ./cover.webp
 coverAlt: Limont list of invoices and delivery notes on a desktop screen, next to a printed invoice.
@@ -55,7 +60,7 @@ seo:
     - delivery note and invoice PDF generator
     - Limont
 publishedAt: 2026-12-27
-updatedAt: 2026-12-29
+updatedAt: 2026-12-31
 draft: false
 ---
 
@@ -63,6 +68,7 @@ import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.ast
 import Details from '@/components/case-study/Details.astro';
 import Feature from '@/components/case-study/Feature.astro';
 import Gallery from '@/components/case-study/Gallery.astro';
+import Metric from '@/components/case-study/Metric.astro';
 
 import Architecture from './architecture.svg';
 import document from './images/document.webp';
@@ -211,6 +217,12 @@ The internal system came after the website. I then adjusted it to the way the of
 | Invoices and delivery notes made by hand in older software | One system for clients, invoices and delivery notes, with PDFs       |
 
 ## Results
+
+<Metric
+  value="24"
+  label="quote requests in about the first two months after the new website launched"
+  source="content/intake/limont-notes.md, addendum 2026-12-31 (stated by Zijad)"
+/>
 
 The change shows in daily work:
 

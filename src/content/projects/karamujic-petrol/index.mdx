@@ -28,8 +28,13 @@ stack:
 cardDescription: Fuel inventory across six stations
 problem: Sales were written down by hand, records lived in Excel and Word, and drivers could not find fuel prices online.
 summary: 'A website and an internal system for a gas station network: fuel prices online, and stock, orders, sales and debts in one place.'
-outcome: Fuel prices are now online for drivers, and the team runs stock, orders, sales and debts from one place.
+outcome: Fuel prices are now online for drivers, and running stock, orders, sales and debts in one place saves the staff about 50 hours a week.
 callQuestion: Managing inventory across multiple locations?
+metrics:
+  - label: hours of staff time saved per week
+    value: '50'
+    approximate: true
+    source: content/intake/karamujic-petrol-notes.md, addendum 2026-12-31 (the client told Zijad)
 liveUrl: https://karamujicpetrol.ba
 cover: ./cover.webp
 coverAlt: Karamujić Petrol fuel stock table on a desktop screen, one row per station, next to the daily stock entry of one station on a phone.
@@ -45,6 +50,7 @@ seo:
     - fuel stock and debt tracking software
     - Karamujić Petrol
 publishedAt: 2026-12-27
+updatedAt: 2026-12-31
 draft: false
 ---
 
@@ -52,6 +58,7 @@ import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.ast
 import Details from '@/components/case-study/Details.astro';
 import Feature from '@/components/case-study/Feature.astro';
 import Gallery from '@/components/case-study/Gallery.astro';
+import Metric from '@/components/case-study/Metric.astro';
 
 import Architecture from './architecture.svg';
 import goodsOrders from './images/goods-orders.webp';
@@ -228,6 +235,13 @@ The work went in steps, starting with what the public sees.
 | Reports put together by hand      | PDF reports from the system                                        |
 
 ## Results
+
+<Metric
+  value="50"
+  label="hours of staff time saved per week"
+  approximate
+  source="content/intake/karamujic-petrol-notes.md, addendum 2026-12-31 (the client told Zijad)"
+/>
 
 The change shows in daily work:
 
