@@ -207,6 +207,9 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   scene.add(pictures.mesh);
   const compile = (object: Object3D): Promise<unknown> => {
     if (isMobile) drawObjectPastScreen(object);
+    // Without the extension nothing can compile in the background and three warns in the console,
+    // so the program compiles when it first draws.
+    if (!renderer.three.extensions.has('KHR_parallel_shader_compile')) return Promise.resolve();
     return renderer.three.compileAsync(object, camera, scene);
   };
   const particles = createVortexParticles({
