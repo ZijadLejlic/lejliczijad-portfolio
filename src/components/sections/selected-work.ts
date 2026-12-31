@@ -10,7 +10,7 @@ export const SELECTED_WORK_ID = 'selected-work';
 
 export const SELECTED_WORK_COPY = {
   eyebrow: 'Selected work',
-  title: 'Work I have shipped',
+  title: 'Selected work',
   allLabel: 'View all work',
 } as const;
 

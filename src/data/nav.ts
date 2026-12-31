@@ -40,6 +40,7 @@ export const FOOTER_NAV: readonly NavLink[] = [
   { label: 'Resume', href: '/resume' },
   { label: 'FAQ', href: '/faq' },
   { label: 'Free guide', href: '/guide/web-app-cost' },
+  { label: 'Contact', href: '/contact' },
 ];
 
 export const LEGAL_NAV: readonly NavLink[] = [

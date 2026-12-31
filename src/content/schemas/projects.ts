@@ -152,6 +152,8 @@ export function projectSchema<
       )
       .optional(),
     liveUrl: z.url({ protocol: /^https$/, error: 'liveUrl must be an https:// URL.' }).optional(),
+    // `liveUrl` points to a preview, so the page must not call it live (P5.UP.14).
+    preview: z.boolean().optional(),
     cover: image(),
     coverAlt: text('coverAlt'),
     thumb: image(),

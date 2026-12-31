@@ -102,6 +102,13 @@ const year = new Date().getFullYear();
 
       <div class="site-footer__meta" {...fxShieldAttributes('muted')}>
         <AvailabilityBadge />
+        {!showCta && (
+          <p>
+            <Link variant="quiet" href={`mailto:${site.email}`}>
+              {site.email}
+            </Link>
+          </p>
+        )}
         <p class="site-footer__clock" data-local-clock hidden>
           <span class="site-footer__clock-label">Local time</span>
           <time class="site-footer__time" data-local-time></time>

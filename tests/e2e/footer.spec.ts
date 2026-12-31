@@ -24,11 +24,11 @@ test.describe('Footer', () => {
       'Services',
       'About',
       'Process',
-      'Blog',
       'Lab',
       'Estimate',
       'FAQ',
       'Free guide',
+      'Contact',
     ]);
     await expect(bar.getByRole('navigation', { name: 'Legal' }).getByRole('link')).toHaveText([
       'Privacy',

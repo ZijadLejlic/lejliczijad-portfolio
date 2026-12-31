@@ -31,7 +31,7 @@ test.describe('Home hero', () => {
       await page.goto('/');
       await page.locator('.hero').getByRole('link', { name: 'View work' }).click();
       await expect(page).toHaveURL(/#selected-work$/);
-      await expect(page.getByRole('heading', { name: 'Work I have shipped' })).toBeInViewport({
+      await expect(page.getByRole('heading', { name: 'Selected work' })).toBeInViewport({
         ratio: 1,
       });
       await expect(page.locator('[data-selected-work] h3 a').first()).toBeInViewport();

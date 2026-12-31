@@ -74,7 +74,10 @@ export default defineConfig({
   // earlyHints(): adds the Link header for the preloaded fonts to the same file (P3.PERF.05).
   integrations: [
     mdx(),
-    sitemap({ filter: isSitemapPage, serialize: (item) => serializeSitemapItem(item) }),
+    sitemap({
+      filter: (page) => isSitemapPage(page),
+      serialize: (item) => serializeSitemapItem(item),
+    }),
     contentReferences(),
     ogImages(),
     devPages,

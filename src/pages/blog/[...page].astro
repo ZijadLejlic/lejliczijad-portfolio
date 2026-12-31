@@ -41,6 +41,7 @@ const meta = listingMeta({ page });
   description={meta.description}
   path={listingPath({ page })}
   jsonLd={listingGraph({ page })}
+  noindex={posts.length === 0}
 >
   <BlogListing posts={posts} tags={tags} page={page} totalPages={totalPages} />
 </BaseLayout>

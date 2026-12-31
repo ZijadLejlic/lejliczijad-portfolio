@@ -19,11 +19,14 @@ interface Props {
   /** Only when the outcome is not already in the hero; any number needs a source (AGENTS.md §7). */
   result?: string;
   liveUrl?: string;
+  /** The link is a preview that has not launched; it is labelled as such. */
+  preview?: boolean | undefined;
   /** Project slug; the live link reports it as `outbound_live_project`. Required with `liveUrl`. */
   slug?: string;
 }
 
-const { client, industry, services, timeline, stack, role, result, liveUrl, slug } = Astro.props;
+const { client, industry, services, timeline, stack, role, result, liveUrl, preview, slug } =
+  Astro.props;
 const host = liveUrl ? linkHost(liveUrl) : undefined;
 // Explicit, because Safari drops list semantics with list-style: none (src/styles/reset.css).
 const LIST_ROLE = 'list';
@@ -67,7 +70,7 @@ const LIST_ROLE = 'list';
     </div>
     {liveUrl && (
       <div class="summary__item">
-        <dt>Live</dt>
+        <dt>{preview ? 'In preview' : 'Live'}</dt>
         <dd>
           <a
             href={liveUrl}

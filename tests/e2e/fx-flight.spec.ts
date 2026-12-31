@@ -77,9 +77,7 @@ test.describe('flight layout', () => {
     await openStage(page);
     const heading = page.locator(TITLE);
     // Still one h2 with its name.
-    await expect(page.getByRole('heading', { level: 2, name: 'Work I have shipped' })).toHaveCount(
-      1,
-    );
+    await expect(page.getByRole('heading', { level: 2, name: 'Selected work' })).toHaveCount(1);
     await scrollStage(page, 0.7);
     await expect(heading).toHaveAttribute('data-reveal-state', 'done', { timeout: 3000 });
     await expect.poll(() => titleOffset(page)).toBeGreaterThan(5);
@@ -102,7 +100,7 @@ test.describe('flight layout', () => {
       await scrollStage(page, share);
       await expect(heading).toHaveAttribute('data-reveal-state', 'done', { timeout: 3000 });
       await expect(heading.locator('*')).toHaveCount(0);
-      await expect(heading).toHaveText('Work I have shipped');
+      await expect(heading).toHaveText('Selected work');
     }
   });
 

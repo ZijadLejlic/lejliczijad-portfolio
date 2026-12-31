@@ -107,6 +107,14 @@ describe('Summary', () => {
     expect(html).not.toContain('<dt>Live</dt>');
   });
 
+  it('does not call a preview link live', async () => {
+    const html = await container.renderToString(Summary, {
+      props: { ...SUMMARY, liveUrl: 'https://preview.example.com', preview: true },
+    });
+    expect(html).toContain('<dt>In preview</dt>');
+    expect(html).not.toContain('<dt>Live</dt>');
+  });
+
   it('escapes text props', async () => {
     const html = await container.renderToString(Summary, {
       props: { ...SUMMARY, client: '<script>alert(1)</script>' },
