@@ -260,13 +260,16 @@ const jsonLd = caseStudyGraph(
       <Heading level={2} size="h2" id="case-study-next-title">
         {next ? 'Next project' : 'More work'}
       </Heading>
+      {/* The link is named by all of its visible text, so voice control can call any of it
+          (WCAG 2.5.3); the alt text of the picture would only make the name longer. The spaces
+          keep the words of the blocks apart. */}
       {next && (
         <a
           class="case-study__next"
           href={caseStudyPath(next.slug)}
           data-cursor="view"
           data-astro-prefetch="hover"
-          aria-labelledby="case-study-next-name"
+          aria-labelledby="case-study-next-copy"
         >
           <Picture
             class="case-study__next-image"
@@ -275,14 +278,14 @@ const jsonLd = caseStudyGraph(
             sizes="(min-width: 48em) 38vw, 94vw"
             widths={[320, 480, 800]}
           />
-          <div class="case-study__next-copy">
+          <div class="case-study__next-copy" id="case-study-next-copy">
             <Text size="small" tone="muted" shield={false}>
               {next.cardDescription}
-            </Text>
-            <Heading level={3} size="h2" id="case-study-next-name" shield={false}>
+            </Text>{' '}
+            <Heading level={3} size="h2" shield={false}>
               {next.client.name}
-            </Heading>
-            <Text shield={false}>{next.outcome}</Text>
+            </Heading>{' '}
+            <Text shield={false}>{next.outcome}</Text>{' '}
             <span class="case-study__next-action">
               View project <Icon name="arrow-right" />
             </span>
