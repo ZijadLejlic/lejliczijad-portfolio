@@ -1,7 +1,7 @@
 ---
 // Home hero (P1.HOME.02, prd.md §7.1, hero direction C · Off-axis from P1.DS.01): the H1 and lead
-// approved in P4.REF.02 (variant A), the Book a call and View work CTAs, the availability
-// badge and mono corner labels (role, live local time). The copy is anchored bottom-left; the head
+// approved in P5.UP.01, the View work (jumps to the projects below) and Book a call CTAs, the
+// availability badge and mono corner labels (role, live local time). The copy is anchored bottom-left; the head
 // of points is drawn by the FX canvas inside the face anchor's box: a portrait, large and to the
 // right of the copy on desktop, above it on a phone (P1.FACE.16; src/fx/face/hero.ts). The anchor
 // is empty and aria-hidden: without JS or with reduced motion it shows a still of
@@ -52,15 +52,16 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
         {HERO_COPY.lead}
       </Text>
       <div class="hero__actions">
+        <Button href={HERO_COPY.primary.href} magnetic>
+          {HERO_COPY.primary.label}
+        </Button>
         <Button
           href={HEADER_CTA.href}
+          variant="secondary"
           magnetic
           {...trackAttributes('cta_book_call_click', { location: 'hero' })}
         >
           {HEADER_CTA.label}
-        </Button>
-        <Button href={HERO_COPY.secondary.href} variant="secondary" magnetic>
-          {HERO_COPY.secondary.label}
         </Button>
         <MeetMe />
       </div>
@@ -93,7 +94,9 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
     overflow: clip;
   }
 
-  /* The renderer reads this box each frame. Keep it in flow above the copy on phones. */
+  /* The renderer reads this box each frame. Keep it in flow above the copy on phones. There it takes
+     what the copy leaves: small on a short phone, so both buttons stay on the first screen
+     (P5.UP.01), and growing with the 1fr row on a tall one. */
   .hero__face {
     --fx-face-dim: 0;
     --fx-face-fade: 0.2;
@@ -101,7 +104,7 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
     position: relative;
     z-index: var(--z-fx);
     grid-row: 2;
-    min-block-size: 40svh;
+    min-block-size: 24svh;
 
     /* Into the gaps of the grid: the head keeps its own distance inside the box. */
     margin-block: calc(-1 * var(--space-4)) calc(-1 * var(--space-5));
@@ -171,6 +174,7 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
 
   .hero__row :global(.hero__lead) {
     max-inline-size: 27.32em;
+    text-wrap: balance;
 
     /* Over the static poster the lead has a dark plate that spreads past its box (fx-shield.css).
        Nothing of it above the lead: there it would darken the descenders of the H1. */
@@ -197,7 +201,7 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
       inset-inline-end: 2%;
       grid-row: auto;
       inline-size: 52%;
-      block-size: min(56svh, 60vw);
+      block-size: min(44svh, 46vw);
       min-block-size: 0;
       margin-block: 0;
     }
@@ -206,6 +210,11 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
   @media (width >= 64em) {
     .hero__face {
       block-size: min(74svh, 48vw);
+    }
+
+    /* "Custom software" is a wide first line: a step below the h1 token keeps it off the head. */
+    .hero__copy :global(.hero__title) {
+      font-size: min(var(--text-h1), 5.8vw, 5rem);
     }
 
     /* The badge stands level with the buttons, on the other side. */

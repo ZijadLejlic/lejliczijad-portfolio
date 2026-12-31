@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import Hero from '@/components/sections/Hero.astro';
 import { HERO_COPY, HOME_META } from '@/components/sections/hero';
+import { SELECTED_WORK_ID } from '@/components/sections/selected-work';
 import { HEADER_CTA } from '@/data/nav';
 import { FACE_ANCHOR_ATTRIBUTE } from '@/fx/face/hero-anchor';
 
@@ -16,14 +17,17 @@ beforeAll(async () => {
 
 describe('Hero', () => {
   it('renders the approved H1 and lead as server text', () => {
-    expect(html).toMatch(/<h1[^>]*id="hero-title"[^>]*>One developer\. The whole product\.<\/h1>/);
+    expect(html).toMatch(
+      /<h1[^>]*id="hero-title"[^>]*>Custom software for businesses that outgrew spreadsheets\.<\/h1>/,
+    );
     expect(html).toContain(HERO_COPY.lead);
     expect(html).toMatch(/<section[^>]*aria-labelledby="hero-title"/);
   });
 
-  it('links Book a call to /contact and View work to /work', () => {
-    expect(html).toContain(`href="${HEADER_CTA.href}"`);
-    expect(html).toContain(`href="${HERO_COPY.secondary.href}"`);
+  it('puts View work, which jumps to the projects, before Book a call', () => {
+    const viewWork = html.indexOf(`href="#${SELECTED_WORK_ID}"`);
+    expect(viewWork).toBeGreaterThan(-1);
+    expect(html.indexOf(`href="${HEADER_CTA.href}"`)).toBeGreaterThan(viewWork);
     expect(html).toContain('View work');
   });
 

@@ -5,6 +5,9 @@ import { sortProjects, type WorkSortable } from '@/layouts/work';
 
 export const SELECTED_WORK_MAX = 5;
 
+/** Anchor of the project list; the hero's View work button jumps here. */
+export const SELECTED_WORK_ID = 'selected-work';
+
 export const SELECTED_WORK_COPY = {
   eyebrow: 'Selected work',
   title: 'Work I have shipped',

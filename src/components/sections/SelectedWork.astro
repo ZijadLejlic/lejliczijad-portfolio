@@ -14,7 +14,7 @@ import { FLIGHT_ATTRIBUTE, FLIGHT_TITLE_ATTRIBUTE } from '@/fx/flight/anchor';
 import { PICTURE_ATTRIBUTE } from '@/fx/pictures/anchor';
 import { revealAttributes } from '@/lib/motion';
 
-import { SELECTED_WORK_COPY, SPOTLIGHT_COUNT, selectWork } from './selected-work';
+import { SELECTED_WORK_COPY, SELECTED_WORK_ID, SPOTLIGHT_COUNT, selectWork } from './selected-work';
 
 interface Props {
   /** Published projects; the section picks the selected ones. */
@@ -42,7 +42,12 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
           </div>
         </div>
       </Stack>
-      <ul class="projects" data-selected-work {...revealAttributes('stagger')}>
+      <ul
+        class="projects"
+        id={SELECTED_WORK_ID}
+        data-selected-work
+        {...revealAttributes('stagger')}
+      >
         {selected.map((project, i) => {
           const featured = i < SPOTLIGHT_COUNT && project.featured;
           const metric = project.metrics?.[0];
@@ -145,12 +150,15 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
     }
   }
 
+  /* View work in the hero lands here, past the flight. The margin clears the sticky header and
+     keeps the section title in view above the first project. */
   .projects {
     display: grid;
     column-gap: var(--space-5);
     padding: 0;
     margin: 0;
     list-style: none;
+    scroll-margin-block-start: calc(var(--space-9) + var(--space-10));
   }
 
   .projects li {
@@ -310,6 +318,12 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
       grid-row: 1;
       grid-column: 2;
       font-size: var(--text-body);
+    }
+  }
+
+  @media (width >= 64em) {
+    .projects {
+      scroll-margin-block-start: calc(var(--space-9) + var(--space-10) + var(--space-5));
     }
   }
 

@@ -5,20 +5,53 @@ import { expect, test } from '../fixtures/stable';
 test.describe('Home hero', () => {
   test('shows the H1, lead and CTAs', async ({ page }) => {
     await page.goto('/');
-    const hero = page.getByRole('region', { name: 'One developer. The whole product.' });
+    const hero = page.getByRole('region', {
+      name: 'Custom software for businesses that outgrew spreadsheets.',
+    });
 
     await expect(hero.getByRole('heading', { level: 1 })).toHaveText(
-      'One developer. The whole product.',
+      'Custom software for businesses that outgrew spreadsheets.',
     );
     await expect(hero.locator('.hero__lead')).toHaveText(
-      'I build web apps that help your team track orders and inventory, and websites where customers can browse your products and request a quote.',
+      'I design and build web apps and websites that replace paper, Excel and chat threads. One developer, from first call to launch.',
     );
     await expect(hero.getByRole('link', { name: 'Book a call' })).toHaveAttribute(
       'href',
       '/contact',
     );
-    await expect(hero.getByRole('link', { name: 'View work' })).toHaveAttribute('href', '/work');
     await expect(page).toHaveTitle('Zijad Lejlić — Full-Stack Developer for Web Apps & Websites');
+  });
+
+  test('View work jumps to the projects, with their title in view', async ({ page }) => {
+    for (const [width, height] of [
+      [390, 664],
+      [1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      await page.locator('.hero').getByRole('link', { name: 'View work' }).click();
+      await expect(page).toHaveURL(/#selected-work$/);
+      await expect(page.getByRole('heading', { name: 'Work I have shipped' })).toBeInViewport({
+        ratio: 1,
+      });
+      await expect(page.locator('[data-selected-work] h3 a').first()).toBeInViewport();
+    }
+  });
+
+  // P5.UP.01: the smallest phone screens in use, browser bars included.
+  test('keeps both buttons on the first screen of a phone', async ({ page }) => {
+    for (const [width, height] of [
+      [390, 664],
+      [375, 667],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto('/');
+      for (const name of ['View work', 'Book a call']) {
+        await expect(page.locator('.hero').getByRole('link', { name })).toBeInViewport({
+          ratio: 1,
+        });
+      }
+    }
   });
 
   test('fills in the live local clock', async ({ page }) => {
@@ -92,8 +125,8 @@ test.describe('Home hero', () => {
       expect(layout.anchorBottom, `above the H1 at ${width}px`).toBeLessThanOrEqual(
         layout.titleTop,
       );
-      // Big enough to read as a portrait, and the H1 still on the first screen.
-      expect(layout.anchorHeight, `head box at ${width}px`).toBeGreaterThanOrEqual(height * 0.39);
+      // Big enough to read as a face, and the H1 still on the first screen.
+      expect(layout.anchorHeight, `head box at ${width}px`).toBeGreaterThanOrEqual(height * 0.23);
       expect(
         layout.titleBottom,
         `H1 on the first screen at ${width}x${height}`,

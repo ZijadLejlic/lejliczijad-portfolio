@@ -340,7 +340,7 @@ test.describe('Header', () => {
         text: document.activeElement?.textContent?.trim(),
         inHeader: Boolean(document.activeElement?.closest('header')),
       }));
-      expect(next).toEqual({ text: 'Book a call', inHeader: false });
+      expect(next).toEqual({ text: 'View work', inHeader: false });
     });
 
     test('a CTA that has focus stays visible when the hero comes back', async ({
