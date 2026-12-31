@@ -20,6 +20,7 @@ import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
 import { HEADER_CTA } from '@/data/nav';
+import { BOOK_CALL_ATTRS } from '@/components/sections/cal-embed';
 import { site } from '@/data/site';
 import {
   ABOUT_ABROAD,
@@ -217,6 +218,7 @@ const career = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro'))
       </Text>
       <Button
         href={HEADER_CTA.href}
+        {...BOOK_CALL_ATTRS}
         size="lg"
         magnetic
         {...trackAttributes('cta_book_call_click', { location: 'about' })}

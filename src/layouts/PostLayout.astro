@@ -10,6 +10,7 @@
 // The page resolves related posts and reading time and passes plain data, so the dev harness
 // (/_dev/post) renders the same layout from fixtures. Code blocks are highlighted at build time
 // by Shiki (astro.config.ts) with the theme in prose.css.
+import { BOOK_CALL_ATTRS } from '@/components/sections/cal-embed';
 import type { CollectionEntry } from 'astro:content';
 
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
@@ -174,7 +175,9 @@ const jsonLd = postGraph({
         <Text tone="muted" shield="muted" measure>
           {POST_COPY.cta.text}
         </Text>
-        <Button href={POST_COPY.cta.href}>{POST_COPY.cta.button}</Button>
+        <Button href={POST_COPY.cta.href} {...BOOK_CALL_ATTRS}>
+          {POST_COPY.cta.button}
+        </Button>
       </Stack>
     </div>
   </Section>

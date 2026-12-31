@@ -6,7 +6,6 @@
 // Without JS everything except the live clock is visible: the clock stays hidden rather than show
 // the build-time time (local-clock.ts, same as the footer and the hero).
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
-import CalEmbed from '@/components/sections/CalEmbed.astro';
 import CallTypeCard from '@/components/sections/CallTypeCard.astro';
 import ContactForm from '@/components/sections/ContactForm.astro';
 import {
@@ -65,7 +64,6 @@ import { CONTACT_PATH, contactGraph } from '@/lib/seo/contact-graph';
         ))}
       </div>
     </Stack>
-    <CalEmbed />
   </Section>
 
   <Section spacing="compact" aria-labelledby="contact-form-title">

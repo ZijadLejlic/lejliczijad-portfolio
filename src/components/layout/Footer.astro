@@ -20,6 +20,7 @@ import {
   LEGAL_NAV_LABEL,
   SOCIAL_NAV_LABEL,
 } from '@/data/nav';
+import { BOOK_CALL_ATTRS } from '@/components/sections/cal-embed';
 import { site } from '@/data/site';
 import { trackAttributes } from '@/lib/analytics';
 import { fxShieldAttributes } from '@/lib/fx-shield';
@@ -53,6 +54,7 @@ const year = new Date().getFullYear();
         <Cluster gap={5} class="site-footer__cta-actions" {...revealAttributes()}>
           <Button
             href={HEADER_CTA.href}
+            {...BOOK_CALL_ATTRS}
             size="lg"
             magnetic
             data-astro-prefetch="hover"

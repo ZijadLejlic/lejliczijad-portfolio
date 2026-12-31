@@ -1,7 +1,7 @@
 // Behavior of the Cal.com facade (P1.CONT.02). One delegated click listener per document, so it also
-// covers a /contact that arrives through a view transition. The click opens the dialog and creates
-// the iframe; closing the dialog removes it again, so a closed calendar holds no Cal.com page.
-import { openModal } from '@/components/ui/modal-controller';
+// covers pages that arrive through a view transition. The click opens the dialog and creates the
+// iframe; closing the dialog removes it again, so a closed calendar holds no Cal.com page.
+import { closeModal, openModal } from '@/components/ui/modal-controller';
 
 import {
   CAL_EMBED,
@@ -23,7 +23,8 @@ export function openCalEmbed(link: HTMLElement): boolean {
   const doc = link.ownerDocument;
   const dialog = doc.getElementById(CAL_EMBED.modalId);
   const slot = dialog?.querySelector(`[${CAL_EMBED_SLOT_ATTR}]`);
-  const src = calEmbedUrl(link.getAttribute('href') ?? '');
+  const booking = link.getAttribute(CAL_EMBED_ATTR) || (link.getAttribute('href') ?? '');
+  const src = calEmbedUrl(booking);
   if (!(dialog instanceof HTMLDialogElement) || !slot || src === null) return false;
 
   removeFrame(dialog);
@@ -35,7 +36,7 @@ export function openCalEmbed(link: HTMLElement): boolean {
   slot.append(frame);
 
   const fallback = dialog.querySelector(`[${CAL_EMBED_FALLBACK_ATTR}]`);
-  fallback?.setAttribute('href', link.getAttribute('href') ?? '');
+  fallback?.setAttribute('href', booking);
 
   // `close` is queued, so the one from an earlier close can arrive after a quick reopen; it must
   // not remove the iframe of the dialog that is open again.
@@ -46,7 +47,15 @@ export function openCalEmbed(link: HTMLElement): boolean {
     },
     { once: true },
   );
-  openModal(dialog, link);
+  // A button inside the mobile menu or "Meet me" closes that dialog first: no stacked modals, a
+  // playing video stops, and focus later returns to what opened the first dialog.
+  const host = link.closest('dialog');
+  if (host && host !== dialog) {
+    closeModal(host);
+    openModal(dialog, doc.activeElement);
+  } else {
+    openModal(dialog, link);
+  }
   return true;
 }
 
@@ -64,7 +73,8 @@ function onClick(event: MouseEvent): void {
 export function installCalEmbed(doc: Document): void {
   if (installed.has(doc)) return;
   installed.add(doc);
-  doc.addEventListener('click', onClick);
+  // Capture: it has to cancel the navigation before <ClientRouter /> sees a /contact link.
+  doc.addEventListener('click', onClick, { capture: true });
   // Swapping the page removes the dialog, but a half-open calendar must not outlive it.
   doc.addEventListener('astro:before-swap', () => {
     const dialog = doc.getElementById(CAL_EMBED.modalId);

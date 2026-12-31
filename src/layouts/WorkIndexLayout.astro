@@ -4,6 +4,7 @@
 // list is there without JavaScript; the filter tabs (WorkFilter, P1.WORK.02) only enhance it. The
 // client videos (WorkVideos, P2.WORK.08) stand below the projects. Used by
 // src/pages/work/index.astro (the content collection) and /_dev/work (demo fixtures).
+import { BOOK_CALL_ATTRS } from '@/components/sections/cal-embed';
 import type { CollectionEntry } from 'astro:content';
 
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
@@ -108,7 +109,9 @@ const VIDEOS_ID = 'work-videos';
         <Text tone="muted" measure>
           {WORK_COPY.emptyText}
         </Text>
-        <Button href="/contact">{WORK_COPY.emptyCta}</Button>
+        <Button href="/contact" {...BOOK_CALL_ATTRS}>
+          {WORK_COPY.emptyCta}
+        </Button>
       </Stack>
     )}
   </Section>

@@ -14,6 +14,7 @@
 //    CTA: Book a call + Estimate
 // The page resolves the project references and passes plain data, so the dev harness
 // (/_dev/service) renders the same layout from fixtures. JSON-LD: Service + FAQPage + breadcrumbs.
+import { BOOK_CALL_ATTRS } from '@/components/sections/cal-embed';
 import type { CollectionEntry } from 'astro:content';
 
 import RelatedArticles from '@/components/blog/RelatedArticles.astro';
@@ -247,7 +248,9 @@ const jsonLd = serviceGraph({
           {SERVICE_COPY.cta.text}
         </Text>
         <Cluster gap={3}>
-          <Button href={SERVICE_COPY.cta.book.href}>{SERVICE_COPY.cta.book.label}</Button>
+          <Button href={SERVICE_COPY.cta.book.href} {...BOOK_CALL_ATTRS}>
+            {SERVICE_COPY.cta.book.label}
+          </Button>
           {estimate && (
             <Button
               href={serviceEstimateHref(service.slug) ?? SERVICE_COPY.cta.estimate.href}
