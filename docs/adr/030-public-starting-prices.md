@@ -1,6 +1,6 @@
 # ADR-030 · Javne početne cijene uz kalkulator
 
-- **Status:** Accepted
+- **Status:** Accepted; iznose je zamijenio [ADR-033](033-lower-starting-prices.md)
 - **Datum:** 2026-12-31
 - **Task:** P5.UP.09
 - **Odobrio:** Zijad (plan upgradea, 2026-12-30)

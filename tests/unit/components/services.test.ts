@@ -71,8 +71,8 @@ describe('Services', () => {
     expect(html.match(/data-service=/g)).toHaveLength(6);
     expect(html.match(/data-service-tier="main"/g)).toHaveLength(2);
     expect(html.match(/data-service-tier="additional"/g)).toHaveLength(4);
-    expect(html).toContain('From €6,000');
-    expect(html).toContain('From €2,000');
+    expect(html).toContain('From €3,000');
+    expect(html).toContain('From €1,250');
     expect(html).toContain('Also available');
     const hrefs = [...html.matchAll(/href="(\/services[^"]*)"/g)].map(([, href]) => href);
     expect(hrefs).toEqual([

@@ -48,8 +48,8 @@ describe('faq content', () => {
     expect(text).not.toMatch(
       /cutting-edge|world-class|seamless|revolutionary|synergy|best-in-class|rockstar|ninja|passionate about/i,
     );
-    // The only public amounts are the two approved starting prices (ADR-030, P5.UP.09).
-    expect(text.match(/€\s?[\d,]*\d/g)).toEqual(['€6,000', '€2,000']);
+    // The only public amounts are the approved starting prices (ADR-033, P5.UP.27).
+    expect(text.match(/€\s?[\d,]*\d/g)).toEqual(['€3,000', '€1,250', '€100']);
     expect(text).not.toMatch(/\d\s?(?:EUR|USD)|\$\s?\d/);
   });
 

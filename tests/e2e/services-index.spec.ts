@@ -10,7 +10,7 @@ test.describe('services overview', () => {
     await expect(page.locator('[data-service-tier="main"]')).toHaveCount(2);
     await expect(page.locator('[data-service-tier="additional"]')).toHaveCount(4);
     await expect(page.locator('#web-app-development a[href="/work/avicena"]')).toBeVisible();
-    await expect(page.locator('#web-app-development')).toContainText('From €6,000');
+    await expect(page.locator('#web-app-development')).toContainText('From €3,000');
     await expect(page.locator('#website-development a[href="/work/promax-home"]')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Also available' })).toBeVisible();
     await expect(page.locator('#seo')).toContainText('Search engine optimization');

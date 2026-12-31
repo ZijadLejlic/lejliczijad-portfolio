@@ -45,7 +45,7 @@ const PRICE_SUBJECTS: Readonly<Partial<Record<string, string>>> = {
 };
 
 /**
- * "Web apps from €6,000" (prd.md §7.4). `undefined` when the service has no starting price, so the
+ * "Web apps from €3,000" (prd.md §7.4). `undefined` when the service has no starting price, so the
  * section shows the "ask for a quote" line instead of an invented number.
  */
 export function fromPriceLabel(fromPrice: number | undefined, slug?: string): string | undefined {

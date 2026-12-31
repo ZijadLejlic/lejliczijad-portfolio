@@ -6,7 +6,7 @@ import type { EstimateInput } from '@/data/pricing';
 import { estimate } from '@/lib/estimate';
 import { parsePricingConfig } from '@/server/schemas/estimate';
 
-// Checks the real price list (P5.UP.08) where the private repo is cloned into content/intake, and is
+// Checks the real price list (P5.UP.27) where the private repo is cloned into content/intake, and is
 // skipped elsewhere, CI included. Only results a visitor can see belong here, never hours or the
 // rate (ADR-025).
 const PRICE_LIST = 'content/intake/pricing.json';
@@ -26,11 +26,11 @@ const APP: EstimateInput = { type: 'web-app', roles: 3, ...NOTHING, features: ['
 
 const TYPICAL: [name: string, input: EstimateInput, low: number, high: number][] = [
   ['a landing page', { type: 'landing', ...NOTHING }, 600, 1250],
-  ['a small business website', { type: 'business', pages: 1, ...NOTHING }, 2000, 4000],
-  ['a website with a CMS', { type: 'cms', pages: 6, ...NOTHING }, 2500, 5000],
-  ['a web shop', { type: 'shop', ...NOTHING }, 3500, 7000],
-  ['a basic web app', { type: 'web-app', roles: 1, ...NOTHING }, 6000, 12_000],
-  ['an app with 3 kinds of users, login and admin', APP, 8000, 16_000],
+  ['a small business website', { type: 'business', pages: 1, ...NOTHING }, 1250, 2500],
+  ['a website with a CMS', { type: 'cms', pages: 6, ...NOTHING }, 1750, 3500],
+  ['a web shop', { type: 'shop', ...NOTHING }, 2500, 5000],
+  ['a basic web app', { type: 'web-app', roles: 1, ...NOTHING }, 3000, 6000],
+  ['an app with 3 kinds of users, login and admin', APP, 4000, 8250],
 ];
 
 describe.skipIf(!existsSync(PRICE_LIST))('real price list', () => {
