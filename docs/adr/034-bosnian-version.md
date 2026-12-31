@@ -1,9 +1,9 @@
 # ADR-034 · Bosanska verzija glavnih stranica
 
-- **Status:** Accepted (tekstovi čekaju Zijadovo odobrenje)
+- **Status:** Accepted
 - **Datum:** 2026-12-31
 - **Task:** P5.UP.25
-- **Odobrio:** Zijad (P5.UP.25 u planu Faze 5)
+- **Odobrio:** Zijad (2026-12-31, u chatu, zajedno s tekstovima)
 
 ## Kontekst
 Sajt je od početka bio samo na engleskom (odluka 2026-11-23), a struktura spremna za `/bs/` (P1.SEO.07). Dosadašnji klijenti su iz Bosne i Hercegovine, a njihove izjave su na bosanskom.
