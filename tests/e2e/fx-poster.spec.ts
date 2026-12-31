@@ -45,7 +45,7 @@ test('the static poster is a decorative, click-through layer right under the can
   expect(hit).toBe(false);
 });
 
-test('on Home the poster paints a vortex AVIF over a CSS gradient, so the screen is never empty', async ({
+test('the poster paints a vortex AVIF over a CSS gradient where a page asks for it', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -53,7 +53,7 @@ test('on Home the poster paints a vortex AVIF over a CSS gradient, so the screen
   page.on('response', (response) => {
     if (response.url().includes('vortex-poster')) images.push(response.url());
   });
-  await page.goto('/');
+  await page.goto('/_dev/shield');
   // The still is added once the FX is known not to run.
   await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'static');
   await page.waitForLoadState('networkidle');
@@ -75,11 +75,53 @@ test('on Home the poster paints a vortex AVIF over a CSS gradient, so the screen
   expect(images[0]).toContain(orientation);
 });
 
-test('Home shows the still of the head, not of the vortex', async ({ page }) => {
+// P5.UP.18: the right side of the hero is never empty.
+test('Home shows the still of the head until the live head is drawn', async ({ page }) => {
+  const face = page.locator('[data-fx-face]');
+  const canvas = page.locator('#fx');
   await page.goto('/');
-  await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'static');
-  await expect(page.locator('[data-fx-face]')).toHaveCSS('background-image', /head-poster/);
-  await expect(page.locator('[data-fx-poster]')).not.toHaveCSS('background-image', /vortex-poster/);
+  await expect(canvas).toHaveAttribute('data-fx-status', 'static');
+  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await expect(face).toHaveCSS('background-image', /head-poster/);
+    await expect(face).toHaveCSS('opacity', '1');
+    await expect(page.locator('[data-fx-poster]')).toHaveCSS(
+      'background-image',
+      /^radial-gradient/,
+    );
+  }
+
+  // The states the FX goes through, set by hand: only a running FX with a head replaces the still.
+  const set = (status: string, head: boolean) =>
+    canvas.evaluate(
+      (el, state) => {
+        el.setAttribute('data-fx-status', state.status);
+        el.toggleAttribute('data-fx-head', state.head);
+      },
+      { status, head },
+    );
+  for (const [status, head, opacity] of [
+    ['loading', false, '1'],
+    ['running', false, '1'],
+    ['running', true, '0'],
+    // Context lost, then a tier that fell to static, then a failure.
+    ['loading', true, '1'],
+    ['static', false, '1'],
+    ['failed', false, '1'],
+  ] as const) {
+    await set(status, head);
+    await expect(face, `${status}, head ${head}`).toHaveCSS('opacity', opacity);
+  }
+});
+
+test('Home shows the still of the head without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('/');
+  const face = page.locator('[data-fx-face]');
+  await expect(face).toHaveCSS('background-image', /head-poster/);
+  await expect(face).toHaveCSS('opacity', '1');
+  await context.close();
 });
 
 /** Requests for the still of the head during one fresh visit to Home. */
@@ -93,9 +135,8 @@ async function headStillRequests(page: Page): Promise<string[]> {
   return requests;
 }
 
-// Two tests, one visit each: switching reduced motion on while Home is open makes that page
-// request the image too, and the count would include it.
-test('with reduced motion Home preloads the still of the head once', async ({ page }) => {
+test('Home preloads the still of the head and downloads it once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   // A URL that differs from the one in the CSS would download the image twice.
   expect(await headStillRequests(page)).toHaveLength(1);
   const preload = page.locator('link[rel="preload"][as="image"][href*="head-poster"]');
@@ -105,21 +146,6 @@ test('with reduced motion Home preloads the still of the head once', async ({ pa
     .locator('[data-fx-face]')
     .evaluate((el) => getComputedStyle(el).backgroundImage);
   expect(background).toContain(href);
-});
-
-test('with full motion Home never downloads the still of the head', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  expect(await headStillRequests(page)).toEqual([]);
-});
-
-test('Home without the FX but with full motion shows the vortex, not the head', async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/');
-  await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'static');
-  await expect(page.locator('[data-fx-face]')).toHaveCSS('background-image', 'none');
-  await expect(page.locator('[data-fx-poster]')).toHaveCSS('background-image', /vortex-poster/);
 });
 
 test('the other pages have no vortex, with reduced motion or without', async ({ page }) => {
@@ -168,16 +194,6 @@ test('a case study shows the logo itself where the FX does not run', async ({ pa
     await page.emulateMedia({ reducedMotion });
     await expect(logo).toHaveCSS('opacity', '1');
   }
-});
-
-test('no still flashes while the FX loads', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/');
-  await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'static');
-  await page.evaluate(() =>
-    document.querySelector('#fx')?.setAttribute('data-fx-status', 'loading'),
-  );
-  await expect(page.locator('[data-fx-poster]')).not.toHaveCSS('background-image', /vortex-poster/);
 });
 
 test('the poster covers the viewport without horizontal overflow', async ({ page }) => {

@@ -4,12 +4,14 @@
 // availability badge and mono corner labels (role, live local time). The copy is anchored bottom-left; the head
 // of points is drawn by the FX canvas inside the face anchor's box: a portrait, large and to the
 // right of the copy on desktop, above it on a phone (P1.FACE.16; src/fx/face/hero.ts). The anchor
-// is empty and aria-hidden: without JS or with reduced motion it shows a still of
-// the head instead.
+// is empty and aria-hidden, and shows a still of the head from the first paint. The live head takes
+// over in the same pose once it can be drawn; where it never can (no WebGL, reduced motion, no JS,
+// a lost context) the still stays (P5.UP.18).
 //
-// The H1 is plain server-rendered text and the LCP element; nothing here waits on JS or fonts
-// beyond the preloaded Clash Display 600. "Meet me" (intro video modal, P1.HOME.03) sits next to the
-// CTAs and only renders once site.introVideoYoutubeId is set.
+// The H1 is plain server-rendered text; nothing here waits on JS or fonts beyond the preloaded
+// Clash Display 600. The LCP is the H1 or the preloaded still, whichever is larger. "Meet me"
+// (intro video modal, P1.HOME.03) sits next to the CTAs and only renders once
+// site.introVideoYoutubeId is set.
 import { HEADER_HERO_ATTRIBUTES } from '@/components/layout/header';
 import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
 import Button from '@/components/ui/Button.astro';
@@ -19,7 +21,7 @@ import Text from '@/components/ui/Text.astro';
 import { HEADER_CTA } from '@/data/nav';
 import { BOOK_CALL_ATTRS } from '@/components/sections/cal-embed';
 import { site } from '@/data/site';
-import { FACE_ANCHOR_ATTRIBUTE } from '@/fx/face/hero-anchor';
+import { FACE_ANCHOR_ATTRIBUTE, FACE_STILL_ATTRIBUTE } from '@/fx/face/hero-anchor';
 import { trackAttributes } from '@/lib/analytics';
 import { fxShieldAttributes } from '@/lib/fx-shield';
 import { scrollOutAttributes } from '@/lib/motion';
@@ -27,7 +29,7 @@ import { scrollOutAttributes } from '@/lib/motion';
 import { HERO_COPY } from './hero';
 import MeetMe from './MeetMe.astro';
 
-const faceAnchor = { [FACE_ANCHOR_ATTRIBUTE]: '' };
+const faceAnchor = { [FACE_ANCHOR_ATTRIBUTE]: '', [FACE_STILL_ATTRIBUTE]: '' };
 // The hero shows the CTA and badge, so the header hides its copies while it is on screen (P1.LAY.12).
 const headerHero = HEADER_HERO_ATTRIBUTES;
 ---
@@ -111,16 +113,25 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
     /* Into the gaps of the grid: the head keeps its own distance inside the box. */
     margin-block: calc(-1 * var(--space-4)) calc(-1 * var(--space-5));
     pointer-events: none;
+
+    /* The still of the head (src/pages/index.astro preloads it). It is as tall as the box, which is
+       how placeFace() sizes the live head, scrolls with the hero like it, and its edges are masked
+       into the page color. */
+    background: url('../../assets/fx/head-poster.avif') center / auto 100% no-repeat;
+    mask-image: radial-gradient(circle closest-side, var(--color-text) 75%, transparent);
   }
 
-  /* A still of the head where motion is reduced or there is no JavaScript. Both are known from CSS,
-     so the image is requested early (src/pages/index.astro preloads it with the same query). A device that turns out to have no WebGL gets the vortex still
-     instead (FxPoster.astro): the head would arrive too late for the LCP budget there. It scrolls
-     with the hero like the live head; its edges are masked into the page color. */
-  @media (scripting: none), (prefers-reduced-motion: reduce) {
+  /* The live head is drawn: the still, which lies over the canvas, fades into it. It comes back at
+     once if the FX stops or loses its context. */
+  :global(html:has(#fx[data-fx-status='running'][data-fx-head])) .hero__face {
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-out);
+  }
+
+  /* Decoration only, like the canvas. */
+  @media print, (forced-colors: active) {
     .hero__face {
-      background: url('../../assets/fx/head-poster.avif') center / contain no-repeat;
-      mask-image: radial-gradient(closest-side, var(--color-text) 75%, transparent);
+      background: none;
     }
   }
 

@@ -1,12 +1,10 @@
 ---
 // FxPoster (P1.FX.03): the static stand-in for the WebGL vortex, in the same fixed box as the FX
-// canvas and one step under it: a plain CSS gradient. Only Home adds a still of the vortex (AVIF,
-// ~35-40 KB), and only where the FX will not run although motion is welcome: no WebGL, save-data,
-// `?fx=off` or a failed start. With reduced motion or no JavaScript Home shows its own still of the
-// head instead (Hero.astro). The other pages have no galaxy (P5.UP.15): a page with a shape shows a
-// still of that shape in its own box (PageShape.astro). FX code fades the poster out with
-// setFxPosterVisible(false) (fx-poster.ts) once the canvas can draw; because both fill the same
-// viewport box, the swap moves nothing (no layout shift).
+// canvas and one step under it: a plain CSS gradient. Home shows its own still of the head
+// (Hero.astro, P5.UP.18), and a page with a shape a still of that shape in its own box
+// (PageShape.astro). Only the dev page for the text shields adds a still of the vortex here. FX
+// code fades the poster out with setFxPosterVisible(false) (fx-poster.ts) once the canvas can draw;
+// because both fill the same viewport box, the swap moves nothing (no layout shift).
 //
 // It is decoration only (aria-hidden, no pointer events). The gradient paints first and carries the
 // page on its own if the image is slow or fails; the image is a CSS background, so it never
@@ -74,12 +72,10 @@ const attributes = { [FX_POSTER_ATTRIBUTE]: '' };
     }
   }
 
-  /* Home with no WebGL (or `?fx=off`) but full motion: no head still there, so the vortex. The dev
-     page for the text shields asks for it by name. */
+  /* /_dev/shield measures text over the whole vortex and asks for its still by name. */
   @media (prefers-reduced-motion: no-preference) {
     :global(
         html:has(#fx:is([data-fx-status='static'], [data-fx-status='failed'])):has(
-            [data-orbit='hero'],
             [data-fx-shape='vortex']
           )
       )
@@ -93,7 +89,6 @@ const attributes = { [FX_POSTER_ATTRIBUTE]: '' };
   @media (orientation: portrait) and (prefers-reduced-motion: no-preference) {
     :global(
         html:has(#fx:is([data-fx-status='static'], [data-fx-status='failed'])):has(
-            [data-orbit='hero'],
             [data-fx-shape='vortex']
           )
       )

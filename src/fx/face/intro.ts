@@ -4,8 +4,9 @@
 //
 // The head forms out of the dust behind it (P1.FACE.16): the edge of the stream moves from in front
 // of the nose back to the ears, so the nose stands first and the ears last. The whole intro is
-// DURATION_S, under the 2.5 s of prd.md. It plays on every page load (Zijad, 2026-12-25); going
-// back to Home without a reload shows the head already formed.
+// DURATION_S, under the 2.5 s of prd.md. It plays on every page load (Zijad, 2026-12-25), except
+// where a still of the head already stands (the Home hero, P5.UP.18); going back to a page without a
+// reload shows the head already formed.
 
 /** Tuning of the intro. */
 export const FACE_INTRO = {
@@ -39,10 +40,11 @@ export interface FaceIntro {
   /** 0 … 1; 1 means the head is formed (also when the intro was skipped). */
   readonly progress: number;
   /**
-   * Called once, on the first frame the head is on screen: plays the intro unless `?intro=off`
-   * skips it. Later calls do nothing.
+   * Called once, on the first frame the head is on screen: plays the intro unless `?intro=off` or
+   * `formed` (a still of the head is showing) skips it; `?intro=on` always plays it. Later calls
+   * do nothing.
    */
-  begin: () => void;
+  begin: (formed?: boolean) => void;
   /** Advances a playing intro by `delta` seconds. */
   step: (delta: number) => void;
 }
@@ -66,9 +68,9 @@ export function createFaceIntro(options: FaceIntroOptions = {}): FaceIntro {
       if (phase === 'playing') return clamp01(elapsed / duration);
       return phase === 'done' ? 1 : 0;
     },
-    begin() {
+    begin(formed = false) {
       if (phase !== 'pending') return;
-      if (override === 'off' || duration <= 0) {
+      if (override === 'off' || (formed && override !== 'on') || duration <= 0) {
         phase = 'done';
         return;
       }

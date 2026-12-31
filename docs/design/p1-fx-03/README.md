@@ -1,6 +1,6 @@
 # P1.FX.03: statični poster vortexa
 
-Poster je still stvarne vortex scene (AVIF), ispod koje je CSS gradijent. Prikazuje se kad je FX `static`, bez JS-a i dok se WebGL ne učita. Komponenta i ugovor su u [tech.md §7.1](../../../tech.md#71-životni-ciklus).
+Poster je still stvarne vortex scene (AVIF), ispod koje je CSS gradijent. Od P5.UP.18 sliku koristi samo `/_dev/shield`; ostale stranice imaju samo gradijent. Komponenta i ugovor su u [tech.md §7.1](../../../tech.md#71-životni-ciklus).
 
 | Fajl | Veličina | Dimenzije |
 |---|---|---|

@@ -24,16 +24,14 @@ const projects = (
 ---
 
 <BaseLayout title={HOME_META.title} description={HOME_META.description} jsonLd={homeGraph()}>
-  {/* With reduced motion or no JavaScript the still of the head is the LCP (Hero.astro). From its
-      CSS alone the browser finds it a round trip late. Keep `media` equal to the query there, so
-      nobody else downloads the image. */}
+  {/* The still of the head stands in the hero from the first paint and can be the LCP (Hero.astro).
+      From its CSS alone the browser finds it a round trip late. */}
   <link
     slot="head"
     rel="preload"
     as="image"
     type="image/avif"
     href={headPoster}
-    media="(scripting: none), (prefers-reduced-motion: reduce)"
     fetchpriority="high"
   />
   <Hero />

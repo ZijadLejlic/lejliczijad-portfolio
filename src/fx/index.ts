@@ -17,7 +17,7 @@ import { Scene } from 'three';
 
 import faceUrl from '@/assets/fx/face.bin?url';
 
-import { setFxStatus, type FxStatus } from '@/components/layout/fx-canvas';
+import { FX_HEAD_ATTRIBUTE, setFxStatus, type FxStatus } from '@/components/layout/fx-canvas';
 import { setFxPosterVisible } from '@/components/layout/fx-poster';
 
 import { browserEnv } from './core/browser-env';
@@ -233,6 +233,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     viewport: () => renderer.size,
     pointer,
     onShow: (shown) => particles.setBehindHead(shown),
+    onReady: () => canvas.setAttribute(FX_HEAD_ATTRIBUTE, ''),
     introOverride: parseIntroOverride(location.search),
     onError: report,
   });
@@ -370,6 +371,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     scroll.dispose();
     mouse.dispose();
     heroFace.dispose();
+    canvas.removeAttribute(FX_HEAD_ATTRIBUTE);
     glyphs.dispose();
     pointer.dispose();
     shieldTracker.dispose();
