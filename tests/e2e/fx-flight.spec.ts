@@ -39,7 +39,8 @@ test.describe('flight layout', () => {
     await page.goto(withFxOff('/'));
     await expect(page.locator(TITLE)).toHaveAttribute('data-reveal-state', 'pending');
     await page.locator(STAGE).evaluate((stage) => stage.setAttribute('data-flight', 'on'));
-    await expect(page.locator(`${TITLE} > *`)).toHaveCount(4);
+    // One element per word of "Selected work".
+    await expect(page.locator(`${TITLE} > *`)).toHaveCount(2);
   }
 
   test('adds no height without the FX', async ({ page }) => {
@@ -180,6 +181,9 @@ test.describe('flight with the FX', () => {
 
   test('keeps the layout still while it flies there and back', async ({ page, isMobile }) => {
     test.skip(isMobile, 'No mouse wheel on touch projects.');
+    // Every wheel step waits for a frame, so 40 of them pass the default 30 s when another page draws
+    // WebGL at the same time.
+    test.setTimeout(90_000);
     await open(page, 'high');
     await expect(page.locator(STAGE)).toHaveAttribute('data-flight', 'on');
     await page.mouse.move(640, 400);
