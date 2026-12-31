@@ -146,7 +146,7 @@ export function createOrbit(
       clientSection: clients?.closest('section'),
       logos: [...(clients?.querySelectorAll('[data-client]') ?? [])],
       steps: [...document.querySelectorAll('[data-process-steps] i')],
-      services: [...document.querySelectorAll<HTMLDetailsElement>('[data-services] details')],
+      services: [...document.querySelectorAll('[data-services] [data-service]')],
       projects: [...document.querySelectorAll('[data-selected-work] a')],
       button,
       // The part that leans towards the mouse (magnetic.ts); the button itself stays put.
@@ -282,8 +282,8 @@ export function createOrbit(
       if (marker.parentElement?.hasAttribute('aria-current'))
         uniforms.uProgress.value = follow(uniforms.uProgress.value, i, LIGHT_FOLLOW, delta);
     });
-    // With every row closed the last sign stays.
-    const open = page.services.findIndex((d) => d.open);
+    // Until the visitor picks a service the last sign stays.
+    const open = page.services.findIndex((s) => s.hasAttribute('data-active'));
     sign.update(delta, open < 0 ? sign.to : open, true);
     uniforms.uSignFrom.value = sign.from;
     uniforms.uSignTo.value = sign.to;

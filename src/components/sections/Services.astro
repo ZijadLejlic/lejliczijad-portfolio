@@ -1,16 +1,21 @@
 ---
+import type { CollectionEntry } from 'astro:content';
+
 import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Heading from '@/components/ui/Heading.astro';
-import Icon from '@/components/ui/Icon.astro';
-import Link from '@/components/ui/Link.astro';
 import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
-import Text from '@/components/ui/Text.astro';
 import { revealAttributes } from '@/lib/motion';
 
-import { DRAW_ICON_ATTRIBUTE } from './service-icons';
+import ServiceOffer from './ServiceOffer.astro';
 import { HOME_SERVICES, SERVICES_COPY, serviceHref, servicesPageExists } from './services';
 
+interface Props {
+  /** Published projects, for the examples on the two main cards. */
+  projects?: readonly CollectionEntry<'projects'>['data'][];
+}
+
+const { projects = [] } = Astro.props;
 const linked = servicesPageExists(Object.keys(import.meta.glob('/src/pages/**/*.astro')));
 // File names only (the glob stays lazy): an entry's file name is its slug and its page.
 const publishedSlugs = new Set(
@@ -18,59 +23,26 @@ const publishedSlugs = new Set(
     file.slice(file.lastIndexOf('/') + 1, -'.mdx'.length),
   ),
 );
+const entries = HOME_SERVICES.map((service) => ({
+  service,
+  description: service.description,
+  href: serviceHref(service.slug, linked, publishedSlugs),
+}));
 ---
 
 <Section aria-labelledby="services-title">
-  <div class="orbit-columns">
-    <Stack gap={4} align="start">
-      <Eyebrow tone="accent">02 / {SERVICES_COPY.eyebrow}</Eyebrow>
-      <Heading level={2} id="services-title" {...revealAttributes('words')}>
-        {SERVICES_COPY.title}
-      </Heading>
+  <Stack gap={7}>
+    <div class="orbit-columns">
+      <Stack gap={4} align="start">
+        <Eyebrow tone="accent">02 / {SERVICES_COPY.eyebrow}</Eyebrow>
+        <Heading level={2} id="services-title" {...revealAttributes('words')}>
+          {SERVICES_COPY.title}
+        </Heading>
+      </Stack>
       <div class="symbol" data-orbit="services" aria-hidden="true"></div>
-    </Stack>
-    <Stack as="ul" gap={1} data-services {...revealAttributes('stagger')}>
-      {HOME_SERVICES.map((service, i) => {
-        const href = serviceHref(service.slug, linked, publishedSlugs);
-        return (
-          <li class="orbit-row" data-service={service.slug} data-service-tier={service.tier}>
-            {(i === 0 || HOME_SERVICES[i - 1]?.tier !== service.tier) && (
-              <Eyebrow
-                tone={service.tier === 'main' ? 'accent' : 'muted'}
-                class="service-group-label"
-              >
-                {service.tier === 'main' ? SERVICES_COPY.mainLabel : SERVICES_COPY.additionalLabel}
-              </Eyebrow>
-            )}
-            <details name="home-service" open={i === 0}>
-              <summary>
-                <Heading level={3} shield="accent">
-                  <Icon
-                    name={service.icon}
-                    size="lg"
-                    class="service-icon"
-                    {...{ [DRAW_ICON_ATTRIBUTE]: '' }}
-                  />
-                  {service.name}
-                </Heading>
-              </summary>
-              <Stack gap={3} align="start">
-                <Text tone="muted" shield="muted">
-                  {service.description}
-                </Text>
-                {href && (
-                  <Link href={href} variant="inline">
-                    {SERVICES_COPY.linkLabel}
-                    <span class="link-hint">{` about ${service.name}`}</span>
-                  </Link>
-                )}
-              </Stack>
-            </details>
-          </li>
-        );
-      })}
-    </Stack>
-  </div>
+    </div>
+    <ServiceOffer entries={entries} projects={projects} linkLabel={SERVICES_COPY.linkLabel} />
+  </Stack>
 </Section>
 
 <script>
@@ -80,81 +52,6 @@ const publishedSlugs = new Set(
 </script>
 
 <style>
-  summary {
-    padding-block: var(--space-4);
-    cursor: pointer;
-    list-style: none;
-  }
-
-  :global(.service-group-label) {
-    margin-block-start: var(--space-4);
-  }
-
-  [data-service-tier='main'] summary :global(h3) {
-    color: var(--color-text);
-  }
-
-  summary::-webkit-details-marker {
-    display: none;
-  }
-
-  summary :global(h3) {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    gap: var(--space-3);
-    align-items: center;
-    font-size: var(--text-lead);
-    color: var(--color-text-muted);
-  }
-
-  summary :global(h3::after) {
-    content: '+';
-  }
-
-  details[open] :global(h3::after) {
-    content: '−';
-  }
-
-  details[open] :global(h3),
-  summary:hover :global(h3) {
-    color: var(--color-text);
-  }
-
-  summary :global(.service-icon) {
-    stroke-width: 1.5;
-  }
-
-  details[open] :global(.service-icon) {
-    color: var(--color-accent-hover);
-  }
-
-  details[open] {
-    padding-block-end: var(--space-4);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    details[open] > :global(div) {
-      animation: service-in var(--dur-base) var(--ease-out);
-    }
-  }
-
-  @keyframes service-in {
-    from {
-      opacity: 0;
-      transform: translateY(var(--space-2));
-    }
-  }
-
-  /* Real text, not an aria-label: search engines and Lighthouse read the link text. */
-  .link-hint {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    white-space: nowrap;
-    clip-path: inset(50%);
-  }
-
   .symbol {
     inline-size: 100%;
     block-size: clamp(8rem, 23vw, 12rem);
@@ -167,10 +64,6 @@ const publishedSlugs = new Set(
   @media (width >= 64em) {
     :global(body:has(#fx[data-fx-status='running'])) .symbol {
       block-size: clamp(12rem, 20vw, 20rem);
-    }
-
-    summary :global(h3) {
-      font-size: clamp(var(--text-lead), 2.2vw, var(--text-h3));
     }
   }
 </style>

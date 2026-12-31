@@ -1,11 +1,12 @@
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import type { CollectionEntry } from 'astro:content';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import Services from '@/components/sections/Services.astro';
 import { HOME_SERVICES, serviceHref, servicesPageExists } from '@/components/sections/services';
 import { KNOWS_ABOUT } from '@/lib/seo/home-graph';
 
-// Home Services section (P1.HOME.06): six services, no dead links.
+// Home Services section (P1.HOME.06, P5.UP.07): two main cards, four more, no dead links.
 let container: AstroContainer;
 
 beforeAll(async () => {
@@ -47,11 +48,24 @@ describe('links', () => {
 });
 
 describe('Services', () => {
-  it('renders an h2, six disclosures with h3 names, each with a link', async () => {
+  // Only the fields a main card reads; the real entries come from the projects collection.
+  const image = { src: '/cover.webp', width: 1600, height: 900, format: 'webp' };
+  const projects = ['avicena', 'promax-home'].map((slug) => ({
+    slug,
+    cover: image,
+    coverAlt: `${slug} cover`,
+  })) as unknown as CollectionEntry<'projects'>['data'][];
+
+  it('renders two main cards with a price and the other four under "Also available"', async () => {
     const html = await container.renderToString(Services);
     expect(html.match(/<h2/g)).toHaveLength(1);
     expect(html.match(/<h3/g)).toHaveLength(6);
     expect(html.match(/data-service=/g)).toHaveLength(6);
+    expect(html.match(/data-service-tier="main"/g)).toHaveLength(2);
+    expect(html.match(/data-service-tier="additional"/g)).toHaveLength(4);
+    expect(html).toContain('From €6,000');
+    expect(html).toContain('From €2,000');
+    expect(html).toContain('Also available');
     const hrefs = [...html.matchAll(/href="(\/services[^"]*)"/g)].map(([, href]) => href);
     expect(hrefs).toEqual([
       '/services/web-app-development',
@@ -61,15 +75,17 @@ describe('Services', () => {
       '/services/seo',
       '/services#ai-integration',
     ]);
-    expect(html.match(/<details/g)).toHaveLength(6);
-    expect(html.match(/data-service-tier="main"/g)).toHaveLength(2);
-    expect(html.match(/data-service-tier="additional"/g)).toHaveLength(4);
-    expect(html).toContain('Core services');
-    expect(html).toContain('Additional services');
-    expect(html.slice(html.indexOf('<ul'), html.indexOf('</ul>'))).toContain('data-fx-shield');
+    expect(html).toContain('data-fx-shield');
   });
 
-  it('gives each row its own decorative icon', async () => {
+  it('shows each main card with its published project', async () => {
+    const html = await container.renderToString(Services, { props: { projects } });
+    expect(html).toContain('href="/work/avicena"');
+    expect(html).toContain('href="/work/promax-home"');
+    expect(html).toContain('alt="avicena cover"');
+  });
+
+  it('gives each service its own decorative icon', async () => {
     const html = await container.renderToString(Services);
     const icons = [...html.matchAll(/<svg[^>]*data-draw-icon[^>]*>/g)].map(([tag]) => tag);
     expect(icons).toHaveLength(HOME_SERVICES.length);
@@ -84,8 +100,7 @@ describe('Services', () => {
     HOME_SERVICES.forEach((service, i) => {
       const [tag, inner] = links[i] ?? [];
       expect(tag).not.toContain('aria-label');
-      expect(inner).toContain('View service details');
-      expect(inner).toContain(` about ${service.name}</span>`);
+      expect(inner?.toLowerCase()).toContain(service.name.toLowerCase());
     });
   });
 });

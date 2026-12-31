@@ -1,14 +1,15 @@
 ---
-// Services overview (P2.SRV.01, prd.md §7.4): intro, the six services as cards (two core, four also
-// offered) and the final CTA. Each card has an anchor id, so the Home cards can link to
+// Services overview (P2.SRV.01, prd.md §7.4): intro, the offer (two main cards and the "Also
+// available" row, P5.UP.07) and the final CTA. Each service has an anchor id, so links can point at
 // `/services#<slug>` (P1.HOME.06); it links on to its own page only once that page exists.
+import type { CollectionEntry } from 'astro:content';
+
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import { serviceEstimateHref } from '@/components/sections/estimate-promotion';
 import FinalCta from '@/components/sections/FinalCta.astro';
+import ServiceOffer from '@/components/sections/ServiceOffer.astro';
 import { HOME_SERVICES } from '@/components/sections/services';
-import Grid from '@/components/ui/Grid.astro';
 import Heading from '@/components/ui/Heading.astro';
-import Link from '@/components/ui/Link.astro';
 import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
@@ -19,26 +20,22 @@ import {
   SERVICES_INDEX_META,
   SERVICES_PATH,
   SERVICE_OVERVIEWS,
-  serviceExamples,
   serviceDetailHref,
   servicesIndexGraph,
 } from '@/layouts/services-index';
-import { revealAttributes } from '@/lib/motion';
 
 interface Props {
   /** Slugs that have their own page in the `services` collection. */
   publishedSlugs: ReadonlySet<string>;
-  publishedProjects: ReadonlySet<string>;
+  projects: readonly CollectionEntry<'projects'>['data'][];
 }
 
-const { publishedSlugs, publishedProjects } = Astro.props;
-const groups = [
-  { title: SERVICES_INDEX_COPY.coreTitle, tier: 'main' as const },
-  { title: SERVICES_INDEX_COPY.additionalTitle, tier: 'additional' as const },
-].map((group) => ({
-  ...group,
-  id: `services-${group.tier}`,
-  services: HOME_SERVICES.filter((service) => service.tier === group.tier),
+const { publishedSlugs, projects } = Astro.props;
+const entries = HOME_SERVICES.map((service) => ({
+  service,
+  description: SERVICE_OVERVIEWS[service.slug],
+  href: serviceDetailHref(service.slug, publishedSlugs),
+  estimateHref: serviceEstimateHref(service.slug),
 }));
 ---
 
@@ -60,108 +57,14 @@ const groups = [
     </Stack>
   </Section>
 
-  {groups.map((group) => (
-    <Section aria-labelledby={group.id}>
-      <Stack gap={6}>
-        <Heading level={2} size="h3" id={group.id} {...revealAttributes('words')}>
-          {group.title}
-        </Heading>
-        <Grid
-          as="ul"
-          min={group.tier === 'main' ? 'lg' : 'md'}
-          class={group.tier === 'main' ? 'core-grid' : undefined}
-          {...revealAttributes('stagger')}
-          data-services
-        >
-          {group.services.map((service) => {
-            const href = serviceDetailHref(service.slug, publishedSlugs);
-            const estimateHref = serviceEstimateHref(service.slug);
-            const examples = serviceExamples(service.slug, publishedProjects);
-            return (
-              <li
-                class="service-card"
-                id={service.slug}
-                data-service={service.slug}
-                data-service-tier={group.tier}
-              >
-                <Heading level={3} size="h3" shield={false}>
-                  {service.name}
-                </Heading>
-                <Text tone="muted" shield={false} class="service-card__text">
-                  {SERVICE_OVERVIEWS[service.slug].description}
-                </Text>
-                {examples.length > 0 && (
-                  <Stack gap={2} align="start">
-                    {examples.map((example) => (
-                      <Link href={example.href} variant="inline" shield={false}>
-                        {example.label}
-                      </Link>
-                    ))}
-                  </Stack>
-                )}
-                {estimateHref && (
-                  <Link href={estimateHref} variant="inline" shield={false}>
-                    Get an estimate
-                    <span class="service-card__hint">{` for ${service.name.toLowerCase()}`}</span>
-                  </Link>
-                )}
-                {href && (
-                  <Link href={href} variant="quiet" shield={false}>
-                    {SERVICES_INDEX_COPY.linkLabel}
-                    <span class="service-card__hint">{` for ${service.name.toLowerCase()}`}</span>
-                  </Link>
-                )}
-              </li>
-            );
-          })}
-        </Grid>
-      </Stack>
-    </Section>
-  ))}
+  <Section spacing="compact">
+    <ServiceOffer
+      entries={entries}
+      projects={projects}
+      variant="overview"
+      linkLabel={SERVICES_INDEX_COPY.linkLabel}
+    />
+  </Section>
 
   <FinalCta showEstimate={false} />
 </BaseLayout>
-
-<style>
-  .service-card {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-    align-items: flex-start;
-    min-inline-size: 0;
-    padding: var(--space-6);
-
-    /* Keeps the card clear of the sticky header when a Home link jumps to its anchor. */
-    scroll-margin-block-start: var(--space-9);
-    background-color: var(--color-surface-1);
-    border: var(--border-width) solid var(--color-border);
-    border-radius: var(--radius-lg);
-  }
-
-  .service-card[data-service-tier='main'] {
-    border-color: var(--color-accent);
-  }
-
-  .service-card :global(.service-card__text) {
-    flex-grow: 1;
-  }
-
-  .service-card__hint {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    white-space: nowrap;
-    clip-path: inset(50%);
-  }
-
-  @media (width >= 48em) {
-    :global(.grid.grid--lg.core-grid) {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .service-card[data-service-tier='main'] {
-      padding: var(--space-7);
-    }
-  }
-</style>

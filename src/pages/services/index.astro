@@ -8,11 +8,9 @@ import { isPublished } from '@/layouts/case-study';
 import { isProduction } from '@/lib/deploy-env';
 
 const publishedSlugs = new Set((await getCollection('services')).map((entry) => entry.id));
-const publishedProjects = new Set(
-  (await getCollection('projects', ({ data }) => isPublished(data, isProduction))).map(
-    (entry) => entry.id,
-  ),
-);
+const projects = (
+  await getCollection('projects', ({ data }) => isPublished(data, isProduction))
+).map((entry) => entry.data);
 ---
 
-<ServicesIndexLayout publishedSlugs={publishedSlugs} publishedProjects={publishedProjects} />
+<ServicesIndexLayout publishedSlugs={publishedSlugs} projects={projects} />

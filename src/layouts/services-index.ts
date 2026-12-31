@@ -3,7 +3,6 @@
 
 import type { BreadcrumbItem } from '@/components/layout/breadcrumbs';
 import { SERVICES_PATH, type ServiceSlug } from '@/components/sections/services';
-import { caseStudyPath } from '@/layouts/case-study';
 import { site } from '@/data/site';
 import { assertMeta, type PageMeta } from '@/layouts/lab';
 import { servicePath } from '@/layouts/service';
@@ -25,8 +24,6 @@ export const SERVICES_BREADCRUMBS: readonly BreadcrumbItem[] = [
 export const SERVICES_INDEX_COPY = {
   title: 'Services',
   lead: 'I build custom software for your team and public websites for your customers. I can also help with video, technical SEO and AI features.',
-  coreTitle: 'Web development',
-  additionalTitle: 'Additional services',
   linkLabel: 'See what is included',
 } as const;
 
@@ -39,61 +36,18 @@ export const SERVICES_INDEX_META: PageMeta = assertMeta(
   'SERVICES_INDEX_META',
 );
 
-interface ServiceExample {
-  slug: string;
-  label: string;
-}
-
-interface ServiceOverview {
-  description: string;
-  examples: readonly ServiceExample[];
-}
-
-// The overview explains what the service includes; Home only introduces the offer.
-export const SERVICE_OVERVIEWS: Record<ServiceSlug, ServiceOverview> = {
-  'web-app-development': {
-    description:
-      'I build internal business systems and customer-facing apps with user accounts, shared records and PDF exports. For Karamujić Petrol, I built software for fuel stock, sales and supplier debts.',
-    examples: [
-      { slug: 'karamujic-petrol', label: 'Karamujić Petrol — fuel management' },
-      { slug: 'limont', label: 'Limont — invoicing system' },
-    ],
-  },
-  'website-development': {
-    description:
-      'I design and develop responsive landing pages and multi-page sites, including catalogs and inquiry forms. Promax Home uses a product catalog to present its chair range online.',
-    examples: [
-      { slug: 'promax-home', label: 'Promax Home — product catalog' },
-      { slug: 'aligner', label: 'Avicena Aligner — treatment landing page' },
-    ],
-  },
-  'promo-videos': {
-    description:
-      'I create short videos for campaigns or product launches, with motion graphics and on-screen text. The Rezervacija promo shows how salon booking and calendar management work.',
-    examples: [{ slug: 'rezervacija', label: 'Rezervacija — booking app promo' }],
-  },
-  'educational-videos': {
-    description:
-      'I turn a process or product into a visual explanation with animation, captions or narration. For Avicena Aligner, I created an explainer about why clear aligners need daily wear time.',
-    examples: [{ slug: 'aligner', label: 'Avicena Aligner — animated explainer' }],
-  },
-  seo: {
-    description:
-      'I audit your website and fix technical issues such as duplicate URLs, slow images, missing structured data and redirect errors during a redesign.',
-    examples: [{ slug: 'aps-aluminium', label: 'APS Aluminium — company website' }],
-  },
-  'ai-integration': {
-    description:
-      'I can add features such as chat over your business documents or automatic text drafting to a web app, with agreed limits on data access and cost.',
-    examples: [],
-  },
+// What each service includes on the overview; Home only introduces the offer. The project shown
+// with a main service comes from HOME_SERVICES, so both pages show the same one.
+export const SERVICE_OVERVIEWS: Record<ServiceSlug, string> = {
+  'web-app-development':
+    'I build internal business systems and customer-facing apps with user accounts, shared records and PDF exports.',
+  'website-development':
+    'I design and develop responsive landing pages and multi-page sites, including catalogs and inquiry forms.',
+  'promo-videos': 'Short videos for campaigns and product launches, with motion graphics.',
+  'educational-videos': 'A process or product explained with animation, captions or narration.',
+  seo: 'Fixes for duplicate URLs, slow images, structured data and redirects.',
+  'ai-integration': 'Chat over your documents or text drafting inside a web app.',
 };
-
-export function serviceExamples(slug: ServiceSlug, publishedProjects: ReadonlySet<string>) {
-  return SERVICE_OVERVIEWS[slug].examples
-    .filter((example) => publishedProjects.has(example.slug))
-    .map((example) => ({ label: example.label, href: caseStudyPath(example.slug) }));
-}
 
 /**
  * Path of a service's own page, or `null` while it has none. The detail pages arrive one by one

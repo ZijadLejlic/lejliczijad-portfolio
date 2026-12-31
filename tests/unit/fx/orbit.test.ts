@@ -10,6 +10,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** A Home service as orbit.ts sees it: it only asks for `data-active`. */
+function service(active: boolean) {
+  return {
+    active,
+    hasAttribute() {
+      return this.active;
+    },
+  };
+}
+
 describe('Home orbit', () => {
   it('moves from one section to the next around the viewport midpoint', () => {
     const offsets = [1000, 800, 650, 500, 350, 200, 0];
@@ -213,7 +223,7 @@ describe('Home orbit', () => {
         getBoundingClientRect: rect,
         closest: () => ({ getBoundingClientRect: rect }),
       };
-      const rows = Array.from({ length: 6 }, (_, i) => ({ open: i === 0 }));
+      const rows = Array.from({ length: 6 }, (_, i) => service(i === 0));
       vi.stubGlobal('document', {
         body: {},
         querySelector: (selector: string) => (/magnetic|clients/.test(selector) ? null : anchor),
@@ -221,7 +231,7 @@ describe('Home orbit', () => {
       });
       const { uniforms, update } = createOrbit(pointer);
       const tick = () => update(step, viewport, 0, 0);
-      const show = (index: number) => rows.forEach((row, i) => (row.open = i === index));
+      const show = (index: number) => rows.forEach((row, i) => (row.active = i === index));
       const sign = () => [
         uniforms.uSignFrom.value,
         uniforms.uSignTo.value,
@@ -329,7 +339,7 @@ describe('Home orbit', () => {
       body: {},
       querySelector: (selector: string) => anchors.get(selector),
       querySelectorAll: (selector: string) =>
-        selector === '[data-services] details' ? [{ open: false }, { open: true }] : [],
+        selector === '[data-services] [data-service]' ? [service(false), service(true)] : [],
     };
     vi.stubGlobal('document', doc);
     const { uniforms, update } = createOrbit(pointer);

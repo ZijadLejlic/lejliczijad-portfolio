@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import {
   SERVICES_INDEX_META,
   SERVICE_OVERVIEWS,
-  serviceExamples,
   serviceDetailHref,
   servicesIndexGraph,
 } from '@/layouts/services-index';
@@ -22,18 +21,8 @@ describe('services overview', () => {
 
   it('expands on rather than duplicates Home copy', () => {
     for (const service of HOME_SERVICES) {
-      expect(SERVICE_OVERVIEWS[service.slug].description).not.toContain(service.description);
+      expect(SERVICE_OVERVIEWS[service.slug]).not.toContain(service.description);
     }
-  });
-
-  it('links to curated examples only when the project is published', () => {
-    expect(serviceExamples('web-app-development', new Set(['limont']))).toEqual([
-      { label: 'Limont — invoicing system', href: '/work/limont' },
-    ]);
-    expect(serviceExamples('educational-videos', new Set(['aligner']))).toEqual([
-      { label: 'Avicena Aligner — animated explainer', href: '/work/aligner' },
-    ]);
-    expect(serviceExamples('ai-integration', new Set(['avicena']))).toEqual([]);
   });
 
   it('describes the page as a CollectionPage with a breadcrumb', () => {

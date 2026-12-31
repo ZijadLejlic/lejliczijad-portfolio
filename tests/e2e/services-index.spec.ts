@@ -1,6 +1,6 @@
 import { expect, test } from '../fixtures/stable';
 
-// Services overview (P2.SRV.01): six cards with anchors, Home links without a page land on them, no overflow.
+// Services overview (P2.SRV.01): two main cards and four more, with anchors, Home links without a page land on them, no overflow.
 test.describe('services overview', () => {
   test('shows h1, six service cards and the CTA', async ({ page }) => {
     await page.goto('/services');
@@ -9,9 +9,10 @@ test.describe('services overview', () => {
     await expect(page.locator('[data-service]')).toHaveCount(6);
     await expect(page.locator('[data-service-tier="main"]')).toHaveCount(2);
     await expect(page.locator('[data-service-tier="additional"]')).toHaveCount(4);
-    await expect(page.locator('#web-app-development a[href="/work/limont"]')).toBeVisible();
-    await expect(page.locator('#educational-videos a[href="/work/aligner"]')).toBeVisible();
-    await expect(page.locator('#ai-integration a[href^="/work/"]')).toHaveCount(0);
+    await expect(page.locator('#web-app-development a[href="/work/avicena"]')).toBeVisible();
+    await expect(page.locator('#web-app-development')).toContainText('From €6,000');
+    await expect(page.locator('#website-development a[href="/work/promax-home"]')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Also available' })).toBeVisible();
     await expect(page.locator('#seo')).toContainText('Search engine optimization');
     await expect(page.getByRole('link', { name: 'Book a call' }).first()).toBeVisible();
   });
@@ -19,7 +20,7 @@ test.describe('services overview', () => {
   test('links supported services to the matching calculator type', async ({ page }) => {
     await page.goto('/services');
     const links = page.locator('main [data-service] a[href^="/estimate#type="]');
-    await expect(links).toHaveCount(4);
+    await expect(links).toHaveCount(2);
     await expect(
       page.locator('#seo a[href^="/estimate"], #ai-integration a[href^="/estimate"]'),
     ).toHaveCount(0);

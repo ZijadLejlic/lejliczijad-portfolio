@@ -27,13 +27,17 @@ export interface HomeService {
   tier: 'main' | 'additional';
   /** Decorative; drawn by service-icons-controller.ts (P1.HOME.14). */
   icon: IconName;
+  /** Starting price in whole euros, shown on the two main cards (P5.UP.07). */
+  fromPrice?: number;
+  /** The published project shown on a main card. */
+  example?: { slug: string; label: string };
 }
 
 export const SERVICES_COPY = {
   eyebrow: 'Services',
   title: 'What I can build for you',
-  mainLabel: 'Core services',
-  additionalLabel: 'Additional services',
+  alsoLabel: 'Also available',
+  exampleLabel: 'Example:',
   linkLabel: 'View service details',
 } as const;
 
@@ -46,6 +50,8 @@ export const HOME_SERVICES: readonly HomeService[] = [
     description: 'Manage orders, inventory, invoices and bookings in one place.',
     tier: 'main',
     icon: 'panels-top-left',
+    fromPrice: 6000,
+    example: { slug: 'avicena', label: 'Avicena clinic system' },
   },
   {
     slug: 'website-development',
@@ -53,6 +59,8 @@ export const HOME_SERVICES: readonly HomeService[] = [
     description: 'Show your products and services and give customers a way to get in touch.',
     tier: 'main',
     icon: 'globe',
+    fromPrice: 2000,
+    example: { slug: 'promax-home', label: 'Promax Home website' },
   },
   {
     slug: 'promo-videos',
@@ -83,6 +91,11 @@ export const HOME_SERVICES: readonly HomeService[] = [
     icon: 'sparkle',
   },
 ];
+
+/** `From €6,000` on a main card (P5.UP.07). */
+export function fromPriceLabel(fromPrice: number): string {
+  return `From €${fromPrice.toLocaleString('en-US')}`;
+}
 
 /** True once the /services page file exists (route files from `import.meta.glob`). */
 export function servicesPageExists(routeFiles: readonly string[]): boolean {

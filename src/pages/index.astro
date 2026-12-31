@@ -39,7 +39,7 @@ const projects = (
   <Hero />
   <Clients published={projects.map((project) => project.slug)} />
   <SelectedWork projects={projects} />
-  <Services />
+  <Services projects={projects} />
   <EstimateTeaser />
   <Testimonials published={projects.map((project) => project.slug)} />
   <AboutTeaser />
@@ -123,14 +123,6 @@ const projects = (
     display: grid;
     gap: var(--space-6);
     align-items: center;
-  }
-
-  :global(.orbit-row) {
-    border-block-start: var(--border-width) solid var(--color-border-strong);
-  }
-
-  :global(.orbit-row:has([data-active], details[open])) {
-    border-color: var(--color-accent);
   }
 
   :global([data-orbit='contact']) {

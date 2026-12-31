@@ -1,16 +1,15 @@
 import { expect, test } from '../fixtures/stable';
 
-// Home Services section (P1.HOME.06): six rows, one h2, linking to its page or its card on /services.
+// Home Services section (P1.HOME.06, P5.UP.07): two main cards and four more services, one h2,
+// each linking to its page or its place on /services.
 const WIDTHS = [320, 375, 768, 1280, 1920] as const;
 
 test.describe('Home services', () => {
-  test('shows six services under one h2 and links each row to its page or card', async ({
-    page,
-  }) => {
+  test('shows two main cards and four more services under one h2', async ({ page }) => {
     await page.goto('/');
     const section = page.getByRole('region', { name: 'What I can build for you' });
     await expect(section.getByRole('heading', { level: 2 })).toHaveCount(1);
-    await expect(section.locator('summary h3')).toHaveText([
+    await expect(section.getByRole('heading', { level: 3 })).toHaveText([
       'Web application development',
       'Website development',
       'Promo videos',
@@ -18,17 +17,14 @@ test.describe('Home services', () => {
       'Search engine optimization',
       'AI integration',
     ]);
-    await expect(section.locator('details a')).toHaveCount(6);
-    await expect(section.locator('[data-service-tier="main"]')).toHaveCount(2);
+    const web = section.locator('[data-service="web-app-development"]');
+    await expect(web).toContainText('From €6,000');
+    await expect(web.locator('a[href="/work/avicena"]')).toBeVisible();
+    const sites = section.locator('[data-service="website-development"]');
+    await expect(sites).toContainText('From €2,000');
+    await expect(sites.locator('a[href="/work/promax-home"]')).toBeVisible();
     await expect(section.locator('[data-service-tier="additional"]')).toHaveCount(4);
-    await section.locator('[data-service="seo"] summary').click();
-    await expect(section.locator('details[open]')).toHaveCount(1);
-    await expect(section.locator('[data-service="seo"] a')).toBeVisible();
-    await expect(section.locator('[data-service="seo"] a')).toHaveAttribute(
-      'href',
-      '/services/seo',
-    );
-    await expect(section.locator('[data-service="promo-videos"] a')).toHaveAttribute(
+    await expect(section.getByRole('link', { name: 'Promo videos' })).toHaveAttribute(
       'href',
       '/services/promo-videos',
     );
@@ -38,7 +34,7 @@ test.describe('Home services', () => {
     const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
     const page = await context.newPage();
     await page.goto('/');
-    await expect(page.locator('summary').getByText('AI integration')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'AI integration' })).toBeVisible();
     await context.close();
   });
 
@@ -62,7 +58,7 @@ test.describe('Home services', () => {
   test.describe('with motion', () => {
     test.use({ reducedMotion: 'no-preference' });
 
-    test('icons draw on entry and again when a row opens by keyboard', async ({ page }) => {
+    test('icons draw on entry and again when a service takes keyboard focus', async ({ page }) => {
       await page.goto('/');
       const section = page.locator('[data-services]');
       const states = (selector: string) =>
@@ -77,9 +73,8 @@ test.describe('Home services', () => {
       await expect.poll(() => states('li')).toEqual([]);
 
       const row = section.locator('[data-service="website-development"]');
-      await row.locator('summary').focus();
-      await page.keyboard.press('Enter');
-      await expect(row.locator('details')).toHaveAttribute('open', '');
+      await row.getByRole('link').first().focus();
+      await expect(row).toHaveAttribute('data-active', '');
       expect(await states('[data-service="website-development"]')).toContain('running');
       expect(await states('[data-service="web-app-development"]')).toEqual([]);
       await expect.poll(() => states('li')).toEqual([]);
