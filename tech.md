@@ -678,6 +678,7 @@ Tokeni (P1.DS.04): `--text-*`, `--leading-*`, `--tracking-*` (po koraku iz tabel
 **Implementacija (P1.DS.06):**
 - `tokens.css` uz reduced motion spušta `--dur-instant|fast|base|slow` na 0,01 ms, pa se automatski skraćuje sve što se tajmira tokenima (i CSS i JS koji ih čita).
 - `src/styles/motion.css` je globalni reset. Za `*`, `::before` i `::after` postavlja `transition-duration` i `animation-duration` na 0,01 ms, `animation-iteration-count: 1`, delay 0 i `scroll-behavior: auto`, sve uz `!important`.
+- Element bez vlastite tranzicije dobija `transition-property: none` (bez `!important`, pa tranzicija komponente pobjeđuje). Inače bi važio zadani `all`, i forma koja postaje vidljiva otkrivala bi se nivo po nivo, po jedan frejm za svaki.
 - `transitionend` i `animationend` se i dalje okidaju, pa JS ne visi.
 - Izuzetak je samo element s `data-motion="fade"`: on smije animirati **samo** `opacity`, najviše `--dur-fade`.
 - Reset ne pokriva inline `style` s `!important`, kao ni JS animacije (rAF, GSAP, Lenis, FX). One same provjeravaju `matchMedia('(prefers-reduced-motion: reduce)')`.
