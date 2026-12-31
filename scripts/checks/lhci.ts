@@ -3,7 +3,8 @@
 //
 // The page list comes from the build output, so a new template is audited the moment it is built;
 // nobody has to remember to add it to a config. The 404 page is skipped (it answers 404, which
-// Lighthouse refuses to score) and so are /_dev pages (never in a production build).
+// Lighthouse refuses to score), /_dev pages (never in a production build) and pages that are noindex
+// on purpose (the blog while it has no article), which would fail the SEO category.
 //
 // Lighthouse reads the robots meta, so run it on a PRODUCTION-env build (PUBLIC_DEPLOY_ENV=production):
 // a preview build is `noindex` on purpose and would fail the SEO category.
@@ -16,6 +17,8 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { site } from '../../src/data/site.ts';
+import { isSitemapPage } from '../../src/lib/seo/sitemap.ts';
 import { CLIENT_DIR } from './build-output.ts';
 
 // Must match `startServerCommand` in both lighthouserc files.
@@ -52,7 +55,9 @@ function listHtml(root: string, dir = root): string[] {
 }
 
 export function auditedRoutes(root: string): string[] {
-  return listHtml(root).map(routeOf);
+  return listHtml(root)
+    .map(routeOf)
+    .filter((route) => isSitemapPage(`${site.url}${route}`));
 }
 
 function main(): number {
