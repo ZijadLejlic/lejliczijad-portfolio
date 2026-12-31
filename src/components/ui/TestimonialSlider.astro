@@ -194,6 +194,12 @@ const buttonClass = [
     scroll-snap-type: x mandatory;
   }
 
+  /* With the buttons on, the scrollbar says nothing new. Without JS it stays: it is then the only
+     sign of the row for a mouse user. */
+  .testimonial-slider[data-state='interactive'] .testimonial-slider__track {
+    scrollbar-width: none;
+  }
+
   /* A card narrower than the row lets the next one peek in, which shows the row scrolls. */
   .testimonial-slider__slide {
     display: flex;

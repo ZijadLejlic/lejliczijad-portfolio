@@ -1,5 +1,5 @@
 ---
-// Home Testimonials (P1.HOME.08): every published testimonial in the slider from P1.DS.15.
+// Home Testimonials (P1.HOME.08): four picked testimonials in the slider from P1.DS.15.
 import { getCollection } from 'astro:content';
 
 import Eyebrow from '@/components/ui/Eyebrow.astro';
@@ -10,7 +10,7 @@ import TestimonialSlider from '@/components/ui/TestimonialSlider.astro';
 import { revealAttributes } from '@/lib/motion';
 import { caseStudyPath } from '@/layouts/case-study';
 
-import { TESTIMONIALS_COPY, orderTestimonials } from './testimonials';
+import { TESTIMONIALS_COPY, homeTestimonials } from './testimonials';
 
 interface Props {
   published: readonly string[];
@@ -18,7 +18,7 @@ interface Props {
 
 const published = new Set(Astro.props.published);
 const logos = new Map((await getCollection('clients')).map(({ data }) => [data.id, data.logo]));
-const items = orderTestimonials(await getCollection('testimonials')).map(({ data }) => {
+const items = homeTestimonials(await getCollection('testimonials')).map(({ data }) => {
   // Client and project ids share the existing slug convention used by the Home orbit.
   const slug = data.projectRef?.id;
   return {

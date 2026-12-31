@@ -73,15 +73,15 @@ const logoScale = logo
 <figure class:list={['testimonial-card', className]} {...attributes}>
   {meta && <p class="testimonial-card__meta">{meta}</p>}
   <div class="testimonial-card__body">
-    {testimonial.quoteEn !== undefined && (
-      <p class="testimonial-card__label">{TRANSLATION_LABEL}</p>
-    )}
     <blockquote
       class="testimonial-card__quote"
       lang={testimonial.quoteEn !== undefined ? 'en' : originalLang}
     >
       <p>{testimonial.quoteEn ?? testimonial.quote}</p>
     </blockquote>
+    {testimonial.quoteEn !== undefined && (
+      <p class="testimonial-card__label">{TRANSLATION_LABEL}</p>
+    )}
     {testimonial.quoteEn !== undefined && (
       <details class="testimonial-card__original">
         <summary>
