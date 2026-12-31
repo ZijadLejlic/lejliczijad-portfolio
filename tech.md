@@ -1530,5 +1530,6 @@ Format: `ADR-NNN · Naslov · Status (Accepted/Superseded) · Datum · Kontekst 
 | ADR-027 | Kalkulator je Astro + vanilla TS, a ne Svelte; odgovori i korak su u fragmentu URL-a ([docs/adr/027-estimate-astro-vanilla.md](docs/adr/027-estimate-astro-vanilla.md)) | Accepted |
 | ADR-028 | Procjena (`/api/estimate`) i njeno slanje emailom (`/api/estimate/email`) su dva endpointa ([docs/adr/028-estimate-two-endpoints.md](docs/adr/028-estimate-two-endpoints.md)) | Accepted |
 | ADR-029 | Videi projekata su na samom sajtu (`public/video/`, `/media/*`), bez YouTubea ([docs/adr/029-self-hosted-video.md](docs/adr/029-self-hosted-video.md)) | Accepted |
+| ADR-030 | Javne početne cijene za web aplikacije i web stranice uz kalkulator ([docs/adr/030-public-starting-prices.md](docs/adr/030-public-starting-prices.md)) | Accepted |
 
 Nove ADR-ove agent dodaje u `docs/adr/NNN-naslov.md`, a ovu tabelu ažurira u istom PR-u.

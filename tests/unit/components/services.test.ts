@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
 import type { CollectionEntry } from 'astro:content';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -14,6 +15,13 @@ beforeAll(async () => {
 });
 
 describe('HOME_SERVICES', () => {
+  it('starts the main services at the same price as their own pages (P5.UP.09)', () => {
+    for (const service of HOME_SERVICES.filter((s) => s.tier === 'main')) {
+      const page = readFileSync(`src/content/services/${service.slug}.mdx`, 'utf8');
+      expect(page).toMatch(new RegExp(`^fromPrice: ${String(service.fromPrice)}\r?$`, 'mu'));
+    }
+  });
+
   it('lists the six services of prd.md §7.4: two core and four additional', () => {
     expect(HOME_SERVICES).toHaveLength(6);
     expect(HOME_SERVICES.filter((s) => s.tier === 'main').map((s) => s.slug)).toEqual([

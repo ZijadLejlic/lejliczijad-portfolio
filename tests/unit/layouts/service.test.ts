@@ -46,6 +46,11 @@ describe('fromPriceLabel', () => {
     expect(fromPriceLabel(900)).toBe('Projects typically from €900');
   });
 
+  it('names what the price is for on the two main services (P5.UP.09)', () => {
+    expect(fromPriceLabel(6000, 'web-app-development')).toBe('Web apps from €6,000');
+    expect(fromPriceLabel(2000, 'website-development')).toBe('Business websites from €2,000');
+  });
+
   it('returns nothing when the service has no starting price', () => {
     expect(fromPriceLabel(undefined)).toBeUndefined();
   });

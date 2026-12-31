@@ -68,7 +68,8 @@ const { service, projects, videos = [], articles = [], estimate = false, noindex
 
 const path = servicePath(service.slug);
 const crumbs = serviceBreadcrumbs(service.title, service.slug);
-const price = fromPriceLabel(service.fromPrice);
+const price = fromPriceLabel(service.fromPrice, service.slug);
+const estimateHref = serviceEstimateHref(service.slug);
 const hasIntro = Astro.slots.has('default');
 const jsonLd = serviceGraph({
   slug: service.slug,
@@ -220,6 +221,11 @@ const jsonLd = serviceGraph({
       <Text tone="muted" size="small" shield="muted" measure>
         {SERVICE_COPY.priceNote}
       </Text>
+      {price && estimate && estimateHref && (
+        <Text size="small" shield="muted">
+          <a href={estimateHref}>{SERVICE_COPY.priceLink}</a>
+        </Text>
+      )}
     </Stack>
   </Section>
 
@@ -252,10 +258,7 @@ const jsonLd = serviceGraph({
             {SERVICE_COPY.cta.book.label}
           </Button>
           {estimate && (
-            <Button
-              href={serviceEstimateHref(service.slug) ?? SERVICE_COPY.cta.estimate.href}
-              variant="secondary"
-            >
+            <Button href={estimateHref ?? SERVICE_COPY.cta.estimate.href} variant="secondary">
               {SERVICE_COPY.cta.estimate.label}
             </Button>
           )}

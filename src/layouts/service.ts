@@ -38,16 +38,23 @@ export function estimatePageExists(routeFiles: readonly string[]): boolean {
   return pageExists(ESTIMATE_PATH, routeFiles);
 }
 
+/** What the starting price is for, on the services that have a public one (P5.UP.09). */
+const PRICE_SUBJECTS: Readonly<Partial<Record<string, string>>> = {
+  'web-app-development': 'Web apps',
+  'website-development': 'Business websites',
+};
+
 /**
- * "Projects typically from €4,500" (prd.md §7.4). `undefined` when the service has no starting
- * price yet, so the section shows the "ask for a quote" line instead of an invented number.
+ * "Web apps from €6,000" (prd.md §7.4). `undefined` when the service has no starting price, so the
+ * section shows the "ask for a quote" line instead of an invented number.
  */
-export function fromPriceLabel(fromPrice: number | undefined): string | undefined {
+export function fromPriceLabel(fromPrice: number | undefined, slug?: string): string | undefined {
   if (fromPrice === undefined) return undefined;
   if (!Number.isInteger(fromPrice) || fromPrice <= 0) {
     throw new Error(`fromPrice must be a positive whole number of euros, got ${fromPrice}.`);
   }
-  return `Projects typically from €${fromPrice.toLocaleString('en-US')}`;
+  const subject = (slug && PRICE_SUBJECTS[slug]) || 'Projects typically';
+  return `${subject} from €${fromPrice.toLocaleString('en-US')}`;
 }
 
 /** Same pairing as the Services section on Home: the name visitors see for this service. */
@@ -101,6 +108,7 @@ export const SERVICE_COPY = {
   priceFallback: 'Every project is different. Book a call and I will send a quote.',
   priceNote:
     'An estimate, not a quote. The final price comes after a discovery call, once we agree on the scope.',
+  priceLink: 'Get a price range in the calculator',
   faqTitle: 'Frequently asked questions',
   cta: {
     title: 'Ready to talk about your project?',

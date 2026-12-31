@@ -48,7 +48,9 @@ describe('faq content', () => {
     expect(text).not.toMatch(
       /cutting-edge|world-class|seamless|revolutionary|synergy|best-in-class|rockstar|ninja|passionate about/i,
     );
-    expect(text).not.toMatch(/€\s?\d|\d\s?(?:EUR|USD)|\$\s?\d/);
+    // The only public amounts are the two approved starting prices (ADR-030, P5.UP.09).
+    expect(text.match(/€\s?[\d,]*\d/g)).toEqual(['€6,000', '€2,000']);
+    expect(text).not.toMatch(/\d\s?(?:EUR|USD)|\$\s?\d/);
   });
 
   it('writes plain text only, because the FAQPage answers are plain text', () => {
