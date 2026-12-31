@@ -101,7 +101,7 @@ const { entries } = Astro.props;
 
   @media (width >= 64rem) {
     .track {
-      --track-columns: repeat(5, minmax(0, 1fr)) minmax(0, 2fr);
+      --track-columns: repeat(9, minmax(0, 1fr)) minmax(0, 2fr);
 
       padding-block-end: var(--space-6);
     }
@@ -156,6 +156,11 @@ const { entries } = Astro.props;
       padding-inline-start: var(--space-3);
     }
 
+    /* Balanced lines would split "Full-Stack" at its hyphen in the narrow last columns. */
+    .track__what {
+      text-wrap: wrap;
+    }
+
     .track__entry[data-from='2016'] {
       --from: 1;
     }
@@ -168,6 +173,10 @@ const { entries } = Astro.props;
       --from: 5;
     }
 
+    .track__entry[data-from='2024'] {
+      --from: 9;
+    }
+
     .track__entry[data-to='2019'] {
       --to: 5;
     }
@@ -177,7 +186,7 @@ const { entries } = Astro.props;
     }
 
     .track__entry[data-to='present'] {
-      --to: 7;
+      --to: 11;
     }
   }
 </style>

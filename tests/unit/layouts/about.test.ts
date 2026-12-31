@@ -81,6 +81,16 @@ describe('about page data', () => {
     }
   });
 
+  it('leads with freelance work, next to the clinic job the Avicena case study mentions', () => {
+    expect(ABOUT_TIMELINE[0]).toEqual({
+      when: '2024 – present',
+      what: 'Freelance Full-Stack Developer',
+      from: 2024,
+    });
+    expect(ABOUT_TIMELINE[1]?.what).toContain('IT Administrator, Avicena');
+    expect(ABOUT_TIMELINE[1]?.from).toBe(2020);
+  });
+
   it('builds a graph with a ProfilePage about the site owner', () => {
     const nodes = aboutGraph()['@graph'];
     expect(nodes.map((node) => node['@type'])).toEqual([
