@@ -1569,5 +1569,6 @@ Format: `ADR-NNN · Naslov · Status (Accepted/Superseded) · Datum · Kontekst 
 | ADR-030 | Javne početne cijene za web aplikacije i web stranice uz kalkulator ([docs/adr/030-public-starting-prices.md](docs/adr/030-public-starting-prices.md)) | Accepted |
 | ADR-031 | Čestice crtaju temu stranice; vortex samo na Home i u prelazima ([docs/adr/031-page-shapes.md](docs/adr/031-page-shapes.md)) | Accepted |
 | ADR-032 | Mirni portret u heroju dok se lice učitava; na Home nema intra glave ([docs/adr/032-hero-still-portrait.md](docs/adr/032-hero-still-portrait.md)) | Accepted |
+| ADR-033 | Niže javne početne cijene i javna cijena održavanja; mijenja iznose iz ADR-030 ([docs/adr/033-lower-starting-prices.md](docs/adr/033-lower-starting-prices.md)) | Accepted |
 
 Nove ADR-ove agent dodaje u `docs/adr/NNN-naslov.md`, a ovu tabelu ažurira u istom PR-u.

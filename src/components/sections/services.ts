@@ -50,7 +50,7 @@ export const HOME_SERVICES: readonly HomeService[] = [
     description: 'Manage orders, inventory, invoices and bookings in one place.',
     tier: 'main',
     icon: 'panels-top-left',
-    fromPrice: 6000,
+    fromPrice: 3000,
     example: { slug: 'avicena', label: 'Avicena clinic system' },
   },
   {
@@ -59,7 +59,7 @@ export const HOME_SERVICES: readonly HomeService[] = [
     description: 'Show your products and services and give customers a way to get in touch.',
     tier: 'main',
     icon: 'globe',
-    fromPrice: 2000,
+    fromPrice: 1250,
     example: { slug: 'promax-home', label: 'Promax Home website' },
   },
   {
@@ -92,7 +92,7 @@ export const HOME_SERVICES: readonly HomeService[] = [
   },
 ];
 
-/** `From €6,000` on a main card (P5.UP.07). */
+/** `From €3,000` on a main card (P5.UP.07). */
 export function fromPriceLabel(fromPrice: number): string {
   return `From €${fromPrice.toLocaleString('en-US')}`;
 }

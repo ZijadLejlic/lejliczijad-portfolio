@@ -900,6 +900,7 @@ Svaka stranica usluge:
 - [ ] **P5.UP.24** Nova fotografija. Zamijeni fotografiju na početnoj i na About, uz optimizaciju za sve veličine. · Ko: A+Z · Čeka: fotografiju · Težina: laka · Haiku 5.5, low
 - [ ] **P5.UP.25** Bosanska verzija. Početna, Services, Work, Contact i glavni case studies na bosanskom, s prebacivanjem jezika i ispravnim `hreflang` oznakama. Prirodan tekst, ne doslovan prevod. · Ko: A+Z · Čeka: završene dijelove 1–3 · Težina: teška · Opus 5.6, high
 - [ ] **P5.UP.26** Termini u kalendaru. Kalendar nudi termine od 3:45 ujutro i vikendom; postaviti stvarne sate u Cal.com. · Ko: Z · Model i effort: nisu potrebni
+- [~] **P5.UP.27** (agent: claude, 2026-12-31; tekstovi, cjenovnik i vodič su izmijenjeni, Zijad odobrio cijene; pri objavi ostaju tajna `ESTIMATE_PRICING` i novi PDF u R2) Niže početne cijene: web aplikacije od €3,000, poslovne web stranice od €1,250, održavanje od €100 mjesečno ([ADR-033](docs/adr/033-lower-starting-prices.md)). · Ko: A+Z · Zavisi: P5.UP.08–10 · Gotovo kad: stranice, FAQ, kalkulator i vodič imaju iste cijene. · Težina: laka · Sonnet 5.6, medium
 
 ---
 
@@ -994,3 +995,4 @@ Riješiti prije taska koji je naveden.
 | 2026-12-30 | Plan upgradea (Faza 5). Mijenja ranije odluke: javne početne cijene uz kalkulator (P5.UP.09, ranije bez cjenovnika), vortex se uklanja s podstranica i zamjenjuje oblicima po temi (P5.UP.15–16, ranije vortex kroz cijeli sajt), Blog se skriva dok nema članaka (P5.UP.14). Potrebni ADR-ovi pišu se uz implementaciju | Zijadov plan: posjetilac pogleda konkretan projekat, pa zakaže poziv |
 | 2026-12-31 | Podstranice nemaju čestica osim oblika po temi: Work prozori, About glava ([ADR-031](docs/adr/031-page-shapes.md)); fotografija na About prelazi u "My story" | Provođenje plana od 2026-12-30 (P5.UP.15) |
 | 2026-12-31 | Home od prvog prikaza ima mirni portret, koji se pretopi u živu glavu; zato na Home nema intra glave, a bez WebGL-a stoji portret umjesto vortexa ([ADR-032](docs/adr/032-hero-still-portrait.md)) | Provođenje plana od 2026-12-30 (P5.UP.18) |
+| 2026-12-31 | Niže javne početne cijene: web aplikacije od €3,000 (bilo €6,000), poslovne web stranice od €1,250 (bilo €2,000), održavanje od €100 mjesečno ([ADR-033](docs/adr/033-lower-starting-prices.md)) | Zijad želi nekoliko manjih projekata uz posao; ulazna cijena aplikacije je bila visoka za prve klijente (P5.UP.27) |

@@ -18,10 +18,10 @@ test.describe('Home services', () => {
       'AI integration',
     ]);
     const web = section.locator('[data-service="web-app-development"]');
-    await expect(web).toContainText('From €6,000');
+    await expect(web).toContainText('From €3,000');
     await expect(web.locator('a[href="/work/avicena"]')).toBeVisible();
     const sites = section.locator('[data-service="website-development"]');
-    await expect(sites).toContainText('From €2,000');
+    await expect(sites).toContainText('From €1,250');
     await expect(sites.locator('a[href="/work/promax-home"]')).toBeVisible();
     await expect(section.locator('[data-service-tier="additional"]')).toHaveCount(4);
     await expect(section.getByRole('link', { name: 'Promo videos' })).toHaveAttribute(
