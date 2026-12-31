@@ -26,7 +26,7 @@ test('renders all sections of a full case study in order', async ({ page }) => {
   await expect(brief.locator('dt')).toHaveText(['Problem', 'Solution', 'Result']);
   await expect(brief.getByRole('link', { name: 'Book a free intro call' })).toHaveAttribute(
     'data-cal-embed',
-    /cal\.com/,
+    /^https:\/\/cal\.com\//,
   );
   await expect(page.getByRole('region', { name: 'Project summary' })).not.toContainText(
     'Demo result sentence for the summary card.',
@@ -140,7 +140,7 @@ test.describe('short case study', () => {
     expect(sections.map((s) => s.trim())).toEqual(['Want to sell online?', 'Next project']);
     await expect(
       page.locator('main').getByRole('link', { name: 'Book a free intro call' }),
-    ).toHaveAttribute('data-cal-embed', /cal\.com/);
+    ).toHaveAttribute('data-cal-embed', /^https:\/\/cal\.com\//);
     await expect(page.getByRole('link', { name: 'Demo Booking' })).toHaveAttribute(
       'href',
       '/work/demo-booking',

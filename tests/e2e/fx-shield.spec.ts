@@ -148,6 +148,8 @@ test('text keeps its contrast over the static poster', async ({ page }) => {
 });
 
 test('a poster plate never dims the text of the block before it', async ({ page }) => {
+  // Tall enough for both blocks on a phone, where the outcome sits below the first screen.
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 1280, height: 1600 });
   await page.goto('/work/avicena?fx=off');
   await expect(page.locator('[data-fx-poster]')).toHaveAttribute('data-state', 'visible');
   await page.evaluate(() => document.fonts.ready);
