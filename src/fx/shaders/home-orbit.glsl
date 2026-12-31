@@ -20,8 +20,9 @@
 //           half size of the last button, CSS px), uButtonGap (px between its edge and the ring),
 //           uGather (0 = one ring around the copy, 1 = part of it circles the button), uProject (selected project), uFlight (screens scrolled since the hero, moves
 //           the tunnel of the flight), uClients (centre and radii of the ring of client logos,
-//           CSS px), uClientWay (angle of the first logo, number of logos, half width of one). The project pictures (P1.FX.25, src/fx/pictures): uPictures
-//           (1 = drawn on the canvas), uPictureA, uPictureB, uPictureChange, uPictureShown (see
+//           CSS px), uClientWay (angle of the first logo, number of logos, half width of one),
+//           uTrail (x of the trail's lane, y where it starts, heights of its first and last bend,
+//           CSS px). The project pictures (P1.FX.25, src/fx/pictures): uPictures (1 = drawn on the canvas), uPictureA, uPictureB, uPictureChange, uPictureShown (see
 //           project-picture.frag.glsl), uPicturePanel (plane px → page px), uPictureSize (px).
 //           With PAGE_SHAPE: uFrom is the shape's index in PAGE_SHAPES (src/fx/shapes/anchor.ts),
 //           uScatter how much of it is dust, uCalm 1 on the low tier (hardly any movement).
@@ -46,6 +47,7 @@ uniform float uProject;
 uniform float uFlight;
 uniform vec4 uClients;
 uniform vec3 uClientWay;
+uniform vec4 uTrail;
 uniform float uPictures;
 uniform float uPictureShown;
 uniform float uPictureChange;
@@ -80,6 +82,10 @@ const float SIGN_SHARE = 0.72;
 const float SIGN_UNIT = 0.33;
 // Share of the last ring that gathers around the button.
 const float BUTTON_SHARE = 0.3;
+// Share of the process particles that stay in the trail above the first step (P5.UP.17).
+const float TRAIL_SHARE = 0.35;
+// How far the particles swing on their way into the trail and out of it: it runs beside text.
+const float TRAIL_SWING = 0.25;
 
 struct Grain {
   vec3 pos;
@@ -491,6 +497,45 @@ Grain processPath(vec4 a, vec4 b) {
   return g;
 }
 
+// The trail between the services and the process (P5.UP.17): a thin rope in the page margin, beside
+// the sections that have no shape of their own. The particles are fixed to the page and drift down
+// it, but only the part around the screen has any, so its density does not depend on the length of
+// the page. It ends at the first step, where the process path starts.
+Grain pageTrail(vec4 a, vec4 b) {
+  float span = 1.6 * uOrbitSize.y;
+  float y = mod(a.x * span + uTrail.y + 46.0 * uOrbitTime, span) - 0.3 * uOrbitSize.y;
+  float along = y - uTrail.y;
+  float left = uNodes[0].y - y;
+  // From under the service sign into the lane, and out of it to the first step (smoothsteps with
+  // their slope, which is cheaper to compile than three points of the curve).
+  vec2 way = vec2(uTrail.x - uFrames[2].x, uNodes[0].x - uTrail.x);
+  vec2 turn = clamp(vec2(along / uTrail.z, 1.0 - left / uTrail.w), 0.0, 1.0);
+  float x = uFrames[2].x + dot(way, turn * turn * (3.0 - 2.0 * turn));
+  float slope = dot(way / uTrail.zw, 6.0 * turn * (1.0 - turn));
+  float stretch = length(vec2(slope, 1.0));
+  // Room to the side of the screen; the rope is thinner in the narrow margin of a phone.
+  float girth = min(0.5 * min(uTrail.x, uOrbitSize.x - uTrail.x), 11.0);
+  float strand = floor(a.y * 5.0);
+  float dust = step(0.86, b.x);
+  float th = along * 0.011 + strand * TURN / 5.0;
+  float r = girth * (0.62 + 0.3 * sin(along * 0.0063 + strand)) * (1.0 + dust * a.w);
+  vec2 off = vec2(cos(th) * r, 0.0) + (a.wz - 0.5) * 1.6;
+  // Lights that run ahead of the particles, one strand after the other.
+  float light = pow(0.5 + 0.5 * sin(along * 0.009 - uOrbitTime * 1.5 + strand * 2.4), 14.0) *
+    (1.0 - dust);
+  Grain g;
+  g.pos = onPage(vec2(x, y + off.y) + off.x * vec2(1.0, -slope) / stretch) +
+    vec3(0.0, 0.0, sin(th) * r);
+  g.white = mix(0.45 + 0.4 * b.w, 1.0, light);
+  g.blue = mix(step(3.0, strand), 0.6, light);
+  // A bend spreads the same particles over a longer way.
+  g.alpha = (mix(0.19, 0.1, dust) * (0.65 + 0.35 * sin(th)) + 0.42 * light) * min(stretch, 3.0) *
+    smoothstep(-40.0, 40.0, along) * smoothstep(-6.0, 6.0, left);
+  g.size = 1.4 + 0.5 * light;
+  g.tint = vec4(0.0);
+  return g;
+}
+
 // The edge of the last button (P1.FX.26), drawn by particles that circle it. The button is a pill
 // on top of the canvas, so only what lies outside its edge is seen.
 Grain buttonRing(vec4 a) {
@@ -570,14 +615,26 @@ Grain clientRing(vec4 a, vec4 b) {
 
 Grain orbitShape(int section, vec4 a, vec4 b) {
   Grain g;
-  if (section == 0) g = heroStream(a, b);
+  // Particles that are in the trail in both sections do not move when one takes over.
+  bool trail = section == 7 || (section == 3 && b.y > 1.0 - TRAIL_SHARE);
+  if (trail) g = pageTrail(a, b);
+  else if (section == 0) g = heroStream(a, b);
   else if (section == 1) g = workRing(a, b);
   else if (section == 2) g = serviceSign(a, b);
-  else if (section == 3) g = processPath(a, b);
+  else if (section == 3) {
+    g = processPath(a, vec4(b.x, b.y / (1.0 - TRAIL_SHARE), b.zw));
+    // Fewer particles, the same light.
+    g.alpha /= 1.0 - TRAIL_SHARE;
+  }
   else if (section == 4) g = contactRing(a, b);
   else if (section == 5) g = flightTunnel(a, b);
   else g = clientRing(a, b);
   return g;
+}
+
+// How much of the vortex is at a section.
+float atSection(int section) {
+  return uFrom == section ? 1.0 - uMix : (uTo == section ? uMix : 0.0);
 }
 
 // The shapes of the other pages and how they come apart (page-shapes.glsl). They are a program of
@@ -603,6 +660,7 @@ void applyOrbit(vec2 id, float life, float pixelRatio, inout float white, inout 
     // Everything swings to the same side of its own way, and a little towards the viewer.
     vec3 side = normalize(vec3(-way.y, way.x, 0.35 * len));
     vec3 pos = mix(g.pos, next.pos, e);
+    mid *= mix(1.0, TRAIL_SWING, step(6.5, float(max(uFrom, uTo))));
     pos += side * mid * min(0.34 * len, 0.24 * uOrbitSize.y) * (0.85 + 0.25 * a.y);
     pos += mid * 0.045 * uOrbitSize.y * vec3(sin(pos.y * 0.011 + uOrbitTime * 1.3),
       cos(pos.x * 0.01 - uOrbitTime), sin(pos.x * 0.012 + uOrbitTime));
@@ -630,9 +688,10 @@ void applyOrbit(vec2 id, float life, float pixelRatio, inout float white, inout 
 #else
   // The process path never opens under the mouse, because it has to lead to the steps. Neither does
   // the ring around the button, where the mouse is on its way to a click.
-  float still = uFrom == 3 ? 1.0 - uMix : (uTo == 3 ? uMix : 0.0);
-  // A sign gives way only a little, or its straight lines would bend out of shape.
-  still = max(still, 0.75 * (uFrom == 2 ? 1.0 - uMix : (uTo == 2 ? uMix : 0.0)));
+  float still = atSection(3);
+  // A sign gives way only a little, or its straight lines would bend out of shape. So does the
+  // trail, which has text beside it.
+  still = max(still, 0.75 * (atSection(2) + atSection(7)));
   still = max(still, uGather * step(b.y, BUTTON_SHARE));
 #endif
   float push = uOrbitMouse.z * exp(-dot(offset, offset) / 11200.0) * (1.0 - still);

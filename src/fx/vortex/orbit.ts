@@ -22,10 +22,14 @@ import type { ViewportSize } from './shields';
 
 const SECTIONS = ['hero', 'work', 'services', 'process', 'contact'] as const;
 const WORK = SECTIONS.indexOf('work');
+const SERVICES = SECTIONS.indexOf('services');
+const PROCESS = SECTIONS.indexOf('process');
 /** The flight between the hero and the work (P1.FX.24); a shape of its own, without an anchor. */
 const FLIGHT = SECTIONS.length;
 /** The ring of client logos between the hero and the flight (P1.HOME.04). */
 const CLIENTS = FLIGHT + 1;
+/** The trail beside Estimate, Testimonials and About, from the service sign to the process path. */
+const TRAIL = CLIENTS + 1;
 // Keep the same indices as orbitShape in home-orbit.glsl.
 const INTENSITY = {
   hero: 0.75,
@@ -35,9 +39,14 @@ const INTENSITY = {
   contact: 0.8,
   flight: 0.7,
   clients: 0.6,
-  reading: 0.3,
+  trail: 0.3,
 } as const;
-const GAINS = [...SECTIONS.map((name) => INTENSITY[name]), INTENSITY.flight, INTENSITY.clients];
+const GAINS = [
+  ...SECTIONS.map((name) => INTENSITY[name]),
+  INTENSITY.flight,
+  INTENSITY.clients,
+  INTENSITY.trail,
+];
 const PAGE_SHAPE_GAIN: Readonly<Record<PageShapeName, number>> = {
   head: INTENSITY.hero,
   windows: 0.8,
@@ -84,6 +93,20 @@ export const FLIGHT_LINES = {
   CLOSE_FROM: 0.85,
   CLOSE_TO: 0.5,
 } as const;
+/**
+ * The sign of the services comes apart into the trail while its bottom edge moves between these
+ * shares of the viewport height: it is whole for as long as all of it is on screen.
+ */
+const TRAIL_FROM = 0.42;
+const TRAIL_TO = 0.05;
+/** Px from the content to the middle of the trail; a narrower margin is halved instead. */
+const TRAIL_GAP = 40;
+/** The trail turns into its lane and out of it over this share of the way to the side... */
+const TRAIL_BEND = 0.5;
+/** ...and never more sharply than over this many px. */
+const TRAIL_MIN_BEND = 48;
+/** The process steps stand in a column of their own when they start this far into the page. */
+const COLUMN_START = 1 / 3;
 /** The tunnel stops moving with the scroll this many screens in; it is long closed by then. */
 const MAX_FLIGHT = 4;
 
@@ -104,6 +127,21 @@ export function flightProgress(sectionTop: number, stageBottom: number, height: 
 export function sectionProgress(top: number, height: number): number {
   const t = (0.5 + CROSSOVER - top / Math.max(1, height)) / (2 * CROSSOVER);
   return Math.min(1, Math.max(0, t));
+}
+
+/**
+ * X of the trail (P5.UP.17): the middle of the page margin on the side of the process steps, so it
+ * passes the text instead of crossing it.
+ */
+export function trailLane(steps: { left: number; right: number }, width: number): number {
+  if (steps.left > width * COLUMN_START)
+    return steps.right + Math.min((width - steps.right) / 2, TRAIL_GAP);
+  return steps.left - Math.min(steps.left / 2, TRAIL_GAP);
+}
+
+/** Height of a bend that takes the trail `way` px to the side, at most `room`. */
+export function trailBend(way: number, room = Infinity): number {
+  return Math.min(Math.max(Math.abs(way) * TRAIL_BEND, TRAIL_MIN_BEND), Math.max(room, 1));
 }
 
 /**
@@ -160,6 +198,7 @@ export function createOrbit(
     uFlight: { value: 0 },
     uClients: { value: new Vector4(0, 0, 1, 1) },
     uClientWay: { value: new Vector3(0, 1, 0) },
+    uTrail: { value: new Vector4(0, 0, 1, 1) },
     uScatter: { value: 0 },
     uCalm: { value: 0 },
     ...logo.uniforms,
@@ -246,6 +285,19 @@ export function createOrbit(
     );
     uniforms.uClientWay.value.set(phase, page.logos.length, place.width / 2);
   }
+  /** Reads the way from the sign of the services, down the page margin, to the first process step. */
+  function updateTrail(steps: DOMRect, sectionTop: number, signBottom: number, width: number) {
+    const first = page.steps[0]?.getBoundingClientRect() ?? steps;
+    const lane = trailLane({ left: steps.left, right: steps.left + steps.width }, width);
+    const y = first.top + first.height / 2;
+    uniforms.uTrail.value.set(
+      lane,
+      signBottom,
+      trailBend(lane - (frames[SERVICES]?.x ?? lane)),
+      // The last bend stays below the section before it.
+      trailBend(lane - first.left - first.width / 2, y - sectionTop),
+    );
+  }
   /** Reads the last button every frame: it moves with the scroll and leans towards the mouse. */
   function updateButton(delta: number, height: number, arrived: boolean) {
     const { button, label } = page;
@@ -303,8 +355,8 @@ export function createOrbit(
     // A page without projects has no Work section; the ring then goes straight to Services.
     const present: number[] = [];
     let target = 0;
-    let readingStart = 0;
-    let readingEnd = 1;
+    let signBottom: number | null = null;
+    let reading = 0;
     const stage = flightBox();
     frames.forEach((frame, i) => {
       const section = page.sections[i];
@@ -312,11 +364,17 @@ export function createOrbit(
       if (!section || !anchor) return;
       const box = anchor.getBoundingClientRect();
       frame.set(box.left + box.width / 2, box.top + box.height / 2, box.width, box.height);
-      const { top, bottom } = section.getBoundingClientRect();
-      // Estimate, Testimonials and About share the gap between these two shapes.
-      // Reuse their bounds so there are no additional DOM reads on scroll.
-      if (SECTIONS[i] === 'services') readingStart = sectionProgress(bottom, height);
-      if (SECTIONS[i] === 'process') readingEnd = sectionProgress(top, height);
+      const { top } = section.getBoundingClientRect();
+      // The sign's place has no height until the FX runs (Services.astro).
+      if (i === SERVICES) signBottom = box.height > 0 ? box.top + box.height : top;
+      if (i === PROCESS && signBottom !== null) {
+        // Estimate, Testimonials and About have no shape of their own; the trail passes them.
+        updateTrail(box, top, signBottom, width);
+        const started = 1 - between(signBottom / height, TRAIL_TO, TRAIL_FROM);
+        reading = started - sectionProgress(top, height);
+        target += started;
+        present.push(TRAIL);
+      }
       if (i === WORK && stage) {
         target += flightProgress(top, stage.bottom, height);
         present.push(FLIGHT);
@@ -345,10 +403,10 @@ export function createOrbit(
     const from = GAINS[leg.from] ?? 1;
     const to = GAINS[leg.to] ?? from;
     const mix = leg.mix * leg.mix * (3 - 2 * leg.mix);
-    const shape = from + (to - from) * mix;
-    const reading = Math.max(0, readingStart - readingEnd);
     const scale = MOBILE_GAIN + (1 - MOBILE_GAIN) * between(width, MOBILE_WIDTH, TABLET_WIDTH);
-    const goal = (shape + (INTENSITY.reading - shape) * reading) * scale;
+    const shape = from + (to - from) * mix;
+    // From where the page is, not from where the particles are: a jump to text dims them at once.
+    const goal = (shape + (INTENSITY.trail - shape) * reading) * scale;
     intensity = initial && intensity > 0 ? goal : follow(intensity, goal, FOLLOW, delta);
     // Give the shared page transition its normal brightness as the orbit collapses.
     brightness = 1 + (intensity - 1) * uniforms.uOrbit.value;

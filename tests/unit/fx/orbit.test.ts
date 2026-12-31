@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createOrbit, flightProgress, orbitLeg, sectionProgress } from '@/fx/vortex/orbit';
+import {
+  createOrbit,
+  flightProgress,
+  orbitLeg,
+  sectionProgress,
+  trailBend,
+  trailLane,
+} from '@/fx/vortex/orbit';
 
 const viewport = { width: 1280, height: 800 };
 const frame = { delta: 1, time: 1, frame: 1 };
@@ -92,7 +99,8 @@ describe('Home orbit', () => {
       update(step, viewport, 0, 0);
       seen.add(uniforms.uFrom.value);
     }
-    expect([...seen]).toEqual([0, 1, 2, 3, 4]);
+    // Section 7 is the trail between the services and the process.
+    expect([...seen]).toEqual([0, 1, 2, 7, 3, 4]);
     expect(uniforms.uMix.value).toBe(0);
   });
 
@@ -356,6 +364,103 @@ describe('Home orbit', () => {
     doc.body = {};
     update(frame, viewport, 0, 0);
     expect(uniforms.uOrbit.value).toBe(0);
+  });
+});
+
+describe('Home trail', () => {
+  it('runs in the page margin on the side of the steps, never over the content', () => {
+    // Two columns: right of the content, and close to it on a wide screen.
+    expect(trailLane({ left: 635, right: 1240 }, 1280)).toBe(1260);
+    expect(trailLane({ left: 950, right: 1632 }, 1920)).toBe(1672);
+    // One column: the steps are on the left, and so is the trail.
+    expect(trailLane({ left: 18, right: 372 }, 390)).toBe(9);
+    expect(trailLane({ left: 28, right: 740 }, 768)).toBe(14);
+  });
+
+  it('bends gently, but only as far up as there is room', () => {
+    expect(trailBend(-400)).toBe(200);
+    expect(trailBend(10)).toBe(48);
+    expect(trailBend(600, 190)).toBe(190);
+    expect(trailBend(600, -5)).toBe(1);
+  });
+
+  it('takes over once the sign leaves the screen and stays until the process arrives', () => {
+    let scroll = 0;
+    const at = (left: number, top: number, width: number, height: number) => ({
+      getBoundingClientRect: () => ({
+        left,
+        top: top - scroll,
+        right: left + width,
+        bottom: top + height - scroll,
+        width,
+        height,
+      }),
+    });
+    const anchored = (anchor: ReturnType<typeof at>, section: ReturnType<typeof at>) => ({
+      ...anchor,
+      closest: () => section,
+    });
+    const anchors: Record<string, ReturnType<typeof anchored>> = {
+      hero: anchored(at(700, 0, 500, 800), at(0, 0, 1280, 800)),
+      services: anchored(at(635, 1100, 605, 260), at(0, 1000, 1280, 1300)),
+      process: anchored(at(635, 3800, 605, 340), at(0, 3600, 1280, 700)),
+    };
+    const steps = Array.from({ length: 5 }, (_, i) => ({
+      ...at(700, 3820 + 72 * i, 8, 8),
+      parentElement: { hasAttribute: () => i === 0 },
+    }));
+    vi.stubGlobal('document', {
+      body: {},
+      querySelector: (selector: string) =>
+        anchors[/data-orbit="(\w+)"\]$/.exec(selector)?.[1] ?? ''] ?? null,
+      querySelectorAll: (selector: string) => (selector.includes('process') ? steps : []),
+    });
+    const { uniforms, update } = createOrbit(pointer);
+    const leg = (y: number) => {
+      scroll = y;
+      for (let i = 0; i < 5; i += 1) update(frame, viewport, 0, 0);
+      return [uniforms.uFrom.value, uniforms.uTo.value, uniforms.uMix.value];
+    };
+    // The whole sign is on screen, below the header.
+    expect(leg(1020)).toEqual([2, 7, 0]);
+    // The sign has gone; the rest of the services, and everything up to the process, has the trail.
+    expect(leg(1340)).toEqual([7, 3, 0]);
+    expect(leg(2900)).toEqual([7, 3, 0]);
+    // It starts under the sign and turns to the first step below the top of the process section.
+    const [lane, start, first, last] = uniforms.uTrail.value.toArray();
+    expect([lane, start]).toEqual([1260, 1360 - 2900]);
+    expect(first).toBeCloseTo((1260 - 937.5) / 2);
+    expect(last).toBe(3824 - 3600);
+    expect(leg(3600)).toEqual([3, 3, 0]);
+    expect(leg(1020)).toEqual([2, 7, 0]);
+  });
+
+  it('counts from the section while the place of the sign is still closed', () => {
+    // Before the FX runs the sign's box is hidden and measures 0 (Services.astro).
+    const rect = (top: number) => () => ({
+      left: 0,
+      top,
+      right: 0,
+      bottom: top,
+      width: 0,
+      height: 0,
+    });
+    vi.stubGlobal('document', {
+      body: {},
+      querySelector: (selector: string) =>
+        /magnetic|clients|work/.test(selector)
+          ? null
+          : {
+              getBoundingClientRect: rect(0),
+              closest: () => ({
+                getBoundingClientRect: rect(selector.includes('hero') ? 0 : 4000),
+              }),
+            },
+      querySelectorAll: () => [],
+    });
+    const { uniforms, update } = createOrbit(pointer);
+    update(frame, viewport, 0, 0);
+    expect([uniforms.uFrom.value, uniforms.uMix.value]).toEqual([0, 0]);
   });
 });
 
