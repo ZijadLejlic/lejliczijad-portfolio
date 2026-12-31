@@ -49,6 +49,8 @@ test('renders all sections of a full case study in order', async ({ page }) => {
     'data-fx-shield',
     'accent',
   );
+  // The testimonial is shielded as one block: quote, "Read original" and signature.
+  await expect(page.locator('figure.quote')).toHaveAttribute('data-fx-shield', 'muted');
   await expect(page.getByRole('link', { name: /demo external link/ })).toHaveAttribute(
     'rel',
     /noopener/,

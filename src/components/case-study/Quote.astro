@@ -6,6 +6,7 @@ import type { ImageMetadata } from 'astro';
 
 import Picture from '@/components/media/Picture.astro';
 import { TRANSLATION_LABEL, type TestimonialLanguage } from '@/components/ui/testimonial';
+import { fxShieldAttributes } from '@/lib/fx-shield';
 
 interface Props {
   quote: string;
@@ -24,7 +25,8 @@ const translated = lang !== 'en' && quoteEn !== undefined;
 const PHOTO_SIZE = 56;
 ---
 
-<figure class="quote">
+{/* One shield for the whole block, in the tone of its dimmest text (label and role). */}
+<figure class="quote" {...fxShieldAttributes('muted')}>
   {translated && <p class="quote__label">{TRANSLATION_LABEL}</p>}
   <blockquote class="quote__text" lang={translated ? 'en' : lang}>
     <p>{translated ? quoteEn : quote}</p>
