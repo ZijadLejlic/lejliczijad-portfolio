@@ -18,6 +18,8 @@ Skrol kroz let dolje i gore, uz uključen adaptivni kvalitet. CLS je 0 i nema ho
 | 375×812, DPR 3 | dodir | medium | 60 | 18,7 ms | nema |
 | 1280×800, DPR 2 | točkić miša | medium (`?fx=medium`, adaptivni kvalitet isključen) | 60 | 18,7 ms | nije primjenjivo |
 
+> Od P5.UP.02 (2026-12-31) dodatna visina je 20 % ekrana (10 % na telefonu), a riječi naslova više ne prate skrol. Snimci i mjerenja ovdje su iz prve verzije.
+
 Dodatna visina dok FX radi: 90 % ekrana od 48em naviše, 55 % na telefonu. Bez FX-a, bez JS-a, na low tieru i uz reduced motion je nema.
 
 Kontrast teksta iznad čestica (produkcijski build, `?fx=high`), najslabiji piksel iza svakog bloka na 20 mjesta skrola, od 0 do 1,9 ekrana:

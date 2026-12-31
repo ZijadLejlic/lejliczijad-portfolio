@@ -89,15 +89,23 @@ describe('Home orbit', () => {
   it('opens the tunnel as the hero leaves and closes it as the projects arrive', () => {
     // Section top and stage bottom as the page scrolls one way; the way back reads the same values.
     const stops = [
-      [800, 2000],
-      [520, 1720],
-      [320, 1520],
-      [-400, 800],
-      [-620, 580],
-      [-840, 360],
+      [800, 1060],
+      [580, 840],
+      [440, 700],
+      [420, 680],
+      [280, 540],
+      [140, 400],
     ] as const;
     const progress = stops.map(([top, bottom]) => flightProgress(top, bottom, 800));
     [0, 0.5, 1, 1, 1.5, 2].forEach((expected, i) => expect(progress[i]).toBeCloseTo(expected, 12));
+  });
+
+  it('opens the tunnel fully before it closes, also on the short stage of a phone', () => {
+    // 390 × 664: the section starts 190 px above the end of the stage (SelectedWork.astro).
+    const seen = Array.from({ length: 700 }, (_, y) => flightProgress(664 - y, 854 - y, 664));
+    expect(seen.some((progress) => Math.abs(progress - 1) < 0.05)).toBe(true);
+    expect(seen).toEqual([...seen].sort((a, b) => a - b));
+    expect(seen.at(-1)).toBe(2);
   });
 
   it('flies through the tunnel between the hero and the work, and keeps its place without it', () => {

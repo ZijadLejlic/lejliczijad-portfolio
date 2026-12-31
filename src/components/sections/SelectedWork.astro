@@ -122,13 +122,11 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
   }
 
   /* The flight through the vortex (P1.FX.24): src/fx/flight/stage.ts switches it on only while the
-     full FX runs. Lead and hold are the extra scroll, together less than one screen. */
+     full FX runs. The hold is the extra scroll: long enough for the title to take its place, short
+     enough that the first project follows right behind it (P5.UP.02). */
   @media screen and (prefers-reduced-motion: no-preference) {
     .flight[data-flight='on'] {
-      --flight-lead: 15svh;
-      --flight-hold: 40svh;
-
-      padding-block-start: var(--flight-lead);
+      --flight-hold: 10svh;
     }
 
     .flight[data-flight='on']::after {
@@ -145,8 +143,7 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
 
   @media screen and (prefers-reduced-motion: no-preference) and (width >= 48em) {
     .flight[data-flight='on'] {
-      --flight-lead: 30svh;
-      --flight-hold: 60svh;
+      --flight-hold: 20svh;
     }
   }
 

@@ -25,14 +25,12 @@ const scrollStage = (page: Page, share: number): Promise<void> =>
     [STAGE, share] as const,
   );
 
-/** Horizontal scale of an element on screen, transforms of its parents included. */
-const wordScales = (page: Page): Promise<number[]> =>
-  page.locator(`${TITLE} > *`).evaluateAll((words) =>
-    words.map((word) => {
-      const element = word as HTMLElement;
-      return new DOMMatrixReadOnly(getComputedStyle(element).transform).a;
-    }),
-  );
+/** How far the title is from its place: its own transform, 0 once it has landed. */
+const titleOffset = (page: Page): Promise<number> =>
+  page.locator('[data-flight-title]').evaluate((title) => {
+    const { a, e } = new DOMMatrixReadOnly(getComputedStyle(title).transform);
+    return Math.abs(a - 1) * 100 + Math.abs(e);
+  });
 
 test.describe('flight layout', () => {
   test.use({ reducedMotion: 'no-preference' });
@@ -54,7 +52,7 @@ test.describe('flight layout', () => {
   });
 
   for (const width of WIDTHS) {
-    test(`adds less than one screen and no sideways scroll at ${width}px`, async ({
+    test(`adds at most a fifth of a screen and no sideways scroll at ${width}px`, async ({
       page,
       isMobile,
     }) => {
@@ -65,8 +63,9 @@ test.describe('flight layout', () => {
       const before = await stageHeight(page);
       await page.locator(STAGE).evaluate((stage) => stage.setAttribute('data-flight', 'on'));
       const extra = (await stageHeight(page)) - before;
-      expect(extra).toBeGreaterThan(300);
-      expect(extra).toBeLessThanOrEqual(800);
+      expect(extra).toBeGreaterThan(60);
+      // A pixel for rounding.
+      expect(extra).toBeLessThanOrEqual(161);
       for (const share of [0.6, 0.2, -0.2, -0.5]) {
         await scrollStage(page, share);
         expect(await overflow(page)).toBeLessThanOrEqual(0);
@@ -81,42 +80,29 @@ test.describe('flight layout', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'Work I have shipped' })).toHaveCount(
       1,
     );
-    await scrollStage(page, 0.4);
-    // Wherever the visitor stops, the title is there: only its size follows the scroll.
+    await scrollStage(page, 0.7);
     await expect(heading).toHaveAttribute('data-reveal-state', 'done', { timeout: 3000 });
-    const early = await wordScales(page);
-    expect(early.at(-1)).toBeLessThan(1);
+    await expect.poll(() => titleOffset(page)).toBeGreaterThan(5);
 
     await page.evaluate(() => {
       document.querySelector('[data-selected-work]')?.scrollIntoView({ behavior: 'instant' });
     });
-    await expect.poll(async () => Math.min(...(await wordScales(page)))).toBeCloseTo(1, 2);
-    const offset = () =>
-      page.locator('[data-flight-title]').evaluate((title) => {
-        const { a, e } = new DOMMatrixReadOnly(getComputedStyle(title).transform);
-        return Math.abs(a - 1) * 100 + Math.abs(e);
-      });
-    await expect.poll(offset).toBeLessThan(0.5);
+    await expect.poll(() => titleOffset(page)).toBeLessThan(0.5);
 
     await scrollStage(page, 0.7);
-    await expect.poll(async () => (await wordScales(page)).at(-1)).toBeLessThan(1);
-    const opacities = await page
-      .locator(`${TITLE} > *`)
-      .evaluateAll((words) => words.map((word) => getComputedStyle(word).opacity));
-    expect(opacities.every((opacity) => opacity === '1')).toBe(true);
+    await expect.poll(() => titleOffset(page)).toBeGreaterThan(5);
+    await expect(heading).toHaveCSS('opacity', '1');
   });
 
-  test('keeps every later word smaller until its turn comes', async ({ page }) => {
+  test('leaves a whole title wherever the scroll stops', async ({ page }) => {
     await openStage(page);
-    // Down in small steps, as a wheel does: a word whose turn has not come must wait small.
-    for (let share = 1; share > 0.4; share -= 0.04) {
+    const heading = page.locator(TITLE);
+    // The words finish on their own time, so no stop can leave them at different sizes (P5.UP.02).
+    for (const share of [0.75, 0.6, 0.45, 0.3, 0.6]) {
       await scrollStage(page, share);
-      await page.evaluate(
-        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-      );
-      const scales = await wordScales(page);
-      const sorted = [...scales].sort((a, b) => b - a);
-      expect(scales, `word sizes with the stage at ${share.toFixed(2)}`).toEqual(sorted);
+      await expect(heading).toHaveAttribute('data-reveal-state', 'done', { timeout: 3000 });
+      await expect(heading.locator('*')).toHaveCount(0);
+      await expect(heading).toHaveText('Work I have shipped');
     }
   });
 

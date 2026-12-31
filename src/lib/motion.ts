@@ -53,9 +53,6 @@ export const REVEAL_JUMP_LINE = 0.6;
 export const FLIGHT_WORD_SCALE = 0.3;
 export const FLIGHT_TITLE_SCALE = 1.5;
 export const FLIGHT_WORD_BLUR_PX = 12;
-/** Shares of the flight: how long one word grows, and how long the last word waits for its turn. */
-export const FLIGHT_WORD_SHARE = 0.3;
-export const FLIGHT_WORDS_WAIT = 0.15;
 /** Hero parallax: the copy moves up by this share of the viewport over its section's exit. */
 export const SCROLL_OUT_SHIFT = 0.12;
 

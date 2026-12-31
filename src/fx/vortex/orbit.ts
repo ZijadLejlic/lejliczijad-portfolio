@@ -50,13 +50,14 @@ const FOCUS_GAP = 10;
 /**
  * The flight in shares of the viewport height: the ring opens into a tunnel while the top of the
  * work section moves between the OPEN lines, and closes into the work ring while the bottom of the
- * stage (where the project rows start) moves between the CLOSE lines.
+ * stage (where the project rows start) moves between the CLOSE lines. The stage is short, so the
+ * lines leave just enough scroll between them for the tunnel to open fully before it closes.
  */
 export const FLIGHT_LINES = {
   OPEN_FROM: 0.9,
-  OPEN_TO: 0.4,
-  CLOSE_FROM: 1,
-  CLOSE_TO: 0.45,
+  OPEN_TO: 0.55,
+  CLOSE_FROM: 0.85,
+  CLOSE_TO: 0.5,
 } as const;
 /** The tunnel stops moving with the scroll this many screens in; it is long closed by then. */
 const MAX_FLIGHT = 4;
