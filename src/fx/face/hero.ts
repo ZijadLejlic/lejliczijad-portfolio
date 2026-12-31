@@ -17,7 +17,7 @@
 // dissolve.ts); a fully dissolved head is not drawn. A soft blue glow behind the head (glow.ts)
 // comes and goes with it.
 
-import type { PerspectiveCamera, Scene } from 'three';
+import type { Object3D, PerspectiveCamera, Scene } from 'three';
 
 import type { Quality } from '../core/capabilities';
 import type { PointerSnapshot } from '../core/input';
@@ -194,6 +194,12 @@ export interface HeroFaceOptions {
   onShow?: (shown: boolean) => void;
   /** Told once, in the first frame that can draw the head: a still of it can go. */
   onReady?: () => void;
+  /**
+   * Compiles the programs of this object without blocking the page and resolves when it can draw
+   * (three's `compileAsync`). Without it the head compiles when it draws for the first time, which
+   * froze the page transition to About for 300 ms (P5.UP.22).
+   */
+  compile?: (object: Object3D) => Promise<unknown>;
   /** `?intro=on|off` (dev and tests). */
   introOverride?: IntroOverride;
   onError?: (error: unknown) => void;
@@ -248,6 +254,7 @@ export interface HeroFace {
 export function attachHeroFace(options: HeroFaceOptions): HeroFace {
   const { loop, scene, camera, quality, mobile, url, viewport, pointer, onShow, onReady, onError } =
     options;
+  const { compile } = options;
   const root = options.root ?? document;
   const intro = createFaceIntro({ override: options.introOverride ?? null });
   const turn = createFaceTurn();
@@ -272,6 +279,7 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
   scene.add(glow.mesh);
   let shown = false;
   let ready = false;
+  let compiled = !compile;
 
   const show = (next: boolean): void => {
     if (face) face.points.visible = next;
@@ -298,6 +306,12 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
         face.points.rotation.order = 'YXZ';
         face.points.visible = false;
         scene.add(face.points);
+        if (!compile) return;
+        const done = (): void => {
+          compiled = true;
+        };
+        // A program that failed is reported by three when it draws; waiting for it would hide that.
+        Promise.all([compile(face.points), compile(glow.mesh)]).then(done, done);
       },
       // No head is fine: the vortex keeps running on its own.
       (error: unknown) => onError?.(error),
@@ -313,7 +327,7 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
         return;
       }
       if (!loading) load();
-      if (!face || !bounds) return;
+      if (!face || !bounds || !compiled) return;
       if (!ready) {
         ready = true;
         onReady?.();

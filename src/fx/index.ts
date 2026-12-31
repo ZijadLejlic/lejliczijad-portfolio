@@ -13,7 +13,7 @@
 // back when the context is lost, when adaptive quality falls to `static`, and when FX fails or is
 // disposed.
 
-import { Scene } from 'three';
+import { Scene, type Object3D } from 'three';
 
 import faceUrl from '@/assets/fx/face.bin?url';
 
@@ -205,15 +205,16 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     onError: report,
   });
   scene.add(pictures.mesh);
+  const compile = (object: Object3D): Promise<unknown> => {
+    if (isMobile) drawObjectPastScreen(object);
+    return renderer.three.compileAsync(object, camera, scene);
+  };
   const particles = createVortexParticles({
     simulation,
     state,
     orbit: orbit.uniforms,
     pictures: pictures.uniforms,
-    compile: (points) => {
-      if (isMobile) drawObjectPastScreen(points);
-      return renderer.three.compileAsync(points, camera, scene);
-    },
+    compile,
   });
   poseVortex(particles.points);
   scene.add(particles.points);
@@ -234,6 +235,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     pointer,
     onShow: (shown) => particles.setBehindHead(shown),
     onReady: () => canvas.setAttribute(FX_HEAD_ATTRIBUTE, ''),
+    compile,
     introOverride: parseIntroOverride(location.search),
     onError: report,
   });
