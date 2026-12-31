@@ -1,7 +1,8 @@
 ---
-// The box in which the FX particles draw a page's shape (P5.UP.15, src/fx/shapes). It is empty and
-// decorative: the vortex particles settle into the shape when the page opens and come apart with
-// the first scroll (src/fx/vortex/orbit.ts). A page without this component has no particles.
+// The box in which the FX particles draw a page's shape (P5.UP.15, src/fx/shapes). It is decorative,
+// and empty except for `logo`, whose slot holds the logo as an image. The vortex particles settle
+// into the shape when the page opens and come apart with the first scroll (src/fx/vortex/orbit.ts).
+// A page without this component has no particles.
 //
 // The page positions the box (`position` is up to it, but not `static`) with a class of its own, to
 // the right of its title and never under text.
@@ -29,7 +30,9 @@ const attributes = {
   class:list={['page-shape', `page-shape--${shape}`, className]}
   aria-hidden="true"
   {...attributes}
-></div>
+>
+  <slot />
+</div>
 
 <style>
   .page-shape {
@@ -42,6 +45,9 @@ const attributes = {
   }
 
   .page-shape--head {
+    --shape-still: url('../../assets/fx/head-poster.avif');
+    --shape-ratio: 1;
+
     /* The neck of the scan fades out (src/fx/face/hero.ts). */
     --fx-face-dim: 0;
     --fx-face-fade: 0.2;
@@ -53,6 +59,7 @@ const attributes = {
     inset: 0;
     max-inline-size: 100%;
     block-size: 100%;
+    aspect-ratio: var(--shape-ratio);
     margin-inline: auto;
     background-repeat: no-repeat;
     background-position: center;
@@ -60,25 +67,76 @@ const attributes = {
   }
 
   .page-shape--head::before {
-    aspect-ratio: 1;
     mask-image: radial-gradient(closest-side, var(--color-text) 75%, transparent);
   }
 
-  .page-shape--windows::before {
-    aspect-ratio: 832 / 629;
+  /* The ratios are the *_FIT constants in src/fx/shaders/page-shapes.glsl. */
+  .page-shape--windows {
+    --shape-still: url('../../assets/fx/windows-poster.avif');
+    --shape-ratio: 2.7 / 2.04;
+  }
+
+  .page-shape--layers {
+    --shape-still: url('../../assets/fx/layers-poster.avif');
+    --shape-ratio: 2.7 / 2.25;
+  }
+
+  .page-shape--bars {
+    --shape-still: url('../../assets/fx/bars-poster.avif');
+    --shape-ratio: 2.8 / 2.3;
+  }
+
+  .page-shape--calendar {
+    --shape-still: url('../../assets/fx/calendar-poster.avif');
+    --shape-ratio: 2.5 / 2.15;
+  }
+
+  /* The path goes down in a tall box and across in a wide one. The Process page changes the box at
+     this width. */
+  .page-shape--path {
+    --shape-still: url('../../assets/fx/path-tall-poster.avif');
+    --shape-ratio: 0.42;
+  }
+
+  @media (width >= 64rem) {
+    .page-shape--path {
+      --shape-still: url('../../assets/fx/path-wide-poster.avif');
+      --shape-ratio: 2.8 / 1.7;
+    }
+  }
+
+  /* On a phone these fine lines are scaled down to less than a pixel, which leaves them dark. */
+  @media (width < 48rem) {
+    .page-shape:is(
+        .page-shape--windows,
+        .page-shape--layers,
+        .page-shape--bars,
+        .page-shape--calendar
+      )::before {
+      filter: brightness(2.4);
+    }
+  }
+
+  /* The logo is its own still: the image in the box, which the FX also reads its points from
+     (src/fx/shapes/logo.ts). A small file is not enlarged. */
+  .page-shape--logo :global(img) {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: scale-down;
+    opacity: 0;
   }
 
   /* Only where nothing live will replace it. Both media queries are known from CSS, so the image is
      requested early. */
   @media (scripting: none), (prefers-reduced-motion: reduce) {
-    .page-shape--head::before {
+    .page-shape:not(.page-shape--logo)::before {
       content: '';
-      background-image: url('../../assets/fx/head-poster.avif');
+      background-image: var(--shape-still);
     }
 
-    .page-shape--windows::before {
-      content: '';
-      background-image: url('../../assets/fx/windows-poster.avif');
+    .page-shape--logo :global(img) {
+      opacity: 1;
     }
   }
 
@@ -86,16 +144,16 @@ const attributes = {
      largest paint of the page. */
   @media (prefers-reduced-motion: no-preference) {
     :global(html:has(#fx:is([data-fx-status='static'], [data-fx-status='failed'])))
-      .page-shape--head::before {
+      .page-shape:not(.page-shape--logo)::before {
       content: '';
-      background-image: url('../../assets/fx/head-poster.avif');
+      background-image: var(--shape-still);
       animation: page-shape-in var(--dur-slow) var(--ease-out) backwards;
     }
 
     :global(html:has(#fx:is([data-fx-status='static'], [data-fx-status='failed'])))
-      .page-shape--windows::before {
-      content: '';
-      background-image: url('../../assets/fx/windows-poster.avif');
+      .page-shape--logo
+      :global(img) {
+      opacity: 1;
       animation: page-shape-in var(--dur-slow) var(--ease-out) backwards;
     }
   }

@@ -8,7 +8,7 @@ import { BOOK_CALL_ATTRS } from '@/components/sections/cal-embed';
 import type { CollectionEntry } from 'astro:content';
 
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
-import PageShape from '@/components/layout/PageShape.astro';
+import ShapeIntro from '@/components/layout/ShapeIntro.astro';
 import Button from '@/components/ui/Button.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Grid from '@/components/ui/Grid.astro';
@@ -61,19 +61,18 @@ const VIDEOS_ID = 'work-videos';
   jsonLd={workGraph(videos)}
 >
   <Section spacing="compact">
-    <div class="work-intro">
-      <PageShape shape="windows" class="work-intro__shape" />
+    <ShapeIntro shape="windows">
       <Stack gap={7}>
         <Breadcrumbs items={WORK_BREADCRUMBS} />
         <Stack gap={5} align="start">
           <Eyebrow tone="accent">{WORK_COPY.eyebrow}</Eyebrow>
           <Heading level={1}>{WORK_COPY.title}</Heading>
-          <Text size="lead" tone="muted" shield="muted" measure class="work-intro__lead">
+          <Text size="lead" tone="muted" shield="muted" measure class="shape-intro__lead">
             {WORK_COPY.lead}
           </Text>
         </Stack>
       </Stack>
-    </div>
+    </ShapeIntro>
   </Section>
 
   <Section aria-label={WORK_COPY.listLabel}>
@@ -120,35 +119,3 @@ const VIDEOS_ID = 'work-videos';
     )}
   </Section>
 </BaseLayout>
-
-<style>
-  .work-intro {
-    position: relative;
-  }
-
-  /* Out of the flow, so the projects stay where they are. On a phone the title is one short word:
-     the windows stand next to it, above the lead. */
-  .work-intro :global(.work-intro__shape) {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-end: 0;
-
-    /* What the longest line there, the eyebrow, leaves. */
-    inline-size: calc(100% - 9.75rem);
-    max-inline-size: 15rem;
-    block-size: 11rem;
-  }
-
-  @media (width >= 48rem) {
-    .work-intro :global(.work-intro__shape) {
-      inset-block: calc(-1 * var(--space-5));
-      inline-size: 48%;
-      max-inline-size: none;
-      block-size: auto;
-    }
-
-    .work-intro :global(.work-intro__lead) {
-      max-inline-size: min(48%, 34rem);
-    }
-  }
-</style>

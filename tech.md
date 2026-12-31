@@ -131,7 +131,7 @@ lejliczijad-portfolio/
 │  ├─ assets/
 │  │  ├─ fonts/               # woff2 (+ TTF samo za OG slike, ADR-018); Clash/Satoshi originalni, bez subseta (ADR-013), ne commituju se, preuzima ih `pnpm install` (ADR-017)
 │  │  ├─ images/              # globalne slike
-│  │  └─ fx/ face.bin  vortex-poster-landscape.avif  vortex-poster-portrait.avif  windows-poster.avif
+│  │  └─ fx/ face.bin  vortex-poster-landscape.avif  vortex-poster-portrait.avif  {windows,layers,path-wide,path-tall,bars,calendar}-poster.avif
 │  ├─ components/
 │  │  ├─ ui/                  # Button, Link, Tag, Badge, Icon, Modal, Accordion …
 │  │  ├─ layout/              # Header, MobileMenu, Footer, SEO, SkipLink, Breadcrumbs, Analytics
@@ -931,16 +931,30 @@ Na skenu 2: vrat na 0,281 m, visina glave 0,232 m, 29.415 vertexa / 58.291 troku
 
 ---
 
-### 7.7 Oblici podstranica (P5.UP.15, [ADR-031](docs/adr/031-page-shapes.md))
-Čestice pored naslova crtaju temu stranice. Ko nema oblik, nema ni čestica u mirovanju (FAQ, Lab, pravne stranice; ostale dobijaju oblik u P5.UP.16).
-- **Ugovor:** `<PageShape shape="windows|head" class="…" />` (`src/components/layout/PageShape.astro`) je `aria-hidden` okvir s `data-fx-shape`. Stranica mu daje samo mjesto i veličinu, i to tako da ne prelazi preko teksta. `head` je ujedno i sidro lica (`data-fx-face`, §7.4). Imena su u `src/fx/shapes/anchor.ts` (`PAGE_SHAPES`); redni broj je `uFrom` u shaderu. `vortex` je samo za `/_dev/shield`.
+### 7.7 Oblici podstranica (P5.UP.15–16, [ADR-031](docs/adr/031-page-shapes.md))
+Čestice pored naslova crtaju temu stranice. Ko nema oblik, nema ni čestica u mirovanju (FAQ, Lab, pravne stranice, detalj usluge).
+
+| Stranica | Oblik | Šta crta |
+|---|---|---|
+| Work | `windows` | prozori aplikacije i telefon |
+| About | `head` | sken lica (§7.4) |
+| Services | `layers` | tri sloja: ekran, logika, baza |
+| Process | `path` | putanja kroz 6 tačaka |
+| Estimate | `bars` | stupci koji rastu |
+| Contact | `calendar` | kalendar s jednim označenim danom |
+| Case study | `logo` | logo klijenta iz kolekcije `clients` |
+
+- **Ugovor:** `<PageShape shape="…" class="…" />` (`src/components/layout/PageShape.astro`) je `aria-hidden` okvir s `data-fx-shape`. Stranica mu daje samo mjesto i veličinu, i to tako da ne prelazi preko teksta. `head` je ujedno i sidro lica (`data-fx-face`, §7.4). Imena su u `src/fx/shapes/anchor.ts` (`PAGE_SHAPES`); redni broj je `uFrom` u shaderu. `vortex` je samo za `/_dev/shield`.
 - **Kretanje:** `src/fx/shapes/page-shape.ts` (čiste funkcije) daje `uScatter`: 1 = prašina, 0 = složeno. Složi se za 1,6 s, a skrol ga raspe do 80 % puta na kojem okvir izađe s ekrana. Stranica otvorena niže od vrha ne pokaže oblik dok se ne vrati gore.
-- **Crtanje:** `src/fx/shaders/page-shapes.glsl` (`pageShape()`, `scatterGrain()`) se spaja s `home-orbit.glsl`. Prozori su podaci (`Mark`), a ivica se računa jednom, zbog kompilacije.
+- **Crtanje:** `src/fx/shaders/page-shapes.glsl` (`pageShape()`, `scatterGrain()`) se spaja s `home-orbit.glsl`. Crteži (prozori, slojevi, stupci, kalendar) su podaci (`Mark` u `Sketch`), a ivica se računa jednom, zbog kompilacije. Mali crtež i mali logo se potamne, da ne izgore na telefonu.
+- **Logo:** `src/fx/shapes/logo.ts` čita `<img>` iz okvira preko 2D canvasa, rasporedi tačke po svjetlini i providnosti i spremi ih u teksturu 128 × 128 koju čita vertex shader. Dok logo nije pročitan, čestice čekaju u mraku. Novi klijent ne traži izmjenu shadera: dovoljan je logo u kolekciji `clients`.
+- **Putanja** ima dva položaja: ispod 64rem je uspravna, pored koraka (`path-tall`), a od 64rem je pored naslova (`path-wide`).
+- **Uvod s oblikom** na Work, Services, Estimate i Contact dijeli `src/components/layout/ShapeIntro.astro`; stranica mu daje samo mjere.
 - **Dva programa** u `vortex/particles.ts`: `home` i `page` (`PAGE_SHAPE`), isti uniformi. `use()` prebaci tek kad je program spreman, `prepare()` spremi drugi 5 s nakon starta. Dok se čeka, crta se samo prelaz.
 - **Mirovanje:** kad je intenzitet 0, simulacija ne računa, scena se obriše jednom, a adaptivni kvalitet ne mjeri (`idle`).
 - **`low` tier:** `uCalm` = 1: bez njihanja i miša, vrijeme na 35 %, čestice se gase umjesto da odlete.
-- **Mirne slike:** `head-poster.avif` i `windows-poster.avif` (24 KB) u `::before` okvira. Snimanje: `node scripts/fx/capture-shape.ts work windows <folder>`.
-- Testovi: `tests/unit/fx/page-shape.test.ts`, `tests/e2e/fx-page-shapes.spec.ts` (okvir i tekst svugdje, crtanje i kontrast samo uz pravi GPU), `tests/e2e/fx-poster.spec.ts` (mirne slike).
+- **Mirne slike:** `<oblik>-poster.avif` (8–30 KB) u `::before` okvira, a na case studyju sam logo. Na telefonu se crteži posvijetle. Snimanje: `node scripts/fx/capture-shape.ts <slika> <folder>` (imena su u `STILLS`).
+- Testovi: `tests/unit/fx/page-shape.test.ts`, `tests/unit/fx/page-logo.test.ts`, `tests/e2e/fx-page-shapes.spec.ts` (okvir i tekst svugdje, crtanje i kontrast samo uz pravi GPU), `tests/e2e/fx-poster.spec.ts` (mirne slike).
 
 ## 8. Animacije i interakcije
 

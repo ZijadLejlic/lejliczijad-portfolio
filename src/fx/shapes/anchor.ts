@@ -7,11 +7,25 @@ export const SHAPE_ANCHOR_ATTRIBUTE = 'data-fx-shape';
 /**
  * - `head`: the dust behind the face scan. The head itself is drawn by src/fx/face/hero.ts, so its
  *   box is a face anchor too (`data-fx-face`).
- * - `windows`: application windows.
+ * - `windows`: application windows (Work).
+ * - `layers`: the screen, the logic and the database of an app (Services).
+ * - `path`: a way through six stops (Process), down in a tall box and across in a wide one.
+ * - `bars`: columns that grow (Estimate).
+ * - `calendar`: a month with one day picked (Contact).
+ * - `logo`: the client's logo (case studies). Its box holds the logo as an <img>.
  * - `vortex`: no shape, the whole disk at rest. Only /_dev/shield uses it, to measure text over the
  *   brightest thing the particles can draw.
  */
-export const PAGE_SHAPES = ['head', 'windows', 'vortex'] as const;
+export const PAGE_SHAPES = [
+  'head',
+  'windows',
+  'layers',
+  'path',
+  'bars',
+  'calendar',
+  'logo',
+  'vortex',
+] as const;
 export type PageShapeName = (typeof PAGE_SHAPES)[number];
 
 export function parsePageShape(value: string | null | undefined): PageShapeName | null {

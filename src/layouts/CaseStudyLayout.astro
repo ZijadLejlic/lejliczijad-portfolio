@@ -19,10 +19,11 @@
 //      The closing CTA (Book a call) is the site footer's, right below, so it is not repeated.
 // The page resolves references (testimonial) and passes plain data, so the dev harness
 // (/_dev/case-study) renders the same layout from fixtures.
-import type { MarkdownHeading } from 'astro';
+import type { ImageMetadata, MarkdownHeading } from 'astro';
 import type { CollectionEntry } from 'astro:content';
 
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import PageShape from '@/components/layout/PageShape.astro';
 import RelatedArticles from '@/components/blog/RelatedArticles.astro';
 import type { ListedPost } from '@/components/blog/listing';
 import Brief from '@/components/case-study/Brief.astro';
@@ -66,6 +67,8 @@ type Testimonial = Pick<
 
 interface Props {
   project: Project;
+  /** The client's logo, which the FX particles draw next to the title (P5.UP.16). */
+  logo?: ImageMetadata;
   /** Headings of the MDX body (`render(entry).headings`), checked against the section order. */
   headings: readonly MarkdownHeading[];
   testimonial?: Testimonial;
@@ -81,6 +84,7 @@ interface Props {
 
 const {
   project,
+  logo,
   headings,
   testimonial,
   servicePages = new Set<string>(),
@@ -136,12 +140,34 @@ const jsonLd = caseStudyGraph(
   />
   <Section spacing="compact" class="case-study__hero">
     <Stack gap={6}>
-      <Breadcrumbs items={crumbs} />
       <Stack gap={3} align="start">
-        <Eyebrow tone="accent">{project.cardDescription}</Eyebrow>
-        <Heading level={1} class="case-study__title">
-          {project.heading}
-        </Heading>
+        <div
+          class:list={['case-study__intro', { 'case-study__intro--logo': logo }]}
+          data-shape-intro
+        >
+          <Stack gap={6}>
+            <Breadcrumbs items={crumbs} />
+            {logo && (
+              <PageShape shape="logo" class="case-study__logo">
+                <Picture
+                  src={logo}
+                  alt=""
+                  decorative
+                  width={logo.width}
+                  height={logo.height}
+                  densities={[1]}
+                  placeholder={false}
+                />
+              </PageShape>
+            )}
+            <Stack gap={3} align="start">
+              <Eyebrow tone="accent">{project.cardDescription}</Eyebrow>
+              <Heading level={1} class="case-study__title">
+                {project.heading}
+              </Heading>
+            </Stack>
+          </Stack>
+        </div>
         {project.format === 'full' && project.problem ? (
           <Brief problem={project.problem} solution={project.summary} result={project.outcome} />
         ) : (
@@ -273,6 +299,53 @@ const jsonLd = caseStudyGraph(
 <style>
   :global(.case-study__title) {
     overflow-wrap: anywhere;
+  }
+
+  .case-study__intro {
+    position: relative;
+    inline-size: 100%;
+  }
+
+  /* On a phone the title needs the whole width, so the logo stands above it, as wide as it is. */
+  .case-study__intro :global(.case-study__logo) {
+    position: relative;
+    inline-size: fit-content;
+    max-inline-size: 16rem;
+    block-size: 5.5rem;
+  }
+
+  .case-study__intro :global(.case-study__logo img) {
+    inline-size: auto;
+    block-size: 5.5rem;
+  }
+
+  /* From tablets up there is room next to the breadcrumbs, and on a wide screen next to the title. */
+  @media (width >= 48rem) {
+    .case-study__intro :global(.case-study__logo) {
+      position: absolute;
+      inset-block-start: calc(-1 * var(--space-5));
+      inset-inline-end: 0;
+      inline-size: 40%;
+      max-inline-size: none;
+      block-size: 7rem;
+    }
+
+    .case-study__intro :global(.case-study__logo img) {
+      inline-size: 100%;
+      block-size: 100%;
+    }
+  }
+
+  @media (width >= 80rem) {
+    .case-study__intro :global(.case-study__logo) {
+      inset-block: 0;
+      inline-size: 27%;
+      block-size: auto;
+    }
+
+    .case-study__intro--logo :global(.case-study__title) {
+      max-inline-size: 70%;
+    }
   }
 
   :global(.case-study__outcome) {

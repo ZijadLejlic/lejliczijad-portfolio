@@ -5,6 +5,7 @@
 import type { CollectionEntry } from 'astro:content';
 
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import ShapeIntro from '@/components/layout/ShapeIntro.astro';
 import { serviceEstimateHref } from '@/components/sections/estimate-promotion';
 import FinalCta from '@/components/sections/FinalCta.astro';
 import ServiceOffer from '@/components/sections/ServiceOffer.astro';
@@ -46,15 +47,17 @@ const entries = HOME_SERVICES.map((service) => ({
   jsonLd={servicesIndexGraph()}
 >
   <Section spacing="compact">
-    <Stack gap={7}>
-      <Breadcrumbs items={SERVICES_BREADCRUMBS} />
-      <Stack gap={5} align="start">
-        <Heading level={1}>{SERVICES_INDEX_COPY.title}</Heading>
-        <Text size="lead" tone="muted" shield="muted" measure>
-          {SERVICES_INDEX_COPY.lead}
-        </Text>
+    <ShapeIntro shape="layers" class="services-intro">
+      <Stack gap={7}>
+        <Breadcrumbs items={SERVICES_BREADCRUMBS} />
+        <Stack gap={5} align="start">
+          <Heading level={1}>{SERVICES_INDEX_COPY.title}</Heading>
+          <Text size="lead" tone="muted" shield="muted" measure class="shape-intro__lead">
+            {SERVICES_INDEX_COPY.lead}
+          </Text>
+        </Stack>
       </Stack>
-    </Stack>
+    </ShapeIntro>
   </Section>
 
   <Section spacing="compact">
@@ -68,3 +71,11 @@ const entries = HOME_SERVICES.map((service) => ({
 
   <FinalCta showEstimate={false} />
 </BaseLayout>
+
+<style>
+  /* "Services" is the longest line next to the shape on a phone. */
+  :global(.services-intro) {
+    --shape-text: 11.5rem;
+    --shape-height: 8rem;
+  }
+</style>

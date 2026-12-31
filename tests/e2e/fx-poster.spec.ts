@@ -137,6 +137,10 @@ test('the other pages have no vortex, with reduced motion or without', async ({ 
 test('a page shape shows its still where the FX does not run', async ({ page }) => {
   for (const [path, still] of [
     ['/work', /windows-poster/],
+    ['/services', /layers-poster/],
+    ['/process', /path-(wide|tall)-poster/],
+    ['/estimate', /bars-poster/],
+    ['/contact', /calendar-poster/],
     ['/about', /head-poster/],
   ] as const) {
     await page.goto(path);
@@ -152,6 +156,17 @@ test('a page shape shows its still where the FX does not run', async ({ page }) 
         .poll(() => shape.evaluate((el) => getComputedStyle(el, '::before').opacity))
         .toBe('1');
     }
+  }
+});
+
+test('a case study shows the logo itself where the FX does not run', async ({ page }) => {
+  await page.goto('/work/avicena');
+  await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'static');
+  const logo = page.locator('[data-fx-shape="logo"] img');
+  await expect(logo).toHaveAttribute('alt', '');
+  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await expect(logo).toHaveCSS('opacity', '1');
   }
 });
 

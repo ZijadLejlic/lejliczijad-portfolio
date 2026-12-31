@@ -15,6 +15,7 @@ import {
   SHAPE_ANCHOR_ATTRIBUTE,
   type PageShapeName,
 } from '../shapes/anchor';
+import { createPageLogo } from '../shapes/logo';
 import { createPageShapeMotion, shapeScatter } from '../shapes/page-shape';
 import type { VortexParticles } from './particles';
 import type { ViewportSize } from './shields';
@@ -40,6 +41,11 @@ const GAINS = [...SECTIONS.map((name) => INTENSITY[name]), INTENSITY.flight, INT
 const PAGE_SHAPE_GAIN: Readonly<Record<PageShapeName, number>> = {
   head: INTENSITY.hero,
   windows: 0.8,
+  layers: 0.8,
+  path: 0.9,
+  bars: 0.8,
+  calendar: 0.8,
+  logo: 0.8,
   vortex: 1,
 };
 /** On a page without a shape the vortex of a page transition is at full brightness from here on. */
@@ -124,11 +130,13 @@ export function createOrbit(
   pointer: PointerSnapshot,
   /** The flight's stage on screen; null while the page has no flight. */
   flightBox: () => StageBox | null = () => null,
+  onError?: (error: unknown) => void,
 ) {
   const frames = SECTIONS.map(() => new Vector4());
   const nodes = Array.from({ length: STEPS }, () => new Vector2());
   // The same rules as for the project pictures: a change that has begun also ends.
   const sign = createPictureMorph();
+  const logo = createPageLogo(onError);
   const uniforms = {
     uOrbit: { value: 0 },
     uOrbitTime: { value: 0 },
@@ -154,6 +162,7 @@ export function createOrbit(
     uClientWay: { value: new Vector3(0, 1, 0) },
     uScatter: { value: 0 },
     uCalm: { value: 0 },
+    ...logo.uniforms,
   };
   function readPage() {
     const button = document.querySelector('[data-orbit="contact"] [data-magnetic]');
@@ -200,6 +209,11 @@ export function createOrbit(
     if (name === 'vortex') {
       uniforms.uOrbit.value = 0;
       brightness = 1;
+      return;
+    }
+    if (name === 'logo' && !logo.read(shapeAnchor)) {
+      // It forms from the start once it has been read.
+      updateBare(attract);
       return;
     }
     const box = shapeAnchor.getBoundingClientRect();
@@ -379,6 +393,9 @@ export function createOrbit(
     /** The low tier: shapes stay almost still and fade instead of flying apart. */
     setCalm: (next: boolean) => {
       calm = next;
+    },
+    dispose: () => {
+      logo.dispose();
     },
   };
 }

@@ -189,7 +189,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
 
   const pointer = createPointerInput();
   const flight = createFlightStage();
-  const orbit = createOrbit(pointer, flight.box);
+  const orbit = createOrbit(pointer, flight.box, report);
   const simulation = createVortexSimulation({
     renderer,
     loop,
@@ -375,6 +375,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     shieldTracker.dispose();
     shields.dispose();
     particles.dispose();
+    orbit.dispose();
     simulation.dispose();
     state.dispose();
     disposeLoop();

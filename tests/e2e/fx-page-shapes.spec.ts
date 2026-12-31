@@ -19,15 +19,27 @@ import {
 // fx-poster.spec.ts.
 
 const SHAPES = [
-  { path: '/work', shape: 'windows', copy: '.work-intro' },
+  { path: '/work', shape: 'windows', copy: '[data-shape-intro]' },
+  { path: '/services', shape: 'layers', copy: '[data-shape-intro]' },
+  { path: '/process', shape: 'path', copy: '[data-shape-intro]' },
+  { path: '/estimate', shape: 'bars', copy: '[data-shape-intro]' },
+  { path: '/contact', shape: 'calendar', copy: '[data-shape-intro]' },
+  // The widest logo and the longest title.
+  { path: '/work/karamujic-petrol', shape: 'logo', copy: '[data-shape-intro]' },
   { path: '/about', shape: 'head', copy: '.intro' },
 ] as const;
 const SIZES = [
   { width: 320, height: 640 },
   { width: 390, height: 664 },
   { width: 768, height: 1024 },
+  { width: 1024, height: 768 },
   { width: 1440, height: 900 },
+  { width: 1920, height: 1080 },
 ] as const;
+/** Contrast over the live particles is measured here; the places above cover the rest. */
+const CONTRAST_WIDTHS: readonly number[] = [320, 390, 768, 1440];
+/** The path next to the steps of Process is the narrowest box, the logo on a phone the lowest. */
+const MIN_BOX = { width: 60, height: 80 };
 /** A channel (0..255) above this is a particle; the page colour is rgb(5, 5, 7). */
 const DARK = 24;
 /** The shape forms in 1.6 s, the head of a page opened directly in about 2 s. */
@@ -42,23 +54,32 @@ for (const { path, shape, copy } of SHAPES) {
       await page.setViewportSize(size);
       // One read of the page, so the box and the text belong to the same layout.
       const problems = () =>
-        box.evaluate((element, selector) => {
-          const area = element.getBoundingClientRect();
-          const found: string[] = [];
-          if (area.width < 100 || area.height < 100) found.push('the box is too small');
-          if (area.right > document.documentElement.clientWidth) found.push('the box sticks out');
-          const { scrollWidth, clientWidth } = document.documentElement;
-          if (scrollWidth > clientWidth) found.push('the page scrolls sideways');
-          for (const block of document.querySelectorAll(selector)) {
-            const range = document.createRange();
-            range.selectNodeContents(block);
-            const text = range.getBoundingClientRect();
-            const apart =
-              text.right <= area.left || text.bottom <= area.top || text.top >= area.bottom;
-            if (!apart) found.push(`over "${block.textContent.trim()}"`);
-          }
-          return found;
-        }, `${copy} [data-fx-shield]`);
+        box.evaluate(
+          (element, { selector, min }) => {
+            const area = element.getBoundingClientRect();
+            const found: string[] = [];
+            if (area.width < min.width || area.height < min.height)
+              found.push('the box is too small');
+            if (area.right > document.documentElement.clientWidth) found.push('the box sticks out');
+            const { scrollWidth, clientWidth } = document.documentElement;
+            if (scrollWidth > clientWidth) found.push('the page scrolls sideways');
+            for (const block of document.querySelectorAll(selector)) {
+              const range = document.createRange();
+              range.selectNodeContents(block);
+              const text = range.getBoundingClientRect();
+              // Text for screen readers only is clipped, but its range is as wide as the words.
+              const right = Math.min(text.right, block.getBoundingClientRect().right);
+              const apart =
+                right <= area.left ||
+                text.left >= area.right ||
+                text.bottom <= area.top ||
+                text.top >= area.bottom;
+              if (!apart) found.push(`over "${block.textContent.trim()}"`);
+            }
+            return found;
+          },
+          { selector: `${copy} [data-fx-shield]`, min: MIN_BOX },
+        );
       await expect.poll(problems, { message: `${size.width}px` }).toEqual([]);
     }
   });
@@ -115,7 +136,7 @@ test.describe('with a GPU', () => {
   });
 
   for (const { path, copy } of SHAPES) {
-    for (const size of SIZES) {
+    for (const size of SIZES.filter(({ width }) => CONTRAST_WIDTHS.includes(width))) {
       test(`text on ${path} keeps its contrast at ${size.width}px`, async ({ page }) => {
         await page.setViewportSize(size);
         await open(page, `${path}?fx=high`);

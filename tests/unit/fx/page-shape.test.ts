@@ -20,8 +20,12 @@ describe('parsePageShape', () => {
 
   it('gives the shader the same numbers', () => {
     const shader = readFileSync('src/fx/shaders/page-shapes.glsl', 'utf8');
-    expect(shader).toContain(`if (shape == ${PAGE_SHAPES.indexOf('head')}) g = heroStream(a, b);`);
-    expect(PAGE_SHAPES.indexOf('windows')).toBe(1);
+    const names = ['head', 'windows', 'layers', 'path', 'bars', 'calendar'] as const;
+    for (const name of names) {
+      expect(shader).toContain(`const int ${name.toUpperCase()} = ${PAGE_SHAPES.indexOf(name)};`);
+    }
+    // The shader draws the logo for every number after the last drawing.
+    expect(PAGE_SHAPES.indexOf('logo')).toBe(PAGE_SHAPES.indexOf('calendar') + 1);
   });
 });
 
@@ -93,7 +97,11 @@ describe('orbit on the other pages', () => {
       const top = 100 - view.scrollY;
       return { left: 700, top, bottom: top + 400, width: 500, height: 400 };
     };
-    const anchor = { getAttribute: () => shape, getBoundingClientRect: box };
+    const anchor = {
+      getAttribute: () => shape,
+      getBoundingClientRect: box,
+      querySelector: () => null,
+    };
     vi.stubGlobal('document', {
       body: {},
       querySelector: (selector: string) =>
@@ -145,6 +153,13 @@ describe('orbit on the other pages', () => {
     run(0.1);
     expect(uniforms.uOrbit.value).toBe(0);
     expect(intensity()).toBe(1);
+  });
+
+  it('does not draw a logo before it has been read', () => {
+    const { uniforms, intensity, run } = page('logo');
+    run(1);
+    expect(uniforms.uOrbit.value).toBe(0);
+    expect(intensity()).toBe(0);
   });
 
   it('moves less and slower on the low tier', () => {
