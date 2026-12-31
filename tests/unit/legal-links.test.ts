@@ -68,7 +68,9 @@ describe('forms link to the Privacy Policy', () => {
     (_name, file) => {
       const source = readWithSiblings(file);
       expect(source).toMatch(/<Checkbox[^>]*\brequired\b/);
-      expect(source).toMatch(new RegExp(`href=\\{COPY\\.privacyHref\\}|href="${PRIVACY_PATH}"`));
+      expect(source).toMatch(
+        new RegExp(`href=\\{(COPY|copy)\\.privacyHref\\}|href="${PRIVACY_PATH}"`),
+      );
       expect(source).toContain(`privacyHref: '${PRIVACY_PATH}'`);
     },
   );

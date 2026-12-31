@@ -7,7 +7,9 @@
 // `src/pages` (`servicesPageExists()`) the cards are plain.
 
 import type { IconName } from '@/components/ui/icons';
+import { SERVICE_TEXTS_BS } from '@/i18n/bs/services';
 import { servicePath } from '@/layouts/service';
+import { inLocale, type SiteLocale } from '@/lib/i18n';
 import { pageExists } from '@/lib/seo/llms-txt';
 
 export type ServiceSlug =
@@ -92,9 +94,30 @@ export const HOME_SERVICES: readonly HomeService[] = [
   },
 ];
 
-/** `From €3,000` on a main card (P5.UP.07). */
-export function fromPriceLabel(fromPrice: number): string {
-  return `From €${fromPrice.toLocaleString('en-US')}`;
+/** `From €3,000` on a main card (P5.UP.07), `Od 3.000 €` in Bosnian. */
+export function fromPriceLabel(fromPrice: number, locale: SiteLocale = 'en'): string {
+  return inLocale(
+    locale,
+    `From €${fromPrice.toLocaleString('en-US')}`,
+    // Not toLocaleString: browsers and workerd ship without Bosnian number formats.
+    `Od ${String(fromPrice).replace(/\B(?=(\d{3})+$)/g, '.')} €`,
+  );
+}
+
+/** The offer in the language of the page; prices, icons and examples are the same in both. */
+export function homeServices(locale: SiteLocale): readonly HomeService[] {
+  if (locale === 'en') return HOME_SERVICES;
+  return HOME_SERVICES.map((service) => {
+    const { name, description, example } = SERVICE_TEXTS_BS[service.slug];
+    return {
+      ...service,
+      name,
+      description,
+      ...(service.example && {
+        example: { ...service.example, label: example ?? service.example.label },
+      }),
+    };
+  });
 }
 
 /** True once the /services page file exists (route files from `import.meta.glob`). */

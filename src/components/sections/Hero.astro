@@ -18,12 +18,14 @@ import Button from '@/components/ui/Button.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Text from '@/components/ui/Text.astro';
-import { HEADER_CTA } from '@/data/nav';
-import { BOOK_CALL_ATTRS } from '@/components/sections/cal-embed';
+import { headerCta } from '@/data/nav';
+import { bookCallAttrs } from '@/components/sections/cal-embed';
 import { site } from '@/data/site';
 import { FACE_ANCHOR_ATTRIBUTE, FACE_STILL_ATTRIBUTE } from '@/fx/face/hero-anchor';
 import { trackAttributes } from '@/lib/analytics';
 import { fxShieldAttributes } from '@/lib/fx-shield';
+import { HERO_COPY_BS } from '@/i18n/bs/home';
+import { inLocale, pageLocale } from '@/lib/i18n';
 import { scrollOutAttributes } from '@/lib/motion';
 
 import { HERO_COPY } from './hero';
@@ -32,6 +34,9 @@ import MeetMe from './MeetMe.astro';
 const faceAnchor = { [FACE_ANCHOR_ATTRIBUTE]: '', [FACE_STILL_ATTRIBUTE]: '' };
 // The hero shows the CTA and badge, so the header hides its copies while it is on screen (P1.LAY.12).
 const headerHero = HEADER_HERO_ATTRIBUTES;
+const locale = pageLocale(Astro.url.pathname);
+const cta = headerCta(locale);
+const copy = inLocale(locale, HERO_COPY, HERO_COPY_BS);
 ---
 
 <section class="hero" aria-labelledby="hero-title" {...headerHero}>
@@ -40,7 +45,7 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
   <div class="hero__top">
     <Eyebrow as="span">{site.jobTitle}</Eyebrow>
     <p class="hero__clock" data-local-clock hidden {...fxShieldAttributes('muted')}>
-      <span>Local time</span>
+      <span>{inLocale(locale, 'Local time', 'Lokalno vrijeme')}</span>
       <time data-local-time></time>
       <span data-local-zone></span>
     </p>
@@ -48,26 +53,27 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
 
   <div class="hero__copy" {...scrollOutAttributes()}>
     <Heading level={1} size="h1" id="hero-title" class="hero__title">
-      {HERO_COPY.title}
+      {copy.title}
     </Heading>
     <div class="hero__row">
       <Text size="lead" tone="muted" shield="muted" class="hero__lead">
-        {HERO_COPY.lead}
+        {copy.lead}
       </Text>
       <div class="hero__actions">
-        <Button href={HERO_COPY.primary.href} magnetic>
-          {HERO_COPY.primary.label}
+        <Button href={copy.primary.href} magnetic>
+          {copy.primary.label}
         </Button>
         <Button
-          href={HEADER_CTA.href}
-          {...BOOK_CALL_ATTRS}
+          href={cta.href}
+          {...bookCallAttrs(locale)}
           variant="secondary"
           magnetic
           {...trackAttributes('cta_book_call_click', { location: 'hero' })}
         >
-          {HEADER_CTA.label}
+          {cta.label}
         </Button>
-        <MeetMe />
+        {/* The intro video is in English. */}
+        {locale === 'en' && <MeetMe />}
       </div>
     </div>
     <div class="hero__meta">

@@ -3,6 +3,7 @@
 // services, timeline, stack, role, live link and an optional key result. A description list, so screen
 // readers pair each label with its value.
 import { trackAttributes } from '@/lib/analytics';
+import { inLocale, pageLocale } from '@/lib/i18n';
 
 import type { ServiceLink } from '@/layouts/service';
 
@@ -27,29 +28,55 @@ interface Props {
 
 const { client, industry, services, timeline, stack, role, result, liveUrl, preview, slug } =
   Astro.props;
+const locale = pageLocale(Astro.url.pathname);
+const labels = inLocale(
+  locale,
+  {
+    section: 'Project summary',
+    client: 'Client',
+    industry: 'Industry',
+    services: 'Services',
+    timeline: 'Timeline',
+    role: 'Role',
+    live: preview ? 'In preview' : 'Live',
+    stack: 'Stack',
+    result: 'Result',
+  },
+  {
+    section: 'Sažetak projekta',
+    client: 'Klijent',
+    industry: 'Djelatnost',
+    services: 'Usluge',
+    timeline: 'Trajanje',
+    role: 'Uloga',
+    live: preview ? 'Pregled prije objave' : 'Uživo',
+    stack: 'Tehnologije',
+    result: 'Rezultat',
+  },
+);
 const host = liveUrl ? linkHost(liveUrl) : undefined;
 // Explicit, because Safari drops list semantics with list-style: none (src/styles/reset.css).
 const LIST_ROLE = 'list';
 ---
 
-<section class="summary" aria-label="Project summary">
+<section class="summary" aria-label={labels.section}>
   <dl class="summary__list">
     <div class="summary__item">
-      <dt>Client</dt>
+      <dt>{labels.client}</dt>
       <dd>{client}</dd>
     </div>
     <div class="summary__item">
-      <dt>Industry</dt>
+      <dt>{labels.industry}</dt>
       <dd>{industry}</dd>
     </div>
     <div class="summary__item">
-      <dt>Services</dt>
+      <dt>{labels.services}</dt>
       <dd>
         <ul role={LIST_ROLE} class="summary__inline">
           {services.map((service) => (
             <li>
               {service.href ? (
-                <a href={service.href} data-astro-prefetch="hover">
+                <a href={service.href} hreflang={service.hreflang} data-astro-prefetch="hover">
                   {service.label}
                 </a>
               ) : (
@@ -61,16 +88,16 @@ const LIST_ROLE = 'list';
       </dd>
     </div>
     <div class="summary__item">
-      <dt>Timeline</dt>
+      <dt>{labels.timeline}</dt>
       <dd>{timeline}</dd>
     </div>
     <div class="summary__item">
-      <dt>Role</dt>
+      <dt>{labels.role}</dt>
       <dd>{role}</dd>
     </div>
     {liveUrl && (
       <div class="summary__item">
-        <dt>{preview ? 'In preview' : 'Live'}</dt>
+        <dt>{labels.live}</dt>
         <dd>
           <a
             href={liveUrl}
@@ -84,7 +111,7 @@ const LIST_ROLE = 'list';
       </div>
     )}
     <div class="summary__item summary__item--stack">
-      <dt>Stack</dt>
+      <dt>{labels.stack}</dt>
       <dd>
         <ul role={LIST_ROLE} class="summary__inline">
           {stack.map((tech) => (
@@ -95,7 +122,7 @@ const LIST_ROLE = 'list';
     </div>
     {result && (
       <div class="summary__item summary__item--result">
-        <dt>Result</dt>
+        <dt>{labels.result}</dt>
         <dd>{result}</dd>
       </div>
     )}
@@ -174,5 +201,15 @@ const LIST_ROLE = 'list';
   /* Comma separators are visual only; the list semantics already separate the items. */
   .summary__inline li:not(:last-child)::after {
     content: ',';
+  }
+
+  /* The longer Bosnian labels wrap inside a phone's column and would push the comma onto a line of
+     its own, so there each service has its own line. */
+  .summary__inline:lang(bs) {
+    flex-direction: column;
+  }
+
+  .summary__inline:lang(bs) li:not(:last-child)::after {
+    content: none;
   }
 </style>

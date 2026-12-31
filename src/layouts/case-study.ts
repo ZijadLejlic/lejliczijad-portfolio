@@ -7,6 +7,8 @@
 // a required section is missing or the order is wrong, so every case study reads the same way.
 
 import type { SERVICE_SLUGS } from '@/content/schemas/projects';
+import { SERVICE_LABELS_BS } from '@/i18n/bs/work';
+import { inLocale, localePath, type SiteLocale } from '@/lib/i18n';
 import { videoUrl } from '@/lib/video';
 import {
   breadcrumbList,
@@ -34,6 +36,10 @@ export interface CaseStudySection {
 /** Button under the call question, between the testimonial and Next project (P5.UP.06). */
 export const CASE_STUDY_CALL_LABEL = 'Book a free intro call';
 
+export function caseStudyCallLabel(locale: SiteLocale): string {
+  return inLocale(locale, CASE_STUDY_CALL_LABEL, 'Zakažite besplatan uvodni poziv');
+}
+
 /** Sections 3–10 of prd.md §7.3, as `##` headings in the MDX body. */
 export const CASE_STUDY_SECTIONS: readonly CaseStudySection[] = [
   { heading: 'The challenge', required: true },
@@ -47,6 +53,18 @@ export const CASE_STUDY_SECTIONS: readonly CaseStudySection[] = [
   { heading: 'Video walkthrough', required: false },
 ];
 
+/** The same sections in `bs.mdx`, in the same order. */
+export const CASE_STUDY_SECTIONS_BS: readonly CaseStudySection[] = [
+  { heading: 'Izazov', required: true },
+  { heading: 'Ko koristi sistem i kako', required: true },
+  { heading: 'Rješenje', required: true },
+  { heading: 'Arhitektura', required: true },
+  { heading: 'Proces', required: true },
+  { heading: 'Prije i poslije', required: false },
+  { heading: 'Rezultati', required: true },
+  { heading: 'Video prikaz', required: false },
+];
+
 /** The part of Astro's `MarkdownHeading` the check needs. */
 export interface BodyHeading {
   depth: number;
@@ -57,14 +75,18 @@ export interface BodyHeading {
  * Throws unless the body's `##` headings are exactly the case-study sections, in order, with every
  * required one present. `###` and deeper are free. `where` names the file in the error.
  */
-export function assertCaseStudySections(headings: readonly BodyHeading[], where: string): void {
+export function assertCaseStudySections(
+  headings: readonly BodyHeading[],
+  where: string,
+  locale: SiteLocale = 'en',
+): void {
+  const sections = inLocale(locale, CASE_STUDY_SECTIONS, CASE_STUDY_SECTIONS_BS);
   const found = headings.filter((h) => h.depth === 2).map((h) => h.text.trim());
-  const known = CASE_STUDY_SECTIONS.map((s) => s.heading);
+  const known = sections.map((s) => s.heading);
   const fail = (problem: string): never => {
     throw new Error(
-      `${where}: ${problem} Use these ## headings in this order: ${known.join(' · ')} (optional: ${CASE_STUDY_SECTIONS.filter(
-        (s) => !s.required,
-      )
+      `${where}: ${problem} Use these ## headings in this order: ${known.join(' · ')} (optional: ${sections
+        .filter((s) => !s.required)
         .map((s) => s.heading)
         .join(', ')}).`,
     );
@@ -77,7 +99,7 @@ export function assertCaseStudySections(headings: readonly BodyHeading[], where:
     if (index < cursor) fail(`section "## ${text}" is out of order.`);
     cursor = index + 1;
   }
-  for (const section of CASE_STUDY_SECTIONS) {
+  for (const section of sections) {
     if (section.required && !found.includes(section.heading)) {
       fail(`missing section "## ${section.heading}".`);
     }
@@ -122,20 +144,25 @@ const SERVICE_LABELS: Record<ServiceSlug, string> = {
 };
 
 /** Service names as shown to visitors, e.g. "Web app development". */
-export function serviceLabels(slugs: readonly ServiceSlug[]): string[] {
-  return slugs.map((slug) => SERVICE_LABELS[slug]);
+export function serviceLabels(slugs: readonly ServiceSlug[], locale: SiteLocale = 'en'): string[] {
+  const labels = inLocale(locale, SERVICE_LABELS, SERVICE_LABELS_BS);
+  return slugs.map((slug) => labels[slug]);
 }
 
 /** Case study URL for a project slug. */
-export function caseStudyPath(slug: string): string {
-  return `/work/${slug}`;
+export function caseStudyPath(slug: string, locale: SiteLocale = 'en'): string {
+  return localePath(`/work/${slug}`, locale);
 }
 
 /** Work › Project, the same list for the visible trail and the JSON-LD BreadcrumbList. */
-export function caseStudyBreadcrumbs(title: string, slug: string): BreadcrumbItem[] {
+export function caseStudyBreadcrumbs(
+  title: string,
+  slug: string,
+  locale: SiteLocale = 'en',
+): BreadcrumbItem[] {
   return [
-    { name: 'Work', path: '/work' },
-    { name: title, path: caseStudyPath(slug) },
+    { name: inLocale(locale, 'Work', 'Radovi'), path: localePath('/work', locale) },
+    { name: title, path: caseStudyPath(slug, locale) },
   ];
 }
 
@@ -204,15 +231,18 @@ function withoutQuery(src: string): string {
 export function caseStudyGraph(
   project: CaseStudyGraphProject,
   testimonial?: CaseStudyGraphTestimonial,
+  locale: SiteLocale = 'en',
 ): JsonLdGraph {
-  const path = caseStudyPath(project.slug);
+  const path = caseStudyPath(project.slug, locale);
   const image = withoutQuery(project.coverSrc);
   const projectId = entityId(path, 'project');
 
   const nodes: JsonLdNode[] = [
     webSite(),
     person(),
-    breadcrumbList(caseStudyBreadcrumbs(project.breadcrumbTitle ?? project.title, project.slug)),
+    breadcrumbList(
+      caseStudyBreadcrumbs(project.breadcrumbTitle ?? project.title, project.slug, locale),
+    ),
     webPage({
       path,
       name: project.title,
@@ -240,7 +270,10 @@ export function caseStudyGraph(
       videoObject({
         path,
         source: { youtubeId: project.youtubeId },
-        name: project.type === 'video' ? project.title : `${project.title}: video walkthrough`,
+        name:
+          project.type === 'video'
+            ? project.title
+            : `${project.title}: ${inLocale(locale, 'video walkthrough', 'video prikaz')}`,
         description: project.summary,
         thumbnailUrl: image,
         uploadDate: project.publishedAt,

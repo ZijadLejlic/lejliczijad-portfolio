@@ -4,14 +4,15 @@
 // so the cards do not jump (CLS). Without JavaScript nothing can filter, so it is not there at all. The status paragraph sits
 // outside the bar and is always in the DOM, so screen readers pick up its first announcement.
 import { fxShieldAttributes } from '@/lib/fx-shield';
+import { pageLocale } from '@/lib/i18n';
 
 import {
   WORK_FILTER_ATTR,
-  WORK_FILTER_GROUP_LABEL,
-  WORK_FILTER_LABELS,
   WORK_FILTER_STATUS_ATTR,
   WORK_FILTER_VALUE_ATTR,
   availableFilters,
+  workFilterGroupLabel,
+  workFilterLabels,
 } from './work-filter';
 
 interface Props {
@@ -23,6 +24,8 @@ interface Props {
 
 const { types, listIds } = Astro.props;
 const filters = availableFilters(types);
+const locale = pageLocale(Astro.url.pathname);
+const labels = workFilterLabels(locale);
 ---
 
 {filters.length > 0 && (
@@ -31,7 +34,7 @@ const filters = availableFilters(types);
       <div
         class="work-filter__group"
         role="group"
-        aria-label={WORK_FILTER_GROUP_LABEL}
+        aria-label={workFilterGroupLabel(locale)}
         {...fxShieldAttributes('text')}
       >
         {filters.map((filter) => (
@@ -42,7 +45,7 @@ const filters = availableFilters(types);
             aria-controls={listIds.join(' ')}
             {...{ [WORK_FILTER_VALUE_ATTR]: filter }}
           >
-            {WORK_FILTER_LABELS[filter]}
+            {labels[filter]}
           </button>
         ))}
       </div>

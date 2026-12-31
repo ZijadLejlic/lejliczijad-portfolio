@@ -20,6 +20,11 @@ const PAGES = [
   { name: 'lab experiment', path: '/lab/face-scan-explained' },
   { name: 'privacy', path: '/privacy' },
   { name: 'impressum', path: '/impressum' },
+  { name: 'home in Bosnian', path: '/bs' },
+  { name: 'contact in Bosnian', path: '/bs/contact' },
+  { name: 'services in Bosnian', path: '/bs/services' },
+  { name: 'work in Bosnian', path: '/bs/work' },
+  { name: 'avicena in Bosnian', path: '/bs/work/avicena' },
   { name: '404', path: '/this-page-does-not-exist' },
 ] as const;
 

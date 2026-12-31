@@ -7,6 +7,8 @@ import Heading from '@/components/ui/Heading.astro';
 import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import TestimonialSlider from '@/components/ui/TestimonialSlider.astro';
+import { TESTIMONIALS_COPY_BS } from '@/i18n/bs/home';
+import { inLocale, pageLocale } from '@/lib/i18n';
 import { revealAttributes } from '@/lib/motion';
 import { caseStudyPath } from '@/layouts/case-study';
 
@@ -16,6 +18,8 @@ interface Props {
   published: readonly string[];
 }
 
+const locale = pageLocale(Astro.url.pathname);
+const copy = inLocale(locale, TESTIMONIALS_COPY, TESTIMONIALS_COPY_BS);
 const published = new Set(Astro.props.published);
 const logos = new Map((await getCollection('clients')).map(({ data }) => [data.id, data.logo]));
 const items = homeTestimonials(await getCollection('testimonials')).map(({ data }) => {
@@ -24,7 +28,7 @@ const items = homeTestimonials(await getCollection('testimonials')).map(({ data 
   return {
     ...data,
     logo: slug ? logos.get(slug) : undefined,
-    projectHref: slug && published.has(slug) ? caseStudyPath(slug) : undefined,
+    projectHref: slug && published.has(slug) ? caseStudyPath(slug, locale) : undefined,
   };
 });
 ---
@@ -32,13 +36,13 @@ const items = homeTestimonials(await getCollection('testimonials')).map(({ data 
 <Section aria-labelledby="testimonials-title" spacing="compact">
   <Stack gap={5}>
     <Stack gap={4} align="start">
-      <Eyebrow tone="accent">03 / {TESTIMONIALS_COPY.eyebrow}</Eyebrow>
+      <Eyebrow tone="accent">03 / {copy.eyebrow}</Eyebrow>
       <Heading level={2} id="testimonials-title" {...revealAttributes('words')}>
-        {TESTIMONIALS_COPY.title}
+        {copy.title}
       </Heading>
     </Stack>
     <div data-track-view="home">
-      <TestimonialSlider label={TESTIMONIALS_COPY.label} items={items} />
+      <TestimonialSlider label={copy.label} items={items} />
     </div>
   </Stack>
 </Section>

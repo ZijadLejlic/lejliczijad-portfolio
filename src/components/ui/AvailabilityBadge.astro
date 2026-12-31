@@ -5,6 +5,7 @@
 import type { HTMLAttributes } from 'astro/types';
 
 import { availabilityLabel, site, type Availability } from '@/data/site';
+import { pageLocale } from '@/lib/i18n';
 
 import Badge from './Badge.astro';
 import { availabilityBadgeLook } from './badge';
@@ -19,5 +20,5 @@ const { tone, pulse } = availabilityBadgeLook(availability.status);
 ---
 
 <Badge tone={tone} pulse={pulse} data-availability={availability.status} {...rest}>
-  {availabilityLabel(availability)}
+  {availabilityLabel(availability, pageLocale(Astro.url.pathname))}
 </Badge>

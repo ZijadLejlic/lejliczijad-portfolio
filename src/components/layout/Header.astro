@@ -18,14 +18,16 @@ import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
 import Button from '@/components/ui/Button.astro';
 import Container from '@/components/ui/Container.astro';
 import Link from '@/components/ui/Link.astro';
-import { HEADER_CTA, PRIMARY_NAV, PRIMARY_NAV_LABEL } from '@/data/nav';
-import { BOOK_CALL_ATTRS } from '@/components/sections/cal-embed';
+import { headerCta, navLabels, primaryNav } from '@/data/nav';
+import { bookCallAttrs } from '@/components/sections/cal-embed';
 import { site } from '@/data/site';
 import { trackAttributes } from '@/lib/analytics';
 import { fxShieldAttributes } from '@/lib/fx-shield';
+import { inLocale, localHref, pageLocale } from '@/lib/i18n';
 
 import { builtLinks } from './built-links';
 import { HEADER_ATTR, HEADER_STATE_ATTR, navCurrent } from './header';
+import LanguageSwitch from './LanguageSwitch.astro';
 import MobileMenu from './MobileMenu.astro';
 
 interface Props {
@@ -34,6 +36,9 @@ interface Props {
 }
 
 const { path = Astro.url.pathname } = Astro.props;
+const locale = pageLocale(Astro.url.pathname);
+const cta = headerCta(locale);
+const home = localHref('/', locale);
 // Pages load at the top, so the server renders the transparent state; the script corrects it for
 // a page that is restored part-way down.
 const scrollAttributes = { [HEADER_ATTR]: '', [HEADER_STATE_ATTR]: 'top' };
@@ -43,20 +48,25 @@ const scrollAttributes = { [HEADER_ATTR]: '', [HEADER_STATE_ATTR]: 'top' };
   <Container class="site-header__bar">
     <a
       class="site-header__logo"
-      href="/"
-      aria-label={`${site.name}, home`}
-      aria-current={navCurrent(path, '/')}
+      href={home}
+      aria-label={`${site.name}, ${inLocale(locale, 'home', 'početna')}`}
+      aria-current={navCurrent(path, home)}
       data-astro-prefetch="hover"
     >
       {site.name}
     </a>
 
-    <nav class="site-header__nav" aria-label={PRIMARY_NAV_LABEL}>
+    <nav class="site-header__nav" aria-label={navLabels(locale).primary}>
       {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list" (see Stack). */}
       <ul class="site-header__list" role="list">
-        {builtLinks(PRIMARY_NAV).map((item) => (
+        {builtLinks(primaryNav(locale)).map((item) => (
           <li>
-            <Link variant="quiet" href={item.href} aria-current={navCurrent(path, item.href)}>
+            <Link
+              variant="quiet"
+              href={item.href}
+              hreflang={item.hreflang}
+              aria-current={navCurrent(path, item.href)}
+            >
               {item.label}
             </Link>
           </li>
@@ -70,15 +80,18 @@ const scrollAttributes = { [HEADER_ATTR]: '', [HEADER_STATE_ATTR]: 'top' };
       </div>
       <div class="site-header__echo site-header__echo--cta">
         <Button
-          href={HEADER_CTA.href}
-          {...BOOK_CALL_ATTRS}
+          href={cta.href}
+          {...bookCallAttrs(locale)}
           size="sm"
           magnetic
           data-astro-prefetch="hover"
           {...trackAttributes('cta_book_call_click', { location: 'header' })}
         >
-          {HEADER_CTA.label}
+          {cta.label}
         </Button>
+      </div>
+      <div class="site-header__language">
+        <LanguageSwitch path={path} compact />
       </div>
       <MobileMenu path={path} />
     </div>
@@ -166,6 +179,26 @@ const scrollAttributes = { [HEADER_ATTR]: '', [HEADER_STATE_ATTR]: 'top' };
     justify-self: end;
   }
 
+  /* Below 64em the switch is in the mobile menu and in the footer. */
+  .site-header__language {
+    display: none;
+    color: var(--color-text-muted);
+  }
+
+  .site-header__language :global(.link) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-inline-size: var(--space-6);
+    min-block-size: var(--control-height-sm);
+    font-size: var(--text-small);
+    font-weight: var(--weight-medium);
+  }
+
+  .site-header__language :global(.link:is(:hover, :focus-visible)) {
+    color: var(--color-text);
+  }
+
   .site-header__echo--badge {
     display: none;
   }
@@ -228,7 +261,8 @@ const scrollAttributes = { [HEADER_ATTR]: '', [HEADER_STATE_ATTR]: 'top' };
   }
 
   @media (width >= 64em) {
-    .site-header__nav {
+    .site-header__nav,
+    .site-header__language {
       display: block;
     }
   }

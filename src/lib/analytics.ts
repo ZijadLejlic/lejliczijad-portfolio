@@ -105,7 +105,7 @@ export function projectSlugFromLink(href: string, pageUrl: string): string | nul
   const page = new URL(pageUrl);
   const url = new URL(href, page);
   if (url.origin !== page.origin || url.pathname === page.pathname) return null;
-  return /^\/work\/([a-z0-9-]+)\/?$/.exec(url.pathname)?.[1] ?? null;
+  return /^(?:\/bs)?\/work\/([a-z0-9-]+)\/?$/.exec(url.pathname)?.[1] ?? null;
 }
 
 /** Attribute that marks an element whose first appearance on screen is an event. */

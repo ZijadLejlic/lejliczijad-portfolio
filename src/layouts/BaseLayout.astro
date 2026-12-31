@@ -34,7 +34,7 @@ import SkipLink from '@/components/layout/SkipLink.astro';
 import SmoothScroll from '@/components/layout/SmoothScroll.astro';
 import CalEmbed from '@/components/sections/CalEmbed.astro';
 import { mainContentAttributes } from '@/components/layout/skip-link';
-import { LOCALE_META, splitLocale } from '@/lib/i18n';
+import { LOCALE_META, pageLocale } from '@/lib/i18n';
 import type { SeoInput } from '@/lib/seo/meta';
 import type { JsonLdGraph } from '@/lib/seo/schema';
 import '@/styles/tokens.css';
@@ -69,7 +69,7 @@ interface Props extends Pick<
 }
 
 const { fx = 'auto', ...seo } = Astro.props;
-const lang = LOCALE_META[splitLocale(seo.path ?? Astro.url.pathname).locale].hreflang;
+const lang = LOCALE_META[pageLocale(seo.path ?? Astro.url.pathname)].hreflang;
 ---
 
 <!doctype html>

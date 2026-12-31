@@ -7,6 +7,8 @@ import type { VideoAspect } from '@/components/media/video-player';
 import type { BreadcrumbItem } from '@/components/layout/breadcrumbs';
 import { site } from '@/data/site';
 import { assertMeta, type PageMeta } from '@/layouts/lab';
+import { WORK_COPY_BS, WORK_META_BS } from '@/i18n/bs/work';
+import { inLocale, localePath, type SiteLocale } from '@/lib/i18n';
 import { videoUrl } from '@/lib/video';
 import {
   breadcrumbList,
@@ -20,7 +22,11 @@ import {
 
 export const WORK_PATH = '/work';
 
-export const WORK_BREADCRUMBS: readonly BreadcrumbItem[] = [{ name: 'Work', path: WORK_PATH }];
+export const WORK_BREADCRUMBS: readonly BreadcrumbItem[] = workBreadcrumbs('en');
+
+export function workBreadcrumbs(locale: SiteLocale): BreadcrumbItem[] {
+  return [{ name: inLocale(locale, 'Work', 'Radovi'), path: localePath(WORK_PATH, locale) }];
+}
 
 export const WORK_COPY = {
   eyebrow: 'Selected projects',
@@ -41,6 +47,14 @@ export const WORK_META: PageMeta = assertMeta(
   },
   'WORK_META',
 );
+
+export function workCopy(locale: SiteLocale) {
+  return inLocale(locale, WORK_COPY, WORK_COPY_BS);
+}
+
+export function workMeta(locale: SiteLocale): PageMeta {
+  return inLocale(locale, WORK_META, assertMeta(WORK_META_BS, 'WORK_META_BS'));
+}
 
 /** The fields of a `projects` entry the listing needs. */
 export interface WorkSortable {
@@ -143,21 +157,26 @@ export interface WorkGraphVideo {
  * Only the videos without a project get a VideoObject here: the others are described on their case
  * study, and one video should not be declared by two pages.
  */
-export function workGraph(videos: readonly WorkGraphVideo[] = []): JsonLdGraph {
+export function workGraph(
+  videos: readonly WorkGraphVideo[] = [],
+  locale: SiteLocale = 'en',
+): JsonLdGraph {
+  const path = localePath(WORK_PATH, locale);
+  const meta = workMeta(locale);
   return createGraph([
     webSite(),
     person(),
-    breadcrumbList(WORK_BREADCRUMBS),
+    breadcrumbList(workBreadcrumbs(locale)),
     webPage({
       type: 'CollectionPage',
-      path: WORK_PATH,
-      name: WORK_META.title,
-      description: WORK_META.description,
+      path,
+      name: meta.title,
+      description: meta.description,
       breadcrumb: true,
     }),
     ...videos.map((video) =>
       videoObject({
-        path: WORK_PATH,
+        path,
         source: { url: videoUrl(video.file) },
         name: `${video.client}: ${video.title}`,
         description: video.description,

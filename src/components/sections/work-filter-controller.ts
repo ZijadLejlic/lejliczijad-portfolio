@@ -10,6 +10,7 @@
 // returns to /work with the same filter, and the router's history state (index, scroll) is kept.
 
 import { pauseVideoPlayers } from '@/components/media/video-player-controller';
+import { documentLocale } from '@/lib/i18n';
 import { onPage } from '@/lib/lifecycle';
 
 import {
@@ -78,10 +79,11 @@ function setupPage(): (() => void) | undefined {
 
   function announce(filter: WorkFilter): void {
     if (!status) return;
-    status.textContent = resultText(filter, {
+    const count = {
       projects: cards.filter((card) => matchesFilter(filter, card.dataset.projectType)).length,
       videos: matchesFilter(filter, 'video') ? videoCount : 0,
-    });
+    };
+    status.textContent = resultText(filter, count, documentLocale());
   }
 
   function apply(filter: WorkFilter, animate: boolean): void {

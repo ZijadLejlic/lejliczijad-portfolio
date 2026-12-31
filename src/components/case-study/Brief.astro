@@ -1,12 +1,13 @@
 ---
 // The short version of a full case study (P5.UP.11): problem, solution and result, with the call
 // button right below, so a reader can decide without scrolling through the whole story.
-import { BOOK_CALL_ATTRS } from '@/components/sections/cal-embed';
+import { bookCallAttrs } from '@/components/sections/cal-embed';
 import Button from '@/components/ui/Button.astro';
-import { HEADER_CTA } from '@/data/nav';
-import { CASE_STUDY_CALL_LABEL } from '@/layouts/case-study';
+import { headerCta } from '@/data/nav';
+import { caseStudyCallLabel } from '@/layouts/case-study';
 import { trackAttributes } from '@/lib/analytics';
 import { fxShieldAttributes } from '@/lib/fx-shield';
+import { inLocale, pageLocale } from '@/lib/i18n';
 
 interface Props {
   problem: string;
@@ -15,6 +16,8 @@ interface Props {
 }
 
 const { problem, solution, result } = Astro.props;
+const locale = pageLocale(Astro.url.pathname);
+const cta = headerCta(locale);
 ---
 
 <div class="brief">
@@ -24,21 +27,21 @@ const { problem, solution, result } = Astro.props;
       <dd>{problem}</dd>
     </div>
     <div class="brief__item" {...fxShieldAttributes('muted')}>
-      <dt>Solution</dt>
+      <dt>{inLocale(locale, 'Solution', 'Rješenje')}</dt>
       <dd>{solution}</dd>
     </div>
     <div class="brief__item" {...fxShieldAttributes('muted')}>
-      <dt>Result</dt>
+      <dt>{inLocale(locale, 'Result', 'Rezultat')}</dt>
       <dd class="case-study__outcome">{result}</dd>
     </div>
   </dl>
   <Button
-    href={HEADER_CTA.href}
-    {...BOOK_CALL_ATTRS}
+    href={cta.href}
+    {...bookCallAttrs(locale)}
     magnetic
     {...trackAttributes('cta_book_call_click', { location: 'case-study-brief' })}
   >
-    {CASE_STUDY_CALL_LABEL}
+    {caseStudyCallLabel(locale)}
   </Button>
 </div>
 

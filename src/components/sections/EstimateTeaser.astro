@@ -5,24 +5,33 @@ import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
 
-import { ESTIMATE_PROMOTION as COPY } from './estimate-promotion';
+import { ESTIMATE_PROMOTION_BS } from '@/i18n/bs/home';
+import { inLocale, localLink, pageLocale } from '@/lib/i18n';
+
+import { ESTIMATE_PROMOTION } from './estimate-promotion';
 import { ESTIMATE_PATH } from './final-cta';
+
+const locale = pageLocale(Astro.url.pathname);
+const copy = inLocale(locale, ESTIMATE_PROMOTION, ESTIMATE_PROMOTION_BS);
+const link = localLink({ label: copy.action, href: ESTIMATE_PATH }, locale);
 ---
 
 <Section spacing="compact" aria-labelledby="estimate-teaser-title">
   <div class="estimate-teaser">
     <Stack gap={3} align="start">
       <Heading level={2} size="h3" id="estimate-teaser-title" shield={false}>
-        {COPY.title}
+        {copy.title}
       </Heading>
       <Text tone="muted" measure shield={false}>
-        {COPY.lead}
+        {copy.lead}
       </Text>
       <Text size="small" shield={false}>
-        {COPY.note}
+        {copy.note}
       </Text>
     </Stack>
-    <Button href={ESTIMATE_PATH}>{COPY.action}</Button>
+    <Button href={link.href} hreflang={link.hreflang}>
+      {link.label}
+    </Button>
   </div>
 </Section>
 

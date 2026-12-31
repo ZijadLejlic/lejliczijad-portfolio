@@ -1,7 +1,8 @@
 // JSON-LD graph for /contact (P1.CONT.01, tech.md §12.2): WebSite + Person + BreadcrumbList and a
 // ContactPage about the person. The description is the page's own meta description.
 
-import { CONTACT_BREADCRUMBS, CONTACT_META } from '@/components/sections/contact';
+import { contactBreadcrumbs, contactMeta } from '@/components/sections/contact';
+import { localePath, type SiteLocale } from '@/lib/i18n';
 import {
   breadcrumbList,
   createGraph,
@@ -14,16 +15,17 @@ import {
 
 export const CONTACT_PATH = '/contact';
 
-export function contactGraph(): JsonLdGraph {
+export function contactGraph(locale: SiteLocale = 'en'): JsonLdGraph {
+  const meta = contactMeta(locale);
   return createGraph([
     webSite(),
     person(),
-    breadcrumbList(CONTACT_BREADCRUMBS),
+    breadcrumbList(contactBreadcrumbs(locale)),
     webPage({
       type: 'ContactPage',
-      path: CONTACT_PATH,
-      name: CONTACT_META.title,
-      description: CONTACT_META.description,
+      path: localePath(CONTACT_PATH, locale),
+      name: meta.title,
+      description: meta.description,
       breadcrumb: true,
       mainEntity: SCHEMA_IDS.person,
     }),

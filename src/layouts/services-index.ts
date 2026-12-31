@@ -5,7 +5,9 @@ import type { BreadcrumbItem } from '@/components/layout/breadcrumbs';
 import { SERVICES_PATH, type ServiceSlug } from '@/components/sections/services';
 import { site } from '@/data/site';
 import { assertMeta, type PageMeta } from '@/layouts/lab';
+import { SERVICES_INDEX_META_BS } from '@/i18n/bs/services';
 import { servicePath } from '@/layouts/service';
+import { inLocale, localePath, type SiteLocale } from '@/lib/i18n';
 import {
   breadcrumbList,
   createGraph,
@@ -17,9 +19,13 @@ import {
 
 export { SERVICES_PATH };
 
-export const SERVICES_BREADCRUMBS: readonly BreadcrumbItem[] = [
-  { name: 'Services', path: SERVICES_PATH },
-];
+export const SERVICES_BREADCRUMBS: readonly BreadcrumbItem[] = servicesBreadcrumbs('en');
+
+export function servicesBreadcrumbs(locale: SiteLocale): BreadcrumbItem[] {
+  return [
+    { name: inLocale(locale, 'Services', 'Usluge'), path: localePath(SERVICES_PATH, locale) },
+  ];
+}
 
 export const SERVICES_INDEX_COPY = {
   title: 'Services',
@@ -35,6 +41,14 @@ export const SERVICES_INDEX_META: PageMeta = assertMeta(
   },
   'SERVICES_INDEX_META',
 );
+
+export function servicesIndexMeta(locale: SiteLocale): PageMeta {
+  return inLocale(
+    locale,
+    SERVICES_INDEX_META,
+    assertMeta(SERVICES_INDEX_META_BS, 'SERVICES_INDEX_META_BS'),
+  );
+}
 
 // What each service includes on the overview; Home only introduces the offer. The project shown
 // with a main service comes from HOME_SERVICES, so both pages show the same one.
@@ -61,16 +75,17 @@ export function serviceDetailHref(
   return publishedSlugs.has(slug) ? servicePath(slug) : null;
 }
 
-export function servicesIndexGraph(): JsonLdGraph {
+export function servicesIndexGraph(locale: SiteLocale = 'en'): JsonLdGraph {
+  const meta = servicesIndexMeta(locale);
   return createGraph([
     webSite(),
     person(),
-    breadcrumbList(SERVICES_BREADCRUMBS),
+    breadcrumbList(servicesBreadcrumbs(locale)),
     webPage({
       type: 'CollectionPage',
-      path: SERVICES_PATH,
-      name: SERVICES_INDEX_META.title,
-      description: SERVICES_INDEX_META.description,
+      path: localePath(SERVICES_PATH, locale),
+      name: meta.title,
+      description: meta.description,
       breadcrumb: true,
     }),
   ]);

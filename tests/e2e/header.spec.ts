@@ -334,8 +334,8 @@ test.describe('Header', () => {
       await page.goto('/');
       const tab = tabKey(browserName);
 
-      // Skip link, wordmark and five nav links; the next stop is already in the hero.
-      for (let i = 0; i < 8; i += 1) await page.keyboard.press(tab);
+      // Skip link, wordmark, five nav links and the language switch; the next stop is in the hero.
+      for (let i = 0; i < 9; i += 1) await page.keyboard.press(tab);
       const next = await page.evaluate(() => ({
         text: document.activeElement?.textContent?.trim(),
         inHeader: Boolean(document.activeElement?.closest('header')),

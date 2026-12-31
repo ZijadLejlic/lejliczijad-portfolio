@@ -4,6 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
+import { DEFAULT_LOCALE, splitLocale } from '../i18n.ts';
 import { hasPublishedPost } from './blog-visibility.ts';
 
 /** Path prefixes that never belong in the sitemap: dev harnesses and the API (tech.md §12.1). */
@@ -54,6 +55,10 @@ export function isSitemapPage(
  * included, because they are not a change of the page's content.
  */
 export function sourceCandidates(pathname: string): string[] {
+  const { locale, path } = splitLocale(pathname);
+  // A Bosnian page renders the English page file with the texts of src/i18n/bs (P5.UP.25); a case
+  // study keeps both languages in the folder of its project.
+  if (locale !== DEFAULT_LOCALE) return [...sourceCandidates(path), `src/i18n/${locale}`];
   if (pathname === '/') return ['src/pages/index.astro'];
   const [section = '', slug] = pathname.slice(1).split('/');
   const candidates = [

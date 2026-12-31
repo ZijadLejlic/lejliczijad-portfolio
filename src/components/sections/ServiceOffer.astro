@@ -11,6 +11,8 @@ import Link from '@/components/ui/Link.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
 import { caseStudyPath } from '@/layouts/case-study';
+import { SERVICES_COPY_BS } from '@/i18n/bs/services';
+import { inLocale, localLink, pageLocale } from '@/lib/i18n';
 import { revealAttributes } from '@/lib/motion';
 
 import { DRAW_ICON_ATTRIBUTE } from './service-icons';
@@ -37,6 +39,10 @@ interface Props {
 }
 
 const { entries, projects, variant = 'home', linkLabel } = Astro.props;
+const locale = pageLocale(Astro.url.pathname);
+const copy = inLocale(locale, SERVICES_COPY, SERVICES_COPY_BS);
+/** Link to a page of the site, marked when the page is only in English. */
+const linkTo = (label: string, href: string) => localLink({ label, href }, locale);
 const overview = variant === 'overview';
 const main = entries
   .filter(({ service }) => service.tier === 'main')
@@ -44,7 +50,13 @@ const main = entries
     ...entry,
     project: projects.find((project) => project.slug === entry.service.example?.slug),
   }));
-const additional = entries.filter(({ service }) => service.tier === 'additional');
+const additional = entries
+  .filter(({ service }) => service.tier === 'additional')
+  .map(({ service, description, href }) => ({
+    service,
+    description,
+    link: href ? linkTo(service.name, href) : null,
+  }));
 const draw = { [DRAW_ICON_ATTRIBUTE]: '' };
 ---
 
@@ -75,26 +87,39 @@ const draw = { [DRAW_ICON_ATTRIBUTE]: '' };
           </Text>
           {service.fromPrice !== undefined && (
             <Text size="lead" shield={false} class="card__price">
-              {fromPriceLabel(service.fromPrice)}
+              {fromPriceLabel(service.fromPrice, locale)}
             </Text>
           )}
           <Stack gap={2} align="start">
             {project && service.example && (
-              <Link href={caseStudyPath(project.slug)} variant="inline" shield={false}>
-                {`${SERVICES_COPY.exampleLabel} ${service.example.label}`}
+              <Link href={caseStudyPath(project.slug, locale)} variant="inline" shield={false}>
+                {`${copy.exampleLabel} ${service.example.label}`}
               </Link>
             )}
-            {estimateHref && (
-              <Link href={estimateHref} variant="inline" shield={false}>
-                Get an estimate
-                <span class="hint">{` for ${service.name.toLowerCase()}`}</span>
-              </Link>
-            )}
-            {href && (
-              <Link href={href} variant="quiet" shield={false}>
-                {linkLabel}
-                <span class="hint">{` about ${service.name.toLowerCase()}`}</span>
-              </Link>
+            {[
+              estimateHref && {
+                ...linkTo(inLocale(locale, 'Get an estimate', 'Izračunajte cijenu'), estimateHref),
+                variant: 'inline' as const,
+                hint: inLocale(locale, ' for ', ': '),
+              },
+              href && {
+                ...linkTo(linkLabel, href),
+                variant: 'quiet' as const,
+                hint: inLocale(locale, ' about ', ': '),
+              },
+            ].map(
+              (link) =>
+                link && (
+                  <Link
+                    href={link.href}
+                    hreflang={link.hreflang}
+                    variant={link.variant}
+                    shield={false}
+                  >
+                    {link.label}
+                    <span class="hint">{`${link.hint}${service.name.toLowerCase()}`}</span>
+                  </Link>
+                ),
             )}
           </Stack>
         </div>
@@ -105,13 +130,13 @@ const draw = { [DRAW_ICON_ATTRIBUTE]: '' };
   <Stack gap={4}>
     {overview ? (
       <Heading level={2} size="h3" id="services-additional">
-        {SERVICES_COPY.alsoLabel}
+        {copy.alsoLabel}
       </Heading>
     ) : (
-      <Eyebrow tone="muted">{SERVICES_COPY.alsoLabel}</Eyebrow>
+      <Eyebrow tone="muted">{copy.alsoLabel}</Eyebrow>
     )}
     <ul class="also" {...revealAttributes('stagger')}>
-      {additional.map(({ service, description, href }) => (
+      {additional.map(({ service, description, link }) => (
         <li
           class="also__item"
           id={overview ? service.slug : undefined}
@@ -120,9 +145,9 @@ const draw = { [DRAW_ICON_ATTRIBUTE]: '' };
         >
           <Heading level={3} shield="accent">
             <Icon name={service.icon} size="md" class="service-icon" {...draw} />
-            {href ? (
-              <Link href={href} variant="quiet" shield={false}>
-                {service.name}
+            {link ? (
+              <Link href={link.href} hreflang={link.hreflang} variant="quiet" shield={false}>
+                {link.label}
               </Link>
             ) : (
               service.name

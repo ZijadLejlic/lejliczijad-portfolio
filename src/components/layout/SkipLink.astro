@@ -2,6 +2,8 @@
 // SkipLink (P1.DS.25): the first focusable element on every page. It stays off screen until
 // keyboard focus lands on it, then slides in; activating it jumps to <main> (WCAG 2.4.1).
 // The layout (P1.LAY.01) renders it first in <body> and spreads `mainContentAttributes` on <main>.
+import { inLocale, pageLocale } from '@/lib/i18n';
+
 import { MAIN_CONTENT_ID, SKIP_LINK_LABEL } from './skip-link';
 
 interface Props {
@@ -10,10 +12,15 @@ interface Props {
 }
 
 const { target = MAIN_CONTENT_ID } = Astro.props;
+const label = inLocale(
+  pageLocale(Astro.url.pathname),
+  SKIP_LINK_LABEL,
+  'Preskoči na glavni sadržaj',
+);
 ---
 
 <a class="skip-link" href={`#${target}`}>
-  <slot>{SKIP_LINK_LABEL}</slot>
+  <slot>{label}</slot>
 </a>
 
 <style>

@@ -9,21 +9,23 @@ import ShapeIntro from '@/components/layout/ShapeIntro.astro';
 import { serviceEstimateHref } from '@/components/sections/estimate-promotion';
 import FinalCta from '@/components/sections/FinalCta.astro';
 import ServiceOffer from '@/components/sections/ServiceOffer.astro';
-import { HOME_SERVICES } from '@/components/sections/services';
+import { homeServices } from '@/components/sections/services';
 import Heading from '@/components/ui/Heading.astro';
 import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
+import { SERVICES_INDEX_COPY_BS, SERVICE_OVERVIEWS_BS } from '@/i18n/bs/services';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import {
-  SERVICES_BREADCRUMBS,
   SERVICES_INDEX_COPY,
-  SERVICES_INDEX_META,
   SERVICES_PATH,
   SERVICE_OVERVIEWS,
   serviceDetailHref,
+  servicesBreadcrumbs,
   servicesIndexGraph,
+  servicesIndexMeta,
 } from '@/layouts/services-index';
+import { inLocale, localePath, pageLocale } from '@/lib/i18n';
 
 interface Props {
   /** Slugs that have their own page in the `services` collection. */
@@ -32,28 +34,32 @@ interface Props {
 }
 
 const { publishedSlugs, projects } = Astro.props;
-const entries = HOME_SERVICES.map((service) => ({
+const locale = pageLocale(Astro.url.pathname);
+const copy = inLocale(locale, SERVICES_INDEX_COPY, SERVICES_INDEX_COPY_BS);
+const overviews = inLocale(locale, SERVICE_OVERVIEWS, SERVICE_OVERVIEWS_BS);
+const meta = servicesIndexMeta(locale);
+const entries = homeServices(locale).map((service) => ({
   service,
-  description: SERVICE_OVERVIEWS[service.slug],
+  description: overviews[service.slug],
   href: serviceDetailHref(service.slug, publishedSlugs),
   estimateHref: serviceEstimateHref(service.slug),
 }));
 ---
 
 <BaseLayout
-  title={SERVICES_INDEX_META.title}
-  description={SERVICES_INDEX_META.description}
-  path={SERVICES_PATH}
-  jsonLd={servicesIndexGraph()}
+  title={meta.title}
+  description={meta.description}
+  path={localePath(SERVICES_PATH, locale)}
+  jsonLd={servicesIndexGraph(locale)}
 >
   <Section spacing="compact">
     <ShapeIntro shape="layers" class="services-intro">
       <Stack gap={7}>
-        <Breadcrumbs items={SERVICES_BREADCRUMBS} />
+        <Breadcrumbs items={servicesBreadcrumbs(locale)} />
         <Stack gap={5} align="start">
-          <Heading level={1}>{SERVICES_INDEX_COPY.title}</Heading>
+          <Heading level={1}>{copy.title}</Heading>
           <Text size="lead" tone="muted" shield="muted" measure class="shape-intro__lead">
-            {SERVICES_INDEX_COPY.lead}
+            {copy.lead}
           </Text>
         </Stack>
       </Stack>
@@ -65,7 +71,7 @@ const entries = HOME_SERVICES.map((service) => ({
       entries={entries}
       projects={projects}
       variant="overview"
-      linkLabel={SERVICES_INDEX_COPY.linkLabel}
+      linkLabel={copy.linkLabel}
     />
   </Section>
 

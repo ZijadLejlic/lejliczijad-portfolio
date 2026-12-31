@@ -8,21 +8,24 @@ import Button from '@/components/ui/Button.astro';
 import Icon from '@/components/ui/Icon.astro';
 import Modal from '@/components/ui/Modal.astro';
 import { site } from '@/data/site';
+import { pageLocale } from '@/lib/i18n';
 
-import { CAL_EMBED, CAL_EMBED_FALLBACK_ATTR, CAL_EMBED_SLOT_ATTR } from './cal-embed';
+import { CAL_EMBED_FALLBACK_ATTR, CAL_EMBED_SLOT_ATTR, calEmbedCopy } from './cal-embed';
+
+const copy = calEmbedCopy(pageLocale(Astro.url.pathname));
 ---
 
 <Modal
   class="cal-embed"
-  id={CAL_EMBED.modalId}
-  title={CAL_EMBED.title}
-  description={CAL_EMBED.description}
+  id={copy.modalId}
+  title={copy.title}
+  description={copy.description}
   size="lg"
-  closeLabel={CAL_EMBED.closeLabel}
+  closeLabel={copy.closeLabel}
 >
   <div class="cal-embed__stage" {...{ [CAL_EMBED_SLOT_ATTR]: '' }}>
     <p class="cal-embed__loading" aria-hidden="true">
-      {CAL_EMBED.loading}
+      {copy.loading}
     </p>
   </div>
   <Button
@@ -33,7 +36,7 @@ import { CAL_EMBED, CAL_EMBED_FALLBACK_ATTR, CAL_EMBED_SLOT_ATTR } from './cal-e
     data-cursor="open"
     {...{ [CAL_EMBED_FALLBACK_ATTR]: '' }}
   >
-    {CAL_EMBED.fallbackLabel}
+    {copy.fallbackLabel}
     <Icon slot="icon-end" name="arrow-up-right" />
   </Button>
 </Modal>

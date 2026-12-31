@@ -12,6 +12,8 @@ import { caseStudyPath } from '@/layouts/case-study';
 import { WORK_PATH } from '@/layouts/work';
 import { FLIGHT_ATTRIBUTE, FLIGHT_TITLE_ATTRIBUTE } from '@/fx/flight/anchor';
 import { PICTURE_ATTRIBUTE } from '@/fx/pictures/anchor';
+import { SELECTED_WORK_COPY_BS } from '@/i18n/bs/home';
+import { inLocale, localHref, pageLocale } from '@/lib/i18n';
 import { revealAttributes } from '@/lib/motion';
 
 import { SELECTED_WORK_COPY, SELECTED_WORK_ID, SPOTLIGHT_COUNT, selectWork } from './selected-work';
@@ -21,6 +23,8 @@ interface Props {
   projects: readonly CollectionEntry<'projects'>['data'][];
 }
 
+const locale = pageLocale(Astro.url.pathname);
+const copy = inLocale(locale, SELECTED_WORK_COPY, SELECTED_WORK_COPY_BS);
 const selected = selectWork(Astro.props.projects);
 const flight = { [FLIGHT_ATTRIBUTE]: '' };
 const flightTitle = { [FLIGHT_TITLE_ATTRIBUTE]: '' };
@@ -34,9 +38,9 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
         <div class="flight" {...flight}>
           <div class="flight__title" {...flightTitle}>
             <Stack gap={4} align="start">
-              <Eyebrow tone="accent">01 / {SELECTED_WORK_COPY.eyebrow}</Eyebrow>
+              <Eyebrow tone="accent">01 / {copy.eyebrow}</Eyebrow>
               <Heading level={2} size="h2" id="selected-work-title" {...revealAttributes('words')}>
-                {SELECTED_WORK_COPY.title}
+                {copy.title}
               </Heading>
             </Stack>
           </div>
@@ -52,7 +56,7 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
           const featured = i < SPOTLIGHT_COUNT && project.featured;
           const metric = project.metrics?.[0];
           const result = metric
-            ? `${metric.approximate ? 'About ' : ''}${metric.value} ${metric.label}.`
+            ? `${metric.approximate ? inLocale(locale, 'About ', 'Oko ') : ''}${metric.value} ${metric.label}.`
             : project.outcome;
           const frame = i === 0 ? { ...picture, 'data-orbit': 'work' } : {};
           const sizes = '(min-width: 48em) 45vw, 94vw';
@@ -60,7 +64,7 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
             <li class:list={[featured ? 'featured' : 'compact']}>
               <Heading level={3} shield={false}>
                 <a
-                  href={caseStudyPath(project.slug)}
+                  href={caseStudyPath(project.slug, locale)}
                   data-cursor="view"
                   data-active={i === 0 ? '' : undefined}
                   aria-labelledby={`work-${project.slug} purpose-${project.slug}${featured ? ` result-${project.slug}` : ''}`}
@@ -104,8 +108,8 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
           );
         })}
       </ul>
-      <Link href={WORK_PATH} variant="inline">
-        {SELECTED_WORK_COPY.allLabel}
+      <Link href={localHref(WORK_PATH, locale)} variant="inline">
+        {copy.allLabel}
       </Link>
     </Stack>
   </Section>

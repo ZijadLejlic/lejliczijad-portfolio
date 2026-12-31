@@ -5,10 +5,12 @@ import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
+import { SERVICES_COPY_BS } from '@/i18n/bs/services';
+import { inLocale, pageLocale } from '@/lib/i18n';
 import { revealAttributes } from '@/lib/motion';
 
 import ServiceOffer from './ServiceOffer.astro';
-import { HOME_SERVICES, SERVICES_COPY, serviceHref, servicesPageExists } from './services';
+import { SERVICES_COPY, homeServices, serviceHref, servicesPageExists } from './services';
 
 interface Props {
   /** Published projects, for the examples on the two main cards. */
@@ -23,7 +25,9 @@ const publishedSlugs = new Set(
     file.slice(file.lastIndexOf('/') + 1, -'.mdx'.length),
   ),
 );
-const entries = HOME_SERVICES.map((service) => ({
+const locale = pageLocale(Astro.url.pathname);
+const copy = inLocale(locale, SERVICES_COPY, SERVICES_COPY_BS);
+const entries = homeServices(locale).map((service) => ({
   service,
   description: service.description,
   href: serviceHref(service.slug, linked, publishedSlugs),
@@ -34,14 +38,14 @@ const entries = HOME_SERVICES.map((service) => ({
   <Stack gap={7}>
     <div class="orbit-columns">
       <Stack gap={4} align="start">
-        <Eyebrow tone="accent">02 / {SERVICES_COPY.eyebrow}</Eyebrow>
+        <Eyebrow tone="accent">02 / {copy.eyebrow}</Eyebrow>
         <Heading level={2} id="services-title" {...revealAttributes('words')}>
-          {SERVICES_COPY.title}
+          {copy.title}
         </Heading>
       </Stack>
       <div class="symbol" data-orbit="services" aria-hidden="true"></div>
     </div>
-    <ServiceOffer entries={entries} projects={projects} linkLabel={SERVICES_COPY.linkLabel} />
+    <ServiceOffer entries={entries} projects={projects} linkLabel={copy.linkLabel} />
   </Stack>
 </Section>
 

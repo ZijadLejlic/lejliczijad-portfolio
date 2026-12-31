@@ -1,7 +1,5 @@
 ---
-// Home (prd.md §7.1). Filter drafts before selecting the preview rows, as on /work.
-import { getCollection } from 'astro:content';
-
+// Home (prd.md §7.1), in English and, through src/pages/bs/index.astro, in Bosnian.
 import headPoster from '@/assets/fx/head-poster.avif?url';
 import AboutTeaser from '@/components/sections/AboutTeaser.astro';
 import Clients from '@/components/sections/Clients.astro';
@@ -13,17 +11,18 @@ import SelectedWork from '@/components/sections/SelectedWork.astro';
 import Services from '@/components/sections/Services.astro';
 import Testimonials from '@/components/sections/Testimonials.astro';
 import { HOME_META } from '@/components/sections/hero';
+import { HOME_META_BS } from '@/i18n/bs/home';
+import { publishedProjects } from '@/i18n/projects';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { isPublished } from '@/layouts/case-study';
-import { isProduction } from '@/lib/deploy-env';
+import { inLocale, pageLocale } from '@/lib/i18n';
 import { homeGraph } from '@/lib/seo/home-graph';
 
-const projects = (
-  await getCollection('projects', ({ data }) => isPublished(data, isProduction))
-).map((entry) => entry.data);
+const locale = pageLocale(Astro.url.pathname);
+const meta = inLocale(locale, HOME_META, HOME_META_BS);
+const projects = await publishedProjects(locale);
 ---
 
-<BaseLayout title={HOME_META.title} description={HOME_META.description} jsonLd={homeGraph()}>
+<BaseLayout title={meta.title} description={meta.description} jsonLd={homeGraph(locale)}>
   {/* The still of the head stands in the hero from the first paint and can be the LCP (Hero.astro).
       From its CSS alone the browser finds it a round trip late. */}
   <link

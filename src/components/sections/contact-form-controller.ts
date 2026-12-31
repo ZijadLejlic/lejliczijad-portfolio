@@ -9,6 +9,8 @@
 import { setBusy, setFieldError, setStatus, type FormControl } from '@/components/forms/form-dom';
 import { syncCounter } from '@/components/forms/textarea-counter';
 import { track } from '@/lib/analytics';
+import { contactMessageBs } from '@/i18n/bs/contact-form';
+import { documentLocale } from '@/lib/i18n';
 import { onPage } from '@/lib/lifecycle';
 
 import {
@@ -65,6 +67,10 @@ function controlFor(form: HTMLFormElement, field: VisibleField): FormControl | n
     : null;
 }
 
+/** The message in the language of the page; the rules and the server speak English. */
+const local = (message: string): string =>
+  documentLocale() === 'bs' ? contactMessageBs(message) : message;
+
 const isOffline = (): boolean => navigator.onLine === false;
 
 async function send(payload: Record<string, unknown>, signal: AbortSignal): Promise<SendOutcome> {
@@ -108,7 +114,7 @@ function setupForm(form: HTMLFormElement): () => void {
   const turnstile = slot
     ? attachTurnstile(form, slot, {
         onUnavailable: () => {
-          if (!sending) setStatus(status, 'error', unavailableMessage());
+          if (!sending) setStatus(status, 'error', local(unavailableMessage()));
         },
       })
     : null;
@@ -121,12 +127,13 @@ function setupForm(form: HTMLFormElement): () => void {
   const onOnline = (): void => {
     turnstile?.retry();
     const label = status?.querySelector('[data-status-text]');
-    if (label?.textContent === CONTACT_FORM_COPY.offlineError) setStatus(status, 'idle');
+    if (label?.textContent === local(CONTACT_FORM_COPY.offlineError)) setStatus(status, 'idle');
   };
 
   const showProblems = (problems: FormProblems): void => {
     for (const field of VISIBLE_FIELDS) {
-      setFieldError(form, template, controlFor(form, field), problems.fields[field]);
+      const message = problems.fields[field];
+      setFieldError(form, template, controlFor(form, field), message && local(message));
     }
     const first = firstInvalidField(problems);
     // Fields the visitor can fix come first; a form-level problem (the security check) shows once
@@ -134,7 +141,9 @@ function setupForm(form: HTMLFormElement): () => void {
     setStatus(
       status,
       'error',
-      first ? CONTACT_FORM_COPY.checkFields : (problems.form ?? CONTACT_FORM_COPY.checkFields),
+      local(
+        first ? CONTACT_FORM_COPY.checkFields : (problems.form ?? CONTACT_FORM_COPY.checkFields),
+      ),
     );
     if (first) controlFor(form, first)?.focus();
   };
@@ -159,8 +168,8 @@ function setupForm(form: HTMLFormElement): () => void {
     }
 
     sending = true;
-    setBusy(form, button, true, CONTACT_FORM_COPY.sending);
-    setStatus(status, 'sending', CONTACT_FORM_COPY.sendingStatus);
+    setBusy(form, button, true, local(CONTACT_FORM_COPY.sending));
+    setStatus(status, 'sending', local(CONTACT_FORM_COPY.sendingStatus));
     inFlight = new AbortController();
     timeout = setTimeout(() => inFlight?.abort(), SEND_TIMEOUT_MS);
     const outcome = await send(payload, inFlight.signal);
@@ -168,7 +177,7 @@ function setupForm(form: HTMLFormElement): () => void {
     inFlight = null;
     sending = false;
     if (disposed) return;
-    setBusy(form, button, false, CONTACT_FORM_COPY.sending);
+    setBusy(form, button, false, local(CONTACT_FORM_COPY.sending));
     // Siteverify spends the token (tech.md §9.1, step 9). A 422 is answered before that step, so
     // only then is the current token still good.
     if (outcome.kind !== 'invalid') turnstile?.reset();
@@ -181,7 +190,7 @@ function setupForm(form: HTMLFormElement): () => void {
       if (textarea instanceof HTMLTextAreaElement) syncCounter(textarea, false);
       attempted = false;
       startedAt = performance.now();
-      setStatus(status, 'success', CONTACT_FORM_COPY.success);
+      setStatus(status, 'success', local(CONTACT_FORM_COPY.success));
       // The polite region announces it; focus follows so keyboard users land on the outcome.
       status?.focus();
       form.dispatchEvent(new CustomEvent(CONTACT_SUCCESS_EVENT, { bubbles: true }));
@@ -189,7 +198,7 @@ function setupForm(form: HTMLFormElement): () => void {
     } else if (outcome.kind === 'invalid') {
       showProblems(outcome.problems);
     } else {
-      setStatus(status, 'error', outcome.message);
+      setStatus(status, 'error', local(outcome.message));
     }
   };
 
@@ -200,7 +209,8 @@ function setupForm(form: HTMLFormElement): () => void {
     const field = VISIBLE_FIELDS.find((name) => CONTACT_FIELD_IDS[name] === (target as Element).id);
     if (!field) return;
     const problems = validateContact(buildPayload(readValues(form), performance.now() - startedAt));
-    setFieldError(form, template, controlFor(form, field), problems?.fields[field]);
+    const message = problems?.fields[field];
+    setFieldError(form, template, controlFor(form, field), message && local(message));
   };
 
   const submitListener = (event: SubmitEvent): void => void onSubmit(event);

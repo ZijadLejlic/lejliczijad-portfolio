@@ -4,7 +4,7 @@
 // list is there without JavaScript; the filter tabs (WorkFilter, P1.WORK.02) only enhance it. The
 // client videos (WorkVideos, P2.WORK.08) stand below the projects. Used by
 // src/pages/work/index.astro (the content collection) and /_dev/work (demo fixtures).
-import { BOOK_CALL_ATTRS } from '@/components/sections/cal-embed';
+import { bookCallAttrs } from '@/components/sections/cal-embed';
 import type { CollectionEntry } from 'astro:content';
 
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
@@ -22,14 +22,15 @@ import Text from '@/components/ui/Text.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { caseStudyPath } from '@/layouts/case-study';
 import {
-  WORK_BREADCRUMBS,
-  WORK_COPY,
-  WORK_META,
   WORK_PATH,
   listVideos,
   sortProjects,
+  workBreadcrumbs,
+  workCopy,
   workGraph,
+  workMeta,
 } from '@/layouts/work';
+import { localHref, localePath, pageLocale } from '@/lib/i18n';
 import { revealAttributes } from '@/lib/motion';
 
 type Project = CollectionEntry<'projects'>['data'];
@@ -43,6 +44,9 @@ interface Props {
 }
 
 const { projects, videos = [], noindex = false } = Astro.props;
+const locale = pageLocale(Astro.url.pathname);
+const copy = workCopy(locale);
+const meta = workMeta(locale);
 const sorted = sortProjects(projects);
 const workVideos = listVideos(projects, videos);
 const types = [
@@ -54,28 +58,28 @@ const VIDEOS_ID = 'work-videos';
 ---
 
 <BaseLayout
-  title={WORK_META.title}
-  description={WORK_META.description}
-  path={WORK_PATH}
+  title={meta.title}
+  description={meta.description}
+  path={localePath(WORK_PATH, locale)}
   noindex={noindex}
-  jsonLd={workGraph(videos)}
+  jsonLd={workGraph(videos, locale)}
 >
   <Section spacing="compact">
     <ShapeIntro shape="windows">
       <Stack gap={7}>
-        <Breadcrumbs items={WORK_BREADCRUMBS} />
+        <Breadcrumbs items={workBreadcrumbs(locale)} />
         <Stack gap={5} align="start">
-          <Eyebrow tone="accent">{WORK_COPY.eyebrow}</Eyebrow>
-          <Heading level={1}>{WORK_COPY.title}</Heading>
+          <Eyebrow tone="accent">{copy.eyebrow}</Eyebrow>
+          <Heading level={1}>{copy.title}</Heading>
           <Text size="lead" tone="muted" shield="muted" measure class="shape-intro__lead">
-            {WORK_COPY.lead}
+            {copy.lead}
           </Text>
         </Stack>
       </Stack>
     </ShapeIntro>
   </Section>
 
-  <Section aria-label={WORK_COPY.listLabel}>
+  <Section aria-label={copy.listLabel}>
     {sorted.length > 0 ? (
       <Stack gap={7}>
         <WorkFilter
@@ -86,7 +90,7 @@ const VIDEOS_ID = 'work-videos';
           {sorted.map((project, index) => (
             <li data-work-item={project.slug} data-project-type={project.type}>
               <ProjectCard
-                href={caseStudyPath(project.slug)}
+                href={caseStudyPath(project.slug, locale)}
                 title={project.title}
                 description={project.cardDescription}
                 type={project.type}
@@ -107,13 +111,13 @@ const VIDEOS_ID = 'work-videos';
     ) : (
       <Stack gap={5} align="start" data-work-empty>
         <Heading level={2} size="h3">
-          {WORK_COPY.emptyTitle}
+          {copy.emptyTitle}
         </Heading>
         <Text tone="muted" measure>
-          {WORK_COPY.emptyText}
+          {copy.emptyText}
         </Text>
-        <Button href="/contact" {...BOOK_CALL_ATTRS}>
-          {WORK_COPY.emptyCta}
+        <Button href={localHref('/contact', locale)} {...bookCallAttrs(locale)}>
+          {copy.emptyCta}
         </Button>
       </Stack>
     )}

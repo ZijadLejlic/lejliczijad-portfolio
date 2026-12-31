@@ -7,6 +7,8 @@
 // plain divs: a <dialog> does not scope <header> and <footer>, so they would be page landmarks.
 import type { HTMLAttributes } from 'astro/types';
 
+import { inLocale, pageLocale } from '@/lib/i18n';
+
 import Icon from './Icon.astro';
 import { MODAL_BACKDROP_CLOSE_ATTR, MODAL_CLOSE_ATTR, modalClasses, modalIds } from './modal';
 import type { ModalSize } from './modal';
@@ -35,7 +37,7 @@ const {
   titleLevel = 2,
   size = 'md',
   closeOnBackdrop = true,
-  closeLabel = 'Close dialog',
+  closeLabel = inLocale(pageLocale(Astro.url.pathname), 'Close dialog', 'Zatvorite prozor'),
   class: className,
   ...rest
 } = Astro.props;

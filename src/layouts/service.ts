@@ -4,6 +4,7 @@
 
 import type { BreadcrumbItem } from '@/components/layout/breadcrumbs';
 import { serviceLabels, type ServiceSlug } from '@/layouts/case-study';
+import { localLink, type SiteLocale } from '@/lib/i18n';
 import { pageExists } from '@/lib/seo/llms-txt';
 import {
   breadcrumbList,
@@ -58,14 +59,15 @@ export function fromPriceLabel(fromPrice: number | undefined, slug?: string): st
 }
 
 /** Same pairing as the Services section on Home: the name visitors see for this service. */
-export function serviceName(slug: ServiceSlug): string {
-  const [name] = serviceLabels([slug]);
+export function serviceName(slug: ServiceSlug, locale: SiteLocale = 'en'): string {
+  const [name] = serviceLabels([slug], locale);
   if (name === undefined) throw new Error(`Unknown service slug "${slug}".`);
   return name;
 }
 
 export interface ServiceLink {
   label: string;
+  hreflang?: 'en';
   /** Missing while the service has no page of its own, so a case study never links to a 404. */
   href?: string;
 }
@@ -74,11 +76,12 @@ export interface ServiceLink {
 export function serviceLinks(
   slugs: readonly ServiceSlug[],
   published: ReadonlySet<string>,
+  locale: SiteLocale = 'en',
 ): ServiceLink[] {
-  return slugs.map((slug) => ({
-    label: serviceName(slug),
-    ...(published.has(slug) && { href: servicePath(slug) }),
-  }));
+  return slugs.map((slug) => {
+    const label = serviceName(slug, locale);
+    return published.has(slug) ? localLink({ label, href: servicePath(slug) }, locale) : { label };
+  });
 }
 
 /**

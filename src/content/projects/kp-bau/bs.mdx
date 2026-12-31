@@ -1,0 +1,203 @@
+---
+title: 'KP Bau: web stranica i sistem za građevinsku firmu'
+heading: 'KP Bau: sistem za građevinsku firmu'
+industry: Građevinski radovi i rasuti materijal
+duration: 1–3 mjeseca
+role: Samostalni full-stack developer
+cardDescription: Evidencija gradilišta i mehanizacije
+problem: Gradilišta i materijal pratili su se na papiru, u Excelu i Wordu, a firma nije imala web stranicu.
+summary: Web stranica preko koje stižu upiti i interni sistem za gradilišta, zalihe materijala, vozila i podsjetnike.
+outcome: Kupci vide usluge i cijene i šalju upit, a tim prati gradilišta, zalihe i vozila na jednom mjestu.
+callQuestion: Vodite gradilišta i mehanizaciju ručno?
+coverAlt: Lista otvorenih gradilišta firme KP Bau na računaru, s datumima, statusom i troškom, pored kartona jednog kamiona otvorenog na mobitelu.
+thumbAlt: Lista gradilišta firme KP Bau izbliza, s brojevima radnih naloga, lokacijama i datumima.
+videos:
+  kp-bau.mp4:
+    title: Promo video za iskope i pripremu terena
+    description: 'Promo video za KP Bau: iskop, odvoz, ravnanje i nabijanje, vlastita mehanizacija te dostava šljunka i uglja. Bez naracije, s tekstom na ekranu.'
+seo:
+  title: 'KP Bau: softver za građevinsku firmu'
+  description: 'Studija slučaja: web stranica i softver za građevinsku firmu KP Bau, za praćenje gradilišta, zaliha materijala, vozila i podsjetnika za servis.'
+  keywords:
+    - softver za građevinsku firmu
+    - web stranica za građevinsku firmu
+    - evidencija vozila i materijala
+    - KP Bau
+---
+
+import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.astro';
+import Details from '@/components/case-study/Details.astro';
+import Feature from '@/components/case-study/Feature.astro';
+import Gallery from '@/components/case-study/Gallery.astro';
+
+import Architecture from './architecture.bs.svg';
+import calendar from './images/calendar.webp';
+import jobSite from './images/job-site.webp';
+import jobSites from './images/job-sites.webp';
+import jobSitesPhone from './images/job-sites-phone.webp';
+import stock from './images/stock.webp';
+import vehiclePhone from './images/vehicle-phone.webp';
+import vehicles from './images/vehicles.webp';
+import website from './images/website.webp';
+import websitePhone from './images/website-phone.webp';
+
+## Izazov
+
+KP Bau je mala firma koja vlastitom mehanizacijom radi iskope i zemljane radove, prodaje šljunak, pijesak, tucanik i ugalj, a ima i mali plac polovnih vozila. Nije imala web stranicu, pa se ništa od toga nije moglo naći na internetu.
+
+Gradilišta i materijal pratili su se na papiru, u Excelu i Wordu. Bilo je teško vidjeti šta se dešava na kojem gradilištu i koliko je materijala na stanju.
+
+## Ko koristi sistem i kako
+
+Sistem koristi nekoliko ljudi, svako sa svojom ulogom:
+
+- **Vlasnik** ima pristup svemu.
+- **Poslovođa** radi s gradilištima, vozilima, zalihama i kalendarom.
+- **Vozači** vide vozila, upisuju servise i dostave i provjeravaju rokove, često s mobitela.
+
+Na javnoj web stranici kupci gledaju usluge i dosadašnje radove, provjeravaju cijene materijala i uglja sa zonama dostave, pregledaju vozila i šalju upit ili prijavu za posao.
+
+## Rješenje
+
+Sistem radi na bosanskom, a ekrani ispod su za ovaj portfolio prevedeni na engleski. Ekrani internog sistema prikazuju izmišljene podatke, a ne stvarne klijente, vozila ili iznose.
+
+<Feature
+  title="Svako gradilište i koliko donosi"
+  image={{
+    src: jobSites,
+    alt: 'Lista otvorenih gradilišta s brojem radnog naloga, lokacijom, datumima, statusom, ukupnim troškom i dobiti.',
+  }}
+>
+  Svako gradilište čuva svoje mašine, materijal, cijene i troškove, pa se dobit vidi dok posao još
+  traje.
+</Feature>
+
+<Feature
+  title="Radni nalozi u PDF-u"
+  image={{
+    src: jobSite,
+    alt: 'Stranica jednog gradilišta, s dugmadima za PDF s cijenama ili bez njih iznad liste mašina, njihovih sati i iznosa.',
+  }}
+  reverse
+>
+  Radni nalog se pravi od podataka koji su već u sistemu, s cijenama ili bez njih.
+</Feature>
+
+<Feature
+  title="Zalihe materijala povezane s poslom"
+  image={{
+    src: stock,
+    alt: 'Stranica sa zalihama: šljunak, pijesak, tucanik i ugalj, s trenutnom količinom i datumom zadnje promjene.',
+  }}
+>
+  Zalihe rastu sa svakom isporukom, a smanjuju se kad gradilište potroši materijal. Ista količina se
+  ne unosi dva puta.
+</Feature>
+
+<Feature
+  title="Vozila i mašine"
+  image={{
+    src: vehicles,
+    alt: 'Stranica s voznim parkom: kartica za svako vozilo i mašinu, sa stanjem brojača i podatkom do kada vrijedi registracija.',
+  }}
+  reverse
+>
+  Svako vozilo ima servisnu knjigu i datum registracije. Ona kojima registracija uskoro ističe
+  posebno su istaknuta.
+</Feature>
+
+<Feature
+  title="Kalendar koji podsjeća tim"
+  image={{
+    src: calendar,
+    alt: 'Mjesečni prikaz kalendara: gradilišta kao trake preko više dana, a dostave i servisi kao pojedinačni unosi.',
+  }}
+>
+  Gradilišta, registracije i podsjetnici su u istom kalendaru. Rokovi i novi unosi stižu kao
+  obavještenja na mobitel.
+</Feature>
+
+<Feature
+  title="Web stranica koju vlasnik sam uređuje"
+  image={{
+    src: website,
+    alt: 'Stranica s materijalima na javnoj web stranici firme KP Bau, s fotografijama i cijenama po kubnom metru.',
+  }}
+  reverse
+>
+  Usluge, materijali, ugalj, vozila, projekti i izjave klijenata uređuju se iz iste administracije.
+  Novi upiti stižu u sandučić, uz obavještenje emailom.
+</Feature>
+
+<Gallery
+  label="KP Bau na mobitelu"
+  images={[
+    {
+      src: jobSitesPhone,
+      alt: 'Gradilišta na mobitelu, po jedna kartica za svako, s datumima, statusom, troškom i dobiti.',
+      caption: 'Vlasnik: otvorena gradilišta',
+    },
+    {
+      src: vehiclePhone,
+      alt: 'Karton jednog kamiona na mobitelu, sa stanjem brojača, datumom registracije i servisnom knjigom.',
+      caption: 'Vozač: karton vozila',
+    },
+    {
+      src: websitePhone,
+      alt: 'Početna stranica javne web stranice na mobitelu, s dugmadima za poziv i slanje upita.',
+      caption: 'Kupci: javna web stranica',
+    },
+  ]}
+/>
+
+<Details>
+<Fragment slot="heading">
+
+## Arhitektura
+
+</Fragment>
+
+Web stranica i interni sistem su jedna Next.js aplikacija, napisana u TypeScriptu. Supabase daje PostgreSQL bazu, prijavu i čuvanje fajlova. Administracija se može instalirati na mobitel kao web aplikacija. Resend šalje obavještenja emailom, radni nalozi se pretvaraju u PDF na serveru, a aplikacija je objavljena na Vercelu. Statistika posjeta na web stranici ne koristi kolačiće.
+
+<ArchitectureDiagram caption="Web stranica i interni sistem dijele jednu aplikaciju i jednu bazu. Isprekidani okviri su vanjski servisi.">
+  <Architecture />
+</ArchitectureDiagram>
+
+### Dozvole provjerava baza
+
+Vozači ne vide interne cijene rada ni nabavne cijene. To osigurava sigurnost na nivou reda (row-level security), pa pravilo važi u samoj bazi, a ne samo na ekranu. Jedan kod za oba dijela znači da mala firma ima jednostavan sistem za održavanje.
+
+### Statične stranice koje se osvježavaju po potrebi
+
+Javne stranice se prave unaprijed. Kad se sadržaj promijeni, osvježe se samo stranice na koje promjena utiče, pa se ne prave iznova pri svakoj posjeti.
+
+</Details>
+
+<Details>
+<Fragment slot="heading">
+
+## Proces
+
+</Fragment>
+
+Prvo su urađene web stranica i njena administracija, da vlasnik može objaviti usluge, materijale i vozila.
+
+Interni sistem je bio posebna faza, sa zapisanim zahtjevima: ko šta radi i šta koja uloga smije vidjeti. Gradilišta su došla prije voznog parka i zaliha, jer zalihe zavise od onoga što gradilišta potroše. Napisao sam i automatske testove koji u bazi provjeravaju prava pristupa za svaku ulogu.
+
+</Details>
+
+## Prije i poslije
+
+| Prije                                         | Poslije                                                                    |
+| --------------------------------------------- | -------------------------------------------------------------------------- |
+| Bez web stranice                              | Web stranica s uslugama, cijenama, projektima, vozilima i obrascem za upit |
+| Gradilišta i materijal na papiru i u tabelama | Gradilišta i zalihe u jednom sistemu                                       |
+
+## Rezultati
+
+Promjena se vidi u svakodnevnom radu:
+
+- Sva gradilišta se vide na jednom mjestu.
+- Materijal je lakše kontrolisati.
+- Novi upiti stižu preko web stranice.
+- Manje je papira.

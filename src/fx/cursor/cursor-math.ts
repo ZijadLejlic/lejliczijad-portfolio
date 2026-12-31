@@ -1,6 +1,7 @@
 // Pure parts of the custom cursor (P1.FX.16, tech.md §7.5): the easing maths and the decision
 // about when the cursor should exist or step aside. No DOM access beyond `Element.closest`, so
 // unit tests run in Node; cursor.ts owns the elements and listeners.
+import { inLocale, type SiteLocale } from '@/lib/i18n';
 
 /** Share of the remaining distance the ring covers per frame at 60 FPS (tech.md §7.5). */
 export const RING_LERP = 0.2;
@@ -106,6 +107,17 @@ export const CURSOR_STATE_LABELS: Record<CursorState, string> = {
   drag: 'Drag',
   open: 'Open',
 };
+
+const CURSOR_STATE_LABELS_BS: Record<CursorState, string> = {
+  view: 'Vidi',
+  play: 'Pusti',
+  drag: 'Povuci',
+  open: 'Otvori',
+};
+
+export function cursorStateLabel(state: CursorState, locale: SiteLocale): string {
+  return inLocale(locale, CURSOR_STATE_LABELS, CURSOR_STATE_LABELS_BS)[state];
+}
 
 /** Narrows an attribute value to a known state; anything else (typos, empty) means "no state". */
 export function parseCursorState(value: string | null | undefined): CursorState | null {

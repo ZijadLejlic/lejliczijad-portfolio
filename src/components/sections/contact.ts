@@ -3,6 +3,8 @@
 // these same links; the contact form (P1.CONT.03) is in contact-form.ts.
 import type { BreadcrumbItem } from '@/components/layout/breadcrumbs';
 import { site } from '@/data/site';
+import { CALL_TEXTS_BS, CONTACT_META_BS } from '@/i18n/bs/contact';
+import { inLocale, localePath, type SiteLocale } from '@/lib/i18n';
 
 export interface CallType {
   /** Anchor id of the card; also ties its heading to the region. */
@@ -49,9 +51,11 @@ export const CONTACT_COPY = {
 } as const;
 
 /** Trail after Home (P1.DS.22); the same list feeds the visible breadcrumbs and the JSON-LD. */
-export const CONTACT_BREADCRUMBS: readonly BreadcrumbItem[] = [
-  { name: 'Contact', path: '/contact' },
-];
+export const CONTACT_BREADCRUMBS: readonly BreadcrumbItem[] = contactBreadcrumbs('en');
+
+export function contactBreadcrumbs(locale: SiteLocale): BreadcrumbItem[] {
+  return [{ name: inLocale(locale, 'Contact', 'Kontakt'), path: localePath('/contact', locale) }];
+}
 
 /** `<title>` (≤ 60, tech.md §12.1) and meta description (140–160). */
 export const CONTACT_META = {
@@ -59,3 +63,17 @@ export const CONTACT_META = {
   description:
     'Book a free 15-minute intro call or 45-minute consultation with full-stack developer Zijad Lejlić. Send a message for a reply within 24h on business days.',
 } as const;
+
+export function contactMeta(locale: SiteLocale) {
+  return inLocale(locale, CONTACT_META, CONTACT_META_BS);
+}
+
+/** The call types in the language of the page; ids and Cal.com links stay the same. */
+export function callTypes(locale: SiteLocale): readonly CallType[] {
+  if (locale === 'en') return CALL_TYPES;
+  return CALL_TYPES.map((call) => {
+    const text = CALL_TEXTS_BS[call.id];
+    if (!text) throw new Error(`Call type "${call.id}" has no Bosnian text (i18n/bs/contact.ts).`);
+    return { ...call, ...text };
+  });
+}

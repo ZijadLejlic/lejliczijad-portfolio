@@ -4,6 +4,7 @@
 // the built HTML asks for. Pure: no file system, no rendering.
 
 import { site } from '@/data/site';
+import { pageLocale, splitLocale } from '@/lib/i18n';
 import { canonicalUrl, type SeoImage } from '@/lib/seo/meta';
 
 export const OG_IMAGE_WIDTH = 1200;
@@ -17,7 +18,7 @@ export type OgTemplate = 'home' | 'page' | 'case-study' | 'article';
 /** Separator between the page part and the name in titles (tech.md §12.1). */
 const TITLE_SEPARATOR = ' — ';
 /** Case study titles end in this instead of the name (tech.md §12.1); the label already says it. */
-const CASE_STUDY_SUFFIX = `${TITLE_SEPARATOR}Case Study`;
+const CASE_STUDY_SUFFIXES = [`${TITLE_SEPARATOR}Case Study`, `${TITLE_SEPARATOR}studija slučaja`];
 
 /** `/` → `/og/index.png`, `/work/avicena` → `/og/work/avicena.png`. */
 export function ogImagePath(path: string): string {
@@ -26,18 +27,18 @@ export function ogImagePath(path: string): string {
 }
 
 export function ogTemplate(path: string): OgTemplate {
-  const pathname = new URL(canonicalUrl(path)).pathname;
+  const { path: pathname } = splitLocale(new URL(canonicalUrl(path)).pathname);
   if (pathname === '/') return 'home';
   if (/^\/work\/[^/]+$/.test(pathname)) return 'case-study';
   if (/^\/blog\/[^/]+$/.test(pathname)) return 'article';
   return 'page';
 }
 
-/** Small label above the headline. */
-export function ogEyebrow(template: OgTemplate): string {
+/** Small label above the headline, in the language of the page at `path`. */
+export function ogEyebrow(template: OgTemplate, path = '/'): string {
   switch (template) {
     case 'case-study':
-      return 'Case study';
+      return pageLocale(path) === 'bs' ? 'Studija slučaja' : 'Case study';
     case 'article':
       return 'Insights';
     case 'home':
@@ -58,9 +59,11 @@ export function ogHeadline(title: string, template: OgTemplate): string {
   const prefix = `${site.name}${TITLE_SEPARATOR}`;
   let headline = title.trim();
   if (headline.endsWith(suffix)) headline = headline.slice(0, -suffix.length);
-  else if (template === 'case-study' && headline.endsWith(CASE_STUDY_SUFFIX)) {
-    headline = headline.slice(0, -CASE_STUDY_SUFFIX.length);
-  } else if (headline.startsWith(prefix)) headline = headline.slice(prefix.length);
+  else if (headline.startsWith(prefix)) headline = headline.slice(prefix.length);
+  if (template === 'case-study') {
+    const ending = CASE_STUDY_SUFFIXES.find((value) => headline.endsWith(value));
+    if (ending) headline = headline.slice(0, -ending.length);
+  }
   return headline.trim() === '' ? site.name : headline.trim();
 }
 

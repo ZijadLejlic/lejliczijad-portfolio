@@ -35,7 +35,7 @@ import LiteYouTube from '@/components/media/LiteYouTube.astro';
 import { FULL_WIDTH_SIZES, FULL_WIDTH_WIDTHS } from '@/components/media/picture';
 import Picture from '@/components/media/Picture.astro';
 import PicturePreload from '@/components/media/PicturePreload.astro';
-import { BOOK_CALL_ATTRS } from '@/components/sections/cal-embed';
+import { bookCallAttrs } from '@/components/sections/cal-embed';
 import Button from '@/components/ui/Button.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Heading from '@/components/ui/Heading.astro';
@@ -43,13 +43,13 @@ import Icon from '@/components/ui/Icon.astro';
 import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
-import { HEADER_CTA } from '@/data/nav';
+import { headerCta } from '@/data/nav';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import {
-  CASE_STUDY_CALL_LABEL,
   assertCaseStudySections,
   assertShortCaseStudyBody,
   caseStudyBreadcrumbs,
+  caseStudyCallLabel,
   caseStudyGraph,
   caseStudyPath,
   heroVideoId,
@@ -57,6 +57,7 @@ import {
 } from '@/layouts/case-study';
 import { serviceLinks } from '@/layouts/service';
 import { trackAttributes } from '@/lib/analytics';
+import { inLocale, localHref, pageLocale } from '@/lib/i18n';
 
 type Project = CollectionEntry<'projects'>['data'];
 type Testimonial = Pick<
@@ -93,14 +94,16 @@ const {
   noindex,
 } = Astro.props;
 
-const where = `projects/${project.slug}/index.mdx`;
+const locale = pageLocale(Astro.url.pathname);
+const cta = headerCta(locale);
+const where = `projects/${project.slug}/${inLocale(locale, 'index', 'bs')}.mdx`;
 if (project.format === 'short') assertShortCaseStudyBody(headings, where);
-else assertCaseStudySections(headings, where);
+else assertCaseStudySections(headings, where, locale);
 const videoId = heroVideoId(project);
 const videos = project.videos ?? [];
 
-const path = caseStudyPath(project.slug);
-const crumbs = caseStudyBreadcrumbs(project.client.name, project.slug);
+const path = caseStudyPath(project.slug, locale);
+const crumbs = caseStudyBreadcrumbs(project.client.name, project.slug, locale);
 const jsonLd = caseStudyGraph(
   {
     slug: project.slug,
@@ -117,6 +120,7 @@ const jsonLd = caseStudyGraph(
     updatedAt: project.updatedAt,
   },
   testimonial,
+  locale,
 );
 ---
 
@@ -206,7 +210,7 @@ const jsonLd = caseStudyGraph(
     <Summary
       client={project.client.name}
       industry={project.client.industry}
-      services={serviceLinks(project.services, servicePages)}
+      services={serviceLinks(project.services, servicePages, locale)}
       timeline={summaryTimeline(project.duration, project.year)}
       stack={project.stack}
       role={project.role}
@@ -228,7 +232,7 @@ const jsonLd = caseStudyGraph(
     <Section spacing="compact" aria-labelledby="case-study-testimonial-title">
       <Stack gap={6}>
         <Heading level={2} size="h2" id="case-study-testimonial-title">
-          In the client's words
+          {inLocale(locale, "In the client's words", 'Riječima klijenta')}
         </Heading>
         <div data-track-view="case-study">
           <Quote {...testimonial} />
@@ -243,12 +247,12 @@ const jsonLd = caseStudyGraph(
         {project.callQuestion}
       </Heading>
       <Button
-        href={HEADER_CTA.href}
-        {...BOOK_CALL_ATTRS}
+        href={cta.href}
+        {...bookCallAttrs(locale)}
         magnetic
         {...trackAttributes('cta_book_call_click', { location: 'case-study' })}
       >
-        {CASE_STUDY_CALL_LABEL}
+        {caseStudyCallLabel(locale)}
       </Button>
     </Stack>
   </Section>
@@ -258,7 +262,9 @@ const jsonLd = caseStudyGraph(
   <Section aria-labelledby="case-study-next-title">
     <Stack gap={6} align="start">
       <Heading level={2} size="h2" id="case-study-next-title">
-        {next ? 'Next project' : 'More work'}
+        {next
+          ? inLocale(locale, 'Next project', 'Sljedeći projekat')
+          : inLocale(locale, 'More work', 'Ostali radovi')}
       </Heading>
       {/* The link is named by all of its visible text, so voice control can call any of it
           (WCAG 2.5.3); the alt text of the picture would only make the name longer. The spaces
@@ -266,7 +272,7 @@ const jsonLd = caseStudyGraph(
       {next && (
         <a
           class="case-study__next"
-          href={caseStudyPath(next.slug)}
+          href={caseStudyPath(next.slug, locale)}
           data-cursor="view"
           data-astro-prefetch="hover"
           aria-labelledby="case-study-next-copy"
@@ -287,13 +293,13 @@ const jsonLd = caseStudyGraph(
             </Heading>{' '}
             <Text shield={false}>{next.outcome}</Text>{' '}
             <span class="case-study__next-action">
-              View project <Icon name="arrow-right" />
+              {inLocale(locale, 'View project', 'Pogledajte projekat')} <Icon name="arrow-right" />
             </span>
           </div>
         </a>
       )}
-      <Button href="/work" variant="secondary">
-        All projects
+      <Button href={localHref('/work', locale)} variant="secondary">
+        {inLocale(locale, 'All projects', 'Svi projekti')}
       </Button>
     </Stack>
   </Section>

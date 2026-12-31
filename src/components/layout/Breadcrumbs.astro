@@ -6,6 +6,7 @@
 import Icon from '@/components/ui/Icon.astro';
 import Link from '@/components/ui/Link.astro';
 import { fxShieldAttributes } from '@/lib/fx-shield';
+import { inLocale, pageLocale } from '@/lib/i18n';
 
 import { BREADCRUMBS_LABEL, breadcrumbTrail, type BreadcrumbItem } from './breadcrumbs';
 
@@ -16,9 +17,10 @@ interface Props {
 
 const { items, class: className } = Astro.props;
 const trail = breadcrumbTrail(items);
+const label = inLocale(pageLocale(Astro.url.pathname), BREADCRUMBS_LABEL, 'Putanja do stranice');
 ---
 
-<nav class:list={['breadcrumbs', className]} aria-label={BREADCRUMBS_LABEL}>
+<nav class:list={['breadcrumbs', className]} aria-label={label}>
   {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list" (see Stack). */}
   <ol class="breadcrumbs__list" role="list" {...fxShieldAttributes('muted')}>
     {trail.map((crumb) => (

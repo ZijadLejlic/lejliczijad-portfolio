@@ -1,0 +1,37 @@
+---
+// Link to the same page in the other language (P5.UP.25, ADR-034). Its text is in that language, so
+// a visitor who cannot read this page still recognizes it. A page that is only in English leads to
+// the Bosnian home page. A plain link: the site never redirects by browser language.
+import Link from '@/components/ui/Link.astro';
+import { ENABLED_LOCALES, LOCALE_META, pageLocale, switchPath } from '@/lib/i18n';
+
+import { normalizePath } from './header';
+
+interface Props {
+  /** Path of the page being rendered. */
+  path: string;
+  /** Two letters instead of the language name, for the header bar; read out in full. */
+  compact?: boolean;
+}
+
+const { path, compact = false } = Astro.props;
+const current = pageLocale(Astro.url.pathname);
+const others = ENABLED_LOCALES.filter((locale) => locale !== current);
+---
+
+{others.map((locale) => {
+  const { hreflang, label } = LOCALE_META[locale];
+  const code = locale.toUpperCase();
+  return (
+    <Link
+      variant="quiet"
+      href={switchPath(normalizePath(path), locale)}
+      hreflang={hreflang}
+      lang={hreflang}
+      aria-label={compact ? `${code}, ${label}` : undefined}
+      data-language-switch
+    >
+      {compact ? code : label}
+    </Link>
+  );
+})}

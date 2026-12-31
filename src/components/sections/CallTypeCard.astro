@@ -11,6 +11,9 @@ import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Icon from '@/components/ui/Icon.astro';
 import Text from '@/components/ui/Text.astro';
+import { newTabHint } from '@/components/ui/link';
+
+import { inLocale, pageLocale } from '@/lib/i18n';
 
 import { CAL_EMBED_ATTR, CAL_EMBED_TITLE_ATTR } from './cal-embed';
 
@@ -22,7 +25,13 @@ interface Props {
   newTabLabel?: string;
 }
 
-const { call, newTabLabel = '(opens in a new tab)' } = Astro.props;
+const locale = pageLocale(Astro.url.pathname);
+const { call, newTabLabel = newTabHint(locale) } = Astro.props;
+const calendar = inLocale(
+  locale,
+  `${call.title} booking calendar`,
+  `Kalendar: ${call.title.toLowerCase()}`,
+);
 const titleId = `${call.id}-title`;
 ---
 
@@ -42,7 +51,7 @@ const titleId = `${call.id}-title`;
     data-cursor="open"
     class="call-card__cta"
     magnetic
-    {...{ [CAL_EMBED_ATTR]: '', [CAL_EMBED_TITLE_ATTR]: `${call.title} booking calendar` }}
+    {...{ [CAL_EMBED_ATTR]: '', [CAL_EMBED_TITLE_ATTR]: calendar }}
   >
     {call.cta}
     <span class="call-card__hint">{` ${newTabLabel}`}</span>
