@@ -169,9 +169,10 @@ const number = (index: number): string => String(index + 1).padStart(2, '0');
     }
   }
 
+  /* Not wider: from 100rem the title is at its largest and reaches to about 76 % of the column. */
   @media (width >= 80rem) {
     .process-overview :global(.process-shape) {
-      inline-size: 25%;
+      inline-size: 22%;
     }
   }
 

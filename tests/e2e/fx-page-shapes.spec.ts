@@ -50,8 +50,15 @@ for (const { path, shape, copy } of SHAPES) {
     await page.goto(`${path}?fx=off`);
     const box = page.locator(`[data-fx-shape="${shape}"]`);
     await expect(box).toHaveAttribute('aria-hidden', 'true');
-    for (const size of SIZES) {
+    // Titles are larger with motion than with the suite's default of reduced motion.
+    const layouts = (['no-preference', 'reduce'] as const).flatMap((motion) =>
+      SIZES.map((size) => ({ motion, size })),
+    );
+    for (const { motion, size } of layouts) {
+      await page.emulateMedia({ reducedMotion: motion });
       await page.setViewportSize(size);
+      // The fallback font is narrower: measured before the swap, a title looks clear of the box.
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
       // One read of the page, so the box and the text belong to the same layout.
       const problems = () =>
         box.evaluate(
@@ -80,7 +87,7 @@ for (const { path, shape, copy } of SHAPES) {
           },
           { selector: `${copy} [data-fx-shield]`, min: MIN_BOX },
         );
-      await expect.poll(problems, { message: `${size.width}px` }).toEqual([]);
+      await expect.poll(problems, { message: `${size.width}px, ${motion}` }).toEqual([]);
     }
   });
 }
