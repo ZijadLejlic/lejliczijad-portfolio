@@ -27,7 +27,7 @@ export interface PictureMorph {
 
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
-export function createPictureMorph(): PictureMorph {
+export function createPictureMorph(formSeconds = FORM_S, changeSeconds = CHANGE_S): PictureMorph {
   let from = 0;
   let to = 0;
   let change = 0;
@@ -50,7 +50,7 @@ export function createPictureMorph(): PictureMorph {
       return shown === 1 && from === to;
     },
     update(delta, wanted, present) {
-      shown = clamp01(shown + ((present ? 1 : -1) * delta) / FORM_S);
+      shown = clamp01(shown + ((present ? 1 : -1) * delta) / formSeconds);
       if (shown === 0) {
         // Nobody sees the picture: the next one can simply be there.
         from = wanted;
@@ -62,8 +62,8 @@ export function createPictureMorph(): PictureMorph {
         if (wanted === from) return;
         to = wanted;
       }
-      if (wanted === from) change -= delta / CHANGE_S;
-      else change += (delta / CHANGE_S) * (wanted === to ? 1 : HURRY);
+      if (wanted === from) change -= delta / changeSeconds;
+      else change += (delta / changeSeconds) * (wanted === to ? 1 : HURRY);
       if (change >= 1) from = to;
       else if (change <= 0) to = from;
       if (from === to) change = 0;

@@ -72,6 +72,9 @@ describe('SelectedWork', () => {
     expect(html.match(/<img/g)).toHaveLength(5);
     expect(html.match(/A demo outcome/g)).toHaveLength(2);
     expect(html.match(/ data-picture\b/g)).toHaveLength(1);
+    // The entrance animation can hide the copy but never the screenshots.
+    expect(html).not.toMatch(/<ul[^>]*data-reveal/);
+    expect(html.match(/<span[^>]*class="copy"[^>]*data-reveal="fade"/g)).toHaveLength(3);
     expect(html).not.toContain('Web app / 2026');
   });
 

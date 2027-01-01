@@ -46,12 +46,7 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
           </div>
         </div>
       </Stack>
-      <ul
-        class="projects"
-        id={SELECTED_WORK_ID}
-        data-selected-work
-        {...revealAttributes('stagger')}
-      >
+      <ul class="projects" id={SELECTED_WORK_ID} data-selected-work>
         {selected.map((project, i) => {
           const featured = i < SPOTLIGHT_COUNT && project.featured;
           const metric = project.metrics?.[0];
@@ -85,7 +80,11 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
                       class={featured ? 'detail' : 'current'}
                     />
                   </span>
-                  <span class="copy" {...fxShieldAttributes('accent')}>
+                  <span
+                    class="copy"
+                    {...fxShieldAttributes('accent')}
+                    {...revealAttributes('fade')}
+                  >
                     <span class="project-name" id={`work-${project.slug}`}>
                       {project.client.name}
                     </span>
@@ -262,7 +261,9 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
     opacity: 0;
   }
 
-  a:global([data-detail]) :global(.detail) {
+  /* A slow detail must not cover a loaded screenshot with its placeholder. */
+  a:global([data-detail]) :global(.detail[data-ready]),
+  .work-preview:not(:has(:global(.current[data-ready]))) :global(.detail[data-ready]) {
     opacity: 1;
   }
 
@@ -274,7 +275,7 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
   @media (prefers-reduced-motion: no-preference) {
     .work-preview :global(img) {
       transition:
-        opacity var(--dur-fast) var(--ease-out),
+        opacity calc(var(--dur-fast) + var(--dur-instant)) var(--ease-out),
         transform var(--dur-base) var(--ease-out);
     }
 

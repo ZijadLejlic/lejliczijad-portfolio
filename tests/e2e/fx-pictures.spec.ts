@@ -72,6 +72,29 @@ test.describe('project selection', () => {
     await expect.poll(() => active(page)).toBe(0);
   });
 
+  for (const path of ['/', '/bs']) {
+    test(`keeps the HTML cover on a View work jump and changes it on focus at ${path}`, async ({
+      page,
+    }) => {
+      await page.goto(withFxOff(path));
+      await page.locator('a[href="#selected-work"]').first().click();
+      const preview = page.locator(PREVIEW);
+      await expect(preview).toBeInViewport();
+      await expect(preview).toHaveCSS('opacity', '1');
+      const cover = preview.locator('img.current');
+      const detail = preview.locator('img.detail');
+      await expect(cover).toHaveAttribute('data-ready', '');
+      await expect(cover).toHaveCSS('opacity', '1');
+      await page.mouse.move(2, 2);
+      await page.locator(ROWS).first().focus();
+      await expect(detail).toHaveAttribute('data-ready', '');
+      await expect(detail).toHaveCSS('opacity', '1');
+      await page.locator(ROWS).nth(1).focus();
+      await expect(detail).toHaveCSS('opacity', '0');
+      await expect(cover).toHaveCSS('opacity', '1');
+    });
+  }
+
   test('gives keyboard focus priority over hover', async ({ page, isMobile }) => {
     test.skip(isMobile, 'No hover on touch projects.');
     await open(page, '');
@@ -155,6 +178,23 @@ test.describe('project pictures with the FX', () => {
       await settled(page, 1);
     });
   }
+
+  test('keeps the mobile panel through a hero jump and a rapid scroll reversal', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await open(page, 'medium');
+    await page.locator('a[href="#selected-work"]').first().click();
+    await page.mouse.move(2, 2);
+    await settled(page, 0);
+    await scrollBlock(page, -1);
+    await expect(page.locator(PREVIEW)).toHaveAttribute('data-picture', '');
+    await scrollBlock(page, 0.45);
+    await expect(page.locator(PREVIEW)).toHaveAttribute('data-picture', 'webgl');
+    await scrollBlock(page, 0.82);
+    await scrollBlock(page, 0.3);
+    await settled(page, 0);
+  });
 
   test('the low tier keeps the HTML pictures', async ({ page }) => {
     await open(page, 'low');

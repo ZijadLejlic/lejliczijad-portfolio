@@ -34,11 +34,32 @@ describe('work preview input', () => {
     }
     const first = new Card();
     const second = new Card();
-    const list = { querySelectorAll: () => [first, second] };
-    vi.stubGlobal('document', { querySelector: () => list });
+    const cover = Object.assign(new Card(), { loading: 'lazy', complete: false, naturalWidth: 0 });
+    const detail = Object.assign(new Card(), { complete: true, naturalWidth: 640 });
+    const jump = new EventTarget();
+    const list = {
+      id: 'selected-work',
+      querySelectorAll: (selector: string) => {
+        if (selector === 'a') return [first, second];
+        return selector.endsWith('.current') ? [cover] : [cover, detail];
+      },
+    };
+    vi.stubGlobal('document', {
+      querySelector: (selector: string) => (selector === 'a[href="#selected-work"]' ? jump : list),
+    });
     vi.stubGlobal('window', new EventTarget());
     const controller = new AbortController();
     followWorkPreview(controller.signal);
+    expect(cover.attributes.has('data-ready')).toBe(false);
+    expect(detail.attributes.has('data-ready')).toBe(true);
+    jump.dispatchEvent(new Event('click'));
+    expect(cover.loading).toBe('eager');
+    Object.assign(cover, { complete: true, naturalWidth: 1200 });
+    cover.dispatchEvent(new Event('load'));
+    expect(cover.attributes.has('data-ready')).toBe(true);
+    detail.naturalWidth = 0;
+    detail.dispatchEvent(new Event('error'));
+    expect(detail.attributes.has('data-ready')).toBe(false);
     const enter = (pointerType: string) =>
       Object.assign(new Event('pointerenter'), { pointerType });
     first.dispatchEvent(enter('touch'));
