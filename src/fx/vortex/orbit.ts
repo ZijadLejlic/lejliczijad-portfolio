@@ -2,7 +2,8 @@
 // shader (home-orbit.glsl) places the particles around them in CSS px and projects them with the FX
 // camera, so the ring shares its depth with the hero head (P1.FX.23).
 // The same pass draws the shape of any other page (P5.UP.15, src/fx/shapes): one box, one shape and
-// how much of it is dust. A page without a shape has no particles, except during a page transition.
+// how much of it is dust. A page without a shape has no particles. During a page transition the old
+// shape fades out where it is and the next one fades in; the plain vortex never shows (P6.REF.27).
 import { Vector2, Vector3, Vector4 } from 'three';
 
 import type { PointerSnapshot } from '../core/input';
@@ -57,8 +58,6 @@ const PAGE_SHAPE_GAIN: Readonly<Record<PageShapeName, number>> = {
   logo: 0.8,
   vortex: 1,
 };
-/** On a page without a shape the vortex of a page transition is at full brightness from here on. */
-const TRANSITION_FULL = 0.5;
 /** Shapes move this much slower on the low tier. */
 const CALM_SPEED = 0.35;
 const MOBILE_WIDTH = 375;
@@ -232,17 +231,17 @@ export function createOrbit(
   let brightness = 1;
   let calm = false;
   const shapeMotion = createPageShapeMotion();
-  /** No shape: the particles only show as the vortex of a page transition. */
-  function updateBare(attract: number) {
+  /** No shape, or none that can be drawn yet: no particles. */
+  function updateBare() {
     uniforms.uOrbit.value = 0;
-    brightness = Math.min(attract / TRANSITION_FULL, 1);
+    brightness = 0;
   }
   /** The shape of a page that is not Home, if it has one. */
   function updateShape(delta: number, attract: number) {
     const { shapeAnchor } = page;
     const name = parsePageShape(shapeAnchor?.getAttribute(SHAPE_ANCHOR_ATTRIBUTE));
     if (!shapeAnchor || !name) {
-      updateBare(attract);
+      updateBare();
       return;
     }
     if (name === 'vortex') {
@@ -252,7 +251,7 @@ export function createOrbit(
     }
     if (name === 'logo' && !logo.read(shapeAnchor)) {
       // It forms from the start once it has been read.
-      updateBare(attract);
+      updateBare();
       return;
     }
     const box = shapeAnchor.getBoundingClientRect();
@@ -262,9 +261,8 @@ export function createOrbit(
     uniforms.uScatter.value = scatter;
     uniforms.uCalm.value = Number(calm);
     uniforms.uFrom.value = PAGE_SHAPES.indexOf(name);
-    uniforms.uOrbit.value = 1 - attract;
-    const gone = scatter >= 1 && attract <= 0;
-    brightness = gone ? 0 : 1 + (PAGE_SHAPE_GAIN[name] - 1) * (1 - attract);
+    uniforms.uOrbit.value = 1;
+    brightness = scatter >= 1 ? 0 : PAGE_SHAPE_GAIN[name] * (1 - attract);
   }
   /** Reads the ring from its first logo, which CSS moves (Clients.astro), so both stay together. */
   function updateClients(ring: Element) {
@@ -329,6 +327,7 @@ export function createOrbit(
     { delta }: FrameInfo,
     { width, height }: ViewportSize,
     scroll: number,
+    /** Progress of a page transition (`uAttract`): 0 = at rest, 1 = the pages are swapped. */
     attract: number,
     use: VortexParticles['use'] = () => true,
   ) {
@@ -352,7 +351,7 @@ export function createOrbit(
     mouse.z += (Number(pointer.present) - mouse.z) * blend;
     if (!use(home ? 'home' : 'page')) {
       // The shapes of this page still compile; they come in from the dark once they can be drawn.
-      updateBare(attract);
+      updateBare();
       intensity = 0;
       return;
     }
@@ -360,7 +359,7 @@ export function createOrbit(
       updateShape(delta, attract);
       return;
     }
-    uniforms.uOrbit.value = 1 - attract;
+    uniforms.uOrbit.value = 1;
     // A page without projects has no Work section; the ring then goes straight to Services.
     const present: number[] = [];
     let target = 0;
@@ -416,8 +415,7 @@ export function createOrbit(
     // From where the page is, not from where the particles are: a jump to text dims them at once.
     const goal = (shape + (INTENSITY.trail - shape) * reading) * scale;
     intensity = initial && intensity > 0 ? goal : follow(intensity, goal, FOLLOW, delta);
-    // Give the shared page transition its normal brightness as the orbit collapses.
-    brightness = 1 + (intensity - 1) * uniforms.uOrbit.value;
+    brightness = intensity * (1 - attract);
     uniforms.uFrom.value = leg.from;
     uniforms.uTo.value = leg.to;
     uniforms.uMix.value = leg.mix;

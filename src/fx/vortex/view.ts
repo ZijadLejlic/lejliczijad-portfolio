@@ -2,8 +2,8 @@
 // tilted and turned like hero mockup C (docs/design/p1-ds-01: tilt 0.3, rotate −24°). These are
 // the values the vortex was approved with on /_dev/fx (P1.FX.08–P1.FX.11) and the poster was shot
 // from (P1.FX.03).
-// On Home the particles follow the sections instead (orbit.ts); this pose is what the simulation
-// shows on every other page and during a page transition.
+// Pages never show this disk (P6.REF.27): the particles follow the sections of Home or draw the
+// shape of the page (orbit.ts). It is left for the dev pages and as the start of the 404 glyphs.
 
 import { PerspectiveCamera, type Object3D } from 'three';
 

@@ -141,11 +141,23 @@ describe('orbit on the other pages', () => {
     run(0.1);
     expect(uniforms.uOrbit.value).toBe(0);
     expect(intensity()).toBe(0);
-    // The page transition still pulls the vortex together at full brightness.
-    run(0.1, 0.25);
-    expect(intensity()).toBeCloseTo(0.5, 10);
+    // Nor during a page transition: the plain vortex never shows (P6.REF.27).
+    for (const attract of [0.25, 0.5, 1]) {
+      run(0.1, attract);
+      expect(intensity()).toBe(0);
+    }
+  });
+
+  it('fades where it is during a page transition instead of turning into the vortex', () => {
+    const { uniforms, intensity, run } = page('windows');
+    run(2);
+    const rest = intensity();
+    run(0.1, 0.5);
+    expect(uniforms.uOrbit.value).toBe(1);
+    expect(intensity()).toBeCloseTo(rest / 2, 10);
     run(0.1, 1);
-    expect(intensity()).toBe(1);
+    expect(uniforms.uOrbit.value).toBe(1);
+    expect(intensity()).toBe(0);
   });
 
   it('keeps the whole vortex where the text shields are measured', () => {

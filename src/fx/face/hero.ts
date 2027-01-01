@@ -280,7 +280,7 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
   let styledHeight = -1;
   let look: FacePlacementLook | null = null;
   // How visible the page around the head is: 1, except during a page transition (P1.FX.14), when
-  // <main> fades into the vortex and the head must fade with it instead of popping off at the swap.
+  // <main> fades and the head must fade with it instead of popping off at the swap.
   let contentOpacity = 1;
   const glow = createFaceGlow();
   scene.add(glow.mesh);

@@ -1,8 +1,8 @@
 // The particle page transition (P1.FX.14, prd.md §6.4, tech.md §7.1 step 6). On a client-side
-// navigation the vortex speeds up and pulls to the centre (`transition-out`) while the old page
-// shrinks into it and fades; the new page is swapped in without the browser's View Transition
-// (which would freeze the canvas inside a snapshot), then the vortex lets go (`transition-in`) and
-// the new page grows back out of it. Afterwards the vortex settles into the page's own state
+// navigation the particles fade out where they are (`transition-out`, src/fx/vortex/orbit.ts) while
+// the old page shrinks and fades; the new page is swapped in without the browser's View Transition
+// (which would freeze the canvas inside a snapshot), then the particles of the new page fade in
+// (`transition-in`) while it grows back. Afterwards the FX settles into the page's own state
 // (`data-fx-state` on <main>, `idle` by default).
 //
 // Timing: out 300 ms + in 350 ms = 650 ms (TRANSITION_TWEENS, within the 700 ms of prd.md §6.4).
@@ -20,14 +20,14 @@ import { EASINGS, TRANSITION_TWEENS, parseFxState } from '../core/state';
 /** The longest navigation ever waits on the out animation (prd.md P1.FX.14). */
 export const OUT_WAIT_MAX_MS = 350;
 
-/** Out and in durations of the page content, the same as the vortex tweens so both end together. */
+/** Out and in durations of the page content, the same as the particle tweens so both end together. */
 export const CONTENT_OUT_MS = TRANSITION_TWEENS['transition-out'].duration * 1000;
 export const CONTENT_IN_MS = TRANSITION_TWEENS['transition-in'].duration * 1000;
 
 /** An exit can outlast its tween on a slow connection. Keep the page in view until the swap. */
 export const CONTENT_SWAP_OPACITY = 0.6;
 
-/** How far the old page shrinks into the vortex, and how big the new one starts. */
+/** How far the old page shrinks towards the middle of the screen, and how big the new one starts. */
 export const CONTENT_OUT_SCALE = 0.94;
 export const CONTENT_IN_SCALE = 1.03;
 
@@ -164,7 +164,7 @@ export function attachPageTransitions(deps: PageTransitionDeps): PageTransitions
       restore();
       return;
     }
-    // The browser's View Transition would show a frozen snapshot of the canvas; the vortex and the
+    // The browser's View Transition would show a frozen snapshot of the canvas; the particles and the
     // content animator carry the transition instead. Skipping rejects `ready` with an AbortError,
     // which is expected, so it is silenced first (as Astro does).
     const transition = (event as SwapEvent).viewTransition;
@@ -226,7 +226,7 @@ function contentElements(doc: Document): HTMLElement[] {
   );
 }
 
-/** The viewport centre in the element's own box, so it scales toward the vortex's eye. */
+/** The viewport centre in the element's own box, so the page scales around it. */
 function viewportOrigin(element: HTMLElement, view: Window): string {
   const box = element.getBoundingClientRect();
   const x = view.innerWidth / 2 - box.left;

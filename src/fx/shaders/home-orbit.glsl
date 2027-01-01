@@ -11,7 +11,7 @@
 // The pages other than Home draw one shape with the same pass (page-shapes.glsl, P5.UP.15). That is a
 // second program with PAGE_SHAPE defined, so each of the two compiles without the other's code.
 //
-// Uniforms: uOrbit (1 = Orbit, 0 = the simulation, for a route transition), uOrbitTime,
+// Uniforms: uOrbit (1 = Orbit, 0 = the simulation, only on the dev pages), uOrbitTime,
 //           uOrbitSize (viewport, CSS px), uOrbitMouse (px, z = strength), uOrbitGain (brightness
 //           for tiers with fewer particles), uFrames (centre and size of each section's anchor,
 //           CSS px), uFrom, uTo, uMix (the two sections on screen and the way between them),

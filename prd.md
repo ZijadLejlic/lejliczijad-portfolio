@@ -168,7 +168,7 @@ Hero → dugme "Meet me" → modal s intro videom (60–90 s) → CTA u modalu "
 - Isključen na touch uređajima, s `prefers-reduced-motion` i u poljima za unos (ostaje sistemski kursor). Sistemski kursor se nikad ne skriva nad tekstom koji se može selektovati.
 
 ### 6.4 Prelazi između stranica
-- Filmski prelaz kroz čestice: vortex se ubrza i "proguta" staru stranicu, pa se nova pojavi. Ukupno ≤ 700 ms; navigacija se nikad ne usporava zbog animacije (pre-fetch u pozadini).
+- Prelaz s česticama: oblik stare stranice se ugasi na mjestu, a oblik nove se pojavi i složi; stari vortex se ne vidi (P6.REF.27, [ADR-031](docs/adr/031-page-shapes.md)). Ukupno ≤ 700 ms; navigacija se nikad ne usporava zbog animacije (pre-fetch u pozadini).
 - Implementacija: Astro View Transitions + kontroler čestica. Fallback je kratki cross-fade, a uz reduced motion nema animacije.
 - Fokus se nakon navigacije premješta na `<h1>` nove stranice, a naslov se najavljuje screen readeru.
 
@@ -914,6 +914,10 @@ Svaka stranica usluge:
 
 - [x] **P6.REF.26** Global motion & transitions polish · Ko: A · Zavisi: P4.REF.18, P5.UP.04 · Gotovo kad: ujednačeni prelazi, sadržaj vidljiv pri brzom skrolu u oba smjera, Process na desktopu prati korake bez preskakanja, očuvan mobilni accordion, provjereni povratak, reduced motion i cleanup bez duplih listenera. (agent: Codex, 2027-01-01) · **Bilješka:** pri provjeri popravljeno: dupli klik usred prelaza više ne vraća staru stranicu na punu vidljivost, slika projekta na canvasu se zatamni zajedno sa stranicom, a naslov leta je pri štampi na svom mjestu. Provjereno: build, dotaknuti e2e u 4 browsera, na pravom GPU-u (Chromium) 375 i 1280 px: brzi skrol u oba smjera, koraci 1–5 i nazad, accordion, povratak, spora veza, reduced motion.
 
+- [x] **P6.REF.27** Prelaz stranica bez starog vortexa · Ko: A · Zavisi: P5.UP.15 · Gotovo kad: pri promjeni stranice stari oblik se ugasi na mjestu, a novi se složi; vortex se ne vidi ni u jednom kadru na 375 i 1280 px; [ADR-031](docs/adr/031-page-shapes.md) dopunjen. · Težina: laka · Opus 5.6, medium · (agent: claude, 2027-01-01) · Zijad odobrio prelaz na slikama prije i poslije (2027-01-01). · **Bilješka:** na pravom GPU-u (Chromium) praćen svaki kadar 8 prelaza na 375 i 1280 px, uključujući povratak i 404: nijedan ne crta stari vortex (ista provjera ga na staroj verziji nalazi u svakom prelazu).
+
+- [ ] **P6.REF.28** Ukloni simulaciju vortexa · Ko: A · Zavisi: P6.REF.27 · Gotovo kad: životni vijek čestice se računa u shaderu, a simulacija, njeni shaderi, polje miša, dev stranice i testovi koji služe samo njoj su obrisani; Home, oblici i 404 izgledaju isto prije i poslije. · Težina: teška · Opus 5.6, high
+
 ---
 
 ## 11. Rizici
@@ -1010,3 +1014,4 @@ Riješiti prije taska koji je naveden.
 | 2026-12-31 | Niže javne početne cijene: web aplikacije od €3,000 (bilo €6,000), poslovne web stranice od €1,250 (bilo €2,000), održavanje od €100 mjesečno ([ADR-033](docs/adr/033-lower-starting-prices.md)) | Zijad želi nekoliko manjih projekata uz posao; ulazna cijena aplikacije je bila visoka za prve klijente (P5.UP.27) |
 | 2026-12-31 | Početna, Work sa svim case studies, Services i Contact postoje i na bosanskom pod `/bs`; ostalo je samo na engleskom, bez automatskog preusmjeravanja ([ADR-034](docs/adr/034-bosnian-version.md)). Mijenja odluku "Samo EN" od 2026-11-23 | Provođenje plana od 2026-12-30 (P5.UP.25) |
 | 2027-01-01 | Work filter pripada svim isporučenim web kategorijama (P6.REF.21, [ADR-035](docs/adr/035-work-multi-category.md)); zamjenjuje pravilo primarnog tipa iz P4.REF.06 | Zijad odobrio rad na Tasku 21 u chatu; All bez duplikata, videi zasebno |
+| 2027-01-01 | Stari vortex se ne vidi ni u prelazu između stranica (P6.REF.27, dopuna [ADR-031](docs/adr/031-page-shapes.md)); zatim se uklanja i simulacija (P6.REF.28) | Zijad ga je vidio kao bag i odobrio uklanjanje u dva koraka |
