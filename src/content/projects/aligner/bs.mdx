@@ -1,0 +1,66 @@
+---
+title: 'Avicena Aligner: stranica za prozirne alignere'
+heading: 'Avicena Aligner: stranica za prozirne alignere'
+industry: Prozirni aligneri
+role: Dizajn i izrada
+cardDescription: Prozirni aligneri, objašnjenje terapije i upiti
+summary: Stranica za proizvođača prozirnih alignera iz Bosne i Hercegovine, s tokom terapije, odgovorima na česta pitanja i obrascem za upit.
+outcome: Stranica je objavljena, objašnjava kako prozirni aligneri rade, a pacijentima i ordinacijama daje jedno mjesto za slanje upita.
+callQuestion: Pokrećete novi proizvod ili terapiju?
+coverAlt: Početna stranica Avicena Aligner na računaru, s imenom brenda na svijetloplavoj pozadini pored modela zuba i prozirnog alignera.
+thumbAlt: Početna stranica Avicena Aligner s imenom brenda pored modela zuba s prozirnim alignerom.
+videos:
+  aligner-wear-time.mp4:
+    title: Zašto se aligneri nose svaki dan
+    description: 'Animirani video za Avicena Aligner: kako prozirni aligneri pomjeraju zube i šta se desi kad previše sati provedu u kutiji. Naracija je na bosanskom.'
+seo:
+  title: 'Avicena Aligner: stranica za prozirne alignere'
+  description: 'Studija slučaja: dizajnirao sam i izradio stranicu za Avicena Aligner, s vodičem kroz terapiju prozirnim alignerima korak po korak i obrascem za upit.'
+  keywords:
+    - web stranica za prozirne alignere
+    - web stranica za stomatološku ordinaciju
+    - landing page za ortodonciju
+    - Avicena Aligner
+---
+
+import BeforeAfter from '@/components/case-study/BeforeAfter.astro';
+import Gallery from '@/components/case-study/Gallery.astro';
+
+import guideDesktop from './guide-desktop.webp';
+import homeAfter from './home-after.webp';
+import homeBefore from './home-before.webp';
+import homeMobile from './home-mobile.webp';
+
+Avicena Aligner proizvodi prozirne alignere, folije izrađene po mjeri koje ispravljaju zube. Firmi je trebala stranica koja objašnjava kako aligneri rade, pokazuje kako se do njih dolazi i olakšava zakazivanje konsultacija.
+
+Dizajnirao sam i izradio novu stranicu. Vodič u pet poglavlja prati cijeli put, od prvog pregleda do gotovih alignera. Ispod njega su odgovori na česta pitanja, dio za stomatologe i jedan obrazac za upit, i za pacijente i za ordinacije. Stranica je objavljena u decembru 2026. na adresi [aligner.ba](https://aligner.ba).
+
+<BeforeAfter
+  caption="Prethodna stranica klijenta i nova stranica"
+  beforeLabel="Prethodna stranica"
+  afterLabel="Nova stranica"
+  before={{
+    src: homeBefore,
+    alt: 'Prethodna početna stranica Avicena Aligner: bijeli naslov preko tamne fotografije dvije ruke koje drže prozirne alignere u obliku srca.',
+  }}
+  after={{
+    src: homeAfter,
+    alt: 'Nova početna stranica Avicena Aligner: veliki naslov, kratak opis i dva dugmeta na svijetloplavoj pozadini, pored modela zuba s prozirnim alignerom.',
+  }}
+/>
+
+<Gallery
+  label="Ekrani stranice Avicena Aligner"
+  images={[
+    {
+      src: guideDesktop,
+      alt: 'Vodič na stranici Avicena Aligner, otvoren na poglavlju „3D plan“: plavi 3D model zuba, dugme za pokretanje, vremenska traka i kartice pet poglavlja.',
+      caption: 'Vodič, otvoren na poglavlju o 3D planu',
+    },
+    {
+      src: homeMobile,
+      alt: 'Početna stranica Avicena Aligner na mobitelu: naslov, kratak opis, model zuba s prozirnim alignerom i dva dugmeta.',
+      caption: 'Početna stranica na mobitelu',
+    },
+  ]}
+/>

@@ -1,5 +1,5 @@
 // Home Testimonials data (P1.HOME.08, prd.md §7.1). The quotes live in the testimonials collection
-// (verbatim, consent: true); this file only holds the copy around them and their order. No Clutch or
+// (verbatim, consent: true); this file only holds the copy around them and the pick for Home. No Clutch or
 // Google links yet: the profiles do not exist (P0.ACC.10–11).
 
 export const TESTIMONIALS_COPY = {
@@ -8,20 +8,21 @@ export const TESTIMONIALS_COPY = {
   label: 'Client testimonials',
 } as const;
 
-/** Keeps two quotes by the same person apart. Ids not listed here follow in id order. */
-export const HOME_TESTIMONIAL_ORDER: readonly string[] = [
+/**
+ * The quotes shown on Home, in this order (P5.UP.13). The others stay on their case studies.
+ */
+export const HOME_TESTIMONIAL_IDS: readonly string[] = [
   'avicena-owner',
-  'kp-bau-owner',
-  'rezervacija-owner',
   'karamujic-petrol-owner',
-  'aligner-owner',
   'limont-owner',
+  'rezervacija-owner',
 ];
 
-export function orderTestimonials<T extends { id: string }>(items: readonly T[]): T[] {
-  const rank = (id: string): number => {
-    const index = HOME_TESTIMONIAL_ORDER.indexOf(id);
-    return index === -1 ? HOME_TESTIMONIAL_ORDER.length : index;
-  };
-  return [...items].sort((a, b) => rank(a.id) - rank(b.id) || a.id.localeCompare(b.id));
+/** A listed id without an entry fails the build rather than silently shortening the row. */
+export function homeTestimonials<T extends { id: string }>(items: readonly T[]): T[] {
+  return HOME_TESTIMONIAL_IDS.map((id) => {
+    const item = items.find((entry) => entry.id === id);
+    if (!item) throw new Error(`Home testimonials: no entry with id "${id}".`);
+    return item;
+  });
 }

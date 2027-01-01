@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { builtLinks } from '@/components/layout/built-links';
 import { FOOTER_NAV, LEGAL_NAV, PRIMARY_NAV } from '@/data/nav';
 
-const hrefs = (files?: readonly string[]): string[] =>
-  builtLinks([...FOOTER_NAV, ...LEGAL_NAV], files).map((link) => link.href);
+const hrefs = (files?: readonly string[], hasPosts = true): string[] =>
+  builtLinks([...FOOTER_NAV, ...LEGAL_NAV], files, hasPosts).map((link) => link.href);
 
 describe('builtLinks', () => {
   it('shows Estimate instead of Blog in the primary navigation and preserves the footer', () => {
@@ -26,6 +26,7 @@ describe('builtLinks', () => {
       '/resume',
       '/faq',
       '/guide/web-app-cost',
+      '/contact',
     ]);
   });
 
@@ -34,6 +35,10 @@ describe('builtLinks', () => {
       '/work',
       '/blog',
     ]);
+  });
+
+  it('hides Blog until there is a published article', () => {
+    expect(hrefs(undefined, false)).not.toContain('/blog');
   });
 
   it('keeps every built page of this repo', () => {

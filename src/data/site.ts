@@ -3,6 +3,8 @@
 // them. Config files that repeat them (cloudflare.config.ts, .env.example, .dev.vars.example) are
 // kept in sync by tests/unit/data/site.test.ts.
 
+import { inLocale, type SiteLocale } from '../lib/i18n.ts';
+
 export type AvailabilityStatus = 'available' | 'limited' | 'booked';
 
 /** Month in `YYYY-MM` form, e.g. `2027-01`. */
@@ -68,32 +70,49 @@ export const site: Site = {
 /** `From` header for transactional email (tech.md §10); also the MAIL_FROM Worker var. */
 export const MAIL_FROM = `${site.name} <${site.email}>`;
 
-const MONTH_FORMAT = new Intl.DateTimeFormat('en-US', {
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
+/** Not from Intl: workerd, which renders the pages, has no Bosnian dates. */
+const MONTHS_BS = [
+  'januar',
+  'februar',
+  'mart',
+  'april',
+  'maj',
+  'juni',
+  'juli',
+  'august',
+  'septembar',
+  'oktobar',
+  'novembar',
+  'decembar',
+] as const;
 
-function formatMonth(month: YearMonth): string {
+function formatMonth(month: YearMonth, locale: SiteLocale): string {
   const [year, monthIndex] = month.split('-').map(Number);
   if (!year || !monthIndex || monthIndex < 1 || monthIndex > 12) {
     throw new Error(`Invalid availability month "${month}", expected YYYY-MM.`);
   }
-  return MONTH_FORMAT.format(new Date(Date.UTC(year, monthIndex - 1, 1)));
+  if (locale === 'bs') return `${MONTHS_BS[monthIndex - 1]} ${year}.`;
+  const format = new Intl.DateTimeFormat('en-US', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  return format.format(new Date(Date.UTC(year, monthIndex - 1, 1)));
 }
 
 /** Badge text (prd.md §6.7), e.g. "Available for new projects — January 2027". */
-export function availabilityLabel(availability: Availability): string {
+export function availabilityLabel(availability: Availability, locale: SiteLocale = 'en'): string {
+  const month = availability.from && formatMonth(availability.from, locale);
   switch (availability.status) {
-    case 'available':
-      return availability.from
-        ? `Available for new projects — ${formatMonth(availability.from)}`
-        : 'Available for new projects';
+    case 'available': {
+      const label = inLocale(locale, 'Available for new projects', 'Dostupan za nove projekte');
+      return month ? `${label} — ${month}` : label;
+    }
     case 'limited':
-      return 'Limited availability';
-    case 'booked':
-      return availability.from
-        ? `Fully booked until ${formatMonth(availability.from)}`
-        : 'Fully booked';
+      return inLocale(locale, 'Limited availability', 'Ograničena dostupnost');
+    case 'booked': {
+      const label = inLocale(locale, 'Fully booked', 'Popunjen');
+      return month ? `${label} ${inLocale(locale, 'until', 'do')} ${month}` : label;
+    }
   }
 }

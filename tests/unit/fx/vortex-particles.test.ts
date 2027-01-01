@@ -105,6 +105,57 @@ describe('createVortexParticles', () => {
     expect(particles.points.material.uniforms.uPixelRatio?.value).toBe(2);
   });
 
+  it('draws nothing at an intensity of 0', () => {
+    const simulation = fakeSimulation(SIMULATION_SIZE.low);
+    simulation.positionTexture = { isTexture: true } as unknown as Texture;
+    const particles = createVortexParticles({ simulation });
+    particles.update(1, 0);
+    expect(particles.ready).toBe(true);
+    expect(particles.points.visible).toBe(false);
+  });
+
+  it('switches to a program only once it has compiled, and compiles each once (P5.UP.15)', async () => {
+    const simulation = fakeSimulation(SIMULATION_SIZE.low);
+    simulation.positionTexture = { isTexture: true } as unknown as Texture;
+    const finish: (() => void)[] = [];
+    const compile = vi.fn(() => new Promise<void>((resolve) => finish.push(resolve)));
+    const particles = createVortexParticles({ simulation, compile });
+
+    expect(particles.use('page')).toBe(false);
+    expect(particles.use('page')).toBe(false);
+    expect(compile).toHaveBeenCalledTimes(1);
+    particles.update(1);
+    expect(particles.ready).toBe(false);
+    expect(particles.points.visible).toBe(false);
+
+    finish[0]?.();
+    await Promise.resolve();
+    expect(particles.use('page')).toBe(true);
+    expect(particles.ready).toBe(true);
+    expect(particles.points.material.defines).toEqual({ PAGE_SHAPE: 1 });
+    const { uniforms } = particles.points.material;
+
+    // The first way to Home: the page program stays on until the other one is there.
+    expect(particles.use('home')).toBe(false);
+    expect(particles.ready).toBe(true);
+    particles.prepare();
+    expect(compile).toHaveBeenCalledTimes(2);
+    finish[1]?.();
+    await Promise.resolve();
+    expect(particles.use('home')).toBe(true);
+    expect(particles.points.material.defines).toEqual({});
+    expect(particles.points.material.uniforms).toBe(uniforms);
+  });
+
+  it('does not wait for a program that cannot compile: three reports it when it draws', async () => {
+    const simulation = fakeSimulation(SIMULATION_SIZE.low);
+    const compile = () => Promise.reject(new Error('lost'));
+    const particles = createVortexParticles({ simulation, compile });
+    particles.use('home');
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(particles.use('home')).toBe(true);
+  });
+
   it('rebuilds the geometry when the simulation changes size', () => {
     const simulation = fakeSimulation(SIMULATION_SIZE.high);
     const particles = createVortexParticles({ simulation });

@@ -7,6 +7,7 @@ import type { HTMLAttributes } from 'astro/types';
 
 import Picture from '@/components/media/Picture.astro';
 import Icon from '@/components/ui/Icon.astro';
+import { inLocale, pageLocale } from '@/lib/i18n';
 import { subtitlesUrl, videoUrl } from '@/lib/video';
 
 import {
@@ -32,6 +33,9 @@ interface Props extends Omit<HTMLAttributes<'div'>, 'title'> {
 
 const { file, title, poster, aspect, subtitles, class: className, ...rest } = Astro.props;
 const id = file.replace(/\.mp4$/, '');
+const locale = pageLocale(Astro.url.pathname);
+// The clients' videos are in Bosnian, so a Bosnian page offers the English subtitles but keeps them off.
+const subtitlesOn = locale === 'en';
 const isPortrait = aspect === 'portrait';
 ---
 
@@ -58,7 +62,13 @@ const isPortrait = aspect === 'portrait';
     {...{ [VIDEO_PLAYER_SRC_ATTR]: videoUrl(file), [VIDEO_PLAYER_NAME_ATTR]: title }}
   >
     {subtitles && (
-      <track kind="subtitles" src={subtitlesUrl(subtitles)} srclang="en" label="English" default />
+      <track
+        kind="subtitles"
+        src={subtitlesUrl(subtitles)}
+        srclang="en"
+        label="English"
+        default={subtitlesOn}
+      />
     )}
   </video>
   <button
@@ -71,7 +81,9 @@ const isPortrait = aspect === 'portrait';
     <span class="video-player__button" aria-hidden="true">
       <Icon name="play" />
     </span>
-    <span class="video-player__label">Play video: {title}</span>
+    <span class="video-player__label">
+      {inLocale(locale, 'Play video', 'Pustite video')}: {title}
+    </span>
   </button>
   <noscript>
     {/* eslint-disable-next-line astro/jsx-a11y/media-has-caption */}
@@ -89,7 +101,7 @@ const isPortrait = aspect === 'portrait';
           src={subtitlesUrl(subtitles)}
           srclang="en"
           label="English"
-          default
+          default={subtitlesOn}
         />
       )}
     </video>

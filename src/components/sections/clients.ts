@@ -4,6 +4,7 @@
 import type { ImageMetadata } from 'astro';
 
 import { caseStudyPath } from '@/layouts/case-study';
+import type { SiteLocale } from '@/lib/i18n';
 
 export const CLIENTS_COPY = {
   title: 'Who I build for',
@@ -53,6 +54,7 @@ export function clientLogoSize({ width, height }: Pick<ImageMetadata, 'width' | 
 export function ringClients<T extends ClientLogo>(
   clients: readonly T[],
   published: ReadonlySet<string>,
+  locale: SiteLocale = 'en',
 ): (T & { href?: string })[] {
   const ids = clients.map((client) => client.id).sort();
   if (ids.join() !== [...CLIENT_ORDER].sort().join() || ids.length !== CLIENT_PLACES) {
@@ -65,6 +67,6 @@ export function ringClients<T extends ClientLogo>(
     .sort((a, b) => CLIENT_ORDER.indexOf(a.id) - CLIENT_ORDER.indexOf(b.id))
     .map((client) => ({
       ...client,
-      ...(published.has(client.id) && { href: caseStudyPath(client.id) }),
+      ...(published.has(client.id) && { href: caseStudyPath(client.id, locale) }),
     }));
 }

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 390" role="img" aria-labelledby="limont-arch-bs-title limont-arch-bs-desc">
+  <title id="limont-arch-bs-title">Arhitektura sistema Limont</title>
+  <desc id="limont-arch-bs-desc">Kupci otvaraju javnu web stranicu, a kancelarija interni sistem. Oboje su dijelovi jedne Next.js aplikacije na Vercelu. Web stranica šalje upite emailom preko Resenda, a priložene fotografije čuva u Vercel Blobu. Interni sistem čuva klijente i dokumente u PostgreSQL bazi na Supabaseu i sam pravi PDF dokumente.</desc>
+  <defs>
+    <marker id="limont-arch-bs-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path class="arch-arrowhead" d="M0 0L10 5L0 10z" />
+    </marker>
+  </defs>
+
+  <rect class="arch-group" x="190" y="30" width="200" height="330" rx="16" />
+  <text class="arch-group-label" x="208" y="60">Next.js app</text>
+
+  <path class="arch-edge" d="M140 125H205" marker-end="url(#limont-arch-bs-arrow)" />
+  <path class="arch-edge" d="M140 285H205" marker-end="url(#limont-arch-bs-arrow)" />
+  <path class="arch-edge" d="M375 105H410V75H455" marker-end="url(#limont-arch-bs-arrow)" />
+  <path class="arch-edge" d="M375 145H410V175H455" marker-end="url(#limont-arch-bs-arrow)" />
+  <path class="arch-edge" d="M375 285H455" marker-end="url(#limont-arch-bs-arrow)" />
+
+  <rect class="arch-node" x="10" y="85" width="130" height="80" rx="10" />
+  <text class="arch-label" x="75" y="121" text-anchor="middle">Kupci</text>
+  <text class="arch-sublabel" x="75" y="143" text-anchor="middle">Browser</text>
+
+  <rect class="arch-node" x="10" y="245" width="130" height="80" rx="10" />
+  <text class="arch-label" x="75" y="281" text-anchor="middle">Kancelarija</text>
+  <text class="arch-sublabel" x="75" y="303" text-anchor="middle">S prijavom</text>
+
+  <rect class="arch-node arch-node--accent" x="205" y="80" width="170" height="90" rx="10" />
+  <text class="arch-label" x="290" y="121" text-anchor="middle">Web stranica</text>
+  <text class="arch-sublabel" x="290" y="143" text-anchor="middle">Zahtjevi za ponudu</text>
+
+  <rect class="arch-node arch-node--accent" x="205" y="240" width="170" height="90" rx="10" />
+  <text class="arch-label" x="290" y="281" text-anchor="middle">Interni sistem</text>
+  <text class="arch-sublabel" x="290" y="303" text-anchor="middle">Dokumenti, PDF</text>
+
+  <rect class="arch-node arch-node--external" x="455" y="40" width="165" height="70" rx="10" />
+  <text class="arch-label" x="537" y="71" text-anchor="middle">Resend</text>
+  <text class="arch-sublabel" x="537" y="93" text-anchor="middle">Upiti emailom</text>
+
+  <rect class="arch-node arch-node--external" x="455" y="140" width="165" height="70" rx="10" />
+  <text class="arch-label" x="537" y="171" text-anchor="middle">Vercel Blob</text>
+  <text class="arch-sublabel" x="537" y="193" text-anchor="middle">Fotografije upita</text>
+
+  <rect class="arch-node arch-node--external" x="455" y="250" width="165" height="70" rx="10" />
+  <text class="arch-label" x="537" y="281" text-anchor="middle">Supabase</text>
+  <text class="arch-sublabel" x="537" y="303" text-anchor="middle">PostgreSQL</text>
+</svg>

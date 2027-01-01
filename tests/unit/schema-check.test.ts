@@ -81,6 +81,11 @@ describe('graphProblems', () => {
 });
 
 describe('expectedTypes', () => {
+  it('asks the same of a Bosnian page as of the English one', () => {
+    expect(expectedTypes('/bs')).toEqual(expectedTypes('/'));
+    expect(expectedTypes('/bs/work/avicena')).toEqual(expectedTypes('/work/avicena'));
+  });
+
   it('asks for BlogPosting on articles, not on listing or tag pages', () => {
     const wantsPost = (route: string): boolean =>
       expectedTypes(route).flat().includes('BlogPosting');

@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -46,6 +49,28 @@ describe('assertCaseStudySections', () => {
     );
     const swapped = [REQUIRED[1], REQUIRED[0], ...REQUIRED.slice(2)].filter((h) => h !== undefined);
     expect(() => assertCaseStudySections(swapped, FILE)).toThrow(/out of order/);
+  });
+});
+
+describe('sections that open on click (P5.UP.11)', () => {
+  const PROJECTS = 'src/content/projects';
+  const full = readdirSync(PROJECTS, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map(({ name: slug }) => ({
+      slug,
+      mdx: readFileSync(join(PROJECTS, slug, 'index.mdx'), 'utf8'),
+    }))
+    .filter(({ mdx }) => /^format: full$/m.test(mdx));
+
+  it('finds the full case studies', () => {
+    expect(full.length).toBeGreaterThan(0);
+  });
+
+  it.each(full)('$slug keeps Architecture and Process in Details', ({ mdx }) => {
+    const collapsed = [
+      ...mdx.matchAll(/<Details>\s*<Fragment slot="heading">\s*## (.+?)\s*<\/Fragment>/g),
+    ].map((match) => match[1]);
+    expect(collapsed).toEqual(['Architecture', 'Process']);
   });
 });
 

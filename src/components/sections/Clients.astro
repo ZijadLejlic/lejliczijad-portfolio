@@ -15,6 +15,8 @@ import { getCollection } from 'astro:content';
 import Picture from '@/components/media/Picture.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Section from '@/components/ui/Section.astro';
+import { CLIENTS_COPY_BS } from '@/i18n/bs/home';
+import { inLocale, pageLocale } from '@/lib/i18n';
 import { revealAttributes } from '@/lib/motion';
 
 import { CLIENTS_COPY, clientLogoSize, ringClients } from './clients';
@@ -24,9 +26,12 @@ interface Props {
   published: readonly string[];
 }
 
+const locale = pageLocale(Astro.url.pathname);
+const copy = inLocale(locale, CLIENTS_COPY, CLIENTS_COPY_BS);
 const clients = ringClients(
   (await getCollection('clients')).map((entry) => entry.data),
   new Set(Astro.props.published),
+  locale,
 );
 ---
 
@@ -34,11 +39,11 @@ const clients = ringClients(
   <div class="ring" data-orbit="clients">
     <div class="copy">
       <Heading level={2} id="clients-title" {...revealAttributes('words')}>
-        {CLIENTS_COPY.title}
+        {copy.title}
       </Heading>
     </div>
     {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list" (see Stack). */}
-    <ul role="list" aria-label={CLIENTS_COPY.label}>
+    <ul role="list" aria-label={copy.label}>
       {clients.map(({ name, logo, href }) => {
         const Tag = href ? 'a' : 'span';
         return (

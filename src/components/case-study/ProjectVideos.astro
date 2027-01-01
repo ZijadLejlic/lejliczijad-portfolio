@@ -6,6 +6,7 @@ import Heading from '@/components/ui/Heading.astro';
 import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
+import { inLocale, pageLocale } from '@/lib/i18n';
 
 type ProjectVideo = NonNullable<CollectionEntry<'projects'>['data']['videos']>[number];
 
@@ -14,13 +15,16 @@ interface Props {
 }
 
 const { videos } = Astro.props;
+const locale = pageLocale(Astro.url.pathname);
 ---
 
 {videos.length > 0 && (
   <Section spacing="compact" aria-labelledby="case-study-videos-title">
     <Stack gap={5}>
       <Heading level={2} id="case-study-videos-title">
-        {videos.length === 1 ? 'Project video' : 'Project videos'}
+        {videos.length === 1
+          ? inLocale(locale, 'Project video', 'Video za projekat')
+          : inLocale(locale, 'Project videos', 'Videi za projekat')}
       </Heading>
       <div class:list={['project-videos', { 'project-videos--multiple': videos.length > 1 }]}>
         {videos.map((video) => (

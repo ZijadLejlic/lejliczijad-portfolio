@@ -14,18 +14,16 @@ import Container from '@/components/ui/Container.astro';
 import Icon from '@/components/ui/Icon.astro';
 import Link from '@/components/ui/Link.astro';
 import { MODAL_CLOSE_ATTR, modalTriggerAttributes } from '@/components/ui/modal';
-import { HEADER_CTA, MOBILE_NAV_LABEL, PRIMARY_NAV } from '@/data/nav';
+import { bookCallAttrs } from '@/components/sections/cal-embed';
+import { headerCta, navLabels, primaryNav } from '@/data/nav';
 import { trackAttributes } from '@/lib/analytics';
 import { site } from '@/data/site';
+import { inLocale, localHref, pageLocale } from '@/lib/i18n';
 
 import { builtLinks } from './built-links';
 import { navCurrent } from './header';
-import {
-  MOBILE_MENU_CLOSE_LABEL,
-  MOBILE_MENU_ID,
-  MOBILE_MENU_LABEL,
-  MOBILE_MENU_OPEN_LABEL,
-} from './mobile-menu';
+import LanguageSwitch from './LanguageSwitch.astro';
+import { MOBILE_MENU_ID, mobileMenuLabels } from './mobile-menu';
 import '@/styles/modal.css';
 
 interface Props {
@@ -34,26 +32,30 @@ interface Props {
 }
 
 const { path } = Astro.props;
+const locale = pageLocale(Astro.url.pathname);
+const cta = headerCta(locale);
+const labels = mobileMenuLabels(locale);
+const home = localHref('/', locale);
 ---
 
 <button
   type="button"
   class="mobile-menu-toggle"
-  aria-label={MOBILE_MENU_OPEN_LABEL}
+  aria-label={labels.open}
   aria-expanded="false"
   {...modalTriggerAttributes(MOBILE_MENU_ID)}
 >
   <Icon name="menu" size="md" />
 </button>
 
-<dialog id={MOBILE_MENU_ID} class="mobile-menu" aria-label={MOBILE_MENU_LABEL} data-motion="fade">
+<dialog id={MOBILE_MENU_ID} class="mobile-menu" aria-label={labels.menu} data-motion="fade">
   <div class="mobile-menu__panel">
     <Container class="mobile-menu__bar">
       <a
         class="mobile-menu__logo"
-        href="/"
-        aria-label={`${site.name}, home`}
-        aria-current={navCurrent(path, '/')}
+        href={home}
+        aria-label={`${site.name}, ${inLocale(locale, 'home', 'početna')}`}
+        aria-current={navCurrent(path, home)}
         data-astro-prefetch="hover"
       >
         {site.name}
@@ -61,7 +63,7 @@ const { path } = Astro.props;
       <button
         type="button"
         class="mobile-menu__close"
-        aria-label={MOBILE_MENU_CLOSE_LABEL}
+        aria-label={labels.close}
         {...{ [MODAL_CLOSE_ATTR]: '' }}
       >
         <Icon name="x" size="md" />
@@ -69,12 +71,17 @@ const { path } = Astro.props;
     </Container>
 
     <Container class="mobile-menu__body">
-      <nav aria-label={MOBILE_NAV_LABEL}>
+      <nav aria-label={navLabels(locale).mobile}>
         {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list" (see Stack). */}
         <ul class="mobile-menu__list" role="list">
-          {builtLinks(PRIMARY_NAV).map((item) => (
+          {builtLinks(primaryNav(locale)).map((item) => (
             <li class="mobile-menu__item">
-              <Link variant="quiet" href={item.href} aria-current={navCurrent(path, item.href)}>
+              <Link
+                variant="quiet"
+                href={item.href}
+                hreflang={item.hreflang}
+                aria-current={navCurrent(path, item.href)}
+              >
                 {item.label}
               </Link>
             </li>
@@ -84,15 +91,20 @@ const { path } = Astro.props;
 
       <div class="mobile-menu__item mobile-menu__cta">
         <Button
-          href={HEADER_CTA.href}
+          href={cta.href}
+          {...bookCallAttrs(locale)}
           size="lg"
           block
           data-astro-prefetch="hover"
           {...trackAttributes('cta_book_call_click', { location: 'menu' })}
         >
-          {HEADER_CTA.label}
+          {cta.label}
         </Button>
         <AvailabilityBadge />
+        <div class="mobile-menu__language">
+          <Icon name="globe" size="sm" />
+          <LanguageSwitch path={path} />
+        </div>
       </div>
     </Container>
   </div>
@@ -279,6 +291,19 @@ const { path } = Astro.props;
 
   .mobile-menu__cta :global(.button) {
     align-self: stretch;
+  }
+
+  .mobile-menu__language {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    color: var(--color-text-muted);
+  }
+
+  .mobile-menu__language :global(.link) {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--control-height-md);
   }
 
   .mobile-menu__item:nth-child(1) {

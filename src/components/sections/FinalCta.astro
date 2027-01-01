@@ -6,8 +6,11 @@ import Heading from '@/components/ui/Heading.astro';
 import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
-import { HEADER_CTA } from '@/data/nav';
+import { headerCta } from '@/data/nav';
+import { bookCallAttrs } from '@/components/sections/cal-embed';
 import { trackAttributes } from '@/lib/analytics';
+import { FINAL_CTA_COPY_BS } from '@/i18n/bs/home';
+import { inLocale, localLink, pageLocale } from '@/lib/i18n';
 import { revealAttributes } from '@/lib/motion';
 
 import { ESTIMATE_PATH, FINAL_CTA_COPY, estimatePageExists } from './final-cta';
@@ -17,6 +20,10 @@ interface Props {
   showEstimate?: boolean;
 }
 const { orbit, showEstimate = !orbit } = Astro.props;
+const locale = pageLocale(Astro.url.pathname);
+const cta = headerCta(locale);
+const copy = inLocale(locale, FINAL_CTA_COPY, FINAL_CTA_COPY_BS);
+const estimate = localLink({ label: copy.estimateLabel, href: ESTIMATE_PATH }, locale);
 const hasEstimate = estimatePageExists(Object.keys(import.meta.glob('/src/pages/**/*.astro')));
 ---
 
@@ -28,22 +35,29 @@ const hasEstimate = estimatePageExists(Object.keys(import.meta.glob('/src/pages/
       id="final-cta-title"
       {...revealAttributes('words')}
     >
-      {FINAL_CTA_COPY.title}
+      {copy.title}
     </Heading>
     <Text size="lead" tone="muted" shield="muted" measure>
-      {orbit ? FINAL_CTA_COPY.homeLead : FINAL_CTA_COPY.lead}
+      {orbit ? copy.homeLead : copy.lead}
     </Text>
     <div class:list={['final-cta__actions', orbit && 'final-cta__actions--orbit']}>
       <Button
-        href={HEADER_CTA.href}
+        href={cta.href}
+        {...bookCallAttrs(locale)}
         magnetic
         {...trackAttributes('cta_book_call_click', { location: 'final-cta' })}
       >
-        {HEADER_CTA.label}
+        {cta.label}
       </Button>
       {showEstimate && hasEstimate && (
-        <Button href={ESTIMATE_PATH} variant="secondary" magnetic data-final-cta-estimate>
-          {FINAL_CTA_COPY.estimateLabel}
+        <Button
+          href={estimate.href}
+          hreflang={estimate.hreflang}
+          variant="secondary"
+          magnetic
+          data-final-cta-estimate
+        >
+          {estimate.label}
         </Button>
       )}
     </div>

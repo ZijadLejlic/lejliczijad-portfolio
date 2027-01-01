@@ -88,7 +88,7 @@ describe('webSite', () => {
       name: site.name,
       url: `${ORIGIN}/`,
       description: 'Portfolio',
-      inLanguage: 'en-US',
+      inLanguage: ['en-US', 'bs-BA'],
       publisher: { '@id': SCHEMA_IDS.person },
     });
   });

@@ -8,28 +8,49 @@ import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
 import { site } from '@/data/site';
-import { ABOUT_COPY, ABOUT_PATH, ABOUT_TEASER, careerLink } from '@/layouts/about';
+import { ABOUT_TEASER_BS } from '@/i18n/bs/home';
+import { ABOUT_COPY, ABOUT_PATH, ABOUT_TEASER, RESUME_PATH, careerLink } from '@/layouts/about';
+import { inLocale, localLink, pageLocale } from '@/lib/i18n';
 
-const career = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro')));
+const locale = pageLocale(Astro.url.pathname);
+const copy = inLocale(locale, ABOUT_TEASER, ABOUT_TEASER_BS);
+const about = localLink({ label: copy.aboutLabel, href: ABOUT_PATH }, locale);
+const careerPage = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro')));
+const career = localLink(
+  {
+    href: careerPage.href,
+    label: inLocale(
+      locale,
+      careerPage.label,
+      careerPage.href === RESUME_PATH ? 'Pogledajte CV' : 'Pogledajte iskustvo',
+    ),
+  },
+  locale,
+);
+const portraitAlt = inLocale(
+  locale,
+  ABOUT_COPY.portraitAlt,
+  'Zijad Lejlić s blagim osmijehom, kratkom tamnom kosom i bradom, u bijeloj majici',
+);
 ---
 
 <Section spacing="compact" aria-labelledby="about-teaser-title">
   <div class="about-teaser">
     <div class="about-teaser__portrait">
-      <Picture src={portrait} alt={ABOUT_COPY.portraitAlt} width={192} height={192} />
+      <Picture src={portrait} alt={portraitAlt} width={192} height={192} />
     </div>
     <Stack gap={3} align="start">
       <Heading level={2} size="h3" id="about-teaser-title" shield={false}>
-        {ABOUT_TEASER.title}
+        {copy.title}
       </Heading>
       <Text tone="muted" measure shield={false}>
-        {ABOUT_TEASER.lead}
+        {copy.lead}
       </Text>
       <div class="about-teaser__links">
-        <Button href={ABOUT_PATH} variant="secondary">
-          {ABOUT_TEASER.aboutLabel}
+        <Button href={about.href} hreflang={about.hreflang} variant="secondary">
+          {about.label}
         </Button>
-        <Link href={career.href} shield={false}>
+        <Link href={career.href} hreflang={career.hreflang} shield={false}>
           {career.label}
         </Link>
         {site.social.github && (

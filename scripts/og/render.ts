@@ -24,6 +24,8 @@ export interface OgCard {
   template: OgTemplate;
   title: string;
   description?: string;
+  /** Root-relative page path; its locale picks the language of the label. */
+  page?: string;
 }
 
 /** Colours from src/styles/tokens.css (a unit test keeps them equal). */
@@ -171,7 +173,10 @@ export function ogElement(card: OgCard): Node {
         box(label, domain),
       ]),
       box({ display: 'flex', flexDirection: 'column', maxWidth: 820 }, [
-        box({ ...label, color: OG_COLORS.accent, marginBottom: 20 }, ogEyebrow(card.template)),
+        box(
+          { ...label, color: OG_COLORS.accent, marginBottom: 20 },
+          ogEyebrow(card.template, card.page),
+        ),
         box(
           {
             fontFamily: 'Clash Display',

@@ -4,15 +4,20 @@ import {
   DEFAULT_LOCALE,
   ENABLED_LOCALES,
   hreflangAlternates,
+  inLocale,
   isLocale,
+  localHref,
+  localLink,
   localePath,
+  pageLocale,
   splitLocale,
+  switchPath,
 } from '@/lib/i18n';
 
 describe('locale config', () => {
-  it('is English only for now, with the default locale first', () => {
+  it('publishes English and Bosnian, with the default locale first', () => {
     expect(DEFAULT_LOCALE).toBe('en');
-    expect(ENABLED_LOCALES).toEqual(['en']);
+    expect(ENABLED_LOCALES).toEqual(['en', 'bs']);
   });
 
   it('knows the prepared locales', () => {
@@ -41,9 +46,64 @@ describe('localePath / splitLocale', () => {
   });
 });
 
+describe('pages in two languages (P5.UP.25)', () => {
+  it('reads the locale from the request path, also as the build passes it', () => {
+    expect(pageLocale('/bs')).toBe('bs');
+    expect(pageLocale('/bs.html')).toBe('bs');
+    expect(pageLocale('/bs/work/avicena.html')).toBe('bs');
+    expect(pageLocale('/')).toBe('en');
+    expect(pageLocale('/work')).toBe('en');
+  });
+
+  it('keeps a visitor in their language where the page exists in it', () => {
+    expect(localHref('/work/avicena', 'bs')).toBe('/bs/work/avicena');
+    expect(localHref('/work#videos', 'bs')).toBe('/bs/work#videos');
+    expect(localHref('/about', 'bs')).toBe('/about');
+    expect(localHref('/work', 'en')).toBe('/work');
+    expect(localHref('https://cal.com/x', 'bs')).toBe('https://cal.com/x');
+    expect(localHref('#selected-work', 'bs')).toBe('#selected-work');
+  });
+
+  it('marks links that lead to an English page, and only those', () => {
+    expect(localLink({ label: 'O meni', href: '/about' }, 'bs')).toEqual({
+      label: 'O meni (EN)',
+      href: '/about',
+      hreflang: 'en',
+    });
+    expect(localLink({ label: 'Radovi', href: '/work' }, 'bs')).toEqual({
+      label: 'Radovi',
+      href: '/bs/work',
+    });
+    expect(localLink({ label: 'About', href: '/about' }, 'en')).toEqual({
+      label: 'About',
+      href: '/about',
+    });
+  });
+
+  it('switches to the same page, or to Home when it has no translation', () => {
+    expect(switchPath('/work/avicena', 'bs')).toBe('/bs/work/avicena');
+    expect(switchPath('/bs/work/avicena', 'en')).toBe('/work/avicena');
+    expect(switchPath('/bs', 'en')).toBe('/');
+    expect(switchPath('/about', 'bs')).toBe('/bs');
+  });
+
+  it('picks the text of the locale', () => {
+    expect(inLocale('en', 'Work', 'Radovi')).toBe('Work');
+    expect(inLocale('bs', 'Work', 'Radovi')).toBe('Radovi');
+  });
+});
+
 describe('hreflangAlternates', () => {
-  it('emits only x-default for one locale', () => {
-    expect(hreflangAlternates('/work')).toEqual([{ hreflang: 'x-default', path: '/work' }]);
+  it('emits only x-default for a page that is only in English', () => {
+    expect(hreflangAlternates('/about')).toEqual([{ hreflang: 'x-default', path: '/about' }]);
+  });
+
+  it('follows the translated pages by default, case studies included', () => {
+    expect(hreflangAlternates('/work/avicena').map(({ path }) => path)).toEqual([
+      '/work/avicena',
+      '/bs/work/avicena',
+      '/work/avicena',
+    ]);
   });
 
   it('emits all available locales plus x-default for several', () => {

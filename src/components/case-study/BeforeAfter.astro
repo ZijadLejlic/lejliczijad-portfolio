@@ -10,6 +10,7 @@
 import { FULL_WIDTH_SIZES, FULL_WIDTH_WIDTHS } from '@/components/media/picture';
 import Picture from '@/components/media/Picture.astro';
 import Icon from '@/components/ui/Icon.astro';
+import { inLocale, pageLocale } from '@/lib/i18n';
 
 import {
   AFTER_LABEL_ATTR,
@@ -38,9 +39,10 @@ interface Props {
 }
 
 const { before, after, caption } = Astro.props;
+const locale = pageLocale(Astro.url.pathname);
 const [beforeLabel, afterLabel] = validateLabels(
-  Astro.props.beforeLabel ?? 'Before',
-  Astro.props.afterLabel ?? 'After',
+  Astro.props.beforeLabel ?? inLocale(locale, 'Before', 'Prije'),
+  Astro.props.afterLabel ?? inLocale(locale, 'After', 'Poslije'),
 );
 const captionId = beforeAfterCaptionId(caption);
 const sides = [
@@ -80,7 +82,7 @@ const handleAttributes = {
         class="before-after__handle"
         role="slider"
         tabindex="0"
-        aria-label={handleLabel(beforeLabel, afterLabel)}
+        aria-label={handleLabel(beforeLabel, afterLabel, locale)}
         aria-describedby={captionId}
         aria-orientation="horizontal"
         aria-valuemin={POSITION_MIN}

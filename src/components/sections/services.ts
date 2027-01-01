@@ -7,7 +7,9 @@
 // `src/pages` (`servicesPageExists()`) the cards are plain.
 
 import type { IconName } from '@/components/ui/icons';
+import { SERVICE_TEXTS_BS } from '@/i18n/bs/services';
 import { servicePath } from '@/layouts/service';
+import { inLocale, type SiteLocale } from '@/lib/i18n';
 import { pageExists } from '@/lib/seo/llms-txt';
 
 export type ServiceSlug =
@@ -27,13 +29,17 @@ export interface HomeService {
   tier: 'main' | 'additional';
   /** Decorative; drawn by service-icons-controller.ts (P1.HOME.14). */
   icon: IconName;
+  /** Starting price in whole euros, shown on the two main cards (P5.UP.07). */
+  fromPrice?: number;
+  /** The published project shown on a main card. */
+  example?: { slug: string; label: string };
 }
 
 export const SERVICES_COPY = {
   eyebrow: 'Services',
   title: 'What I can build for you',
-  mainLabel: 'Core services',
-  additionalLabel: 'Additional services',
+  alsoLabel: 'Also available',
+  exampleLabel: 'Example:',
   linkLabel: 'View service details',
 } as const;
 
@@ -46,6 +52,8 @@ export const HOME_SERVICES: readonly HomeService[] = [
     description: 'Manage orders, inventory, invoices and bookings in one place.',
     tier: 'main',
     icon: 'panels-top-left',
+    fromPrice: 3000,
+    example: { slug: 'avicena', label: 'Avicena clinic system' },
   },
   {
     slug: 'website-development',
@@ -53,6 +61,8 @@ export const HOME_SERVICES: readonly HomeService[] = [
     description: 'Show your products and services and give customers a way to get in touch.',
     tier: 'main',
     icon: 'globe',
+    fromPrice: 1250,
+    example: { slug: 'promax-home', label: 'Promax Home website' },
   },
   {
     slug: 'promo-videos',
@@ -83,6 +93,32 @@ export const HOME_SERVICES: readonly HomeService[] = [
     icon: 'sparkle',
   },
 ];
+
+/** `From €3,000` on a main card (P5.UP.07), `Od 3.000 €` in Bosnian. */
+export function fromPriceLabel(fromPrice: number, locale: SiteLocale = 'en'): string {
+  return inLocale(
+    locale,
+    `From €${fromPrice.toLocaleString('en-US')}`,
+    // Not toLocaleString: browsers and workerd ship without Bosnian number formats.
+    `Od ${String(fromPrice).replace(/\B(?=(\d{3})+$)/g, '.')} €`,
+  );
+}
+
+/** The offer in the language of the page; prices, icons and examples are the same in both. */
+export function homeServices(locale: SiteLocale): readonly HomeService[] {
+  if (locale === 'en') return HOME_SERVICES;
+  return HOME_SERVICES.map((service) => {
+    const { name, description, example } = SERVICE_TEXTS_BS[service.slug];
+    return {
+      ...service,
+      name,
+      description,
+      ...(service.example && {
+        example: { ...service.example, label: example ?? service.example.label },
+      }),
+    };
+  });
+}
 
 /** True once the /services page file exists (route files from `import.meta.glob`). */
 export function servicesPageExists(routeFiles: readonly string[]): boolean {

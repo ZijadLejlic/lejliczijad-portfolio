@@ -139,6 +139,12 @@ describe('autoTarget', () => {
 });
 
 describe('createFaceTurn', () => {
+  it('starts in the resting pose, the one of the still portrait (P5.UP.18)', () => {
+    const turn = createFaceTurn();
+    expect(turn.yaw).toBeCloseTo(FACE_TURN.REST_YAW_DEG * DEG);
+    expect(turn.pitch).toBe(0);
+  });
+
   it('carries the head from the idle sway to the pointer without a jump', () => {
     const turn = createFaceTurn();
     for (let t = 0; t < 3; t += FRAME) turn.step(autoTarget(t), FRAME);

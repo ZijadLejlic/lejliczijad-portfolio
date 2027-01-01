@@ -232,7 +232,7 @@ function fakeCompute(width: number, height: number, initError: string | null = n
   return fake;
 }
 
-function setup(options: { initError?: string } = {}) {
+function setup(options: { initError?: string; idle?: () => boolean } = {}) {
   const computes: FakeCompute[] = [];
   const deps: SimulationDeps = {
     createCompute: (width, height) => {
@@ -286,6 +286,7 @@ function setup(options: { initError?: string } = {}) {
     loop,
     quality: 'high',
     floatRenderTarget: 'half',
+    idle: options.idle,
     state,
     deps,
   });
@@ -349,6 +350,18 @@ describe('createVortexSimulation', () => {
     frame(0.016, 3.516);
     expect(computes[0]?.computeCalls).toBe(2);
     expect(simulation.steps).toBe(2);
+  });
+
+  it('rests while no particle is on screen (P5.UP.15)', async () => {
+    let idle = true;
+    const { simulation, frame } = setup({ idle: () => idle });
+    await simulation.ready;
+    frame(0.016);
+    expect(simulation.steps).toBe(0);
+    expect(simulation.positionTexture).not.toBeNull();
+    idle = false;
+    frame(0.016);
+    expect(simulation.steps).toBe(1);
   });
 
   it('writes state, delta and time into the shared uniforms of both passes', async () => {

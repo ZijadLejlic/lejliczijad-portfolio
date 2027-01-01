@@ -18,7 +18,10 @@ test.describe('Home final CTA', () => {
     const events = await page.evaluate(
       () => (window as unknown as { __events: unknown[] }).__events,
     );
-    expect(events).toEqual([{ event: 'cta_book_call_click', data: { location: 'final-cta' } }]);
+    expect(events).toEqual([
+      { event: 'cal_booking_opened', data: { call: 'intro' } },
+      { event: 'cta_book_call_click', data: { location: 'final-cta' } },
+    ]);
   });
 
   test('leads to the estimate calculator', async ({ page }) => {

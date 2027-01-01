@@ -24,6 +24,7 @@ export const DEMO_SHORT_SITE: Project = {
   cardDescription: 'Online shop information',
   summary: 'Demo summary of a small website project, shown under the title.',
   outcome: 'Demo result sentence for the summary card.',
+  callQuestion: 'Want to sell online?',
   cover: mobile,
   coverAlt: 'Demo shop home page on a phone',
   thumb: mobile,

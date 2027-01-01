@@ -1,0 +1,92 @@
+---
+// The short version of a full case study (P5.UP.11): problem, solution and result, with the call
+// button right below, so a reader can decide without scrolling through the whole story.
+import { bookCallAttrs } from '@/components/sections/cal-embed';
+import Button from '@/components/ui/Button.astro';
+import { headerCta } from '@/data/nav';
+import { caseStudyCallLabel } from '@/layouts/case-study';
+import { trackAttributes } from '@/lib/analytics';
+import { fxShieldAttributes } from '@/lib/fx-shield';
+import { inLocale, pageLocale } from '@/lib/i18n';
+
+interface Props {
+  problem: string;
+  solution: string;
+  result: string;
+}
+
+const { problem, solution, result } = Astro.props;
+const locale = pageLocale(Astro.url.pathname);
+const cta = headerCta(locale);
+---
+
+<div class="brief">
+  <dl class="brief__list">
+    <div class="brief__item" {...fxShieldAttributes('muted')}>
+      <dt>Problem</dt>
+      <dd>{problem}</dd>
+    </div>
+    <div class="brief__item" {...fxShieldAttributes('muted')}>
+      <dt>{inLocale(locale, 'Solution', 'Rješenje')}</dt>
+      <dd>{solution}</dd>
+    </div>
+    <div class="brief__item" {...fxShieldAttributes('muted')}>
+      <dt>{inLocale(locale, 'Result', 'Rezultat')}</dt>
+      <dd class="case-study__outcome">{result}</dd>
+    </div>
+  </dl>
+  <Button
+    href={cta.href}
+    {...bookCallAttrs(locale)}
+    magnetic
+    {...trackAttributes('cta_book_call_click', { location: 'case-study-brief' })}
+  >
+    {caseStudyCallLabel(locale)}
+  </Button>
+</div>
+
+<style>
+  .brief {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    align-items: flex-start;
+    inline-size: 100%;
+    margin-block-start: var(--space-3);
+  }
+
+  .brief__list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    inline-size: 100%;
+  }
+
+  @media (width >= 62em) {
+    .brief__list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-6);
+    }
+  }
+
+  .brief__item {
+    min-inline-size: 0;
+    max-inline-size: var(--measure-prose);
+  }
+
+  dt {
+    margin-block-end: var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    line-height: var(--leading-mono);
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-mono);
+  }
+
+  dd {
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    overflow-wrap: anywhere;
+  }
+</style>

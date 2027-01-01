@@ -3,17 +3,15 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '../fixtures/stable';
 
 import avicena from '../../src/content/testimonials/avicena-owner.json' with { type: 'json' };
-import kpBau from '../../src/content/testimonials/kp-bau-owner.json' with { type: 'json' };
 import rezervacija from '../../src/content/testimonials/rezervacija-owner.json' with { type: 'json' };
 import petrol from '../../src/content/testimonials/karamujic-petrol-owner.json' with { type: 'json' };
-import aligner from '../../src/content/testimonials/aligner-owner.json' with { type: 'json' };
 import limont from '../../src/content/testimonials/limont-owner.json' with { type: 'json' };
 
-const reviews = [avicena, kpBau, rezervacija, petrol, aligner, limont];
+const reviews = [avicena, petrol, limont, rezervacija];
 
-// Home Testimonials (P1.HOME.08): the published quotes, between Services and Process.
+// Home Testimonials (P1.HOME.08, P5.UP.13): the four picked quotes, between Services and Process.
 test.describe('Home testimonials', () => {
-  test('shows every approved translation first, with its verbatim original and project', async ({
+  test('shows four approved translations first, with its verbatim original and project', async ({
     page,
   }) => {
     await page.goto('/');
@@ -34,6 +32,19 @@ test.describe('Home testimonials', () => {
     }
   });
 
+  test('counts to four and steps with the buttons, without a scrollbar', async ({ page }) => {
+    await page.goto('/?fx=off');
+    const slider = page.locator('[data-testimonial-slider]');
+    await slider.scrollIntoViewIfNeeded();
+    const status = slider.getByRole('status');
+    await expect(status).toHaveText(/^Testimonials? 1(–\d)? of 4$/);
+    await expect(slider.locator('[data-testimonial-track]')).toHaveCSS('scrollbar-width', 'none');
+    const next = slider.getByRole('button', { name: 'Next testimonial' });
+    await next.focus();
+    await page.keyboard.press('Enter');
+    await expect(status).toHaveText(/^Testimonials? 2(–\d)? of 4$/);
+  });
+
   test('opens and closes the original on keyboard and keeps focus', async ({ page }) => {
     await page.goto('/');
     const slide = page.locator('[data-testimonial-slide]').first();
@@ -50,7 +61,7 @@ test.describe('Home testimonials', () => {
   test('scrolls the row when keyboard focus reaches a later project link', async ({ page }) => {
     await page.goto('/');
     const slider = page.locator('[data-testimonial-slider]');
-    const link = slider.getByRole('link', { name: 'View project: Limont' });
+    const link = slider.getByRole('link', { name: 'View project: Rezervacija.app' });
     await link.focus();
     await expect(link).toBeFocused();
     await expect

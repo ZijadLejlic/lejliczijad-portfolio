@@ -1,18 +1,15 @@
 ---
 // Services overview (P2.SRV.01). The cards come from the six services in the Home section; a card
-// links to its own page only when that page exists in the `services` collection.
+// links to its own page only when that page exists in the `services` collection. Also rendered in
+// Bosnian by src/pages/bs/services/index.astro.
 import { getCollection } from 'astro:content';
 
+import { publishedProjects } from '@/i18n/projects';
 import ServicesIndexLayout from '@/layouts/ServicesIndexLayout.astro';
-import { isPublished } from '@/layouts/case-study';
-import { isProduction } from '@/lib/deploy-env';
+import { pageLocale } from '@/lib/i18n';
 
 const publishedSlugs = new Set((await getCollection('services')).map((entry) => entry.id));
-const publishedProjects = new Set(
-  (await getCollection('projects', ({ data }) => isPublished(data, isProduction))).map(
-    (entry) => entry.id,
-  ),
-);
+const projects = await publishedProjects(pageLocale(Astro.url.pathname));
 ---
 
-<ServicesIndexLayout publishedSlugs={publishedSlugs} publishedProjects={publishedProjects} />
+<ServicesIndexLayout publishedSlugs={publishedSlugs} projects={projects} />

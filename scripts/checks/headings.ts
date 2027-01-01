@@ -15,15 +15,17 @@ import { fileURLToPath } from 'node:url';
 
 import { site } from '../../src/data/site.ts';
 import { DEV_PAGES } from '../../src/lib/dev-pages.ts';
+import { isSitemapPage } from '../../src/lib/seo/sitemap.ts';
 import { CLIENT_DIR } from './build-output.ts';
 
 /** Pages that are not content: no audit, and their links are not inbound links. */
 const EXCLUDED_PAGE = /^(404|_dev\/.*)$/;
 
-/** Preview-only routes of pages that are not published yet. */
-const UNPUBLISHED: ReadonlySet<string> = new Set(
-  DEV_PAGES.map((page) => page.pattern).filter((pattern) => !pattern.startsWith('/_dev/')),
-);
+/** Preview-only routes of pages that are not published yet, and the blog while it has no article. */
+const UNPUBLISHED: ReadonlySet<string> = new Set([
+  ...DEV_PAGES.map((page) => page.pattern).filter((pattern) => !pattern.startsWith('/_dev/')),
+  ...['/blog'].filter((route) => !isSitemapPage(`${site.url}${route}`)),
+]);
 
 /**
  * Every heading and link in one pass. Comments, scripts, styles and templates are matched as

@@ -33,10 +33,13 @@ const { Content, headings } = await render(entry);
 const testimonial = entry.data.testimonial
   ? (await getEntry(entry.data.testimonial))?.data
   : undefined;
+// A client has the same id as its case study (clients.ts).
+const client = await getEntry('clients', entry.id);
 ---
 
 <CaseStudyLayout
   project={entry.data}
+  logo={client?.data.logo}
   headings={headings}
   testimonial={testimonial}
   servicePages={servicePages}

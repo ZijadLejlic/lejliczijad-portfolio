@@ -39,6 +39,7 @@ const Tag = `h${level}` as const;
     font-size: var(--text-display);
     font-weight: var(--weight-semibold);
     line-height: var(--leading-display);
+    word-spacing: var(--word-spacing-display);
     letter-spacing: var(--tracking-display);
   }
 
@@ -46,18 +47,21 @@ const Tag = `h${level}` as const;
     font-size: var(--text-h1);
     font-weight: var(--weight-semibold);
     line-height: var(--leading-h1);
+    word-spacing: var(--word-spacing-h1);
     letter-spacing: var(--tracking-h1);
   }
 
   .heading--h2 {
     font-size: var(--text-h2);
     line-height: var(--leading-h2);
+    word-spacing: var(--word-spacing-h2);
     letter-spacing: var(--tracking-h2);
   }
 
   .heading--h3 {
     font-size: var(--text-h3);
     line-height: var(--leading-h3);
+    word-spacing: var(--word-spacing-h3);
     letter-spacing: var(--tracking-h3);
   }
 
@@ -66,6 +70,7 @@ const Tag = `h${level}` as const;
     font-family: var(--font-body);
     font-size: var(--text-body);
     line-height: var(--leading-body);
+    word-spacing: normal;
     letter-spacing: var(--tracking-body);
   }
 </style>

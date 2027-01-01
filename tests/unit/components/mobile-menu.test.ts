@@ -75,6 +75,7 @@ describe('MobileMenu', () => {
       '/',
       ...builtLinks(PRIMARY_NAV).map((item) => item.href),
       HEADER_CTA.href,
+      '/bs',
     ]);
     expect(html).toContain(`${site.name}, home`);
   });

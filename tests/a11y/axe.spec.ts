@@ -7,7 +7,8 @@ import { expect, test } from '../fixtures/stable';
 // gate stays on what actually blocks people.
 //
 // Add every new indexable page here (same list as tests/overflow/overflow.spec.ts). `/_dev/*`
-// pages are not covered. Case studies join with the first real project (P1.WORK.08).
+// pages are not covered. One page per template is enough: `avicena` stands for the full case
+// studies, `aligner` for the short ones and `web app service` for the service pages.
 const PAGES = [
   { name: 'home', path: '/' },
   { name: 'about', path: '/about' },
@@ -15,15 +16,29 @@ const PAGES = [
   { name: 'estimate', path: '/estimate' },
   { name: 'guide', path: '/guide/web-app-cost' },
   { name: 'work', path: '/work' },
+  { name: 'avicena', path: '/work/avicena' },
+  { name: 'aligner', path: '/work/aligner' },
+  { name: 'services', path: '/services' },
+  { name: 'web app service', path: '/services/web-app-development' },
+  { name: 'process', path: '/process' },
+  { name: 'faq', path: '/faq' },
   { name: 'lab', path: '/lab' },
   { name: 'lab experiment', path: '/lab/face-scan-explained' },
   { name: 'privacy', path: '/privacy' },
   { name: 'terms', path: '/terms' },
   { name: 'impressum', path: '/impressum' },
+  { name: 'home in Bosnian', path: '/bs' },
+  { name: 'contact in Bosnian', path: '/bs/contact' },
+  { name: 'services in Bosnian', path: '/bs/services' },
+  { name: 'work in Bosnian', path: '/bs/work' },
+  { name: 'avicena in Bosnian', path: '/bs/work/avicena' },
   { name: '404', path: '/this-page-does-not-exist' },
 ] as const;
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+// WCAG 2.5.3 (Label in Name): off by default in axe because it is marked experimental, but it is
+// what caught the Next project link, whose name left out its visible text (P5.UP.22).
+const EXTRA_RULES = { 'label-content-name-mismatch': { enabled: true } };
 // Decorative and `aria-hidden` on purpose: the giant 404 glyphs are an ornament (WCAG 1.4.3 exempts
 // pure decoration), their faint colour is the design, and the real message is in the heading.
 const DECORATIVE = ['.not-found__digits'];
@@ -35,6 +50,7 @@ for (const { name, path } of PAGES) {
     await page.waitForLoadState('load');
 
     const { violations } = await new AxeBuilder({ page })
+      .options({ rules: EXTRA_RULES })
       .withTags(WCAG_TAGS)
       .exclude(DECORATIVE)
       .analyze();

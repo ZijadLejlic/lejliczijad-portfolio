@@ -1,6 +1,6 @@
 // The hero head (P1.HOME.02, tech.md §7.1 step 5): draws face.bin inside the box of the page's face
-// anchor (`[data-fx-face]`, only the Home hero has one). The head loads the first time an anchor is
-// on the page, after the vortex already runs (so after LCP), and stays in memory for the visit; on
+// anchor (`[data-fx-face]`: the Home hero, and the page shape on About, P5.UP.15). The head loads
+// the first time an anchor is on the page, after the vortex already runs (so after LCP), and stays in memory for the visit; on
 // pages without an anchor it is just hidden.
 //
 // The canvas is fixed and the anchor scrolls with the page, so placing the head on the anchor's box
@@ -9,13 +9,15 @@
 // whenever the box changes size. The head turns towards the mouse, or sways slowly without one
 // (P1.FACE.07, turn.ts), and the points around the mouse scatter and spring back (P1.FACE.08,
 // scatter.ts). The back of the head comes apart into a stream of blue dust (P1.FACE.16, stream.ts),
-// which the vortex's own particles join (heroStream in home-orbit.glsl). The first time after a page
-// load the head is on screen, it forms out of that dust (P1.FACE.06, intro.ts); the anchor is `forming`
-// during the intro and `drawn` once the head is formed. While the hero scrolls away the whole head
-// joins the stream, and returns on the way up (P1.FACE.09, dissolve.ts); a fully dissolved head is
-// not drawn. A soft blue glow behind the head (glow.ts) comes and goes with it.
+// which the vortex's own particles join (heroStream in home-orbit.glsl). The first time after a
+// page load the head is on screen, it forms out of that dust (P1.FACE.06, intro.ts); the anchor is
+// `forming` during the intro and `drawn` once the head is formed. Where a still of the head already
+// stands (the Home hero, P5.UP.18) it starts formed and takes over from the still. While the hero
+// scrolls away the whole head joins the stream, and returns on the way up (P1.FACE.09,
+// dissolve.ts); a fully dissolved head is not drawn. A soft blue glow behind the head (glow.ts)
+// comes and goes with it.
 
-import type { PerspectiveCamera, Scene } from 'three';
+import type { Object3D, PerspectiveCamera, Scene } from 'three';
 
 import type { Quality } from '../core/capabilities';
 import type { PointerSnapshot } from '../core/input';
@@ -27,6 +29,7 @@ import {
   FACE_DRAWN,
   FACE_FADE_PROPERTY,
   FACE_FORMING,
+  FACE_STILL_ATTRIBUTE,
 } from './hero-anchor';
 import { createFaceDissolve, heroScrollProgress } from './dissolve';
 import { createFaceGlow } from './glow';
@@ -189,6 +192,14 @@ export interface HeroFaceOptions {
    * against the head (VortexParticles.setBehindHead) while it is there.
    */
   onShow?: (shown: boolean) => void;
+  /** Told once, in the first frame that can draw the head: a still of it can go. */
+  onReady?: () => void;
+  /**
+   * Compiles the programs of this object without blocking the page and resolves when it can draw
+   * (three's `compileAsync`). Without it the head compiles when it draws for the first time, which
+   * froze the page transition to About for 300 ms (P5.UP.22).
+   */
+  compile?: (object: Object3D) => Promise<unknown>;
   /** `?intro=on|off` (dev and tests). */
   introOverride?: IntroOverride;
   onError?: (error: unknown) => void;
@@ -241,7 +252,9 @@ export interface HeroFace {
 }
 
 export function attachHeroFace(options: HeroFaceOptions): HeroFace {
-  const { loop, scene, camera, quality, mobile, url, viewport, pointer, onShow, onError } = options;
+  const { loop, scene, camera, quality, mobile, url, viewport, pointer, onShow, onReady, onError } =
+    options;
+  const { compile } = options;
   const root = options.root ?? document;
   const intro = createFaceIntro({ override: options.introOverride ?? null });
   const turn = createFaceTurn();
@@ -265,6 +278,8 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
   const glow = createFaceGlow();
   scene.add(glow.mesh);
   let shown = false;
+  let ready = false;
+  let compiled = !compile;
 
   const show = (next: boolean): void => {
     if (face) face.points.visible = next;
@@ -291,6 +306,12 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
         face.points.rotation.order = 'YXZ';
         face.points.visible = false;
         scene.add(face.points);
+        if (!compile) return;
+        const done = (): void => {
+          compiled = true;
+        };
+        // A program that failed is reported by three when it draws; waiting for it would hide that.
+        Promise.all([compile(face.points), compile(glow.mesh)]).then(done, done);
       },
       // No head is fine: the vortex keeps running on its own.
       (error: unknown) => onError?.(error),
@@ -306,7 +327,11 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
         return;
       }
       if (!loading) load();
-      if (!face || !bounds) return;
+      if (!face || !bounds || !compiled) return;
+      if (!ready) {
+        ready = true;
+        onReady?.();
+      }
       // The intro runs on its own clock once started, also while the hero is scrolled away.
       intro.step(delta);
       const size = viewport();
@@ -330,8 +355,8 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
       }
       face.points.position.set(placement.x, placement.y, 0);
       face.points.scale.setScalar(placement.scale);
-      // The first frame on screen starts the intro (or `?intro=off` skips it).
-      intro.begin();
+      // The first frame on screen starts the intro, or skips it.
+      intro.begin(anchor.hasAttribute(FACE_STILL_ATTRIBUTE));
       const gone = headGone(intro.progress, scrolled);
       face.setGone(gone);
 

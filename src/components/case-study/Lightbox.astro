@@ -4,15 +4,22 @@
 // screenshot links lead to the image file.
 import Icon from '@/components/ui/Icon.astro';
 import { MODAL_BACKDROP_CLOSE_ATTR, MODAL_CLOSE_ATTR } from '@/components/ui/modal';
+import { inLocale, pageLocale } from '@/lib/i18n';
 import '@/styles/modal.css';
 
 import { LIGHTBOX_ID, LIGHTBOX_VIEW_ATTR } from './lightbox';
+
+const labels = inLocale(
+  pageLocale(Astro.url.pathname),
+  { dialog: 'Larger image', close: 'Close image', image: 'Image' },
+  { dialog: 'Uvećana slika', close: 'Zatvorite sliku', image: 'Slika' },
+);
 ---
 
 <dialog
   id={LIGHTBOX_ID}
   class="modal lightbox"
-  aria-label="Larger image"
+  aria-label={labels.dialog}
   data-motion="fade"
   {...{ [MODAL_BACKDROP_CLOSE_ATTR]: '' }}
 >
@@ -20,7 +27,7 @@ import { LIGHTBOX_ID, LIGHTBOX_VIEW_ATTR } from './lightbox';
     <button
       type="button"
       class="modal__close lightbox__close"
-      aria-label="Close image"
+      aria-label={labels.close}
       {...{ [MODAL_CLOSE_ATTR]: '' }}
     >
       <Icon name="x" size="md" />
@@ -29,7 +36,7 @@ import { LIGHTBOX_ID, LIGHTBOX_VIEW_ATTR } from './lightbox';
     <div
       class="lightbox__view"
       role="group"
-      aria-label="Image"
+      aria-label={labels.image}
       tabindex="0"
       {...{ [LIGHTBOX_VIEW_ATTR]: '' }}
     ></div>

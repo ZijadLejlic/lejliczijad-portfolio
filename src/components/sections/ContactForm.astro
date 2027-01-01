@@ -10,6 +10,7 @@
 import { PUBLIC_TURNSTILE_SITE_KEY } from 'astro:env/client';
 
 import Checkbox from '@/components/forms/Checkbox.astro';
+import type { SelectOption } from '@/components/forms/form';
 import Input from '@/components/forms/Input.astro';
 import Select from '@/components/forms/Select.astro';
 import Textarea from '@/components/forms/Textarea.astro';
@@ -20,12 +21,19 @@ import Text from '@/components/ui/Text.astro';
 import { site } from '@/data/site';
 import { isProduction } from '@/lib/deploy-env';
 import { fxShieldAttributes } from '@/lib/fx-shield';
+import {
+  BUDGET_LABELS_BS,
+  CONTACT_FORM_COPY_BS,
+  PROJECT_TYPE_LABELS_BS,
+  TIMELINE_LABELS_BS,
+} from '@/i18n/bs/contact-form';
+import { inLocale, pageLocale } from '@/lib/i18n';
 
 import {
   BUDGET_OPTIONS,
   CONTACT_ENDPOINT,
   CONTACT_FIELD_IDS as IDS,
-  CONTACT_FORM_COPY as COPY,
+  CONTACT_FORM_COPY,
   CONTACT_LIMITS,
   PROJECT_TYPE_OPTIONS,
   TIMELINE_OPTIONS,
@@ -38,6 +46,13 @@ interface Props {
 }
 
 const { labelledBy } = Astro.props;
+const locale = pageLocale(Astro.url.pathname);
+const copy = inLocale(locale, CONTACT_FORM_COPY, CONTACT_FORM_COPY_BS);
+/** The values the server knows, with labels in the language of the page. */
+const local = (options: readonly SelectOption[], labels: Readonly<Record<string, string>>) =>
+  locale === 'en'
+    ? options
+    : options.map((option) => ({ ...option, label: labels[option.value] ?? option.label }));
 
 // Fails the build on a missing key, or on a testing key in production (turnstile.ts).
 const turnstileSiteKey = checkSiteKey(PUBLIC_TURNSTILE_SITE_KEY, isProduction);
@@ -53,14 +68,14 @@ const turnstileSiteKey = checkSiteKey(PUBLIC_TURNSTILE_SITE_KEY, isProduction);
   aria-labelledby={labelledBy}
 >
   <Text size="small" tone="muted" shield="muted">
-    {COPY.required}
+    {copy.required}
   </Text>
 
   <div class="contact-form__grid">
     <Input
       id={IDS.name}
       name="name"
-      label={COPY.name}
+      label={copy.name}
       required
       autocomplete="name"
       maxlength={CONTACT_LIMITS.nameMax}
@@ -69,7 +84,7 @@ const turnstileSiteKey = checkSiteKey(PUBLIC_TURNSTILE_SITE_KEY, isProduction);
       id={IDS.email}
       name="email"
       type="email"
-      label={COPY.email}
+      label={copy.email}
       required
       autocomplete="email"
       spellcheck="false"
@@ -78,26 +93,26 @@ const turnstileSiteKey = checkSiteKey(PUBLIC_TURNSTILE_SITE_KEY, isProduction);
     <Select
       id={IDS.projectType}
       name="projectType"
-      label={COPY.projectType}
+      label={copy.projectType}
       required
-      options={PROJECT_TYPE_OPTIONS}
-      placeholder={COPY.projectTypePlaceholder}
-      hint={COPY.projectTypeHint}
+      options={local(PROJECT_TYPE_OPTIONS, PROJECT_TYPE_LABELS_BS)}
+      placeholder={copy.projectTypePlaceholder}
+      hint={copy.projectTypeHint}
     />
     <Select
       id={IDS.budget}
       name="budget"
-      label={COPY.budget}
+      label={copy.budget}
       required
-      options={BUDGET_OPTIONS}
-      placeholder={COPY.budgetPlaceholder}
-      hint={COPY.budgetHint}
+      options={local(BUDGET_OPTIONS, BUDGET_LABELS_BS)}
+      placeholder={copy.budgetPlaceholder}
+      hint={copy.budgetHint}
     />
     <Textarea
       id={IDS.message}
       name="message"
-      label={COPY.message}
-      hint={COPY.messageHint}
+      label={copy.message}
+      hint={copy.messageHint}
       required
       rows={5}
       maxlength={CONTACT_LIMITS.messageMax}
@@ -106,30 +121,30 @@ const turnstileSiteKey = checkSiteKey(PUBLIC_TURNSTILE_SITE_KEY, isProduction);
     <Input
       id={IDS.company}
       name="company"
-      label={COPY.company}
+      label={copy.company}
       autocomplete="organization"
       maxlength={CONTACT_LIMITS.companyMax}
     />
     <Select
       id={IDS.timeline}
       name="timeline"
-      label={COPY.timeline}
-      options={TIMELINE_OPTIONS}
-      placeholder={COPY.timelinePlaceholder}
+      label={copy.timeline}
+      options={local(TIMELINE_OPTIONS, TIMELINE_LABELS_BS)}
+      placeholder={copy.timelinePlaceholder}
     />
   </div>
 
   <Checkbox id={IDS.consent} name="consent" required>
-    {`${COPY.consentBefore} `}
-    <Link href={COPY.privacyHref} variant="inline">
-      {COPY.consentLink}
+    {`${copy.consentBefore} `}
+    <Link href={copy.privacyHref} hreflang={locale === 'en' ? undefined : 'en'} variant="inline">
+      {copy.consentLink}
     </Link>
   </Checkbox>
 
   {/* Honeypot: off screen, out of the tab order and hidden from assistive tech. A person never
       fills it; the server drops a request that does (tech.md §9.1, step 7). */}
   <div class="contact-form__trap" aria-hidden="true">
-    <label for="contact-website">{COPY.honeypot}</label>
+    <label for="contact-website">{copy.honeypot}</label>
     <input id="contact-website" name="website" type="text" tabindex="-1" autocomplete="off" />
   </div>
 
@@ -167,9 +182,9 @@ const turnstileSiteKey = checkSiteKey(PUBLIC_TURNSTILE_SITE_KEY, isProduction);
 
   <div class="contact-form__actions">
     <Button type="submit" size="lg">
-      {COPY.submit}
+      {copy.submit}
     </Button>
-    <Link href={`mailto:${site.email}`}>{COPY.emailInstead}</Link>
+    <Link href={`mailto:${site.email}`}>{copy.emailInstead}</Link>
   </div>
 
   {/* Error markup for fields that had none at build time; matches FieldError. */}
@@ -183,7 +198,7 @@ const turnstileSiteKey = checkSiteKey(PUBLIC_TURNSTILE_SITE_KEY, isProduction);
 
 <noscript>
   <p class="contact-form__noscript" {...fxShieldAttributes('accent')}>
-    {COPY.noscriptBefore}
+    {copy.noscriptBefore}
     <a href={`mailto:${site.email}`}>{site.email}</a>.
   </p>
 </noscript>

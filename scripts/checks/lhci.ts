@@ -3,19 +3,22 @@
 //
 // The page list comes from the build output, so a new template is audited the moment it is built;
 // nobody has to remember to add it to a config. The 404 page is skipped (it answers 404, which
-// Lighthouse refuses to score) and so are /_dev pages (never in a production build).
+// Lighthouse refuses to score), /_dev pages (never in a production build) and pages that are noindex
+// on purpose (the blog while it has no article), which would fail the SEO category.
 //
 // Lighthouse reads the robots meta, so run it on a PRODUCTION-env build (PUBLIC_DEPLOY_ENV=production):
 // a preview build is `noindex` on purpose and would fail the SEO category.
 //
-// Usage: node scripts/checks/lhci.ts   (after `pnpm build`)
-// Exit codes: 0 = all thresholds met, 1 = a profile failed, 2 = no build output.
+// Usage: node scripts/checks/lhci.ts [mobile|desktop]   (after `pnpm build`; both without a name)
+// Exit codes: 0 = all thresholds met, 1 = a profile failed, 2 = no build output or unknown profile.
 
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { site } from '../../src/data/site.ts';
+import { isSitemapPage } from '../../src/lib/seo/sitemap.ts';
 import { CLIENT_DIR } from './build-output.ts';
 
 // Must match `startServerCommand` in both lighthouserc files.
@@ -52,10 +55,17 @@ function listHtml(root: string, dir = root): string[] {
 }
 
 export function auditedRoutes(root: string): string[] {
-  return listHtml(root).map(routeOf);
+  return listHtml(root)
+    .map(routeOf)
+    .filter((route) => isSitemapPage(`${site.url}${route}`));
 }
 
-function main(): number {
+function main(only?: string): number {
+  const profiles = PROFILES.filter(({ name }) => only === undefined || name === only);
+  if (profiles.length === 0) {
+    console.error(`lhci: unknown profile "${only}". Use mobile or desktop.`);
+    return 2;
+  }
   const root = resolve(CLIENT_DIR);
   if (!existsSync(root)) {
     console.error(`lhci: ${root} does not exist. Run pnpm build first.`);
@@ -66,7 +76,7 @@ function main(): number {
   const urlFlags = routes.map((route) => `--collect.url=${PREVIEW_ORIGIN}${route}`);
 
   let failed = false;
-  for (const profile of PROFILES) {
+  for (const profile of profiles) {
     console.log(`\nlhci: ${profile.name} (${profile.config})`);
     const result = spawnSync(
       'pnpm',
@@ -85,5 +95,5 @@ function main(): number {
 const invokedDirectly =
   process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (invokedDirectly) {
-  process.exitCode = main();
+  process.exitCode = main(process.argv[2]);
 }

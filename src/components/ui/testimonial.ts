@@ -9,6 +9,8 @@ import {
   type TESTIMONIAL_SOURCES,
 } from '@/content/schemas/testimonials';
 
+import { inLocale, type SiteLocale } from '@/lib/i18n';
+
 export { QUOTE_MAX };
 
 export type TestimonialLanguage = (typeof TESTIMONIAL_LANGUAGES)[number];
@@ -42,6 +44,11 @@ export interface TestimonialInput {
   lang?: TestimonialLanguage;
   /** English translation, shown before the original when `lang` is not `en`. */
   quoteEn?: string;
+}
+
+/** The author's role in the language of the page; an unknown one stays as it is. */
+export function testimonialRole(role: string, locale: SiteLocale): string {
+  return inLocale(locale, role, role === 'Owner' ? 'Vlasnik' : role);
 }
 
 /** Label above the English translation. */
@@ -103,8 +110,8 @@ export function testimonialMeta(
 }
 
 /** Name of one slide for assistive tech ("2 of 5"); the role says it is a slide. */
-export function slideLabel(index: number, total: number): string {
-  return `${index + 1} of ${total}`;
+export function slideLabel(index: number, total: number, locale: SiteLocale = 'en'): string {
+  return `${index + 1} ${inLocale(locale, 'of', 'od')} ${total}`;
 }
 
 /** Where the slides sit in the track, in CSS px, measured from the track's left edge. */
@@ -162,10 +169,14 @@ export function nearestSlide(slides: readonly SlideBox[], scrollLeft: number): n
 }
 
 /** Position text for the live region: "Testimonial 2 of 5" or "Testimonials 1–2 of 5". */
-export function statusText({ first, last }: VisibleRange, total: number): string {
+export function statusText(
+  { first, last }: VisibleRange,
+  total: number,
+  locale: SiteLocale = 'en',
+): string {
   return first === last
-    ? `Testimonial ${first + 1} of ${total}`
-    : `Testimonials ${first + 1}–${last + 1} of ${total}`;
+    ? `${inLocale(locale, 'Testimonial', 'Izjava')} ${slideLabel(first, total, locale)}`
+    : `${inLocale(locale, 'Testimonials', 'Izjave')} ${first + 1}–${slideLabel(last, total, locale)}`;
 }
 
 export interface ScrollEdges {

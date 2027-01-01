@@ -25,6 +25,8 @@ export const SEO_DESCRIPTION_MIN = 140;
 export const SEO_DESCRIPTION_MAX = 160;
 // `summary` doubles as a meta description fallback (tech.md §5.1).
 export const SUMMARY_MAX = 160;
+// One or two sentences at the top of a full case study.
+export const PROBLEM_MAX = 200;
 // Short business-purpose labels in project listings.
 export const CARD_DESCRIPTION_MAX = 80;
 // The H1 has to say what was built without filling a phone screen.
@@ -127,10 +129,16 @@ export function projectSchema<
     cardDescription: text('cardDescription').max(CARD_DESCRIPTION_MAX, {
       error: `cardDescription must be ${CARD_DESCRIPTION_MAX} characters or fewer.`,
     }),
+    // Problem, `summary` (solution) and `outcome` (result) open a full case study (P5.UP.11).
+    problem: text('problem')
+      .max(PROBLEM_MAX, { error: `problem must be ${PROBLEM_MAX} characters or fewer.` })
+      .optional(),
     summary: text('summary').max(SUMMARY_MAX, {
       error: `summary must be ${SUMMARY_MAX} characters or fewer.`,
     }),
     outcome: text('outcome'),
+    // Asks about the reader's own problem above the "Book a free intro call" button (P5.UP.06).
+    callQuestion: text('callQuestion'),
     // `source` is internal (never rendered): every number on the site must be traceable to
     // content/intake (AGENTS.md §7).
     metrics: z
@@ -144,6 +152,8 @@ export function projectSchema<
       )
       .optional(),
     liveUrl: z.url({ protocol: /^https$/, error: 'liveUrl must be an https:// URL.' }).optional(),
+    // `liveUrl` points to a preview, so the page must not call it live (P5.UP.14).
+    preview: z.boolean().optional(),
     cover: image(),
     coverAlt: text('coverAlt'),
     thumb: image(),
@@ -198,6 +208,13 @@ export function projectSchema<
         code: 'custom',
         path: ['year'],
         message: 'year must not be after the publishedAt year.',
+      });
+    }
+    if (project.format === 'full' && !project.problem) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['problem'],
+        message: 'problem is required for format "full".',
       });
     }
     // Video projects open a short case study with the video (prd.md §7.2).

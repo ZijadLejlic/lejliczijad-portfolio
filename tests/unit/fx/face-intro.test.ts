@@ -57,6 +57,17 @@ describe('createFaceIntro', () => {
     expect(intro.progress).toBe(1);
   });
 
+  it('starts formed where a still of the head stands, unless ?intro=on asks for it (P5.UP.18)', () => {
+    const intro = createFaceIntro();
+    intro.begin(true);
+    expect(intro.phase).toBe('done');
+    expect(intro.progress).toBe(1);
+
+    const forced = createFaceIntro({ override: 'on' });
+    forced.begin(true);
+    expect(forced.phase).toBe('playing');
+  });
+
   it('ignores negative time', () => {
     const intro = createFaceIntro();
     intro.begin();

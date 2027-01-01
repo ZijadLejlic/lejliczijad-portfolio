@@ -1,5 +1,6 @@
 ---
-// About page (P1.ABOUT.02, prd.md §7.5): H1 with the portrait, story, intro video, values, stack,
+// About page (P1.ABOUT.02, prd.md §7.5): H1 with the head of particles (P5.UP.15), story with the
+// portrait, intro video, values, stack,
 // timeline, terms for clients abroad and the call to action. No JavaScript of its own (the clock is
 // the shared local-clock.ts, hidden without JS). The video
 // block is behind the same flag as "Meet me": it renders nothing until site.introVideoYoutubeId is
@@ -8,6 +9,7 @@ import portrait from '@/assets/images/about/portrait.jpg';
 import CareerTrack from '@/components/about/CareerTrack.astro';
 import WorkValues from '@/components/about/WorkValues.astro';
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import PageShape from '@/components/layout/PageShape.astro';
 import LiteYouTube from '@/components/media/LiteYouTube.astro';
 import Picture from '@/components/media/Picture.astro';
 import { MEET_ME, meetMeEnabled } from '@/components/sections/meet-me';
@@ -20,6 +22,7 @@ import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
 import { HEADER_CTA } from '@/data/nav';
+import { BOOK_CALL_ATTRS } from '@/components/sections/cal-embed';
 import { site } from '@/data/site';
 import {
   ABOUT_ABROAD,
@@ -77,25 +80,27 @@ const career = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro'))
             {site.social.linkedin && <Link href={site.social.linkedin}>LinkedIn</Link>}
           </div>
         </Stack>
-        <div class="intro__portrait">
-          <Picture
-            src={portrait}
-            alt={ABOUT_COPY.portraitAlt}
-            width={PORTRAIT_SIZE}
-            height={PORTRAIT_SIZE}
-            placeholder={false}
-            priority
-          />
-        </div>
+        <PageShape shape="head" class="intro__head" />
       </div>
     </Stack>
   </Section>
 
   <Section spacing="compact" aria-labelledby="story-title">
     <div class="split">
-      <Heading level={2} size="h3" id="story-title">
-        {ABOUT_COPY.storyTitle}
-      </Heading>
+      <div class="story-side">
+        <Heading level={2} size="h3" id="story-title">
+          {ABOUT_COPY.storyTitle}
+        </Heading>
+        <div class="portrait">
+          <Picture
+            src={portrait}
+            alt={ABOUT_COPY.portraitAlt}
+            width={PORTRAIT_SIZE}
+            height={PORTRAIT_SIZE}
+            placeholder={false}
+          />
+        </div>
+      </div>
       <div class="story">
         <p class="story__lead" {...fxShieldAttributes('text')}>
           {storyLead}
@@ -217,6 +222,7 @@ const career = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro'))
       </Text>
       <Button
         href={HEADER_CTA.href}
+        {...BOOK_CALL_ATTRS}
         size="lg"
         magnetic
         {...trackAttributes('cta_book_call_click', { location: 'about' })}
@@ -246,19 +252,12 @@ const career = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro'))
     color: var(--color-accent);
   }
 
-  .intro__portrait {
+  /* Above the title on a phone, as on Home. */
+  .intro :global(.intro__head) {
     position: relative;
-    justify-self: center;
-    inline-size: min(100%, 25rem);
-    overflow: clip;
-    background-color: var(--color-surface-1);
-    border-radius: var(--radius-lg);
-    box-shadow: 0 0 0 var(--border-width) var(--color-border-strong);
-  }
-
-  .intro__portrait :global(img) {
-    display: block;
-    inline-size: 100%;
+    order: -1;
+    block-size: max(24svh, 11rem);
+    margin-block: calc(-1 * var(--space-4)) calc(-1 * var(--space-5));
   }
 
   .profile-links {
@@ -269,11 +268,37 @@ const career = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro'))
     scroll-margin-block-start: var(--space-9);
   }
 
-  @media (width >= 64rem) {
+  @media (width >= 48rem) {
     .intro {
-      grid-template-columns: minmax(0, 1fr) 25rem;
-      column-gap: var(--space-7);
+      grid-template-columns: minmax(0, 1fr) 40%;
+      column-gap: var(--space-5);
     }
+
+    .intro :global(.intro__head) {
+      order: 0;
+      block-size: 25rem;
+      margin-block: 0;
+    }
+  }
+
+  .story-side {
+    display: grid;
+    gap: var(--space-5);
+    align-content: start;
+    min-inline-size: 0;
+  }
+
+  .portrait {
+    inline-size: min(100%, 12rem);
+    overflow: clip;
+    background-color: var(--color-surface-1);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 0 0 var(--border-width) var(--color-border-strong);
+  }
+
+  .portrait :global(img) {
+    display: block;
+    inline-size: 100%;
   }
 
   .split {

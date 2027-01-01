@@ -4,11 +4,15 @@ import type { Locator, Page } from '@playwright/test';
 
 import type { Rgb } from '@/lib/contrast';
 
-/** CSS that hides the glyphs (and any backgrounds or borders) of the blocks matching `selector`. */
+/**
+ * CSS that hides the glyphs (and any backgrounds or borders) of the blocks matching `selector`.
+ * Without transitions: a link fades its colour, so a quick screenshot would measure the glyphs.
+ */
 export function hideGlyphs(selector: string): string {
   return `
   ${selector}, ${selector} * {
     color: transparent !important;
+    transition: none !important;
     background: none !important;
     text-decoration: none !important;
     border-color: transparent !important;

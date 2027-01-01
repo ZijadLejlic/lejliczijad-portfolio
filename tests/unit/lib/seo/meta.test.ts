@@ -39,6 +39,8 @@ describe('buildSeoMeta: home (website)', () => {
     expect(find(seo.meta, 'robots')).toBe(INDEX);
     expect(seo.links).toEqual([
       { rel: 'canonical', href: 'https://lejliczijad.com/' },
+      { rel: 'alternate', hreflang: 'en', href: 'https://lejliczijad.com/' },
+      { rel: 'alternate', hreflang: 'bs', href: 'https://lejliczijad.com/bs' },
       { rel: 'alternate', hreflang: 'x-default', href: 'https://lejliczijad.com/' },
     ]);
   });
@@ -57,9 +59,9 @@ describe('buildSeoMeta: locales (P1.SEO.07)', () => {
   const hreflangs = (seo: ReturnType<typeof buildSeoMeta>) =>
     seo.links.filter((link) => link.rel === 'alternate').map((l) => [l.hreflang, l.href]);
 
-  it('emits only x-default while a single locale exists', () => {
-    expect(hreflangs(buildSeoMeta({ ...base, path: '/work' }))).toEqual([
-      ['x-default', 'https://lejliczijad.com/work'],
+  it('emits only x-default for a page that is only in English', () => {
+    expect(hreflangs(buildSeoMeta({ ...base, path: '/about' }))).toEqual([
+      ['x-default', 'https://lejliczijad.com/about'],
     ]);
   });
 

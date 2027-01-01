@@ -18,6 +18,11 @@
     scroll-behavior: auto !important;
     transition-delay: 0s !important;
     transition-duration: 0.01ms !important;
+
+    /* Not !important: only a default, so a component's own transition still wins. Without it the
+       duration above would apply to `all`, and an inherited change (a form that becomes visible)
+       would reach its content one nesting level per frame. */
+    transition-property: none;
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;

@@ -23,6 +23,7 @@ const PAGES = [
   { name: 'privacy', path: '/privacy' },
   { name: 'terms', path: '/terms' },
   { name: 'impressum', path: '/impressum' },
+  { name: 'home-bs', path: '/bs' },
   { name: '404', path: '/this-page-does-not-exist' },
 ] as const;
 

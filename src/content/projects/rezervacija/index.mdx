@@ -25,9 +25,12 @@ stack:
   - TanStack Query
   - Astro
 cardDescription: Online salon booking
+problem: Clients could book only in the iOS and Android apps. Someone on a computer, or without the app installed, had no way to book.
 summary: A booking platform for salons gets a web app next to its mobile apps, and a new website that presents the product.
 outcome: A web app and a new website, now in preview, let clients book from a browser with the same account they use in the mobile apps.
+callQuestion: Want customers to book online?
 liveUrl: https://rezervacija-pregled.vercel.app
+preview: true
 cover: ./cover.webp
 coverAlt: Home page of the new Rezervacija website on desktop, with a large headline about booking without phone calls and buttons for salons and app downloads.
 thumb: ./thumb.webp
@@ -56,6 +59,7 @@ draft: false
 
 import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.astro';
 import BeforeAfter from '@/components/case-study/BeforeAfter.astro';
+import Details from '@/components/case-study/Details.astro';
 import Gallery from '@/components/case-study/Gallery.astro';
 
 import aboutDesktop from './about-desktop.webp';
@@ -96,6 +100,8 @@ The public website speaks mainly to salon owners who want to take bookings onlin
 **Four languages and two themes.** Bosnian, Croatian, Serbian and English, in light and dark.
 
 **A new website.** A static site with a partner form, built to load fast and be indexed.
+
+The web app screens below use its own English version, with the services on the salon page translated from Bosnian. The website screens, including the previous site further down, are translated from Bosnian.
 
 <Gallery
   label="Rezervacija web app and website screens"
@@ -158,7 +164,12 @@ The public website speaks mainly to salon owners who want to take bookings onlin
   ]}
 />
 
+<Details>
+<Fragment slot="heading">
+
 ## Architecture
+
+</Fragment>
 
 Two separate front ends, one existing backend. The web app is a single-page app in React and TypeScript, built with Vite. React Router handles screens and TanStack Query handles server data. The website is a static Astro site with plain CSS and small vanilla JavaScript. The mobile apps and the backend are by others.
 
@@ -174,9 +185,18 @@ The app is full of state (sign-in, booking steps, lists) and needs no search ind
 
 The hardest part was building on a backend I could not change. The web app had to share data with the existing mobile apps through their API, so I checked how the real API behaves and developed against a mock of it wherever a call would have created real data.
 
+</Details>
+
+<Details>
+<Fragment slot="heading">
+
 ## Process
 
+</Fragment>
+
 The client's mobile apps were the reference. I followed their screens, colors and order of steps, so existing users recognize the web app, and adapted the layout for wider screens.
+
+</Details>
 
 ## Before and after
 

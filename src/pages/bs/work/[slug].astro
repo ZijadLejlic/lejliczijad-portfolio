@@ -1,0 +1,37 @@
+---
+// Case study in Bosnian (P5.UP.25): the texts of `bs.mdx` over the data of the English entry.
+import { getCollection, getEntry, render } from 'astro:content';
+import type { GetStaticPaths } from 'astro';
+
+import { CASE_STUDY_MDX_COMPONENTS } from '@/components/case-study/mdx-components';
+import { publishedProjects } from '@/i18n/projects';
+import CaseStudyLayout from '@/layouts/CaseStudyLayout.astro';
+import { nextProject } from '@/layouts/work';
+
+export const getStaticPaths = (async () => {
+  const projects = await publishedProjects('bs');
+  const servicePages = new Set<string>((await getCollection('services')).map(({ id }) => id));
+  return projects.map((project) => ({
+    params: { slug: project.slug },
+    props: { project, servicePages, next: nextProject(projects, project.slug) },
+  }));
+}) satisfies GetStaticPaths;
+
+const { project, servicePages, next } = Astro.props;
+const entry = await getEntry('projectsBs', project.slug);
+if (!entry) throw new Error(`projects/${project.slug}/bs.mdx is missing.`);
+const { Content, headings } = await render(entry);
+const testimonial = project.testimonial ? (await getEntry(project.testimonial))?.data : undefined;
+const client = await getEntry('clients', project.slug);
+---
+
+<CaseStudyLayout
+  project={project}
+  logo={client?.data.logo}
+  headings={headings}
+  testimonial={testimonial}
+  servicePages={servicePages}
+  next={next}
+>
+  <Content components={CASE_STUDY_MDX_COMPONENTS} />
+</CaseStudyLayout>

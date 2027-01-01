@@ -35,6 +35,7 @@ Ako su dva dokumenta u kontradikciji: stani, navedi oba mjesta i pitaj. Ne biraj
 | Komunikacija sa Zijadom | Bosanski |
 | Kod, imena varijabli, komentari, commit poruke, PR naslovi i opisi | Engleski |
 | **Sav sadržaj sajta** (copy, alt tekstovi, meta, emailovi, PDF) | **US English** |
+| Stranice pod `/bs` ([ADR-034](docs/adr/034-bosnian-version.md)) | Bosanski, latinica; engleski tekst je izvor, a izmjena ide u oba jezika |
 
 ---
 

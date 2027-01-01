@@ -1,6 +1,7 @@
 // Href classification and rel handling for Link (P1.DS.11). Pure, so the rules are unit-tested
 // without rendering, and Svelte islands can reuse them with src/styles/link.css.
 
+import { inLocale, type SiteLocale } from '@/lib/i18n';
 import type { PrefetchStrategy } from '@/lib/view-transitions';
 
 export type LinkVariant = 'inline' | 'quiet';
@@ -56,6 +57,11 @@ export function mergeRel(
     tokens.add('noreferrer');
   }
   return tokens.size > 0 ? [...tokens].join(' ') : undefined;
+}
+
+/** Spoken after the label of a link that opens a new tab. */
+export function newTabHint(locale: SiteLocale): string {
+  return inLocale(locale, '(opens in a new tab)', '(otvara se u novoj kartici)');
 }
 
 /** Class list for a link; the label element inside carries `link__label`. */

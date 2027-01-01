@@ -1,5 +1,6 @@
 // Pure rules for the BeforeAfter slider (P1.DS.24): where the divider sits, how keys and the
 // pointer move it, and what a screen reader hears. No DOM, so unit tests cover all of it.
+import { inLocale, type SiteLocale } from '@/lib/i18n';
 
 /** Root of a comparison. */
 export const BEFORE_AFTER_ATTR = 'data-before-after';
@@ -84,8 +85,16 @@ export function positionValueText(
 }
 
 /** Accessible name of the handle. */
-export function handleLabel(beforeLabel: string, afterLabel: string): string {
-  return `${beforeLabel} and ${afterLabel} divider`;
+export function handleLabel(
+  beforeLabel: string,
+  afterLabel: string,
+  locale: SiteLocale = 'en',
+): string {
+  return inLocale(
+    locale,
+    `${beforeLabel} and ${afterLabel} divider`,
+    `Granica između slika: ${beforeLabel} i ${afterLabel}`,
+  );
 }
 
 /**

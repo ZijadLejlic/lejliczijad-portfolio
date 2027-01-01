@@ -1,0 +1,238 @@
+---
+title: 'Avicena: sistem za upravljanje i web stranica za stomatološku polikliniku'
+heading: 'Avicena: sistem za stomatološku polikliniku'
+industry: Stomatološka poliklinika
+duration: 1–3 mjeseca
+role: Samostalni full-stack developer
+cardDescription: Kartoni pacijenata i vođenje poliklinike
+problem: Kartoni pacijenata bili su u sveskama i u starijem programu koji je radio samo u poliklinici. Vlasnik nije imao izvještaje, a obračun se sabirao ručno.
+summary: Jedan sistem za termine, kartone pacijenata, laboratorijske naloge i izvještaje u stomatološkoj poliklinici, uz njenu prvu javnu web stranicu.
+outcome: Kartoni, termini i laboratorijski nalozi prešli su s papira u jedan sistem, a prva web stranica poliklinike donijela je oko 50 upita za tri mjeseca.
+callQuestion: Još uvijek vodite evidenciju na papiru?
+metrics:
+  - upita u prva tri mjeseca od objave web stranice
+coverAlt: Raspored termina u sistemu Avicena na računaru, s kolonom za svakog doktora na dvije lokacije, pored kartona pacijenta otvorenog na mobitelu.
+thumbAlt: Raspored termina u sistemu Avicena izbliza, sa zakazanim posjetama u koloni za svakog doktora.
+videos:
+  avicena-clinic.mp4:
+    title: Promo video poliklinike
+    description: 'Promo video za polikliniku: tim, dvije lokacije i usluge, od opće i preventivne stomatologije do protetike i estetske stomatologije. Bez naracije, s tekstom na ekranu.'
+  avicena-smile.mp4:
+    title: Novi osmijeh, prije i poslije
+    description: Video prije i poslije jednog zahvata iz estetske stomatologije u poliklinici. Bez naracije, s tekstom na ekranu.
+seo:
+  title: 'Avicena: softver za stomatološku polikliniku'
+  description: 'Studija slučaja: softver za stomatološku polikliniku PZU Avicena i dvojezična web stranica, s kartonima pacijenata, terminima, nalozima i izvještajima.'
+  keywords:
+    - softver za stomatološku polikliniku
+    - program za stomatološku ordinaciju
+    - elektronski karton pacijenta
+    - web stranica za polikliniku
+    - PZU Avicena
+---
+
+import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.astro';
+import Details from '@/components/case-study/Details.astro';
+import Feature from '@/components/case-study/Feature.astro';
+import Gallery from '@/components/case-study/Gallery.astro';
+import Metric from '@/components/case-study/Metric.astro';
+
+import Architecture from './architecture.bs.svg';
+import dashboardPhone from './images/dashboard-phone.webp';
+import labBoard from './images/lab-board.webp';
+import patientRecordPhone from './images/patient-record-phone.webp';
+import patientRecord from './images/patient-record.webp';
+import reports from './images/reports.webp';
+import schedulePhone from './images/schedule-phone.webp';
+import schedule from './images/schedule.webp';
+import visitHistory from './images/visit-history.webp';
+import website from './images/website.webp';
+
+## Izazov
+
+PZU Avicena je stomatološka poliklinika s dvije lokacije u Brčkom. Tim je paralelno radio sa sveskama, starijim programom i još nekoliko alata. Stari program je radio samo u poliklinici.
+
+Tri stvari su najviše smetale:
+
+- Pronalazak kartona ili ranijeg nalaza trajao je predugo.
+- Vlasnik nije imao izvještaje.
+- Obračun se sabirao ručno.
+
+Vlasnik je želio da se riješe papira i da sve bude dostupno na mobitelu ili laptopu, i od kuće. Poliklinika nije imala ni web stranicu, pa pacijenti nisu mogli pogledati usluge niti poslati pitanje preko interneta.
+
+## Ko koristi sistem i kako
+
+Sistem koristi otprilike 15 do 40 ljudi, na računarima, laptopima i mobitelima. Šta ko vidi zavisi od njegove uloge:
+
+- **Doktori** otvaraju kartone, upisuju zahvate, vode svoje termine i šalju naloge zubnoj laboratoriji.
+- **Recepcija** vidi raspored svih doktora, zakazuje i potvrđuje termine.
+- **Zubni tehničari** rade s table otvorenih naloga i označavaju ih kao završene.
+- **Vlasnik** prati prihod, izvještaje i popunjenost poliklinike.
+
+Pacijenti na javnoj web stranici, na bosanskom ili engleskom, gledaju usluge i cijene i šalju upite.
+
+## Rješenje
+
+IT administrator poliklinike sam od 2020. godine, pa sam sistem napravio oko posla koji gledam svaki dan.
+
+Ekrani internog sistema ispod prikazuju izmišljene podatke, a ne stvarne pacijente, zaposlene ili iznose. Snimljeni su na engleskom jeziku.
+
+<Feature
+  title="Jedan karton po pacijentu"
+  image={{
+    src: patientRecord,
+    alt: 'Karton pacijenta s kontakt podacima, a ispod njih bilješke označene kao alergija, klinička i opća, svaka s potpisom doktora.',
+  }}
+>
+  Karton čuva historiju posjeta, bilješke, alergije i rendgenske snimke. Svaki doktor vidi šta su
+  kolege ranije uradile, pa se liječenje nastavlja s istog mjesta bez obzira na to kod koga pacijent
+  dođe. Karton se može izvesti u PDF.
+</Feature>
+
+<Feature
+  title="Raspored s kolonom za svakog doktora"
+  image={{
+    src: schedule,
+    alt: 'Stranica s terminima za jedan dan: pet doktora na dvije lokacije, svaki s kolonom zakazanih posjeta između 8:00 i 18:00.',
+  }}
+  reverse
+>
+  Recepcija jednim pogledom vidi cijeli dan, po jednu kolonu za svakog doktora. Kad posjeta završi,
+  doktor upisuje zahvate direktno iz termina i oni se pojave u kartonu pacijenta. Bilježe se i
+  nedolasci.
+</Feature>
+
+<Feature
+  title="Laboratorijski nalozi bez papirića"
+  image={{
+    src: labBoard,
+    alt: 'Laboratorijska tabla s aktivnim nalozima poredanim po roku; prva tri su označena kao hitna, na što upozorava i traka iznad njih.',
+  }}
+>
+  Doktor upiše vrstu naloga, napomene i rok, a nalog se pojavi na tabli tehničara. Nalozi s rokom u
+  naredna tri dana idu na vrh. Završeni nalozi ostaju u arhivi koja se može pretraživati.
+</Feature>
+
+<Feature
+  title="Izvještaji koje vlasnik otvori kad želi"
+  image={{
+    src: reports,
+    alt: 'Izvještaj svih unosa za tekući mjesec, s filterima za period, doktora i pacijenta, dugmadima za dnevni i mjesečni PDF i tabelom zahvata s iznosima.',
+  }}
+  reverse
+>
+  Svaki zahvat se upisuje s cijenom iz cjenovnika poliklinike. Vlasnik vidi zbir za danas, za ovaj i
+  za prošli mjesec, filtrira unose po periodu i preuzima dnevne i mjesečne izvještaje u PDF-u.
+  Posebna stranica pokazuje koliko je raspored popunjen, po doktoru i po satu, bez imena pacijenata.
+</Feature>
+
+<Feature
+  title="Web stranica povezana sa sistemom"
+  image={{
+    src: website,
+    alt: 'Stranica s uslugama na javnoj web stranici Avicene, na engleskom, sa stomatološkim uslugama u pet kategorija.',
+  }}
+>
+  Javna web stranica ima osam podstranica na dva jezika. Cjenovnik čita iz iste baze u kojoj
+  poliklinika radi, pa se cijene održavaju na jednom mjestu. Kontakt obrazac odvaja pitanja
+  pacijenata od prijava za posao.
+</Feature>
+
+<Gallery
+  label="Avicena na mobitelu"
+  images={[
+    {
+      src: patientRecordPhone,
+      alt: 'Karton pacijenta na mobitelu, s dugmadima za izvoz u PDF i dodavanje unosa iznad kontakt podataka.',
+      caption: 'Doktor: karton pacijenta',
+    },
+    {
+      src: schedulePhone,
+      alt: 'Termini na mobitelu, poredani po doktoru, s vremenom i statusom svake posjete.',
+      caption: 'Doktor: termini za taj dan',
+    },
+    {
+      src: dashboardPhone,
+      alt: 'Pregled za vlasnika na mobitelu, s karticama za današnji prihod, prihod po doktoru, ovaj i prošli mjesec.',
+      caption: 'Vlasnik: pregled prihoda',
+    },
+  ]}
+/>
+
+<Details>
+<Fragment slot="heading">
+
+## Arhitektura
+
+</Fragment>
+
+Web stranica i interni sistem su jedna Next.js aplikacija, napisana u TypeScriptu. Supabase daje PostgreSQL bazu, prijavu i čuvanje fajlova. Izvještaji, kartoni i laboratorijski nalozi pretvaraju se u PDF na serveru, a Resend dostavlja poruke iz kontakt obrasca. Aplikacija radi na serveru u poliklinici.
+
+<ArchitectureDiagram caption="Web stranica i interni sistem dijele jednu aplikaciju i jednu bazu. Isprekidani okviri su vanjski servisi.">
+  <Architecture />
+</ArchitectureDiagram>
+
+### Jedan kod za javnu stranicu i polikliniku
+
+Kad su oba dijela u istom kodu, postoji jedan cjenovnik, jedan skup pravila i jedna stvar za održavanje.
+
+### Najteži dio: zajednički kartoni, privatni podaci
+
+Doktorima trebaju kliničke bilješke kolega, ali ne i koliko je kolega naplatio. Vlasniku treba prihod, a rendgenski snimci trebaju ostati kod doktora. Jedna dozvola „može vidjeti pacijente“ to ne pokriva.
+
+Zato sam pristup podijelio po ulozi i po vrsti podatka:
+
+- Ulogu provjerava sama baza, sigurnošću na nivou reda (row-level security), pa pravila ne zavise od toga koja dugmad ekran prikazuje.
+- Doktori dijele cijelu historiju liječenja, ali iznose vide samo na svojim unosima. Vlasnik vidi sve iznose.
+- Rendgenski snimci su u privatnom prostoru koji mogu otvoriti samo doktori.
+- Svaka izmjena unosa ide u dnevnik izmjena, a baza ima sigurnosne kopije.
+
+<Feature
+  title="Šta vidi doktor"
+  level={4}
+  image={{
+    src: visitHistory,
+    alt: 'Historija posjeta kad je prijavljena Dr. Ana Demo: njena tri unosa pokazuju iznose, a kod unosa dva druga doktora stoji crtica.',
+  }}
+>
+  Historija posjeta navodi svaki zahvat i bilješku. Iznosi se vide samo na unosima tog doktora, a
+  kod ostalih stoji crtica.
+</Feature>
+
+</Details>
+
+<Details>
+<Fragment slot="heading">
+
+## Proces
+
+</Fragment>
+
+Prije koda sam zapisao zahtjeve: ko šta radi, šta koja uloga smije vidjeti i šta ostaje izvan projekta. Posao je zatim išao po fazama.
+
+1. **Web stranica, evidencija zahvata i izvještaji.** Time je prvo zamijenjena sveska, a vlasnik je dobio brojke.
+2. **Zajednička historija, laboratorijski nalozi, termini i popunjenost.** To je posao koji doktori, recepcija i laboratorija rade zajedno.
+3. **Potpuni kartoni i administracija.** Bilješke po kategorijama, rendgenski snimci, korisnički računi i pregled dnevnika izmjena.
+
+Neke ideje su namjerno ostavljene za kasnije. Jedna od njih je online zakazivanje: pacijent ne može znati koliko zahvat traje, pa početak i kraj svakog termina i dalje određuje recepcija.
+
+Logo, tekstovi i fotografije su od poliklinike. Ostalo je moj rad, a sistem i dalje održavam.
+
+</Details>
+
+## Rezultati
+
+<Metric
+  value="50"
+  label="upita u prva tri mjeseca od objave web stranice"
+  approximate
+  source="content/intake/avicena-questionnaire.md §7 (contact form and email; confirmed by Zijad 2026-12-22)"
+/>
+
+Poliklinika ranije nije imala web stranicu, pa ovi upiti dolaze putem koji prije nije postojao.
+
+U samoj poliklinici promjena se vidi u svakodnevnom radu:
+
+- Kartoni i raniji nalazi se brzo otvore.
+- Vlasnik ima izvještaje i jasan pregled onoga što se dešava.
+- Zahvati, termini i laboratorijski nalozi su u jednom sistemu, a ne na papiru.

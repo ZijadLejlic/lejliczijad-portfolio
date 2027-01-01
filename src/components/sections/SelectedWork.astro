@@ -12,15 +12,19 @@ import { caseStudyPath } from '@/layouts/case-study';
 import { WORK_PATH } from '@/layouts/work';
 import { FLIGHT_ATTRIBUTE, FLIGHT_TITLE_ATTRIBUTE } from '@/fx/flight/anchor';
 import { PICTURE_ATTRIBUTE } from '@/fx/pictures/anchor';
+import { SELECTED_WORK_COPY_BS } from '@/i18n/bs/home';
+import { inLocale, localHref, pageLocale } from '@/lib/i18n';
 import { revealAttributes } from '@/lib/motion';
 
-import { SELECTED_WORK_COPY, SPOTLIGHT_COUNT, selectWork } from './selected-work';
+import { SELECTED_WORK_COPY, SELECTED_WORK_ID, SPOTLIGHT_COUNT, selectWork } from './selected-work';
 
 interface Props {
   /** Published projects; the section picks the selected ones. */
   projects: readonly CollectionEntry<'projects'>['data'][];
 }
 
+const locale = pageLocale(Astro.url.pathname);
+const copy = inLocale(locale, SELECTED_WORK_COPY, SELECTED_WORK_COPY_BS);
 const selected = selectWork(Astro.props.projects);
 const flight = { [FLIGHT_ATTRIBUTE]: '' };
 const flightTitle = { [FLIGHT_TITLE_ATTRIBUTE]: '' };
@@ -34,20 +38,25 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
         <div class="flight" {...flight}>
           <div class="flight__title" {...flightTitle}>
             <Stack gap={4} align="start">
-              <Eyebrow tone="accent">01 / {SELECTED_WORK_COPY.eyebrow}</Eyebrow>
+              <Eyebrow tone="accent">01 / {copy.eyebrow}</Eyebrow>
               <Heading level={2} size="h2" id="selected-work-title" {...revealAttributes('words')}>
-                {SELECTED_WORK_COPY.title}
+                {copy.title}
               </Heading>
             </Stack>
           </div>
         </div>
       </Stack>
-      <ul class="projects" data-selected-work {...revealAttributes('stagger')}>
+      <ul
+        class="projects"
+        id={SELECTED_WORK_ID}
+        data-selected-work
+        {...revealAttributes('stagger')}
+      >
         {selected.map((project, i) => {
           const featured = i < SPOTLIGHT_COUNT && project.featured;
           const metric = project.metrics?.[0];
           const result = metric
-            ? `${metric.approximate ? 'About ' : ''}${metric.value} ${metric.label}.`
+            ? `${metric.approximate ? inLocale(locale, 'About ', 'Oko ') : ''}${metric.value} ${metric.label}.`
             : project.outcome;
           const frame = i === 0 ? { ...picture, 'data-orbit': 'work' } : {};
           const sizes = '(min-width: 48em) 45vw, 94vw';
@@ -55,7 +64,7 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
             <li class:list={[featured ? 'featured' : 'compact']}>
               <Heading level={3} shield={false}>
                 <a
-                  href={caseStudyPath(project.slug)}
+                  href={caseStudyPath(project.slug, locale)}
                   data-cursor="view"
                   data-active={i === 0 ? '' : undefined}
                   aria-labelledby={`work-${project.slug} purpose-${project.slug}${featured ? ` result-${project.slug}` : ''}`}
@@ -99,8 +108,8 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
           );
         })}
       </ul>
-      <Link href={WORK_PATH} variant="inline">
-        {SELECTED_WORK_COPY.allLabel}
+      <Link href={localHref(WORK_PATH, locale)} variant="inline">
+        {copy.allLabel}
       </Link>
     </Stack>
   </Section>
@@ -117,13 +126,11 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
   }
 
   /* The flight through the vortex (P1.FX.24): src/fx/flight/stage.ts switches it on only while the
-     full FX runs. Lead and hold are the extra scroll, together less than one screen. */
+     full FX runs. The hold is the extra scroll: long enough for the title to take its place, short
+     enough that the first project follows right behind it (P5.UP.02). */
   @media screen and (prefers-reduced-motion: no-preference) {
     .flight[data-flight='on'] {
-      --flight-lead: 15svh;
-      --flight-hold: 40svh;
-
-      padding-block-start: var(--flight-lead);
+      --flight-hold: 10svh;
     }
 
     .flight[data-flight='on']::after {
@@ -140,17 +147,19 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
 
   @media screen and (prefers-reduced-motion: no-preference) and (width >= 48em) {
     .flight[data-flight='on'] {
-      --flight-lead: 30svh;
-      --flight-hold: 60svh;
+      --flight-hold: 20svh;
     }
   }
 
+  /* View work in the hero lands here, past the flight. The margin clears the sticky header and
+     keeps the section title in view above the first project. */
   .projects {
     display: grid;
     column-gap: var(--space-5);
     padding: 0;
     margin: 0;
     list-style: none;
+    scroll-margin-block-start: calc(var(--space-9) + var(--space-10));
   }
 
   .projects li {
@@ -310,6 +319,12 @@ const picture = { [PICTURE_ATTRIBUTE]: '' };
       grid-row: 1;
       grid-column: 2;
       font-size: var(--text-body);
+    }
+  }
+
+  @media (width >= 64em) {
+    .projects {
+      scroll-margin-block-start: calc(var(--space-9) + var(--space-10) + var(--space-5));
     }
   }
 

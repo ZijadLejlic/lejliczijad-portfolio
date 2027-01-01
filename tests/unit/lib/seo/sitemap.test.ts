@@ -24,6 +24,11 @@ describe('pathnameOf', () => {
 });
 
 describe('isSitemapPage', () => {
+  it('lists the blog only once it has a published article', () => {
+    expect(isSitemapPage(url('/blog'), false)).toBe(false);
+    expect(isSitemapPage(url('/blog'), true)).toBe(true);
+  });
+
   it('keeps indexable pages', () => {
     for (const path of ['/', '/about', '/work', '/work/avicena', '/blog/some-post']) {
       expect(isSitemapPage(url(path))).toBe(true);
@@ -103,13 +108,16 @@ describe('noindex pages', () => {
     });
   }
 
+  // /blog is noindex only while there is no published article, which is when it must be left out.
   it('are all excluded from the sitemap', () => {
     const noindexPages = walk(pagesDir)
       .filter((file) => file.endsWith('.astro') && /\bnoindex\b/.test(readFileSync(file, 'utf8')))
       .map((file) => relative(pagesDir, file).split(sep).join('/'))
-      .map((file) => `/${file.replace(/\.astro$/, '').replace(/\/index$/, '')}`);
+      .map((file) => `/${file.replace(/\.astro$/, '').replace(/\/(index|\[\.\.\.page\])$/, '')}`);
     for (const path of noindexPages) {
-      expect(isSitemapPage(url(path)), `${path} is noindex but listed in the sitemap`).toBe(false);
+      expect(isSitemapPage(url(path), false), `${path} is noindex but listed in the sitemap`).toBe(
+        false,
+      );
     }
   });
 });

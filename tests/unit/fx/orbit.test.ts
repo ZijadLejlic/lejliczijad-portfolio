@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createOrbit, flightProgress, orbitLeg, sectionProgress } from '@/fx/vortex/orbit';
+import {
+  createOrbit,
+  flightProgress,
+  orbitLeg,
+  sectionProgress,
+  trailBend,
+  trailLane,
+} from '@/fx/vortex/orbit';
 
 const viewport = { width: 1280, height: 800 };
 const frame = { delta: 1, time: 1, frame: 1 };
@@ -9,6 +16,16 @@ const pointer = { present: false, ndcX: 0, ndcY: 0 };
 afterEach(() => {
   vi.unstubAllGlobals();
 });
+
+/** A Home service as orbit.ts sees it: it only asks for `data-active`. */
+function service(active: boolean) {
+  return {
+    active,
+    hasAttribute() {
+      return this.active;
+    },
+  };
+}
 
 describe('Home orbit', () => {
   it('moves from one section to the next around the viewport midpoint', () => {
@@ -82,22 +99,31 @@ describe('Home orbit', () => {
       update(step, viewport, 0, 0);
       seen.add(uniforms.uFrom.value);
     }
-    expect([...seen]).toEqual([0, 1, 2, 3, 4]);
+    // Section 7 is the trail between the services and the process.
+    expect([...seen]).toEqual([0, 1, 2, 7, 3, 4]);
     expect(uniforms.uMix.value).toBe(0);
   });
 
   it('opens the tunnel as the hero leaves and closes it as the projects arrive', () => {
     // Section top and stage bottom as the page scrolls one way; the way back reads the same values.
     const stops = [
-      [800, 2000],
-      [520, 1720],
-      [320, 1520],
-      [-400, 800],
-      [-620, 580],
-      [-840, 360],
+      [800, 1060],
+      [580, 840],
+      [440, 700],
+      [420, 680],
+      [280, 540],
+      [140, 400],
     ] as const;
     const progress = stops.map(([top, bottom]) => flightProgress(top, bottom, 800));
     [0, 0.5, 1, 1, 1.5, 2].forEach((expected, i) => expect(progress[i]).toBeCloseTo(expected, 12));
+  });
+
+  it('opens the tunnel fully before it closes, also on the short stage of a phone', () => {
+    // 390 × 664: the section starts 190 px above the end of the stage (SelectedWork.astro).
+    const seen = Array.from({ length: 700 }, (_, y) => flightProgress(664 - y, 854 - y, 664));
+    expect(seen.some((progress) => Math.abs(progress - 1) < 0.05)).toBe(true);
+    expect(seen).toEqual([...seen].sort((a, b) => a - b));
+    expect(seen.at(-1)).toBe(2);
   });
 
   it('flies through the tunnel between the hero and the work, and keeps its place without it', () => {
@@ -205,7 +231,7 @@ describe('Home orbit', () => {
         getBoundingClientRect: rect,
         closest: () => ({ getBoundingClientRect: rect }),
       };
-      const rows = Array.from({ length: 6 }, (_, i) => ({ open: i === 0 }));
+      const rows = Array.from({ length: 6 }, (_, i) => service(i === 0));
       vi.stubGlobal('document', {
         body: {},
         querySelector: (selector: string) => (/magnetic|clients/.test(selector) ? null : anchor),
@@ -213,7 +239,7 @@ describe('Home orbit', () => {
       });
       const { uniforms, update } = createOrbit(pointer);
       const tick = () => update(step, viewport, 0, 0);
-      const show = (index: number) => rows.forEach((row, i) => (row.open = i === index));
+      const show = (index: number) => rows.forEach((row, i) => (row.active = i === index));
       const sign = () => [
         uniforms.uSignFrom.value,
         uniforms.uSignTo.value,
@@ -321,7 +347,7 @@ describe('Home orbit', () => {
       body: {},
       querySelector: (selector: string) => anchors.get(selector),
       querySelectorAll: (selector: string) =>
-        selector === '[data-services] details' ? [{ open: false }, { open: true }] : [],
+        selector === '[data-services] [data-service]' ? [service(false), service(true)] : [],
     };
     vi.stubGlobal('document', doc);
     const { uniforms, update } = createOrbit(pointer);
@@ -338,6 +364,103 @@ describe('Home orbit', () => {
     doc.body = {};
     update(frame, viewport, 0, 0);
     expect(uniforms.uOrbit.value).toBe(0);
+  });
+});
+
+describe('Home trail', () => {
+  it('runs in the page margin on the side of the steps, never over the content', () => {
+    // Two columns: right of the content, and close to it on a wide screen.
+    expect(trailLane({ left: 635, right: 1240 }, 1280)).toBe(1260);
+    expect(trailLane({ left: 950, right: 1632 }, 1920)).toBe(1672);
+    // One column: the steps are on the left, and so is the trail.
+    expect(trailLane({ left: 18, right: 372 }, 390)).toBe(9);
+    expect(trailLane({ left: 28, right: 740 }, 768)).toBe(14);
+  });
+
+  it('bends gently, but only as far up as there is room', () => {
+    expect(trailBend(-400)).toBe(200);
+    expect(trailBend(10)).toBe(48);
+    expect(trailBend(600, 190)).toBe(190);
+    expect(trailBend(600, -5)).toBe(1);
+  });
+
+  it('takes over once the sign leaves the screen and stays until the process arrives', () => {
+    let scroll = 0;
+    const at = (left: number, top: number, width: number, height: number) => ({
+      getBoundingClientRect: () => ({
+        left,
+        top: top - scroll,
+        right: left + width,
+        bottom: top + height - scroll,
+        width,
+        height,
+      }),
+    });
+    const anchored = (anchor: ReturnType<typeof at>, section: ReturnType<typeof at>) => ({
+      ...anchor,
+      closest: () => section,
+    });
+    const anchors: Record<string, ReturnType<typeof anchored>> = {
+      hero: anchored(at(700, 0, 500, 800), at(0, 0, 1280, 800)),
+      services: anchored(at(635, 1100, 605, 260), at(0, 1000, 1280, 1300)),
+      process: anchored(at(635, 3800, 605, 340), at(0, 3600, 1280, 700)),
+    };
+    const steps = Array.from({ length: 5 }, (_, i) => ({
+      ...at(700, 3820 + 72 * i, 8, 8),
+      parentElement: { hasAttribute: () => i === 0 },
+    }));
+    vi.stubGlobal('document', {
+      body: {},
+      querySelector: (selector: string) =>
+        anchors[/data-orbit="(\w+)"\]$/.exec(selector)?.[1] ?? ''] ?? null,
+      querySelectorAll: (selector: string) => (selector.includes('process') ? steps : []),
+    });
+    const { uniforms, update } = createOrbit(pointer);
+    const leg = (y: number) => {
+      scroll = y;
+      for (let i = 0; i < 5; i += 1) update(frame, viewport, 0, 0);
+      return [uniforms.uFrom.value, uniforms.uTo.value, uniforms.uMix.value];
+    };
+    // The whole sign is on screen, below the header.
+    expect(leg(1020)).toEqual([2, 7, 0]);
+    // The sign has gone; the rest of the services, and everything up to the process, has the trail.
+    expect(leg(1340)).toEqual([7, 3, 0]);
+    expect(leg(2900)).toEqual([7, 3, 0]);
+    // It starts under the sign and turns to the first step below the top of the process section.
+    const [lane, start, first, last] = uniforms.uTrail.value.toArray();
+    expect([lane, start]).toEqual([1260, 1360 - 2900]);
+    expect(first).toBeCloseTo((1260 - 937.5) / 2);
+    expect(last).toBe(3824 - 3600);
+    expect(leg(3600)).toEqual([3, 3, 0]);
+    expect(leg(1020)).toEqual([2, 7, 0]);
+  });
+
+  it('counts from the section while the place of the sign is still closed', () => {
+    // Before the FX runs the sign's box is hidden and measures 0 (Services.astro).
+    const rect = (top: number) => () => ({
+      left: 0,
+      top,
+      right: 0,
+      bottom: top,
+      width: 0,
+      height: 0,
+    });
+    vi.stubGlobal('document', {
+      body: {},
+      querySelector: (selector: string) =>
+        /magnetic|clients|work/.test(selector)
+          ? null
+          : {
+              getBoundingClientRect: rect(0),
+              closest: () => ({
+                getBoundingClientRect: rect(selector.includes('hero') ? 0 : 4000),
+              }),
+            },
+      querySelectorAll: () => [],
+    });
+    const { uniforms, update } = createOrbit(pointer);
+    update(frame, viewport, 0, 0);
+    expect([uniforms.uFrom.value, uniforms.uMix.value]).toEqual([0, 0]);
   });
 });
 
@@ -403,7 +526,8 @@ describe('Home background intensity', () => {
     expect(sample(4000)).toBeGreaterThan(reading);
     expect(sample(0)).toBeCloseTo(hero);
     expect(sample(0, 375)).toBeCloseTo(0.6);
+    // Any other page: no particles at rest (P5.UP.15).
     vi.stubGlobal('document', { body: {}, querySelector: () => null, querySelectorAll: () => [] });
-    expect(sample(0)).toBe(1);
+    expect(sample(0)).toBe(0);
   });
 });

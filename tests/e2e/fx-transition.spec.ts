@@ -46,7 +46,8 @@ async function recordNavigation(page: Page, href: string): Promise<Timeline> {
     tick();
   }, TRANSITION_ATTRIBUTE);
   // Visible links only: on Home the header CTA hides next to the hero's own (P1.LAY.12).
-  await page.locator(`a[href="${href}"]:visible`).first().click();
+  // Not a "Book a call" button either: it opens the calendar on the same page (P5.UP.03).
+  await page.locator(`a[href="${href}"]:not([data-cal-embed]):visible`).first().click();
   await page.waitForURL(`**${href}`);
   await page.waitForTimeout(1500);
   return page.evaluate(() => (window as unknown as { __timeline: Timeline }).__timeline);

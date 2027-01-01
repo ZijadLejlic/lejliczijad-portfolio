@@ -1,0 +1,184 @@
+---
+title: 'Rezervacija: web aplikacija i nova web stranica za rezervacije u salonima'
+heading: 'Rezervacija: web aplikacija za salone'
+industry: Online rezervacije za salone ljepote
+duration: 1–3 mjeseca
+role: Izrada web aplikacije i web stranice
+cardDescription: Online rezervacije termina u salonima
+problem: Termin se mogao rezervisati samo u iOS i Android aplikaciji. Ko je bio za računarom ili nije imao aplikaciju, nije mogao rezervisati.
+summary: Platforma za rezervacije u salonima uz mobilne aplikacije dobija web aplikaciju i novu web stranicu koja predstavlja proizvod.
+outcome: Web aplikacija i nova web stranica, trenutno u pregledu prije objave, omogućavaju rezervaciju iz browsera s istim računom kao u mobilnim aplikacijama.
+callQuestion: Želite da klijenti rezervišu online?
+coverAlt: Početna stranica nove web stranice Rezervacija na računaru, s velikim naslovom o rezervisanju bez telefoniranja i dugmadima za salone i preuzimanje aplikacije.
+thumbAlt: Nova web stranica Rezervacija s ikonom aplikacije i podacima o rezervacijama oko nje.
+videos:
+  rezervacija.mp4:
+    title: Promo video za aplikaciju za rezervacije
+    description: 'Promo video za Rezervaciju: klijenti sami rezervišu, a salon vodi kalendar, slobodne dane, otkazivanja, galeriju i ocjene. Bez naracije, s tekstom na ekranu.'
+seo:
+  title: 'Rezervacija: web aplikacija za salone'
+  description: 'Studija slučaja: Rezervacija, platforma za rezervacije u salonima. Izradio sam web verziju postojeće aplikacije i novu web stranicu s ponudom za salone.'
+  keywords:
+    - aplikacija za rezervacije u salonu
+    - online rezervacija termina
+    - online naručivanje za salone
+    - Rezervacija
+---
+
+import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.astro';
+import BeforeAfter from '@/components/case-study/BeforeAfter.astro';
+import Details from '@/components/case-study/Details.astro';
+import Gallery from '@/components/case-study/Gallery.astro';
+
+import aboutDesktop from './about-desktop.webp';
+import appDesktop from './app-desktop.webp';
+import appMobile from './app-mobile.webp';
+import Architecture from './architecture.bs.svg';
+import bookingDesktop from './booking-desktop.webp';
+import bookingMobile from './booking-mobile.webp';
+import downloadDesktop from './download-desktop.webp';
+import homeAfter from './cover.webp';
+import homeBefore from './home-before.webp';
+import homeMobile from './home-mobile.webp';
+import offerDesktop from './offer-desktop.webp';
+import partnersDesktop from './partners-desktop.webp';
+import salonDesktop from './salon-desktop.webp';
+import salonMobile from './salon-mobile.webp';
+
+## Izazov
+
+Rezervacija je platforma za rezervacije u salonima, s iOS i Android aplikacijama koje postoje nekoliko godina. Nedostajala je rezervacija na webu: ko je bio za računarom ili nije želio instalirati aplikaciju, nije mogao rezervisati termin.
+
+Trebalo je zamijeniti i dotadašnju web stranicu klijenta. Cijela se slagala tek u browseru, pa je njen HTML stizao prazan. Nije imala sitemap, a pretraživači nisu imali skoro ništa za čitanje.
+
+## Ko koristi sistem i kako
+
+Klijenti traže salon, otvaraju njegov profil, biraju usluge i zaposlenog, zatim slobodan termin i dobijaju rezervaciju. Mogu se upisati na listu čekanja, sačuvati omiljene salone i upravljati svojim terminima.
+
+Javna web stranica se uglavnom obraća vlasnicima salona koji žele primati rezervacije preko interneta, a klijente upućuje na aplikaciju.
+
+## Rješenje
+
+**Rezervacija u browseru.** Pretraga i filteri, profili salona, više usluga u jednoj rezervaciji, slobodni termini i lista čekanja.
+
+**Jedan račun svuda.** Web aplikacija koristi isti API kao mobilne aplikacije, pa su rezervacije, omiljeni saloni i liste čekanja zajednički.
+
+**Može se instalirati i šalje obavještenja.** Može se dodati na početni ekran i podržava web obavještenja.
+
+**Četiri jezika i dvije teme.** Bosanski, hrvatski, srpski i engleski, u svijetloj i tamnoj temi.
+
+**Nova web stranica.** Statična stranica s obrascem za partnere, napravljena da se brzo učita i da je pretraživači mogu indeksirati.
+
+Ekrani web aplikacije ispod snimljeni su u njenoj engleskoj verziji, a usluge na stranici salona prevedene su s bosanskog. I ekrani web stranice, uključujući raniju stranicu niže, za ovaj portfolio su prevedeni na engleski.
+
+<Gallery
+  label="Ekrani web aplikacije i web stranice Rezervacija"
+  images={[
+    {
+      src: appDesktop,
+      alt: 'Web aplikacija Rezervacija na računaru: bočni meni, polje za pretragu i mreža salona s ocjenama i gradovima.',
+      caption: 'Pretraga salona u web aplikaciji',
+    },
+    {
+      src: appMobile,
+      alt: 'Web aplikacija Rezervacija na mobitelu: kartice, polje za pretragu, lista salona i navigacija na dnu.',
+      caption: 'Ista lista na mobitelu',
+    },
+    {
+      src: salonDesktop,
+      alt: 'Stranica salona u web aplikaciji: fotografija frizera, ocjena, red zaposlenih, usluge s cijenama i radno vrijeme.',
+      caption: 'Stranica salona sa zaposlenima, cijenama i radnim vremenom',
+    },
+    {
+      src: salonMobile,
+      alt: 'Stranica salona na mobitelu: fotografija, ime salona, ocjena, zaposleni i dugme za rezervaciju.',
+      caption: 'Ista stranica salona na mobitelu',
+    },
+    {
+      src: bookingDesktop,
+      alt: 'Izbor termina u web aplikaciji: mjesečni kalendar, red slobodnih početaka s izabranim terminom u 11:00 i sažetak sa salonom, zaposlenim, uslugama i ukupnom cijenom.',
+      caption: 'Izbor termina, prikazan s demo salonom i izmišljenim podacima',
+    },
+    {
+      src: bookingMobile,
+      alt: 'Prvi korak rezervacije na mobitelu: lista usluga s trajanjem i cijenom, dvije izabrane, a ispod ukupno trajanje i cijena.',
+      caption: 'Izbor usluga na mobitelu, također s demo podacima',
+    },
+    {
+      src: offerDesktop,
+      alt: 'Stranica nove web stranice Rezervacija koja opisuje šta platforma nudi.',
+      caption: 'Stranica s ponudom na novoj web stranici',
+    },
+    {
+      src: partnersDesktop,
+      alt: 'Stranica za partnere na novoj web stranici: naslov koji poziva salone da postanu partneri i dugme za slanje upita.',
+      caption: 'Stranica za vlasnike salona',
+    },
+    {
+      src: aboutDesktop,
+      alt: 'Stranica „O nama“ na novoj web stranici, s dvije strane aplikacije: jednom za klijente i jednom za salone.',
+      caption: 'Stranica o platformi',
+    },
+    {
+      src: downloadDesktop,
+      alt: 'Stranica za preuzimanje na novoj web stranici, s oznakama App Store i Google Play, QR kodom i prikazom telefona.',
+      caption: 'Stranica za preuzimanje',
+    },
+    {
+      src: homeMobile,
+      alt: 'Nova web stranica Rezervacija na mobitelu: ikona aplikacije, naslov i dugmad za partnere i preuzimanje aplikacije.',
+      caption: 'Početna stranica na ekranu mobitela širine 390 px',
+    },
+  ]}
+/>
+
+<Details>
+<Fragment slot="heading">
+
+## Arhitektura
+
+</Fragment>
+
+Dva odvojena frontenda i jedan postojeći backend. Web aplikacija je jednostranična aplikacija (SPA) u Reactu i TypeScriptu, izrađena s Viteom. React Router vodi ekrane, a TanStack Query podatke sa servera. Web stranica je statična, u Astru, s običnim CSS-om i malo JavaScripta. Mobilne aplikacije i backend su djelo drugih.
+
+<ArchitectureDiagram caption="Web stranica i web aplikacija, s debljim okvirom, moj su rad. Isprekidani okviri su postojeće mobilne aplikacije i API.">
+  <Architecture />
+</ArchitectureDiagram>
+
+### Svakom proizvodu način prikaza koji mu odgovara
+
+Aplikacija je puna stanja (prijava, koraci rezervacije, liste) i ne mora biti u pretraživačima, pa joj odgovara SPA. Web stranica je suprotno: sadržaj mora biti brz i čitljiv pretraživačima, pa je statična.
+
+### Postojeći API, bez izmjena
+
+Najteže je bilo graditi na backendu koji nisam mogao mijenjati. Web aplikacija je morala dijeliti podatke s mobilnim aplikacijama preko njihovog API-ja. Zato sam provjerio kako se pravi API ponaša, a gdje god bi poziv napravio stvarne podatke, radio sam s njegovom simulacijom.
+
+</Details>
+
+<Details>
+<Fragment slot="heading">
+
+## Proces
+
+</Fragment>
+
+Polazna tačka bile su mobilne aplikacije klijenta. Pratio sam njihove ekrane, boje i redoslijed koraka, da postojeći korisnici prepoznaju web aplikaciju, a raspored sam prilagodio širim ekranima.
+
+</Details>
+
+## Prije i poslije
+
+<BeforeAfter
+  caption="Prethodna stranica klijenta i nova web stranica"
+  beforeLabel="Prethodna stranica"
+  afterLabel="Nova stranica"
+  before={{ src: homeBefore, alt: 'Prethodna početna stranica Rezervacije, vrh stranice.' }}
+  after={{
+    src: homeAfter,
+    alt: 'Nova početna stranica Rezervacije: tamnozelena pozadina, veliki naslov i dugmad za partnere i preuzimanje aplikacije.',
+  }}
+/>
+
+## Rezultati
+
+Nova web stranica i web aplikacija dostupne su za pregled i još nisu objavljene. Rezultate ću dodati nakon objave.

@@ -91,6 +91,13 @@
   --tracking-body: 0;
   --tracking-mono: 0.08em;
 
+  /* Extra word space for Clash Display, whose own space is narrow (0.17em, less with the negative
+     tracking). The smaller the heading, the more it needs. */
+  --word-spacing-display: 0.04em;
+  --word-spacing-h1: 0.06em;
+  --word-spacing-h2: 0.08em;
+  --word-spacing-h3: 0.12em;
+
   /* Only the weights that are self-hosted (src/styles/fonts.css). */
   --weight-regular: 400;
   --weight-medium: 500;

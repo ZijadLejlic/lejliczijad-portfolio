@@ -11,6 +11,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { splitLocale } from '../../src/lib/i18n.ts';
+
 import { CLIENT_DIR } from './build-output.ts';
 import { routeOf } from './headings.ts';
 
@@ -101,7 +103,8 @@ const DATE_PROPERTIES = new Set(['datePublished', 'dateModified', 'uploadDate'])
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2}))?$/;
 
 /** Types a page must have, by route: each entry is satisfied by any one of its alternatives. */
-export function expectedTypes(route: string): string[][] {
+export function expectedTypes(url: string): string[][] {
+  const route = splitLocale(url).path;
   const expected = [['WebSite'], ['Person']];
   if (route === '/') return [...expected, ['ProfessionalService']];
   expected.push(['BreadcrumbList']);

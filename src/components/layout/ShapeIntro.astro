@@ -1,0 +1,73 @@
+---
+// The top of a page whose theme the FX particles draw (P5.UP.15, P5.UP.16): the slot holds the
+// breadcrumbs, the title and the lead, and PageShape stands to the right of them, out of the flow,
+// so it never moves the page. The first line of defense for the text is the place itself: the box
+// must not touch it at any width (tests/e2e/fx-page-shapes.spec.ts).
+//
+// The page says what its text leaves free:
+//   --shape-text         width of the longest line next to the box on phones
+//   --shape-height       height of the box on phones, down to the lead
+//   --shape-width        the box from tablets up
+//   --shape-width-wide   the box from 64rem up
+//   --shape-lead         the longest line of the lead from tablets up
+import type { PageShapeName } from '@/fx/shapes/anchor';
+
+import PageShape from './PageShape.astro';
+
+interface Props {
+  shape: PageShapeName;
+  /** The title fills a phone's width, so the box stands above it, next to the breadcrumbs. */
+  above?: boolean;
+  class?: string;
+}
+
+const { shape, above = false, class: className } = Astro.props;
+---
+
+<div class:list={['shape-intro', { 'shape-intro--above': above }, className]} data-shape-intro>
+  <PageShape shape={shape} class="shape-intro__shape" />
+  <slot />
+</div>
+
+<style>
+  .shape-intro {
+    position: relative;
+  }
+
+  .shape-intro :global(.shape-intro__shape) {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    inline-size: calc(100% - var(--shape-text, 9.75rem));
+    max-inline-size: 15rem;
+    block-size: var(--shape-height, 11rem);
+  }
+
+  .shape-intro--above :global(.shape-intro__shape) {
+    inset-block-start: calc(-1 * var(--space-5));
+    block-size: 8rem;
+  }
+
+  @media (width >= 48rem) {
+    .shape-intro :global(.shape-intro__shape) {
+      inset-block: calc(-1 * var(--space-5));
+      inline-size: var(--shape-width, 48%);
+      max-inline-size: none;
+      block-size: auto;
+    }
+
+    .shape-intro :global(.shape-intro__lead) {
+      max-inline-size: min(calc(96% - var(--shape-width, 48%)), var(--shape-lead, 34rem));
+    }
+  }
+
+  @media (width >= 64rem) {
+    .shape-intro :global(.shape-intro__shape) {
+      inline-size: var(--shape-width-wide, 48%);
+    }
+
+    .shape-intro :global(.shape-intro__lead) {
+      max-inline-size: min(calc(96% - var(--shape-width-wide, 48%)), var(--shape-lead, 34rem));
+    }
+  }
+</style>

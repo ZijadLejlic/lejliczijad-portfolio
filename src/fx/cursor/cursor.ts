@@ -12,15 +12,17 @@
 // the elements exist only while a hovering fine pointer is the primary input and reduced motion is
 // off. The frame loop sleeps once the ring has settled, so an idle page costs nothing.
 
+import { documentLocale } from '@/lib/i18n';
+
 import {
   CURSOR_HOVER_QUERY,
   CURSOR_REDUCED_MOTION_QUERY,
-  CURSOR_STATE_LABELS,
   DOT_LERP,
   FIRST_FRAME_DELTA_S,
   RING_LERP,
   clampDelta,
   cursorStateFor,
+  cursorStateLabel,
   followStep,
   hasSettled,
   isCursorEnabled,
@@ -102,7 +104,7 @@ function mount(doc: Document, win: Window): () => void {
     }
     // textContent only: the label comes from a fixed table, never from page content.
     // The previous text stays while the label fades out, so it does not flash empty.
-    if (next) label.textContent = CURSOR_STATE_LABELS[next];
+    if (next) label.textContent = cursorStateLabel(next, documentLocale());
   }
 
   function frame(timestamp: number): void {

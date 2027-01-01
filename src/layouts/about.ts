@@ -125,6 +125,7 @@ export interface TimelineEntry {
 }
 
 export const ABOUT_TIMELINE: readonly TimelineEntry[] = [
+  { when: '2024 – present', what: 'Freelance Full-Stack Developer', from: 2024 },
   {
     when: '2020 – present',
     what: 'IT Administrator, Avicena dental polyclinic, Brčko',
@@ -141,7 +142,9 @@ export const ABOUT_TIMELINE: readonly TimelineEntry[] = [
 ];
 
 /** Years drawn on the axis; everything after the last one is the open "Present" column. */
-export const TIMELINE_YEARS: readonly number[] = [2016, 2017, 2018, 2019, 2020];
+export const TIMELINE_YEARS: readonly number[] = [
+  2016, 2017, 2018, 2019, 2020, 2021, 2022, 2023, 2024,
+];
 export const TIMELINE_PRESENT = 'Present';
 
 export const ABOUT_ABROAD: readonly AboutItem[] = [

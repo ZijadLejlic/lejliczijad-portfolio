@@ -5,7 +5,8 @@
 import VideoCards from '@/components/media/VideoCards.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Stack from '@/components/ui/Stack.astro';
-import { WORK_COPY, type WorkVideo } from '@/layouts/work';
+import { workCopy, type WorkVideo } from '@/layouts/work';
+import { pageLocale } from '@/lib/i18n';
 
 import { WORK_VIDEO_COUNT_ATTR } from './work-filter';
 
@@ -27,7 +28,7 @@ const titleId = `${id}-title`;
 >
   <Stack gap={6}>
     <Heading level={2} id={titleId}>
-      {WORK_COPY.videosTitle}
+      {workCopy(pageLocale(Astro.url.pathname)).videosTitle}
     </Heading>
     <VideoCards videos={videos} />
   </Stack>

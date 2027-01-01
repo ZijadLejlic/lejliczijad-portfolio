@@ -3,6 +3,7 @@
 // Styles: src/styles/form.css.
 
 import { fxShieldAttributes } from '@/lib/fx-shield';
+import { inLocale, type SiteLocale } from '@/lib/i18n';
 
 /**
  * Text shield for a field's root (P1.FX.12): label, hint and error sit on the FX canvas, and the
@@ -85,7 +86,7 @@ export interface CounterState {
 }
 
 /** Counter for a textarea. Length is measured like `maxlength`: UTF-16 code units. */
-export function counterState(length: number, max: number): CounterState {
+export function counterState(length: number, max: number, locale: SiteLocale = 'en'): CounterState {
   if (!Number.isInteger(max) || max <= 0)
     throw new Error('Counter max must be a positive integer.');
   const safeLength = Math.max(0, length);
@@ -95,9 +96,18 @@ export function counterState(length: number, max: number): CounterState {
   else if (safeLength >= Math.floor(max * COUNTER_NEAR_RATIO)) level = 'near';
 
   let announcement = '';
-  if (level === 'limit') announcement = `Character limit reached (${max}).`;
-  else if (level === 'near') {
-    announcement = `${remaining} ${remaining === 1 ? 'character' : 'characters'} left.`;
+  if (level === 'limit') {
+    announcement = inLocale(
+      locale,
+      `Character limit reached (${max}).`,
+      `Dostignut je najveći broj znakova (${max}).`,
+    );
+  } else if (level === 'near') {
+    announcement = inLocale(
+      locale,
+      `${remaining} ${remaining === 1 ? 'character' : 'characters'} left.`,
+      `Preostalo znakova: ${remaining}.`,
+    );
   }
   return {
     length: safeLength,

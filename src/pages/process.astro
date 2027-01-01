@@ -3,6 +3,7 @@
 // card per phase, the working terms and the final CTA. No JavaScript. Cards are opaque, so their
 // text needs no FX shield; the timeline and intro sit over the canvas and are shielded.
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import PageShape from '@/components/layout/PageShape.astro';
 import FinalCta from '@/components/sections/FinalCta.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Grid from '@/components/ui/Grid.astro';
@@ -33,34 +34,37 @@ const number = (index: number): string => String(index + 1).padStart(2, '0');
   jsonLd={processGraph()}
 >
   <Section spacing="compact">
-    <Stack gap={7}>
-      <Breadcrumbs items={PROCESS_BREADCRUMBS} />
-      <Stack gap={5} align="start">
-        <Eyebrow tone="accent">{PROCESS_COPY.eyebrow}</Eyebrow>
-        <Heading level={1}>{PROCESS_COPY.title}</Heading>
-        <Text size="lead" tone="muted" shield="muted" measure>
-          {PROCESS_COPY.lead}
+    <div class="process-intro" data-shape-intro>
+      <Stack gap={7}>
+        <Breadcrumbs items={PROCESS_BREADCRUMBS} />
+        <Stack gap={5} align="start">
+          <Eyebrow tone="accent">{PROCESS_COPY.eyebrow}</Eyebrow>
+          <Heading level={1}>{PROCESS_COPY.title}</Heading>
+          <Text size="lead" tone="muted" shield="muted" measure>
+            {PROCESS_COPY.lead}
+          </Text>
+        </Stack>
+        <nav class="process-overview" aria-label={PROCESS_COPY.overviewLabel}>
+          <PageShape shape="path" class="process-shape" />
+          {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list". */}
+          <ol class="timeline" role="list">
+            {PROCESS_PHASES.map((phase, index) => (
+              <li class="timeline__step">
+                <span class="timeline__dot" aria-hidden="true">
+                  {number(index)}
+                </span>
+                <Link href={`#${phase.id}`} variant="quiet">
+                  {phase.name}
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <Text tone="muted" shield="muted" measure>
+          {PROCESS_COPY.note}
         </Text>
       </Stack>
-      <nav aria-label={PROCESS_COPY.overviewLabel}>
-        {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list". */}
-        <ol class="timeline" role="list">
-          {PROCESS_PHASES.map((phase, index) => (
-            <li class="timeline__step">
-              <span class="timeline__dot" aria-hidden="true">
-                {number(index)}
-              </span>
-              <Link href={`#${phase.id}`} variant="quiet">
-                {phase.name}
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </nav>
-      <Text tone="muted" shield="muted" measure>
-        {PROCESS_COPY.note}
-      </Text>
-    </Stack>
+    </div>
   </Section>
 
   {PROCESS_PHASES.map((phase, index) => (
@@ -132,6 +136,46 @@ const number = (index: number): string => String(index + 1).padStart(2, '0');
 </BaseLayout>
 
 <style>
+  /* The path stands next to the steps while they run down the page, and next to the title once they
+     run across it. */
+  .process-overview {
+    position: relative;
+  }
+
+  .process-overview :global(.process-shape) {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    max-inline-size: calc(100% - 14rem);
+    block-size: 100%;
+    aspect-ratio: 0.42;
+  }
+
+  @media (width >= 64rem) {
+    .process-intro {
+      position: relative;
+    }
+
+    .process-overview {
+      position: static;
+    }
+
+    .process-overview :global(.process-shape) {
+      inset-block: var(--space-7) auto;
+      inline-size: 21%;
+      max-inline-size: none;
+      block-size: auto;
+      aspect-ratio: 2.8 / 1.7;
+    }
+  }
+
+  /* Not wider: from 100rem the title is at its largest and reaches to about 76 % of the column. */
+  @media (width >= 80rem) {
+    .process-overview :global(.process-shape) {
+      inline-size: 22%;
+    }
+  }
+
   /* A vertical line on narrow screens, a horizontal one from 64rem. */
   .timeline {
     display: grid;

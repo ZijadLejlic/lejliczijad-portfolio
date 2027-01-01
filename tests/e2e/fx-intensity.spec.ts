@@ -11,6 +11,11 @@ test.use({ reducedMotion: 'no-preference' });
 // CI draws WebGL in software at 2–3 FPS and the loop clamps each frame's delta, so the easing needs
 // more wall time there than on a real device. The target value itself is not loosened.
 const SETTLE = { timeout: 15_000 };
+// PARTICLE_LOOK.OPACITY × INTENSITY (hero, trail). Fixed values, not one measured at the start: the
+// first frames still ease while the layout of the page changes for the running FX. Phones draw
+// dimmer: orbit.ts goes from MOBILE_GAIN at 375px to full brightness at 768px.
+const HERO_OPACITY = 0.6 * 0.75;
+const READING_OPACITY = 0.6 * 0.3;
 
 for (const tier of ['high', 'medium', 'low']) {
   test(`Home dims the orbit through the reading sections on ${tier}`, async ({ page }, info) => {
@@ -38,8 +43,9 @@ for (const tier of ['high', 'medium', 'low']) {
     );
     await expect(canvas).toHaveAttribute('data-fx-status', 'running');
     const opacity = () => page.evaluate(() => window.readOrbitOpacity?.() ?? 0);
-    await expect.poll(opacity).toBeGreaterThan(0);
-    const hero = await opacity();
+    const width = await page.evaluate(() => innerWidth);
+    const scale = 0.8 + 0.2 * Math.min(1, Math.max(0, (width - 375) / (768 - 375)));
+    await expect.poll(opacity, SETTLE).toBeCloseTo(HERO_OPACITY * scale, 2);
     await page.evaluate(() => {
       const start = document.querySelector('[data-orbit="services"]')?.closest('section');
       const end = document.querySelector('[data-orbit="process"]')?.closest('section');
@@ -47,7 +53,7 @@ for (const tier of ['high', 'medium', 'low']) {
       const middle = (start.getBoundingClientRect().bottom + end.getBoundingClientRect().top) / 2;
       window.scrollBy({ top: middle - innerHeight / 2, behavior: 'instant' });
     });
-    await expect.poll(opacity, SETTLE).toBeCloseTo(hero * (0.3 / 0.75), 2);
+    await expect.poll(opacity, SETTLE).toBeCloseTo(READING_OPACITY * scale, 2);
     const fps = await page.evaluate(async () => {
       const start = performance.now();
       let frames = 0;
@@ -60,7 +66,7 @@ for (const tier of ['high', 'medium', 'low']) {
     });
     await info.attach('reading-fps', { body: String(fps), contentType: 'text/plain' });
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await expect.poll(opacity, SETTLE).toBeCloseTo(hero, 2);
+    await expect.poll(opacity, SETTLE).toBeCloseTo(HERO_OPACITY * scale, 2);
     expect(errors).toEqual([]);
   });
 }

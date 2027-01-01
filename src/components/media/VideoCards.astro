@@ -10,12 +10,14 @@ import Stack from '@/components/ui/Stack.astro';
 import { caseStudyPath } from '@/layouts/case-study';
 import type { WorkVideo } from '@/layouts/work';
 import { fxShieldAttributes } from '@/lib/fx-shield';
+import { inLocale, pageLocale } from '@/lib/i18n';
 
 interface Props {
   videos: readonly WorkVideo[];
 }
 
 const { videos } = Astro.props;
+const locale = pageLocale(Astro.url.pathname);
 ---
 
 <Grid as="ul" min="sm" gap={6}>
@@ -36,8 +38,12 @@ const { videos } = Astro.props;
             {video.title}
           </Heading>
           {video.projectSlug && (
-            <Link href={caseStudyPath(video.projectSlug)} shield={false}>
-              See the {video.client} project
+            <Link href={caseStudyPath(video.projectSlug, locale)} shield={false}>
+              {inLocale(
+                locale,
+                `See the ${video.client} project`,
+                `Pogledajte projekat: ${video.client}`,
+              )}
             </Link>
           )}
         </Stack>

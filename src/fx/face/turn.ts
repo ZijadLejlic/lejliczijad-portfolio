@@ -124,8 +124,9 @@ export interface FaceTurn {
   step: (target: TurnAngles, delta: number) => TurnAngles;
 }
 
+/** Starts in the resting pose, which is also the pose of the still portrait (P5.UP.18). */
 export function createFaceTurn(): FaceTurn {
-  let yaw: SpringAxis = { value: 0, velocity: 0 };
+  let yaw: SpringAxis = { value: FACE_TURN.REST_YAW_DEG * DEG, velocity: 0 };
   let pitch: SpringAxis = { value: 0, velocity: 0 };
   return {
     get yaw() {

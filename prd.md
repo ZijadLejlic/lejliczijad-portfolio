@@ -5,7 +5,7 @@
 >
 > Povezani dokumenti: [tech.md](tech.md) (tehnička specifikacija) · [AGENTS.md](AGENTS.md) (pravila za agente)
 >
-> Dokumentacija je na bosanskom. Sav kod, komentari, commit poruke i **sav sadržaj sajta su na engleskom (US English)**.
+> Dokumentacija je na bosanskom. Sav kod, komentari, commit poruke i **sav sadržaj sajta su na engleskom (US English)**, osim bosanskih stranica pod `/bs` ([ADR-034](docs/adr/034-bosnian-version.md)).
 
 ---
 
@@ -72,7 +72,7 @@ Primarna konverzija je **Book a call** (Cal.com). Sekundarne su kalkulator procj
 - Nema zasebnih stranica po industrijama.
 - Nema prodaje kurseva ni plaćanja na sajtu.
 - Nema kolačića ni cookie bannera (analitika bez kolačića).
-- Za sada nema drugih jezika osim engleskog, ali je struktura spremna za `/de/` i `/bs/`.
+- Glavne stranice postoje i na bosanskom (`/bs`, P5.UP.25). Drugih jezika nema; struktura je spremna za `/de/`.
 
 ---
 
@@ -196,7 +196,7 @@ Hero → dugme "Meet me" → modal s intro videom (60–90 s) → CTA u modalu "
 - Intro video se otvara u modalu (fokus trap, `Esc`, vraćanje fokusa). Titlovi su uvijek uključeni; transkript je na About stranici.
 
 ### 6.10 Analitika događaja
-Prate se događaji: `cta_book_call_click`, `cal_booking_opened`, `contact_submit_success`, `estimate_started`, `estimate_step` (step), `estimate_completed`, `estimate_email_sent`, `lead_magnet_submit`, `resume_download`, `video_play` (id), `outbound_live_project` (slug), `meet_me_open`.
+Prate se događaji: `cta_book_call_click`, `project_open` (slug), `testimonial_view` (page), `cal_booking_opened` (call), `contact_submit_success`, `estimate_started`, `estimate_step` (step), `estimate_completed`, `estimate_email_sent`, `lead_magnet_submit`, `resume_download`, `video_play` (id), `outbound_live_project` (slug), `meet_me_open`.
 
 ---
 
@@ -227,13 +227,13 @@ Sekcije, redom:
 
 ### 7.3 Case study `/work/[slug]`
 **Pun case study** (Avicena, Karamujić Petrol, Limont, KP Bau, Rezervacija):
-1. **Hero:** kratak naziv klijenta kao naslov, namjena projekta, jednorečenični ishod, kontekst i velika slika ili video.
+1. **Hero:** kratak naziv klijenta kao naslov, namjena projekta, sažetak (Problem · Solution · Result) s dugmetom "Book a free intro call" i velika slika ili video.
 2. **Summary kartica:** Client · Industry · Services · Timeline · Role · Live link; Stack je sekundarni red, a ključni rezultat je već u heroju.
 3. **The challenge:** kako je klijent radio prije i u čemu je bio problem.
 4. **Who uses it & how:** korisnici, uloge, tipičan dan s aplikacijom.
 5. **The solution:** ključne funkcionalnosti (3–6 blokova sa screenshotom).
-6. **Architecture:** dijagram (SVG) + stack + zašto je izabran.
-7. **Process:** skice, wireframes, iteracije, odluke.
+6. **Architecture** (otvara se na klik)**:** dijagram (SVG) + stack + zašto je izabran.
+7. **Process** (otvara se na klik)**:** skice, wireframes, iteracije, odluke.
 8. **Before / after:** slider za poređenje ili dvije kolone.
 9. **Results:** brojke (okvirne su označene sa "~"), kvalitativni ishodi.
 10. **Video walkthrough:** video na klik + transkript (sklopivi).
@@ -378,6 +378,7 @@ Svaka stranica usluge:
 | **2 · Proširenje** | Usluge, kratki projekti, blog, kalkulator, lead magnet, Process, FAQ, Lab, Resume, testimonijali i recenzije | **Lansiranje v2** |
 | **3 · Hardening** | Pen test, sigurnosni audit, puni QA, performanse, SEO audit, monitoring | **Produkcija sertifikovana** |
 | **4 · Rast (stalno)** | Blog kalendar, mjesečni SEO izvještaj, kvartalni sigurnosni scan | Kontinuirano |
+| **5 · Upgrade** | Put do projekta i poziva, cijene i povjerenje, novi vizuelni dio | Objava tek uz Zijadovo odobrenje |
 
 > Faza 3 ima i "mini" verziju (P1.QA) prije lansiranja v1, da v1 nikad ne izađe netestiran.
 
@@ -858,6 +859,51 @@ Svaka stranica usluge:
 
 ---
 
+### FAZA 5: Upgrade (plan od 2026-12-30)
+
+**Kontekst (vrijedi za svaki task):** lejliczijad.com · Astro, GSAP ScrollTrigger, three.js čestice, tekst na engleskom.
+
+- **Cilj:** posjetilac pogleda konkretan projekat, pa zakaže poziv. Strani klijenti prvo, domaći kasnije.
+- **Pravila:** radi na posebnom branchu, **ne objavljuj bez Zijadovog odobrenja**, poštuj reduced motion.
+- **Provjeri na** 390x664, 390x844, 768x1024 i 1440x900. Bez horizontalnog skrola i pomjeranja rasporeda.
+
+#### Dio 1: Put do projekta i poziva
+- [x] **P5.UP.01** Hero: novi tekst, dugmad i mobilni prikaz. H1 "Custom software for businesses that outgrew spreadsheets." Podnaslov: "I design and build web apps and websites that replace paper, Excel and chat threads. One developer, from first call to launch." Glavno dugme "View work" spušta na projekte na početnoj, a drugo je "Book a call". Na telefonu smanji prostor za lice. · Ko: A · Gotovo kad: oba dugmeta stanu na prvi ekran na 390x664 i 375x667 (sad počinju na 669 px). · Težina: srednja · Sonnet 5.6, medium (agent: claude, 2026-12-31) · Oba dugmeta završavaju na 626 px (390x664) i 625 px (375x667). Vizuelni baseline Home stranice osvježiti jednom, prije zajedničkog PR-a.
+- [x] **P5.UP.02** Kraći tunel prije projekata. Skrati skrol kroz tunel otprilike za pola, na desktopu i mobitelu. Zadrži efekat i animaciju naslova. Naslov ne smije izgledati slomljeno ako se skrol zaustavi na pola. · Ko: A · Gotovo kad: prvi projekat dolazi osjetno ranije, a prelaz je gladak u oba smjera. · Težina: srednja do teška · Opus 5.6, medium (agent: claude, 2026-12-31) · Tunel je s 1,61 na 0,91 ekrana (1280x800) i s 1,19 na 0,74 (390x664). Riječi naslova više ne prate skrol, pa je naslov cijeli gdje god se stane.
+- [x] **P5.UP.03** "Book a call" odmah otvara kalendar. Svako dugme "Book a call" otvara postojeći prozor s kalendarom za 15 minuta. Contact ostaje za poruke i konsultacije od 45 minuta. Bez JavaScripta dugme vodi na Contact. Ukloni dvostruki scrollbar u prozoru. · Ko: A · Gotovo kad: jedan klik otvara kalendar s bilo koje stranice, a Escape i fokus rade ispravno. · Težina: srednja · Sonnet 5.6, medium
+- [x] **P5.UP.04** Process na mobitelu kao accordion. Opis koraka otvara se odmah ispod izabranog koraka (sad se mijenja iznad vidljivog dijela ekrana). Linija čestica mora pratiti nove visine. Desktop ostaje isti. · Ko: A · Gotovo kad: klik na "Launch & support" pokaže opis bez dodatnog skrolanja. · Težina: srednja · Sonnet 5.6, high (agent: claude, 2026-12-31) · Ispod 1024 px korak se otvara samo na dodir (više ne prati skrol, jer bi promjena visine pomjerala stranicu); desktop je isti.
+- [x] **P5.UP.05** Zaštita izjave klijenta od čestica. Na case study stranicama čestice prelaze preko citata i potpisa. Primijeni istu zaštitu teksta koja se već koristi na drugim dijelovima sajta (komponenta `Quote.astro`). · Ko: A · Gotovo kad: citat, potpis i "Read original" su čisti na desktopu i mobitelu. · Težina: laka · Haiku 5.5, low (agent: claude, 2026-12-31)
+- [x] **P5.UP.06** Poziv na razgovor poslije izjave klijenta. Između izjave i "Next project" dodaj pitanje i dugme "Book a free intro call". Avicena: "Still managing records on paper?" Karamujić Petrol: "Managing inventory across multiple locations?" Rezervacija: "Want customers to book online?" Za ostale projekte napiši pitanje u istom stilu. · Ko: A · Zavisi: P5.UP.03 · Gotovo kad: svaki case study ima poziv prije sljedećeg projekta. · Težina: laka · Sonnet 5.6, low (agent: claude, 2026-12-31)
+
+#### Dio 2: Povjerenje i cijene
+- [x] **P5.UP.07** Usluge: dvije glavne, ostalo dodaci. Na početnoj i na `/services` istakni web aplikacije i web stranice kao dvije velike kartice s primjerom projekta i cijenom. Promo video, edukativni video, SEO i AI idu u jedan red "Also available". Postojeće podstranice usluga ostaju. · Ko: A · Gotovo kad: za par sekundi je jasno da su web aplikacije i web stranice glavni posao. · Težina: srednja · Sonnet 5.6, medium (agent: claude, 2026-12-31)
+- [x] **P5.UP.08** Kalkulator: uži rasponi i novi minimum. Gornja granica najviše oko 2x veća od donje. Minimum za Business website podigni na €2,000. Landing page ostaje posebna, jeftinija stavka. Obračun je na serveru (`/api/estimate`). Dodaj testove za tipične kombinacije. · Ko: A · Gotovo kad: aplikacija s 3 vrste korisnika, prijavom i adminom daje oko €8,000–16,000. · Težina: srednja · Sonnet 5.6, high (agent: claude, 2026-12-31) · Brojke su u privatnom `content/intake/pricing.json`. **Pri objavi Faze 5** ponovo postaviti tajnu `ESTIMATE_PRICING` u produkciji (secrets-rotation.md §4.8); do tada kalkulator uživo pokazuje stare raspone. Ispod oko €2,000 raspon može biti do 2,7x zbog zaokruživanja na €250.
+- [x] **P5.UP.09** Cijene na stranicama usluga i u FAQ. Umjesto "Every project is different. Book a call" napiši "Web apps from €6,000" i "Business websites from €2,000", uz link na kalkulator. Uskladi FAQ odgovore o cijeni. · Ko: A · Zavisi: P5.UP.08 · Gotovo kad: nijedna stranica ne protivrječi kalkulatoru. · Težina: laka · Sonnet 5.6, low (agent: claude, 2026-12-31) · Javne su samo te dvije cijene ([ADR-030](docs/adr/030-public-starting-prices.md)); ostale usluge nemaju početnu cijenu.
+- [x] **P5.UP.10** PDF vodič uskladi s novim cijenama. Vodič "How Much Does a Custom Web App Cost in 2027?" sadrži Zijadove raspone cijena. Uporedi ih s novim kalkulatorom i ispravi razlike. · Ko: A · Zavisi: P5.UP.08 · Gotovo kad: vodič, kalkulator i stranice usluga govore isto. · Težina: srednja · Sonnet 5.6, medium (agent: claude, 2026-12-31) · Tekst je u privatnom repou. **Pri objavi Faze 5** ponovo generisati oba PDF-a (`pnpm pdf:guide`) i postaviti ih u R2; do tada se šalje stari vodič.
+- [x] **P5.UP.11** Case studies: sažetak gore, detalji na klik. Na vrhu problem, rješenje, rezultat i poziv na razgovor. Architecture i Process se otvaraju na klik. Tekst mora ostati u HTML-u zbog Googlea. Primijeni na svih 5 punih case studyja. · Ko: A · Gotovo kad: Avicena na telefonu je znatno kraća (sad oko 20 ekrana), a ništa nije izbrisano. · Težina: srednja do teška · Sonnet 5.6, high (agent: claude, 2026-12-31) · Avicena na 390x664 je s 22,2 na oko 16,5 ekrana. Uz Architecture i Process na klik, galerija je na telefonu jedan red koji se pomjera u stranu. Novo polje `problem` (5 rečenica) Zijad je odobrio 2026-12-31.
+- [x] **P5.UP.12** Avicena i About: jasno reci svoju ulogu. U case study Avicene dodaj: "I have been the clinic's IT administrator since 2020, so I built the system around work I see every day." Na About vremensku liniju dodaj kao prvu stavku "Freelance Full-Stack Developer, 2024 – present". · Ko: A · Gotovo kad: obje stranice pričaju istu priču. · Težina: laka · Sonnet 5.6, low (agent: claude, 2026-12-31) · Rečenica o ulozi otvara "The solution" u Aviceni. Osa vremenske linije na About sad ide do 2024.
+- [x] **P5.UP.13** Četiri izjave na početnoj. Avicena, Karamujić Petrol, Limont i Rezervacija; ostale dvije ostaju u svojim case studyjima. Oznaku "English translation" spusti ispod citata i sakrij sivi scrollbar. · Ko: A · Gotovo kad: brojač kaže "of 4", a strelice i tastatura rade. · Težina: laka · Haiku 5.5, medium (agent: claude, 2026-12-31)
+- [x] **P5.UP.14** Sitne ispravke sadržaja. Rezervacija dobija oznaku "In preview" umjesto "Live". Naslov "Work I have shipped" zamijeni sa "Selected work" ili sličnim. Blog ukloni iz footera i sitemapa i stavi `noindex` dok nema članaka. U footer dodaj Contact i email. · Ko: A · Gotovo kad: nijedna tvrdnja na sajtu nije netačna i nema linka na praznu stranicu. · Težina: laka · Haiku 5.5, medium (agent: claude, 2026-12-31)
+
+#### Dio 3: Vizuelni dio
+- [x] **P5.UP.15** Čestice crtaju temu stranice: osnova. Ukloni istu galaksiju sa svih podstranica. Napravi sistem u kojem se čestice slože u oblik desno od naslova, pa se rasprše kad počne skrol. Prvo uradi dva oblika: Work (prozori aplikacija) i About (postojeći sken lica). FAQ, Lab i pravne stranice ostaju bez čestica. · Ko: A · Gotovo kad: oblik se odmah prepozna, tekst je čist, a stari telefoni dobiju mirniju verziju. · Težina: teška · Opus 5.6, high (agent: claude, 2026-12-31) · Oblici: `windows` na Work, `head` na About ([ADR-031](docs/adr/031-page-shapes.md), [tech.md §7.7](tech.md)). Vortex se na podstranicama vidi samo tokom prelaza. Fotografija na About je sada u "My story". Vizuelne baseline slike za Work i About osvježiti jednom, prije zajedničkog PR-a
+- [x] **P5.UP.16** Ostali oblici za podstranice. Services (slojevi: ekran, logika, baza), Process (putanja kroz 6 tačaka), Estimate (stupci koji rastu), Contact (kalendar), case study (logo klijenta). · Ko: A · Zavisi: P5.UP.15 · Gotovo kad: svaka stranica ima svoj oblik iz istog sistema. · Težina: teška · Opus 5.6, medium (agent: claude, 2026-12-31) · Oblici: `layers`, `path`, `bars`, `calendar` i `logo` ([ADR-031](docs/adr/031-page-shapes.md), [tech.md §7.7](tech.md)). Logo se čita iz slike klijenta, pa novi klijent ne traži novi kod. Vizuelne baseline slike za ove stranice osvježiti jednom, prije zajedničkog PR-a
+- [x] **P5.UP.17** Trag čestica kroz početnu. Estimate, Testimonials i About nemaju svoju formaciju, pa vortex nestane i vrati se. Dodaj tanak trag sa strane koji povezuje Services i Process. Ne smije ići preko teksta. Logika formacija je u `orbit.ts`. · Ko: A · Gotovo kad: čestice djeluju kao da putuju kroz cijelu početnu, bez rupe u sredini. · Težina: teška · Opus 5.6, high (agent: claude, 2026-12-31) · Trag ide marginom: desno na desktopu, lijevo na mobitelu ([tech.md §7.3](tech.md)).
+- [x] **P5.UP.18** Statični portret dok se lice učitava. Prikaži statični portret od čestica odmah, pa ga neprimjetno zamijeni animacijom kad WebGL bude spreman. Ako WebGL ne radi, portret ostaje. · Ko: A · Gotovo kad: desna strana heroja nikad nije prazna, ni na sporom telefonu. · Težina: srednja · Sonnet 5.6, medium (agent: claude, 2026-12-31) · Na Home zato nema intra glave, a bez WebGL-a stoji portret umjesto vortexa ([ADR-032](docs/adr/032-hero-still-portrait.md)). LCP provjeriti u P5.UP.22.
+- [x] **P5.UP.19** Razmak između riječi u naslovima. Font Clash Display ima uzak razmak, pa se riječi skoro spajaju ("Launch&support"). Dodaj blagi `word-spacing` na naslove, najviše na manje veličine. · Ko: A · Gotovo kad: riječi su jasno odvojene, a prelomi redova i dalje izgledaju dobro. · Težina: laka · Haiku 5.5, low (agent: claude, 2026-12-31)
+- [x] **P5.UP.20** Engleski screenshotovi. Zamijeni bosanske screenshotove za Karamujić Petrol, KP Bau i Limont engleskim, s izmišljenim podacima. Popravi sliku Rezervacije kojoj je tekst odsječen. · Ko: A+Z (treba pristup tim projektima) · Gotovo kad: stranac razumije svaki ekran bez prevoda. · Težina: srednja · Sonnet 5.6, medium · Prošireno 2026-12-31 (Zijad): i ekrani Rezervacije su na engleskom (agent: claude, 2026-12-31)
+- [~] **P5.UP.21** (agent: claude, 2026-12-31; kod je gotov i lokalno provjeren; ostaje nakon objave faze 5: u Umamiju napraviti funnel `project_open` → `cal_booking_opened` i potvrditi da događaji stižu) Praćenje puta do poziva. Preko postojeće Umami analitike prati: klik na projekat, dolazak do izjave klijenta, otvaranje kalendara i završen kalkulator. Bez kolačića i ličnih podataka. · Ko: A · Gotovo kad: Zijad vidi koliko ljudi od projekta dođe do kalendara. · Težina: laka · Sonnet 5.6, low
+- [x] **P5.UP.22** (agent: claude, 2026-12-31; lista nalaza je u [docs/handoff/p5-up-22.md](docs/handoff/p5-up-22.md); Zijad testirao na iPhoneu i Androidu i odobrio 2026-12-31) Završna provjera prije objave. Prođi sve stranice od 320 do 1920 px. Provjeri tastaturu, kontrast, reduced motion, rad bez JavaScripta, brzinu i trajanje prelaza između stranica. Provjeri i prijavljenu grešku pristupačnosti na "Next project" linku. Na kraju testiraj na pravom iPhoneu i Androidu. · Ko: A+Z · Gotovo kad: postoji lista nalaza, ozbiljni su popravljeni, a Zijad odobri objavu. · Težina: srednja · Opus 5.6, high
+
+#### Kasnije ili čeka nešto
+- [x] **P5.UP.23** (agent: claude, 2026-12-31; Karamujić ~50 sati sedmično i Limont 24 zahtjeva za ponudu; ostali ostaju bez brojke po Zijadovoj odluci 2026-12-31) Prave brojke u case studies. Kad klijenti odgovore, dodaj po jedan mjerljiv rezultat na početnu i u case study. · Ko: A+Z · Čeka: odgovore klijenata · Težina: laka · Sonnet 5.6, low
+- [ ] **P5.UP.24** Nova fotografija. Zamijeni fotografiju na početnoj i na About, uz optimizaciju za sve veličine. · Ko: A+Z · Čeka: fotografiju · Težina: laka · Haiku 5.5, low
+- [x] **P5.UP.25** (agent: claude, 2026-12-31; Zijad odobrio tekstove 2026-12-31; [ADR-034](docs/adr/034-bosnian-version.md)) Bosanska verzija. Početna, Services, Work, Contact i glavni case studies na bosanskom, s prebacivanjem jezika i ispravnim `hreflang` oznakama. Prirodan tekst, ne doslovan prevod. · Ko: A+Z · Čeka: završene dijelove 1–3 · Težina: teška · Opus 5.6, high
+- [x] **P5.UP.26** Termini u kalendaru. Kalendar nudi termine od 3:45 ujutro i vikendom; postaviti stvarne sate u Cal.com. · Ko: Z · Model i effort: nisu potrebni · **Bilješka (2026-12-31, agent: claude):** Zijad odabrao pon–pet 10:00–22:00 (Europe/Sarajevo); postavljeno u Cal.com rasporedu "Working hours" za oba poziva i provjereno upitom slobodnih termina (vikend bez termina).
+- [x] **P5.UP.27** (agent: claude, 2027-01-01; Zijad je postavio tajnu `ESTIMATE_PRICING` i novi PDF u R2, stranice izlaze uz PR 290) Niže početne cijene: web aplikacije od €3,000, poslovne web stranice od €1,250, održavanje od €100 mjesečno ([ADR-033](docs/adr/033-lower-starting-prices.md)). · Ko: A+Z · Zavisi: P5.UP.08–10 · Gotovo kad: stranice, FAQ, kalkulator i vodič imaju iste cijene. · Težina: laka · Sonnet 5.6, medium
+
+---
+
 ## 11. Rizici
 
 | Rizik | Vjerovatnoća | Uticaj | Mitigacija |
@@ -946,3 +992,8 @@ Riješiti prije taska koji je naveden.
 | 2026-12-29 | YouTube služi samo za embed videa; kanal se ne linkuje sa sajta | Zijad ne želi da posjetioci idu na njegov YouTube nalog |
 | 2026-12-29 | Videi projekata su na samom sajtu (`public/video/`, `/media/*`), bez YouTubea; mijenja odluku od 2026-11-23 ([ADR-029](docs/adr/029-self-hosted-video.md)) | YouTube plejer prikazuje kanal; Zijadov izbor (repo, a ne R2) |
 | 2026-12-29 | Video jednog pacijenta (Avicena, prije i poslije) smije na sajt; izuzetak od AGENTS.md §7 samo za taj video (ADR-029) | Pacijent je pristao i na prikaz u portfoliju; Zijadov izbor |
+| 2026-12-30 | Plan upgradea (Faza 5). Mijenja ranije odluke: javne početne cijene uz kalkulator (P5.UP.09, ranije bez cjenovnika), vortex se uklanja s podstranica i zamjenjuje oblicima po temi (P5.UP.15–16, ranije vortex kroz cijeli sajt), Blog se skriva dok nema članaka (P5.UP.14). Potrebni ADR-ovi pišu se uz implementaciju | Zijadov plan: posjetilac pogleda konkretan projekat, pa zakaže poziv |
+| 2026-12-31 | Podstranice nemaju čestica osim oblika po temi: Work prozori, About glava ([ADR-031](docs/adr/031-page-shapes.md)); fotografija na About prelazi u "My story" | Provođenje plana od 2026-12-30 (P5.UP.15) |
+| 2026-12-31 | Home od prvog prikaza ima mirni portret, koji se pretopi u živu glavu; zato na Home nema intra glave, a bez WebGL-a stoji portret umjesto vortexa ([ADR-032](docs/adr/032-hero-still-portrait.md)) | Provođenje plana od 2026-12-30 (P5.UP.18) |
+| 2026-12-31 | Niže javne početne cijene: web aplikacije od €3,000 (bilo €6,000), poslovne web stranice od €1,250 (bilo €2,000), održavanje od €100 mjesečno ([ADR-033](docs/adr/033-lower-starting-prices.md)) | Zijad želi nekoliko manjih projekata uz posao; ulazna cijena aplikacije je bila visoka za prve klijente (P5.UP.27) |
+| 2026-12-31 | Početna, Work sa svim case studies, Services i Contact postoje i na bosanskom pod `/bs`; ostalo je samo na engleskom, bez automatskog preusmjeravanja ([ADR-034](docs/adr/034-bosnian-version.md)). Mijenja odluku "Samo EN" od 2026-11-23 | Provođenje plana od 2026-12-30 (P5.UP.25) |

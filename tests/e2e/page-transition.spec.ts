@@ -64,8 +64,9 @@ async function navigate(page: Page, href: string): Promise<Recorded> {
     );
     observer.observe(document.documentElement, { attributeFilter: [attribute] });
   }, TRANSITION_ATTRIBUTE);
-  // Visible links only: on Home the header CTA hides next to the hero's own (P1.LAY.12).
-  await page.locator(`a[href="${href}"]:visible`).first().click();
+  // Visible links only: on Home the header CTA hides next to the hero's own (P1.LAY.12). The call
+  // buttons also point to /contact, but they open the calendar.
+  await page.locator(`a[href="${href}"]:not([data-cal-embed]):visible`).first().click();
   await page.waitForURL(`**${href}`);
   await page.waitForTimeout(FADE_MS * 3);
   return page.evaluate(() => (window as unknown as { __recorded: Recorded }).__recorded);

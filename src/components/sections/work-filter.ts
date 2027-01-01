@@ -1,6 +1,7 @@
 // Pure rules behind the Work filter tabs (P1.WORK.02, prd.md §7.2, tech.md §5.7): which tabs exist,
 // how the choice is read from and written to the URL (`?type=app`), which cards match and what the
 // live region says. Kept DOM-free so unit tests cover it; work-filter-controller.ts does the rest.
+import { inLocale, type SiteLocale } from '@/lib/i18n';
 
 export const WORK_FILTER_PARAM = 'type';
 
@@ -33,6 +34,19 @@ export const WORK_FILTER_LABELS: Readonly<Record<WorkFilter, string>> = {
 };
 
 export const WORK_FILTER_GROUP_LABEL = 'Filter projects by type';
+
+export function workFilterLabels(locale: SiteLocale) {
+  return inLocale(locale, WORK_FILTER_LABELS, {
+    all: 'Sve',
+    app: 'Web aplikacije',
+    website: 'Web stranice',
+    video: 'Videi',
+  });
+}
+
+export function workFilterGroupLabel(locale: SiteLocale): string {
+  return inLocale(locale, WORK_FILTER_GROUP_LABEL, 'Filtrirajte projekte po vrsti');
+}
 
 /** Longest the rearrangement may take (tech.md §8: at most 500 ms). */
 export const WORK_FLIP_DURATION_S = 0.45;
@@ -84,8 +98,36 @@ export interface ResultCount {
   videos: number;
 }
 
+/** Bosnian nouns after 1, after 2–4 and after 5 or more. */
+type BosnianForms = readonly [string, string, string];
+
+const PROJECT_BS: BosnianForms = ['projekat', 'projekta', 'projekata'];
+const NOUNS_BS: Readonly<Record<WorkType, BosnianForms>> = {
+  app: ['web aplikacija', 'web aplikacije', 'web aplikacija'],
+  website: ['web stranica', 'web stranice', 'web stranica'],
+  video: ['video', 'videa', 'videa'],
+};
+
+function countedBs(count: number, [one, few, many]: BosnianForms): string {
+  const isTeen = count % 100 >= 11 && count % 100 <= 14;
+  const lastDigit = isTeen ? 0 : count % 10;
+  if (lastDigit === 1) return `${count} ${one}`;
+  return `${count} ${lastDigit >= 2 && lastDigit <= 4 ? few : many}`;
+}
+
+function resultTextBs(filter: WorkFilter, { projects, videos }: ResultCount): string {
+  if (filter !== 'all') return `Prikazano: ${countedBs(projects + videos, NOUNS_BS[filter])}.`;
+  const all = `Prikazano sve: ${countedBs(projects, PROJECT_BS)}`;
+  return videos === 0 ? `${all}.` : `${all} i ${countedBs(videos, NOUNS_BS.video)}.`;
+}
+
 /** What the live region says after a change: "Showing 2 web apps." */
-export function resultText(filter: WorkFilter, { projects, videos }: ResultCount): string {
+export function resultText(
+  filter: WorkFilter,
+  { projects, videos }: ResultCount,
+  locale: SiteLocale = 'en',
+): string {
+  if (locale === 'bs') return resultTextBs(filter, { projects, videos });
   if (filter !== 'all') return `Showing ${counted(projects + videos, NOUNS[filter])}.`;
   const all = `Showing all ${counted(projects, ['project', 'projects'])}`;
   return videos === 0 ? `${all}.` : `${all} and ${counted(videos, NOUNS.video)}.`;

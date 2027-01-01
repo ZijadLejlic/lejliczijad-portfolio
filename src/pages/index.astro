@@ -1,7 +1,5 @@
 ---
-// Home (prd.md §7.1). Filter drafts before selecting the preview rows, as on /work.
-import { getCollection } from 'astro:content';
-
+// Home (prd.md §7.1), in English and, through src/pages/bs/index.astro, in Bosnian.
 import headPoster from '@/assets/fx/head-poster.avif?url';
 import AboutTeaser from '@/components/sections/AboutTeaser.astro';
 import Clients from '@/components/sections/Clients.astro';
@@ -13,33 +11,32 @@ import SelectedWork from '@/components/sections/SelectedWork.astro';
 import Services from '@/components/sections/Services.astro';
 import Testimonials from '@/components/sections/Testimonials.astro';
 import { HOME_META } from '@/components/sections/hero';
+import { HOME_META_BS } from '@/i18n/bs/home';
+import { publishedProjects } from '@/i18n/projects';
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import { isPublished } from '@/layouts/case-study';
-import { isProduction } from '@/lib/deploy-env';
+import { inLocale, pageLocale } from '@/lib/i18n';
 import { homeGraph } from '@/lib/seo/home-graph';
 
-const projects = (
-  await getCollection('projects', ({ data }) => isPublished(data, isProduction))
-).map((entry) => entry.data);
+const locale = pageLocale(Astro.url.pathname);
+const meta = inLocale(locale, HOME_META, HOME_META_BS);
+const projects = await publishedProjects(locale);
 ---
 
-<BaseLayout title={HOME_META.title} description={HOME_META.description} jsonLd={homeGraph()}>
-  {/* With reduced motion or no JavaScript the still of the head is the LCP (Hero.astro). From its
-      CSS alone the browser finds it a round trip late. Keep `media` equal to the query there, so
-      nobody else downloads the image. */}
+<BaseLayout title={meta.title} description={meta.description} jsonLd={homeGraph(locale)}>
+  {/* The still of the head stands in the hero from the first paint and can be the LCP (Hero.astro).
+      From its CSS alone the browser finds it a round trip late. */}
   <link
     slot="head"
     rel="preload"
     as="image"
     type="image/avif"
     href={headPoster}
-    media="(scripting: none), (prefers-reduced-motion: reduce)"
     fetchpriority="high"
   />
   <Hero />
   <Clients published={projects.map((project) => project.slug)} />
   <SelectedWork projects={projects} />
-  <Services />
+  <Services projects={projects} />
   <EstimateTeaser />
   <Testimonials published={projects.map((project) => project.slug)} />
   <AboutTeaser />
@@ -48,6 +45,7 @@ const projects = (
 </BaseLayout>
 
 <script>
+  import { PROCESS_COLUMNS_QUERY } from '@/components/sections/process-columns';
   import { followWorkPreview } from '@/components/sections/work-preview';
   import { onPage } from '@/lib/lifecycle';
   onPage(() => {
@@ -59,6 +57,9 @@ const projects = (
     const summary = document.querySelector<HTMLElement>('.step-summary');
     const name = summary?.querySelector('b');
     const text = summary?.querySelector('p');
+    // Two columns show the active step in the summary and follow the scroll. One column is an
+    // accordion: only a tap opens a step, because a height that changes on scroll moves the page.
+    const columns = window.matchMedia(PROCESS_COLUMNS_QUERY);
     const activate = (current: HTMLButtonElement) => {
       if (current.hasAttribute('aria-current')) return;
       if (summary && name && text) {
@@ -71,18 +72,44 @@ const projects = (
         else step.removeAttribute('aria-current');
       }
     };
+    const expand = (open: HTMLButtonElement | undefined) => {
+      for (const step of steps) step.setAttribute('aria-expanded', String(step === open));
+    };
+    const toggle = (step: HTMLButtonElement) => {
+      expand(step.getAttribute('aria-expanded') === 'true' ? undefined : step);
+      // Closing a step above moves this one, and its text may start below the screen.
+      step.closest('li')?.scrollIntoView({ block: 'nearest' });
+    };
     for (const step of steps) {
       step.disabled = false;
-      step.addEventListener('click', () => activate(step), { signal });
-      step.addEventListener('focus', () => activate(step), { signal });
+      step.addEventListener(
+        'click',
+        () => {
+          activate(step);
+          if (!columns.matches) toggle(step);
+        },
+        { signal },
+      );
+      step.addEventListener('focus', () => columns.matches && activate(step), { signal });
     }
     const follow = () => {
-      if (steps.some((step) => step === document.activeElement)) return;
+      if (!columns.matches || steps.some((step) => step === document.activeElement)) return;
       const distance = (step: HTMLButtonElement) =>
         Math.abs(step.getBoundingClientRect().top - window.innerHeight / 2);
       activate(steps.reduce((a, b) => (distance(a) < distance(b) ? a : b)));
     };
-    follow();
+    const applyLayout = () => {
+      if (columns.matches) {
+        for (const step of steps) step.removeAttribute('aria-expanded');
+        follow();
+        return;
+      }
+      const current = steps.find((step) => step.hasAttribute('aria-current')) ?? steps[0];
+      if (current) activate(current);
+      expand(current);
+    };
+    applyLayout();
+    columns.addEventListener('change', applyLayout, { signal });
     window.addEventListener('scroll', follow, { signal, passive: true });
     return () => controller.abort();
   });
@@ -93,14 +120,6 @@ const projects = (
     display: grid;
     gap: var(--space-6);
     align-items: center;
-  }
-
-  :global(.orbit-row) {
-    border-block-start: var(--border-width) solid var(--color-border-strong);
-  }
-
-  :global(.orbit-row:has([data-active], details[open])) {
-    border-color: var(--color-accent);
   }
 
   :global([data-orbit='contact']) {

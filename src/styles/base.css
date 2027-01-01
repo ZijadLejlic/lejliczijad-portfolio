@@ -47,18 +47,21 @@ h1 {
   font-size: var(--text-h1);
   font-weight: var(--weight-semibold);
   line-height: var(--leading-h1);
+  word-spacing: var(--word-spacing-h1);
   letter-spacing: var(--tracking-h1);
 }
 
 h2 {
   font-size: var(--text-h2);
   line-height: var(--leading-h2);
+  word-spacing: var(--word-spacing-h2);
   letter-spacing: var(--tracking-h2);
 }
 
 h3 {
   font-size: var(--text-h3);
   line-height: var(--leading-h3);
+  word-spacing: var(--word-spacing-h3);
   letter-spacing: var(--tracking-h3);
 }
 
