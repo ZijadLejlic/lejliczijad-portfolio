@@ -24,6 +24,7 @@ test.describe('Footer', () => {
       'Services',
       'About',
       'Process',
+      'Blog',
       'Lab',
       'Estimate',
       'FAQ',

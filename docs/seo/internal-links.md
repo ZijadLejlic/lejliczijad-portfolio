@@ -37,7 +37,7 @@ Nijedan još nije objavljen. Stanje u njihovim PR-ovima na dan 2026-12-30:
 
 | Članak | Case study | Usluga |
 |---|---|---|
-| `digitizing-a-dental-clinic` (P2.BLOG.05) | Avicena | Web app (lokalni commit na grani članka, još nije pushan) |
+| `digitizing-a-dental-clinic` (P2.BLOG.05) | Avicena | Web app |
 | `custom-web-app-cost` (P2.BLOG.06) | Avicena | Web app |
 | `booking-system-people-use` (P2.BLOG.07) | Rezervacija, Avicena | Web app |
 

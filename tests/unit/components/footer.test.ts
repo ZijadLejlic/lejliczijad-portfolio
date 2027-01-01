@@ -137,6 +137,22 @@ describe('Footer markup', () => {
     expect(home).toContain(`aria-label="Footer"`);
   });
 
+  it.each(['/blog/my-article', '/blog/my-article.html'])(
+    'leaves the call to action out on an article (%s)',
+    async (path) => {
+      const article = await container.renderToString(Footer, { props: { path } });
+      expect(article).not.toContain('Have a project in mind?');
+    },
+  );
+
+  it.each(['/blog', '/blog/2', '/blog/tag/web-apps'])(
+    'keeps the call to action on the listing (%s)',
+    async (path) => {
+      const listing = await container.renderToString(Footer, { props: { path } });
+      expect(listing).toContain('Have a project in mind?');
+    },
+  );
+
   it('links every primary, secondary and legal page', () => {
     for (const item of builtLinks([...FOOTER_NAV, ...LEGAL_NAV])) {
       expect(anchor(item.href), item.href).toBeTruthy();
