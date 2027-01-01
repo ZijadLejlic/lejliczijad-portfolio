@@ -140,7 +140,17 @@ const attributes = {
     }
   }
 
-  /* No WebGL is known only once the FX has tried: the still then fades in, so it is never the
+  /* At full size the tall path covers more of a large phone than the title. It arrives late where
+     there is no WebGL, and then it was the largest paint of the page (LCP 4.8 s). */
+  @media (width < 64rem) {
+    .page-shape--path::before {
+      max-inline-size: 80%;
+      block-size: 80%;
+      margin-block: auto;
+    }
+  }
+
+  /* No WebGL is known only once the FX has tried: the still then fades in, and the title stays the
      largest paint of the page. */
   @media (prefers-reduced-motion: no-preference) {
     :global(html:has(#fx:is([data-fx-status='static'], [data-fx-status='failed'])))

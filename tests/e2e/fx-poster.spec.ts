@@ -75,6 +75,44 @@ test('the poster paints a vortex AVIF over a CSS gradient where a page asks for 
   expect(images[0]).toContain(orientation);
 });
 
+// Lighthouse measured an LCP of 4.8 s on Process: without WebGL the still of the path arrives late,
+// and on a large phone it covered more than the title. These two sizes leave the title the least room.
+for (const size of [
+  { width: 412, height: 915 },
+  { width: 430, height: 932 },
+]) {
+  test(`the still on Process is not the largest paint at ${size.width}px`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.addInitScript(() => {
+      const painted: string[] = [];
+      Object.assign(window, { painted });
+      if (!PerformanceObserver.supportedEntryTypes.includes('largest-contentful-paint')) return;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          const { element } = entry as PerformanceEntry & { element?: Element | null };
+          painted.push(element?.className ?? '');
+        }
+      }).observe({ type: 'largest-contentful-paint', buffered: true });
+    });
+    const still = page.waitForResponse(/path-tall-poster/);
+    await page.goto('/process');
+    const supported = await page.evaluate(() =>
+      PerformanceObserver.supportedEntryTypes.includes('largest-contentful-paint'),
+    );
+    test.skip(!supported, 'The browser does not report the largest paint.');
+    await still;
+    // The paints of the fade are reported two frames after it has ended.
+    await page.locator('.page-shape').evaluate(async (el) => {
+      await Promise.all(el.getAnimations({ subtree: true }).map((fade) => fade.finished));
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    });
+    const painted = await page.evaluate(() => (window as unknown as { painted: string[] }).painted);
+    expect(painted.length).toBeGreaterThan(0);
+    expect(painted.filter((name) => name.includes('page-shape'))).toEqual([]);
+  });
+}
+
 // P5.UP.18: the right side of the hero is never empty.
 test('Home shows the still of the head until the live head is drawn', async ({ page }) => {
   const face = page.locator('[data-fx-face]');
