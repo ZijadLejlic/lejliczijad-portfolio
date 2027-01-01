@@ -88,8 +88,24 @@ export function filterUrl(filter: WorkFilter, current: URL | string): string {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
-export function matchesFilter(filter: WorkFilter, type: string | null | undefined): boolean {
-  return filter === 'all' || filter === type;
+/**
+ * A project's primary type still describes the case study. Web categories also reflect the
+ * services delivered; attached videos have their own cards in the Videos section.
+ */
+export function projectWorkTypes(project: {
+  type: WorkType;
+  services: readonly string[];
+}): WorkType[] {
+  return WORK_TYPES.filter(
+    (type) =>
+      type === project.type ||
+      (type === 'app' && project.services.includes('web-app-development')) ||
+      (type === 'website' && project.services.includes('website-development')),
+  );
+}
+
+export function matchesFilter(filter: WorkFilter, types: string | null | undefined): boolean {
+  return filter === 'all' || (types?.split(/\s+/).includes(filter) ?? false);
 }
 
 /** How many shown projects and how many videos in the Videos section. */

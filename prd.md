@@ -902,6 +902,10 @@ Svaka stranica usluge:
 - [x] **P5.UP.26** Termini u kalendaru. Kalendar nudi termine od 3:45 ujutro i vikendom; postaviti stvarne sate u Cal.com. · Ko: Z · Model i effort: nisu potrebni · **Bilješka (2026-12-31, agent: claude):** Zijad odabrao pon–pet 10:00–22:00 (Europe/Sarajevo); postavljeno u Cal.com rasporedu "Working hours" za oba poziva i provjereno upitom slobodnih termina (vikend bez termina).
 - [x] **P5.UP.27** (agent: claude, 2027-01-01; Zijad je postavio tajnu `ESTIMATE_PRICING` i novi PDF u R2, stranice izlaze uz PR 290) Niže početne cijene: web aplikacije od €3,000, poslovne web stranice od €1,250, održavanje od €100 mjesečno ([ADR-033](docs/adr/033-lower-starting-prices.md)). · Ko: A+Z · Zavisi: P5.UP.08–10 · Gotovo kad: stranice, FAQ, kalkulator i vodič imaju iste cijene. · Težina: laka · Sonnet 5.6, medium
 
+### FAZA 6: Portfolio refinement — Phase 2
+
+- [x] **P6.REF.21** Work multi-category filters · Ko: A · Zavisi: P4.REF.06, P2.WORK.08, P5.UP.25 · Gotovo kad: projekti s obje usluge su pod Websites i Web apps, All nema duplikata, Videos ostaje zaseban; URL, FLIP, EN/BS i brojevi rezultata provjereni. · Sol Medium · (agent: Sol, 2027-01-01) · **Bilješka:** e2e prolazi u sva 4 browsera; All 8, Websites 8, Web apps 5, Videos 10 u EN i BS.
+
 ---
 
 ## 11. Rizici
@@ -997,3 +1001,4 @@ Riješiti prije taska koji je naveden.
 | 2026-12-31 | Home od prvog prikaza ima mirni portret, koji se pretopi u živu glavu; zato na Home nema intra glave, a bez WebGL-a stoji portret umjesto vortexa ([ADR-032](docs/adr/032-hero-still-portrait.md)) | Provođenje plana od 2026-12-30 (P5.UP.18) |
 | 2026-12-31 | Niže javne početne cijene: web aplikacije od €3,000 (bilo €6,000), poslovne web stranice od €1,250 (bilo €2,000), održavanje od €100 mjesečno ([ADR-033](docs/adr/033-lower-starting-prices.md)) | Zijad želi nekoliko manjih projekata uz posao; ulazna cijena aplikacije je bila visoka za prve klijente (P5.UP.27) |
 | 2026-12-31 | Početna, Work sa svim case studies, Services i Contact postoje i na bosanskom pod `/bs`; ostalo je samo na engleskom, bez automatskog preusmjeravanja ([ADR-034](docs/adr/034-bosnian-version.md)). Mijenja odluku "Samo EN" od 2026-11-23 | Provođenje plana od 2026-12-30 (P5.UP.25) |
+| 2027-01-01 | Work filter pripada svim isporučenim web kategorijama (P6.REF.21, [ADR-035](docs/adr/035-work-multi-category.md)); zamjenjuje pravilo primarnog tipa iz P4.REF.06 | Zijad odobrio rad na Tasku 21 u chatu; All bez duplikata, videi zasebno |

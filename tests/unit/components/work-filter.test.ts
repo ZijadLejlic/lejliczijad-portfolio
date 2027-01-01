@@ -6,6 +6,7 @@ import {
   filterUrl,
   matchesFilter,
   parseFilter,
+  projectWorkTypes,
   resultText,
 } from '@/components/sections/work-filter';
 
@@ -54,12 +55,39 @@ describe('filterUrl', () => {
   });
 });
 
+describe('projectWorkTypes', () => {
+  it('derives both web categories from the project services without changing the primary type', () => {
+    expect(
+      projectWorkTypes({
+        type: 'app',
+        services: ['web-app-development', 'website-development', 'promo-videos'],
+      }),
+    ).toEqual(['app', 'website']);
+    expect(projectWorkTypes({ type: 'website', services: ['web-app-development'] })).toEqual([
+      'app',
+      'website',
+    ]);
+  });
+
+  it('preserves primary types and leaves attached videos in the separate video listing', () => {
+    expect(projectWorkTypes({ type: 'app', services: ['seo'] })).toEqual(['app']);
+    expect(
+      projectWorkTypes({ type: 'website', services: ['website-development', 'promo-videos'] }),
+    ).toEqual(['website']);
+    expect(projectWorkTypes({ type: 'video', services: ['promo-videos'] })).toEqual(['video']);
+  });
+});
+
 describe('matchesFilter', () => {
-  it('matches everything for all and only the type otherwise', () => {
+  it('matches everything for all and exact category tokens otherwise', () => {
     expect(matchesFilter('all', 'video')).toBe(true);
     expect(matchesFilter('app', 'app')).toBe(true);
     expect(matchesFilter('app', 'website')).toBe(false);
     expect(matchesFilter('app', undefined)).toBe(false);
+    expect(matchesFilter('app', 'app website')).toBe(true);
+    expect(matchesFilter('website', 'app website')).toBe(true);
+    expect(matchesFilter('video', 'app website')).toBe(false);
+    expect(matchesFilter('app', 'webapp')).toBe(false);
   });
 });
 

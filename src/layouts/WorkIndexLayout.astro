@@ -14,6 +14,7 @@ import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Grid from '@/components/ui/Grid.astro';
 import Heading from '@/components/ui/Heading.astro';
 import WorkFilter from '@/components/sections/WorkFilter.astro';
+import { projectWorkTypes } from '@/components/sections/work-filter';
 import WorkVideos from '@/components/sections/WorkVideos.astro';
 import ProjectCard from '@/components/ui/ProjectCard.astro';
 import Section from '@/components/ui/Section.astro';
@@ -49,10 +50,7 @@ const copy = workCopy(locale);
 const meta = workMeta(locale);
 const sorted = sortProjects(projects);
 const workVideos = listVideos(projects, videos);
-const types = [
-  ...sorted.map((project) => project.type),
-  ...(workVideos.length > 0 ? ['video'] : []),
-];
+const types = [...sorted.flatMap(projectWorkTypes), ...(workVideos.length > 0 ? ['video'] : [])];
 const LIST_ID = 'work-list';
 const VIDEOS_ID = 'work-videos';
 ---
@@ -88,7 +86,11 @@ const VIDEOS_ID = 'work-videos';
         />
         <Grid as="ul" id={LIST_ID} min="lg" gap={6} data-work-list {...revealAttributes('stagger')}>
           {sorted.map((project, index) => (
-            <li data-work-item={project.slug} data-project-type={project.type}>
+            <li
+              data-work-item={project.slug}
+              data-project-type={project.type}
+              data-work-types={projectWorkTypes(project).join(' ')}
+            >
               <ProjectCard
                 href={caseStudyPath(project.slug, locale)}
                 title={project.title}
