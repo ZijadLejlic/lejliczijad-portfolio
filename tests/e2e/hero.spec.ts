@@ -54,6 +54,114 @@ test.describe('Home hero', () => {
     }
   });
 
+  // P6.REF.24: the translated lead and buttons have different intrinsic widths/heights. Wait for
+  // the actual fonts, and check the entire rectangle, not just whether the CTA can be scrolled to.
+  for (const path of ['/', '/bs'] as const) {
+    test(`fits the portrait hero and both CTAs at target sizes (${path})`, async ({ page }) => {
+      for (const [width, height] of [
+        [320, 568],
+        [360, 640],
+        [360, 800],
+        [375, 667],
+        [390, 664],
+        [390, 844],
+        [393, 852],
+        [430, 932],
+        [768, 1024],
+        [1024, 768],
+      ] as const) {
+        const size = `${path} ${width}×${height}`;
+        await page.setViewportSize({ width, height });
+        await page.goto(path);
+        await page.evaluate(() => document.fonts.ready);
+
+        const hero = page.locator('.hero');
+        const face = hero.locator('[data-fx-face]');
+        await expect(face, size).toHaveCSS('background-image', /head-poster/);
+        await expect(hero.locator('#hero-title'), size).toBeInViewport({ ratio: 1 });
+        await expect(hero.locator('.hero__lead'), size).toBeInViewport({ ratio: 1 });
+        const buttons = hero.locator('.hero__actions a');
+        await expect(buttons, size).toHaveCount(2);
+        for (const button of await buttons.all()) {
+          await expect(button, size).toBeInViewport({ ratio: 1 });
+          const box = await button.boundingBox();
+          expect(box?.height, size).toBeGreaterThanOrEqual(44);
+        }
+
+        const layout = await hero.evaluate((element) => {
+          const bounds = (selector: string) =>
+            element.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
+          const faceBox = bounds('[data-fx-face]');
+          const title = bounds('#hero-title');
+          const header = document.querySelector('header')?.getBoundingClientRect();
+          return {
+            faceTop: faceBox.top,
+            faceBottom: faceBox.bottom,
+            faceHeight: faceBox.height,
+            titleTop: title.top,
+            headerBottom: header?.bottom ?? 0,
+            overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+            outside: [
+              ...element.querySelectorAll(
+                '.hero__copy, .hero__title, .hero__lead, .hero__actions a',
+              ),
+            ].some(
+              (child) =>
+                child.getBoundingClientRect().left < 0 ||
+                child.getBoundingClientRect().right > innerWidth + 0.5,
+            ),
+          };
+        });
+        expect(layout.overflow, size).toBeLessThanOrEqual(0);
+        expect(layout.outside, size).toBe(false);
+        if (width < 768) {
+          expect(layout.faceHeight, size).toBeGreaterThanOrEqual(96);
+          expect(layout.faceTop, size).toBeGreaterThanOrEqual(layout.headerBottom - 0.5);
+          expect(layout.faceBottom, size).toBeLessThanOrEqual(layout.titleTop);
+        }
+      }
+    });
+
+    test(`reflows on viewport height changes and phone rotation (${path})`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(path);
+      await page.evaluate(() => document.fonts.ready);
+      const hero = page.locator('.hero');
+      for (const [width, height] of [
+        [390, 664],
+        [844, 390],
+        [667, 375],
+        [568, 320],
+        [390, 844],
+      ] as const) {
+        await page.setViewportSize({ width, height });
+        const layout = await hero.evaluate((element) => {
+          const bounds = (selector: string) =>
+            element.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
+          const face = bounds('[data-fx-face]');
+          const copy = bounds('.hero__copy');
+          const heroBox = element.getBoundingClientRect();
+          return {
+            separate:
+              face.right <= copy.left + 0.5 ||
+              face.left >= copy.right - 0.5 ||
+              face.bottom <= copy.top + 0.5,
+            fits: copy.bottom <= heroBox.bottom + 0.5 && face.bottom <= heroBox.bottom + 0.5,
+            overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          };
+        });
+        expect(layout.separate, `${width}×${height}`).toBe(true);
+        expect(layout.fits, `${width}×${height}`).toBe(true);
+        expect(layout.overflow, `${width}×${height}`).toBeLessThanOrEqual(0);
+        if (width < height || width >= 844) {
+          for (const button of await hero.locator('.hero__actions a').all()) {
+            await expect(button).toBeInViewport({ ratio: 1 });
+          }
+        }
+      }
+    });
+  }
+
   test('fills in the live local clock', async ({ page }) => {
     // The corner labels show from the tablet up (P1.FACE.16).
     await page.setViewportSize({ width: 1280, height: 800 });
@@ -165,13 +273,31 @@ test.describe('Home hero', () => {
   });
 
   test('shows all hero content without JavaScript', async ({ browser }) => {
-    const context = await browser.newContext({ javaScriptEnabled: false });
+    const context = await browser.newContext({
+      javaScriptEnabled: false,
+      viewport: { width: 320, height: 568 },
+    });
     const page = await context.newPage();
-    await page.goto('/');
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.locator('.hero').getByRole('link', { name: 'Book a call' })).toBeVisible();
-    await expect(page.locator('.hero [data-local-clock]')).toBeHidden();
-    await context.close();
+    try {
+      for (const path of ['/', '/bs']) {
+        await page.goto(path);
+        const hero = page.locator('.hero');
+        await expect(hero.getByRole('heading', { level: 1 })).toBeVisible();
+        await expect(hero.locator('.hero__lead')).toBeVisible();
+        await expect(hero.locator('[data-fx-face]')).toHaveCSS('background-image', /head-poster/);
+        for (const button of await hero.locator('.hero__actions a').all()) {
+          // Without JS the navigation is expanded in the header; a vertical scroll is legitimate.
+          await button.scrollIntoViewIfNeeded();
+          await expect(button).toBeInViewport({ ratio: 1 });
+        }
+        await expect(hero.locator('[data-local-clock]')).toBeHidden();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+          await page.evaluate(() => document.documentElement.clientWidth),
+        );
+      }
+    } finally {
+      await context.close();
+    }
   });
 });
 

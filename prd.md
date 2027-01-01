@@ -908,6 +908,8 @@ Svaka stranica usluge:
 - [x] **P6.REF.22** WebGL performance optimization · Ko: A · Zavisi: P1.FX.21, P4.REF.17 · Gotovo kad: dokumentovan profil prije i poslije po sekcijama i tierovima, provjereni memorija, lifecycle, fallbackovi, vizuelni kvalitet i budžeti. Veće zahvate prethodno odobrava Zijad. (agent: Codex, 2027-01-01) · **Bilješka:** [mjerenja](docs/perf/p6-ref-22-webgl.md): 60 FPS na svim tierovima, glavna nit u prosjeku 15–26 % rasterećena, GPU memorija ista nakon 50 navigacija i 10 min mirovanja. Nije provjereno na stvarnom telefonu.
 - [x] **P6.REF.23** Selected Work particle animation · Ko: A · Zavisi: P4.REF.10, P5.UP.02 · Gotovo kad: screenshot ostaje čitljiv pri ulasku, brzom i obrnutom skrolu, hoveru, fokusu i povratku, uključujući mobilni prikaz i HTML fallback. (agent: Codex, 2027-01-01) · **Bilješka:** provjereno s pravim GPU-om na high, medium i low: skok, obrnuti skrol, hover, fokus, gubitak WebGL-a i povratak.
 
+- [x] **P6.REF.24** Mobile hero refinement · Ko: A · Zavisi: P5.UP.01, P5.UP.18, P5.UP.25 · Gotovo kad: lice, naslov, podnaslov i CTA dostupni bez nepotrebnog skrola na ciljanim mobilnim dimenzijama u EN i BS; landscape, safe-area, fallback i desktop očuvani, bez overflowa. · Sol High · (agent: Codex, 2027-01-01) · **Bilješka:** provjereno u EN i BS od 320×568 do 1024×768. Na niskom landscape ekranu (667×375) dugmad su djelimično ispod ruba i do njih se skroluje. Nije provjereno na stvarnom iPhoneu.
+
 ---
 
 ## 11. Rizici
