@@ -22,8 +22,8 @@ export const PROCESS_BREADCRUMBS: readonly BreadcrumbItem[] = [
 
 export const PROCESS_COPY = {
   eyebrow: 'Process',
-  title: 'You know what happens next, at every step',
-  lead: 'Six phases, from the first call to support after launch. You work with me directly in all of them.',
+  title: 'From discovery call to launch and support',
+  lead: 'See what you’ll get at each stage and how long it typically takes.',
   note: 'Durations are typical for web apps and websites. Your proposal confirms them for your project.',
   overviewLabel: 'Project phases',
   termsTitle: 'Communication, payment and code',
@@ -79,8 +79,7 @@ export const PROCESS_PHASES: readonly ProcessPhase[] = [
   {
     id: 'development',
     name: 'Development',
-    happens:
-      'I build in small steps and show you a working demo every week, while changes are still cheap.',
+    happens: 'I build in small steps so you can give feedback as the project takes shape.',
     gets: 'A weekly demo, short written updates and the code in your repository.',
     duration: 'Several weeks, depending on scope',
     tools: ['Next.js', 'React', 'TypeScript', 'Supabase', 'GitHub'],

@@ -52,8 +52,7 @@ const mail = `mailto:${site.email}`;
     .
     {hasImpressum && (
       <Fragment>
-        {' '}
-        My postal address is in the{' '}
+        My name and location are also in the{' '}
         <Link href={IMPRESSUM_PATH} variant="inline">
           Impressum
         </Link>
@@ -95,9 +94,15 @@ const mail = `mailto:${site.email}`;
     To learn which pages help people and which do not, I use Umami Cloud and Cloudflare Web
     Analytics. Neither uses cookies or similar identifiers stored on your device, and neither builds
     a profile of you. I see totals: pages viewed, the site that sent you, browser, operating system,
-    device type and country. I also count clicks on a few buttons, such as "Book a call" and sending
-    the contact form, without what you typed.
+    device type and country. I also count a few actions, such as opening a project, reaching a
+    client quote, opening the booking calendar and sending the contact form, without what you typed.
   </p>
+  {hasEstimate && (
+    <p>
+      In the estimate calculator I also count when someone starts it, which step they reach, when
+      they get a result and when they email it, without their answers.
+    </p>
+  )}
   <p>
     <strong>Legal basis:</strong> my legitimate interest in understanding how the site is used, in a
     way that does not identify you (Art. 6(1)(f) GDPR).
@@ -164,23 +169,35 @@ const mail = `mailto:${site.email}`;
 
   <h3 id="videos">When you watch a video</h3>
   <p>
-    Videos are hosted on YouTube. Until you press play, the site shows only a still image stored on
-    this site, and nothing is sent to YouTube. When you press play, the video loads from
-    youtube-nocookie.com. From then on Google receives your IP address and browser details, and may
-    store cookies or similar data on your device under its own policy.
+    Project videos are stored on this site. Until you press play, only a still image loads. When you
+    press play, the video comes from this site, and nothing is sent to YouTube or another video
+    service.
   </p>
   <p>
-    <strong>Legal basis:</strong> your consent, given by pressing play (Art. 6(1)(a) GDPR). If you
-    do not press play, nothing loads.
+    If a video is hosted on YouTube instead, nothing is sent to YouTube until you press play. Then
+    the video loads from youtube-nocookie.com. From then on Google receives your IP address and
+    browser details, and may store cookies or similar data on your device under its own policy.
+  </p>
+  <p>
+    <strong>Legal basis:</strong> for videos on this site, my legitimate interest in showing my work
+    (Art. 6(1)(f) GDPR). For videos on YouTube, your consent, given by pressing play (Art. 6(1)(a)
+    GDPR).
   </p>
 
   {hasEstimate && (
     <>
-      <h3 id="estimate">When you email yourself a project estimate</h3>
+      <h3 id="estimate">When you use the estimate calculator</h3>
       <p>
-        The estimate calculator works in your browser and sends nothing while you use it. If you ask
-        me to email you the estimate, the site sends your name, email address and your answers to me
-        and, through Resend, the estimate to you.
+        When you reach the result, the estimate calculator sends your answers (project type, size,
+        features and timeline) to this site, which works out the range. Your answers are not stored
+        and are not linked to your name. If you ask me to email you the estimate, the site sends
+        your name, email address and your answers to me and, through Resend, the estimate to you.
+      </p>
+      <p>
+        To stop abuse, the calculator limits how many requests one connection can send in a minute.
+        For this, the site turns your IP address into a one-way code that changes every day; the
+        address itself is never stored. The form that emails the estimate is protected the same way
+        as the contact form, including Cloudflare Turnstile.
       </p>
       <p>
         <strong>Legal basis:</strong> steps you ask me to take before a contract (Art. 6(1)(b)
@@ -196,6 +213,11 @@ const mail = `mailto:${site.email}`;
         To get the guide, you give your name and email address. The site emails you a download link
         that works for 7 days, and tells me that you asked for it. The guide file is stored
         privately at Cloudflare and is only available through that link.
+      </p>
+      <p>
+        To stop abuse, the form is protected the same way as the contact form: Cloudflare Turnstile,
+        a hidden field and a timer, and a limit on how often one connection can send it. Your IP
+        address itself is never stored.
       </p>
       <p>
         <strong>Legal basis:</strong> your consent, given when you request the guide (Art. 6(1)(a)

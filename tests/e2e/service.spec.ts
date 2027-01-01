@@ -25,7 +25,7 @@ test('shows every section of the template in order', async ({ page }) => {
   await expect(
     page.getByRole('region', { name: 'Relevant projects' }).locator('article'),
   ).toHaveCount(2);
-  await expect(page.getByText('Projects typically from €4,500')).toBeVisible();
+  await expect(page.getByText('Web apps from €4,500')).toBeVisible();
   await expect(page.locator('.service__faq details')).toHaveCount(4);
   await expect(page.getByRole('link', { name: 'Book a call' }).last()).toHaveAttribute(
     'href',
@@ -33,7 +33,7 @@ test('shows every section of the template in order', async ({ page }) => {
   );
   await expect(page.getByRole('link', { name: 'Get an estimate' })).toHaveAttribute(
     'href',
-    '/estimate',
+    '/estimate#type=web-app',
   );
 });
 

@@ -4,6 +4,7 @@
 // instead of shipping invalid structured data.
 
 import { site } from '@/data/site';
+import { ENABLED_LOCALES, LOCALE_META, splitLocale } from '@/lib/i18n';
 
 export type JsonLdValue = string | number | boolean | JsonLdNode | JsonLdValue[];
 
@@ -121,6 +122,15 @@ function compact(node: JsonLdNode): JsonLdNode {
   return Object.fromEntries(Object.entries(node).filter(([, value]) => value !== undefined));
 }
 
+/** `en-US`, `bs-BA`: the language of the page at `path`. */
+function pageLanguage(path: string): string {
+  return languageTag(splitLocale(path).locale);
+}
+
+function languageTag(locale: keyof typeof LOCALE_META): string {
+  return LOCALE_META[locale].ogLocale.replace('_', '-');
+}
+
 function socialProfiles(): string[] {
   return Object.values(site.social).filter((url): url is string => Boolean(url));
 }
@@ -136,7 +146,7 @@ export function webSite(options: { description?: string } = {}): JsonLdNode {
     name: site.name,
     url: absoluteUrl('/'),
     description: options.description,
-    inLanguage: 'en-US',
+    inLanguage: ENABLED_LOCALES.map(languageTag),
     publisher: ref(SCHEMA_IDS.person),
   });
 }
@@ -170,11 +180,18 @@ export interface BreadcrumbItem {
   path: string;
 }
 
+/** The Home crumb of a trail that ends at `path`, in the language of that page. */
+export function homeCrumb(path: string): BreadcrumbItem {
+  return splitLocale(path).locale === 'bs'
+    ? { name: 'Početna', path: '/bs' }
+    : { name: 'Home', path: '/' };
+}
+
 /** Items run from the first crumb after Home to the current page; Home itself is added here. */
 export function breadcrumbList(items: readonly BreadcrumbItem[]): JsonLdNode {
   const last = items.at(-1);
   if (!last) throw new Error('JSON-LD breadcrumb needs at least one item.');
-  const crumbs: BreadcrumbItem[] = [{ name: 'Home', path: '/' }, ...items];
+  const crumbs: BreadcrumbItem[] = [homeCrumb(last.path), ...items];
   return {
     '@type': 'BreadcrumbList',
     '@id': entityId(last.path, 'breadcrumb'),
@@ -214,7 +231,7 @@ export function webPage(options: WebPageOptions): JsonLdNode {
     url: absoluteUrl(options.path),
     name: requireText(options.name, 'page name'),
     description: requireText(options.description, 'page description'),
-    inLanguage: 'en-US',
+    inLanguage: pageLanguage(options.path),
     isPartOf: ref(SCHEMA_IDS.website),
     breadcrumb: options.breadcrumb ? ref(entityId(options.path, 'breadcrumb')) : undefined,
     mainEntity: options.mainEntity === undefined ? undefined : ref(options.mainEntity),
@@ -362,7 +379,8 @@ export function creativeWork(options: CreativeWorkOptions): JsonLdNode {
 export interface VideoObjectOptions {
   /** Page the video appears on. */
   path: string;
-  youtubeId: string;
+  /** A YouTube id, or the root-relative URL of a video hosted on this site. */
+  source: { youtubeId: string } | { url: string };
   name: string;
   description: string;
   /** Poster, root-relative path or https URL. */
@@ -371,21 +389,40 @@ export interface VideoObjectOptions {
   durationSeconds?: number;
 }
 
-export function videoObject(options: VideoObjectOptions): JsonLdNode {
-  if (!YOUTUBE_ID.test(options.youtubeId)) {
-    throw new Error(`JSON-LD video id "${options.youtubeId}" is not a valid YouTube id.`);
+/** Where the video lives: its id on the page and the URLs a crawler may open. */
+function videoSource(source: VideoObjectOptions['source']): {
+  key: string;
+  contentUrl: string;
+  embedUrl?: string;
+} {
+  if ('url' in source) {
+    const file = source.url.split('/').at(-1) ?? '';
+    return { key: file.replace(/\.[^.]+$/, ''), contentUrl: absoluteUrl(source.url) };
   }
+  const { youtubeId } = source;
+  if (!YOUTUBE_ID.test(youtubeId)) {
+    throw new Error(`JSON-LD video id "${youtubeId}" is not a valid YouTube id.`);
+  }
+  return {
+    key: youtubeId.toLowerCase(),
+    contentUrl: `https://www.youtube.com/watch?v=${youtubeId}`,
+    embedUrl: `https://www.youtube-nocookie.com/embed/${youtubeId}`,
+  };
+}
+
+export function videoObject(options: VideoObjectOptions): JsonLdNode {
+  const { key, contentUrl, embedUrl } = videoSource(options.source);
   return compact({
     '@type': 'VideoObject',
-    '@id': entityId(options.path, `video-${options.youtubeId.toLowerCase()}`),
+    '@id': entityId(options.path, `video-${key}`),
     name: requireText(options.name, 'video name'),
     description: requireText(options.description, 'video description'),
     thumbnailUrl: [absoluteUrl(options.thumbnailUrl)],
     uploadDate: isoDate(options.uploadDate),
     duration:
       options.durationSeconds === undefined ? undefined : isoDuration(options.durationSeconds),
-    contentUrl: `https://www.youtube.com/watch?v=${options.youtubeId}`,
-    embedUrl: `https://www.youtube-nocookie.com/embed/${options.youtubeId}`,
+    contentUrl,
+    embedUrl,
   });
 }
 

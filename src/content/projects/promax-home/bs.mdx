@@ -1,0 +1,52 @@
+---
+title: 'Promax Home: web stranica s katalogom stolica'
+heading: 'Promax Home: web stranica s katalogom stolica'
+industry: Proizvodnja i prodaja stolica
+duration: 1–3 mjeseca
+role: Dizajn i izrada
+cardDescription: Katalog stolica i web stranica firme
+summary: Web stranica s katalogom proizvoda za proizvođača stolica iz Bosne i Hercegovine. Dizajnirao sam je i izradio u Webflowu.
+outcome: Web stranica je objavljena, predstavlja firmu i pokazuje njene stolice u katalogu proizvoda.
+callQuestion: Želite pokazati svoje proizvode na internetu?
+coverAlt: Početna stranica firme Promax Home na računaru, s naslovom „Poboljšajte svoj prostor uz ProMax namještaj“ preko fotografije zelenih tapaciranih stolica oko trpezarijskog stola.
+thumbAlt: Isječak početne stranice Promax Home s naslovom preko fotografije zelenih tapaciranih stolica.
+seo:
+  title: 'Promax Home: web stranica s katalogom proizvoda'
+  description: 'Studija slučaja: dizajnirao sam i izradio web stranicu za Promax Home, proizvođača stolica iz Bosne i Hercegovine, s katalogom proizvoda, u Webflowu.'
+  keywords:
+    - web stranica s katalogom proizvoda
+    - web stranica za proizvođača namještaja
+    - izrada web stranice u Webflowu
+    - Promax Home
+---
+
+import Gallery from '@/components/case-study/Gallery.astro';
+
+import catalogDesktop from './images/catalog-desktop.webp';
+import catalogMobile from './images/catalog-mobile.webp';
+import homeMobile from './images/home-mobile.webp';
+
+Promax Home proizvodi i prodaje stolice i trebala im je web stranica koja predstavlja firmu i pokazuje proizvode. Dizajnirao sam je i izradio. Početna stranica se otvara nizom fotografija preko cijelog ekrana, a ispod su novi proizvodi i izbor iz ponude. U katalogu svaka stolica ima svoju galeriju fotografija i kratak opis. Stranica radi i na računaru i na mobitelu.
+
+Dizajn i izradu sam uradio sam, u Webflowu, za jedan do tri mjeseca tokom 2024. godine. Stranicu više ne održavam.
+
+<Gallery
+  label="Ekrani web stranice Promax Home"
+  images={[
+    {
+      src: catalogDesktop,
+      alt: 'Katalog Promax Home na računaru: crvena tapacirana stolica Deniz, prikazana u prostoru i na dvije studijske fotografije, pored svog opisa.',
+      caption: 'Proizvod u katalogu na računaru: galerija i opis',
+    },
+    {
+      src: homeMobile,
+      alt: 'Početna stranica Promax Home na mobitelu, s logom, naslovom i dugmetom „Pogledaj asortiman“ preko fotografije zelenih tapaciranih stolica.',
+      caption: 'Početna stranica na mobitelu',
+    },
+    {
+      src: catalogMobile,
+      alt: 'Katalog Promax Home na mobitelu: naslov „Asortiman“ pored plave tapacirane stolice i prve fotografije proizvoda ispod.',
+      caption: 'Katalog na mobitelu',
+    },
+  ]}
+/>

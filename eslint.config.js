@@ -37,6 +37,7 @@ export default defineConfig([
     // Agent worktrees are full repo copies; linting them double-counts and confuses tsconfig lookup.
     '.claude/',
     'dist/',
+    '.cloudflare/',
     // Any depth: test fixtures that run `astro build` (tests/fixtures/*) generate their own .astro/.
     '**/.astro/',
     'node_modules/',
@@ -129,7 +130,7 @@ export default defineConfig([
   {
     files: ['src/**/*.{ts,astro,svelte}'],
     // src/middleware.ts only changes on-demand (Worker) responses, so it is server code too.
-    ignores: ['src/server/**', 'src/pages/api/**', 'src/middleware.ts'],
+    ignores: ['src/server/**', 'src/pages/api/**', 'src/pages/media/**', 'src/middleware.ts'],
     rules: {
       'no-restricted-imports': ['error', { patterns: SERVER_IMPORT_PATTERNS }],
     },

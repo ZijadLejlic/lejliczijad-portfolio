@@ -1,0 +1,67 @@
+---
+// A screenshot in a case study with a larger view (P4.REF.12). It is a link to the large file;
+// lightbox-controller.ts opens it over the page when the layout has a Lightbox.
+import { getImage } from 'astro:assets';
+
+import Picture from '@/components/media/Picture.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { inLocale, pageLocale } from '@/lib/i18n';
+
+import type { CaseStudyImage } from './case-study';
+import { LIGHTBOX_HEIGHT_ATTR, LIGHTBOX_MAX_WIDTH, LIGHTBOX_WIDTH_ATTR } from './lightbox';
+
+interface Props extends CaseStudyImage {
+  sizes: string;
+}
+
+const { src, alt, sizes } = Astro.props;
+const action = inLocale(pageLocale(Astro.url.pathname), 'View larger image', 'Povećajte sliku');
+const width = Math.min(src.width, LIGHTBOX_MAX_WIDTH);
+const height = Math.round((width * src.height) / src.width);
+const detail = await getImage({ src, width, format: 'webp' });
+---
+
+<a
+  class="screenshot"
+  href={detail.src}
+  data-astro-reload
+  data-astro-prefetch="false"
+  aria-label={`${action}: ${alt}`}
+  {...{ [LIGHTBOX_WIDTH_ATTR]: width, [LIGHTBOX_HEIGHT_ATTR]: height }}
+>
+  <Picture src={src} alt={alt} sizes={sizes} class="screenshot__image" />
+  <span class="screenshot__action">
+    <Icon name="maximize-2" size="md" />
+  </span>
+</a>
+
+<style>
+  .screenshot {
+    position: relative;
+    display: block;
+    min-inline-size: 0;
+    color: var(--color-text);
+    cursor: zoom-in;
+  }
+
+  .screenshot :global(.screenshot__image) {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .screenshot__action {
+    position: absolute;
+    inset-block-end: var(--space-3);
+    inset-inline-end: var(--space-3);
+    display: grid;
+    place-items: center;
+    inline-size: var(--control-height-sm);
+    block-size: var(--control-height-sm);
+    background-color: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-pill);
+  }
+</style>

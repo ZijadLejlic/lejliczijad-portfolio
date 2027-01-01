@@ -122,6 +122,7 @@ describe('project pictures', () => {
     const box = { left: 0, top: 900, bottom: 1200, width: 480, height: 300 };
     const anchor = {
       getBoundingClientRect: () => box,
+      closest: () => ({ hasAttribute: (key: string) => key === 'data-detail' && active === 1 }),
       querySelectorAll: () => images,
       getAttribute: (name: string) => attributes.get(name) ?? null,
       setAttribute: (name: string, value: string) => attributes.set(name, value),
@@ -131,7 +132,6 @@ describe('project pictures', () => {
     vi.stubGlobal('document', {
       body: {},
       querySelector: () => anchor,
-      querySelectorAll: () => [0, 1].map((i) => ({ hasAttribute: () => i === active })),
       createElement: () => ({ getContext: () => ({ drawImage: () => undefined }) }),
     });
     let share = 0;

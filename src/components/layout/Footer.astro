@@ -1,8 +1,8 @@
 ---
 // Footer (P1.LAY.06, prd.md §6.8): the closing call to action, site navigation, social links, the
 // availability badge, a live local-time clock (CET/CEST) and the legal links. BaseLayout renders it
-// in the `footer` slot on every page. Home ends with its own call to action (FinalCta), so there the
-// footer leaves this one out (P1.HOME.15).
+// in the `footer` slot on every page. Home (FinalCta) and About end with their own call to action, so
+// there the footer leaves this one out (P1.HOME.15, P1.ABOUT.02).
 //
 // Without JS the clock stays hidden (its time would be frozen at build time) and the year is the
 // build year; local-clock.ts fills both in the browser.
@@ -10,34 +10,34 @@ import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
 import Button from '@/components/ui/Button.astro';
 import Cluster from '@/components/ui/Cluster.astro';
 import Container from '@/components/ui/Container.astro';
-import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Link from '@/components/ui/Link.astro';
-import {
-  FOOTER_NAV,
-  FOOTER_NAV_LABEL,
-  HEADER_CTA,
-  LEGAL_NAV,
-  LEGAL_NAV_LABEL,
-  PRIMARY_NAV,
-  SOCIAL_NAV_LABEL,
-} from '@/data/nav';
+import { footerNav, headerCta, legalNav, navLabels } from '@/data/nav';
+import { bookCallAttrs } from '@/components/sections/cal-embed';
 import { site } from '@/data/site';
 import { trackAttributes } from '@/lib/analytics';
 import { fxShieldAttributes } from '@/lib/fx-shield';
+import { inLocale, pageLocale, splitLocale } from '@/lib/i18n';
 import { revealAttributes } from '@/lib/motion';
 
 import { builtLinks } from './built-links';
 import { socialLinks } from './footer';
 import { navCurrent, normalizePath } from './header';
+import LanguageSwitch from './LanguageSwitch.astro';
 
 interface Props {
   /** Path of the page being rendered; defaults to the current one. */
   path?: string;
 }
 
+// Pages that end with their own call to action.
+const OWN_CTA_PATHS: readonly string[] = ['/', '/about'];
+
 const { path = Astro.url.pathname } = Astro.props;
-const showCta = normalizePath(path) !== '/';
+const locale = pageLocale(Astro.url.pathname);
+const cta = headerCta(locale);
+const labels = navLabels(locale);
+const showCta = !OWN_CTA_PATHS.includes(splitLocale(normalizePath(path)).path);
 const social = socialLinks(site.social);
 const year = new Date().getFullYear();
 ---
@@ -46,33 +46,39 @@ const year = new Date().getFullYear();
   <Container>
     {showCta && (
       <section class="site-footer__cta" aria-labelledby="footer-cta-title">
-        <Eyebrow>Let's work together</Eyebrow>
         <Heading level={2} size="h1" id="footer-cta-title" {...revealAttributes('words')}>
-          Have a project in mind?
+          {inLocale(locale, 'Have a project in mind?', 'Imate projekat na umu?')}
         </Heading>
         <Cluster gap={5} class="site-footer__cta-actions" {...revealAttributes()}>
           <Button
-            href={HEADER_CTA.href}
+            href={cta.href}
+            {...bookCallAttrs(locale)}
             size="lg"
             magnetic
             data-astro-prefetch="hover"
             {...trackAttributes('cta_book_call_click', { location: 'footer' })}
           >
-            {HEADER_CTA.label}
+            {cta.label}
           </Button>
           <p class="site-footer__email" {...fxShieldAttributes('accent')}>
-            or write to <Link href={`mailto:${site.email}`}>{site.email}</Link>
+            {inLocale(locale, 'or write to', 'ili pišite na')}{' '}
+            <Link href={`mailto:${site.email}`}>{site.email}</Link>
           </p>
         </Cluster>
       </section>
     )}
 
     <div class="site-footer__grid">
-      <nav class="site-footer__nav" aria-label={FOOTER_NAV_LABEL} {...fxShieldAttributes('muted')}>
+      <nav class="site-footer__nav" aria-label={labels.footer} {...fxShieldAttributes('muted')}>
         <Cluster as="ul" gap={3} class="site-footer__list site-footer__list--stack">
-          {builtLinks([...PRIMARY_NAV, ...FOOTER_NAV]).map((item) => (
+          {builtLinks(footerNav(locale)).map((item) => (
             <li>
-              <Link variant="quiet" href={item.href} aria-current={navCurrent(path, item.href)}>
+              <Link
+                variant="quiet"
+                href={item.href}
+                hreflang={item.hreflang}
+                aria-current={navCurrent(path, item.href)}
+              >
                 {item.label}
               </Link>
             </li>
@@ -83,7 +89,7 @@ const year = new Date().getFullYear();
       {social.length > 0 && (
         <nav
           class="site-footer__social"
-          aria-label={SOCIAL_NAV_LABEL}
+          aria-label={labels.social}
           {...fxShieldAttributes('muted')}
         >
           <Cluster as="ul" gap={3} class="site-footer__list site-footer__list--stack">
@@ -100,8 +106,17 @@ const year = new Date().getFullYear();
 
       <div class="site-footer__meta" {...fxShieldAttributes('muted')}>
         <AvailabilityBadge />
+        {!showCta && (
+          <p>
+            <Link variant="quiet" href={`mailto:${site.email}`}>
+              {site.email}
+            </Link>
+          </p>
+        )}
         <p class="site-footer__clock" data-local-clock hidden>
-          <span class="site-footer__clock-label">Local time</span>
+          <span class="site-footer__clock-label">
+            {inLocale(locale, 'Local time', 'Lokalno vrijeme')}
+          </span>
           <time class="site-footer__time" data-local-time></time>
           <span class="site-footer__zone" data-local-zone></span>
         </p>
@@ -112,17 +127,25 @@ const year = new Date().getFullYear();
       <p class="site-footer__copy">
         © <span data-footer-year>{year}</span> {site.name}
       </p>
-      <nav aria-label={LEGAL_NAV_LABEL}>
+      <nav aria-label={labels.legal}>
         <Cluster as="ul" gap={5} class="site-footer__list">
-          {builtLinks(LEGAL_NAV).map((item) => (
+          {builtLinks(legalNav(locale)).map((item) => (
             <li>
-              <Link variant="quiet" href={item.href} aria-current={navCurrent(path, item.href)}>
+              <Link
+                variant="quiet"
+                href={item.href}
+                hreflang={item.hreflang}
+                aria-current={navCurrent(path, item.href)}
+              >
                 {item.label}
               </Link>
             </li>
           ))}
         </Cluster>
       </nav>
+      <div class="site-footer__list">
+        <LanguageSwitch path={path} />
+      </div>
     </div>
   </Container>
 </footer>
@@ -248,17 +271,13 @@ const year = new Date().getFullYear();
 
   @media (width >= 48em) {
     .site-footer__grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 1fr) auto auto;
     }
 
     .site-footer :global(.site-footer__list--stack) {
       display: flex;
       flex-flow: row wrap;
       gap: var(--space-1) var(--space-5);
-    }
-
-    .site-footer__nav {
-      grid-column: span 2;
     }
 
     .site-footer__meta {

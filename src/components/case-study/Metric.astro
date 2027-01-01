@@ -2,6 +2,8 @@
 // One result number (prd.md §7.3, section 9). Every number needs a source (AGENTS.md §7): the
 // `source` prop is required but never rendered. Approximate numbers always get "~", which
 // screen readers hear as "about".
+import { inLocale, pageLocale } from '@/lib/i18n';
+
 import { metricValue } from './case-study';
 
 interface Props {
@@ -16,6 +18,7 @@ interface Props {
 const { value, label, approximate, source } = Astro.props;
 if (source.trim() === '') throw new Error(`Metric "${label}": source must not be empty.`);
 const shown = metricValue(value);
+const about = inLocale(pageLocale(Astro.url.pathname), 'about', 'oko');
 ---
 
 <p class="metric">
@@ -23,7 +26,7 @@ const shown = metricValue(value);
     {approximate && (
       <>
         <span aria-hidden="true">~</span>
-        <span class="metric__sr">about </span>
+        <span class="metric__sr">{about} </span>
       </>
     )}
     {shown}

@@ -12,12 +12,17 @@ import { site } from '../../src/data/site';
 // Add every new indexable page here (same list as tests/a11y/axe.spec.ts). `/_dev/*` is not covered.
 const PAGES = [
   { name: 'home', path: '/' },
+  { name: 'about', path: '/about' },
   { name: 'contact', path: '/contact' },
   { name: 'work', path: '/work' },
+  { name: 'guide', path: '/guide/web-app-cost' },
+  { name: 'home in Bosnian', path: '/bs' },
+  { name: 'contact in Bosnian', path: '/bs/contact' },
   { name: 'lab', path: '/lab' },
   { name: 'lab experiment', path: '/lab/face-scan-explained' },
   { name: 'privacy', path: '/privacy' },
   { name: 'terms', path: '/terms' },
+  { name: 'impressum', path: '/impressum' },
   { name: '404', path: '/this-page-does-not-exist' },
 ] as const;
 
@@ -129,7 +134,7 @@ base.describe('without JavaScript', () => {
     await page.setViewportSize(PHONE);
     await page.goto('/');
     const nav = page.getByRole('navigation', { name: PRIMARY_NAV_LABEL });
-    for (const { label, href } of PRIMARY_NAV.filter((link) => link.href !== '/about')) {
+    for (const { label, href } of PRIMARY_NAV) {
       await expect(nav.getByRole('link', { name: label, exact: true })).toHaveAttribute(
         'href',
         href,
@@ -172,4 +177,25 @@ base.describe('with reduced motion', () => {
     expect(state.scroll).not.toBe('smooth');
     expect(state.smooth).toBe(false);
   });
+});
+
+// The reset in motion.css times every transition at 0.01ms. Without a transition of its own an
+// element would get the default `transition-property: all`, and a form that becomes visible would
+// then appear one nesting level per frame: for a moment its button has no label.
+base('a form appears at once with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/guide/web-app-cost');
+  await expect(page.locator('[data-guide-form][data-ready]')).toBeVisible();
+
+  const visibility = await page.evaluate(() => {
+    const form = document.querySelector('[data-guide-form]');
+    const label = form?.querySelector('button[type="submit"] .button__label');
+    if (!form || !label) return null;
+    form.removeAttribute('data-ready');
+    for (const animation of form.getAnimations({ subtree: true })) animation.finish();
+    const before = getComputedStyle(label).visibility;
+    form.setAttribute('data-ready', '');
+    return { before, after: getComputedStyle(label).visibility };
+  });
+  expect(visibility).toEqual({ before: 'hidden', after: 'visible' });
 });

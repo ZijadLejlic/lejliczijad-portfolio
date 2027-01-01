@@ -1,6 +1,7 @@
 # Agent worktrees (.claude/worktrees/*) are full repo copies owned by other sessions.
 .claude/
 dist/
+.cloudflare/
 .astro/
 node_modules/
 coverage/

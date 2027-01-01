@@ -20,7 +20,8 @@ describe('shouldServeDevPages', () => {
     expect(shouldServeDevPages('build', 'staging')).toBe(false);
   });
 
-  it('only registers routes under /_dev', () => {
-    for (const page of DEV_PAGES) expect(page.pattern).toMatch(/^\/_dev\//);
+  it('registers only /_dev routes, because every other page is published', () => {
+    const unpublished = DEV_PAGES.filter((page) => !page.pattern.startsWith('/_dev/'));
+    expect(unpublished).toEqual([]);
   });
 });

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   isEventName,
+  projectSlugFromLink,
   readTrackAttributes,
   sendEvent,
   track,
@@ -11,9 +12,12 @@ import {
 
 const PRD_EVENTS: EventName[] = [
   'cta_book_call_click',
+  'project_open',
+  'testimonial_view',
   'cal_booking_opened',
   'contact_submit_success',
   'estimate_started',
+  'estimate_step',
   'estimate_completed',
   'estimate_email_sent',
   'lead_magnet_submit',
@@ -74,6 +78,22 @@ describe('track', () => {
     };
     expect(() => track('video_play', { id: 'aaaaaaaaaaa' })).not.toThrow();
     expect(() => sendEvent('meet_me_open')).not.toThrow();
+  });
+});
+
+describe('case study links (P5.UP.21)', () => {
+  const page = 'https://lejliczijad.com/work';
+
+  it('gives the project a link leads to', () => {
+    expect(projectSlugFromLink('/work/avicena', page)).toBe('avicena');
+    expect(projectSlugFromLink('https://lejliczijad.com/work/kp-bau/', page)).toBe('kp-bau');
+  });
+
+  it('ignores other pages, other sites and anchors on the open case study', () => {
+    expect(projectSlugFromLink('/work', 'https://lejliczijad.com/')).toBeNull();
+    expect(projectSlugFromLink('/contact', page)).toBeNull();
+    expect(projectSlugFromLink('https://example.com/work/avicena', page)).toBeNull();
+    expect(projectSlugFromLink('#results', 'https://lejliczijad.com/work/avicena')).toBeNull();
   });
 });
 

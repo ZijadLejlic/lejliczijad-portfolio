@@ -1,0 +1,182 @@
+---
+// The box in which the FX particles draw a page's shape (P5.UP.15, src/fx/shapes). It is decorative,
+// and empty except for `logo`, whose slot holds the logo as an image. The vortex particles settle
+// into the shape when the page opens and come apart with the first scroll (src/fx/vortex/orbit.ts).
+// A page without this component has no particles.
+//
+// The page positions the box (`position` is up to it, but not `static`) with a class of its own, to
+// the right of its title and never under text.
+// The renderer reads the box every frame, so any size works; the shape is fitted inside it.
+//
+// Where nothing moves (reduced motion, no JavaScript, no WebGL, `?fx=off`) the box shows a still of
+// the same shape. The stills are taken with scripts/fx/capture-shape.ts.
+import { FACE_ANCHOR_ATTRIBUTE } from '@/fx/face/hero-anchor';
+import { SHAPE_ANCHOR_ATTRIBUTE, type PageShapeName } from '@/fx/shapes/anchor';
+
+interface Props {
+  shape: PageShapeName;
+  class?: string;
+}
+
+const { shape, class: className } = Astro.props;
+const attributes = {
+  [SHAPE_ANCHOR_ATTRIBUTE]: shape,
+  // The head is the face scan itself (src/fx/face/hero.ts); the particles add the dust behind it.
+  ...(shape === 'head' && { [FACE_ANCHOR_ATTRIBUTE]: '' }),
+};
+---
+
+<div
+  class:list={['page-shape', `page-shape--${shape}`, className]}
+  aria-hidden="true"
+  {...attributes}
+>
+  <slot />
+</div>
+
+<style>
+  .page-shape {
+    z-index: var(--z-fx);
+    min-inline-size: 0;
+    pointer-events: none;
+
+    /* For the still, which is on black: blended in, it has no edge. */
+    mix-blend-mode: screen;
+  }
+
+  .page-shape--head {
+    --shape-still: url('../../assets/fx/head-poster.avif');
+    --shape-ratio: 1;
+
+    /* The neck of the scan fades out (src/fx/face/hero.ts). */
+    --fx-face-dim: 0;
+    --fx-face-fade: 0.2;
+  }
+
+  /* The still: as large as fits the box, in the middle, like the live shape. */
+  .page-shape::before {
+    position: absolute;
+    inset: 0;
+    max-inline-size: 100%;
+    block-size: 100%;
+    aspect-ratio: var(--shape-ratio);
+    margin-inline: auto;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: contain;
+  }
+
+  .page-shape--head::before {
+    mask-image: radial-gradient(closest-side, var(--color-text) 75%, transparent);
+  }
+
+  /* The ratios are the *_FIT constants in src/fx/shaders/page-shapes.glsl. */
+  .page-shape--windows {
+    --shape-still: url('../../assets/fx/windows-poster.avif');
+    --shape-ratio: 2.7 / 2.04;
+  }
+
+  .page-shape--layers {
+    --shape-still: url('../../assets/fx/layers-poster.avif');
+    --shape-ratio: 2.7 / 2.25;
+  }
+
+  .page-shape--bars {
+    --shape-still: url('../../assets/fx/bars-poster.avif');
+    --shape-ratio: 2.8 / 2.3;
+  }
+
+  .page-shape--calendar {
+    --shape-still: url('../../assets/fx/calendar-poster.avif');
+    --shape-ratio: 2.5 / 2.15;
+  }
+
+  /* The path goes down in a tall box and across in a wide one. The Process page changes the box at
+     this width. */
+  .page-shape--path {
+    --shape-still: url('../../assets/fx/path-tall-poster.avif');
+    --shape-ratio: 0.42;
+  }
+
+  @media (width >= 64rem) {
+    .page-shape--path {
+      --shape-still: url('../../assets/fx/path-wide-poster.avif');
+      --shape-ratio: 2.8 / 1.7;
+    }
+  }
+
+  /* On a phone these fine lines are scaled down to less than a pixel, which leaves them dark. */
+  @media (width < 48rem) {
+    .page-shape:is(
+        .page-shape--windows,
+        .page-shape--layers,
+        .page-shape--bars,
+        .page-shape--calendar
+      )::before {
+      filter: brightness(2.4);
+    }
+  }
+
+  /* The logo is its own still: the image in the box, which the FX also reads its points from
+     (src/fx/shapes/logo.ts). A small file is not enlarged. */
+  .page-shape--logo :global(img) {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: scale-down;
+    opacity: 0;
+  }
+
+  /* Only where nothing live will replace it. Both media queries are known from CSS, so the image is
+     requested early. */
+  @media (scripting: none), (prefers-reduced-motion: reduce) {
+    .page-shape:not(.page-shape--logo)::before {
+      content: '';
+      background-image: var(--shape-still);
+    }
+
+    .page-shape--logo :global(img) {
+      opacity: 1;
+    }
+  }
+
+  /* At full size the tall path covers more of a large phone than the title. It arrives late where
+     there is no WebGL, and then it was the largest paint of the page (LCP 4.8 s). */
+  @media (width < 64rem) {
+    .page-shape--path::before {
+      max-inline-size: 80%;
+      block-size: 80%;
+      margin-block: auto;
+    }
+  }
+
+  /* No WebGL is known only once the FX has tried: the still then fades in, and the title stays the
+     largest paint of the page. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(html:has(#fx:is([data-fx-status='static'], [data-fx-status='failed'])))
+      .page-shape:not(.page-shape--logo)::before {
+      content: '';
+      background-image: var(--shape-still);
+      animation: page-shape-in var(--dur-slow) var(--ease-out) backwards;
+    }
+
+    :global(html:has(#fx:is([data-fx-status='static'], [data-fx-status='failed'])))
+      .page-shape--logo
+      :global(img) {
+      opacity: 1;
+      animation: page-shape-in var(--dur-slow) var(--ease-out) backwards;
+    }
+  }
+
+  @keyframes page-shape-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media print, (forced-colors: active) {
+    .page-shape {
+      display: none;
+    }
+  }
+</style>

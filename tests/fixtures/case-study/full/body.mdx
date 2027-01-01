@@ -1,5 +1,6 @@
 import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.astro';
 import BeforeAfter from '@/components/case-study/BeforeAfter.astro';
+import Details from '@/components/case-study/Details.astro';
 import Feature from '@/components/case-study/Feature.astro';
 import Gallery from '@/components/case-study/Gallery.astro';
 import Metric from '@/components/case-study/Metric.astro';
@@ -53,7 +54,12 @@ Demo paragraph describing a typical day with the app.
   ]}
 />
 
+<Details>
+<Fragment slot="heading">
+
 ## Architecture
+
+</Fragment>
 
 <ArchitectureDiagram caption="Demo diagram: browser, Worker and email service.">
   <Architecture />
@@ -61,11 +67,20 @@ Demo paragraph describing a typical day with the app.
 
 Demo paragraph on why the stack was chosen.
 
+</Details>
+
+<Details>
+<Fragment slot="heading">
+
 ## Process
+
+</Fragment>
 
 1. Demo step one: sketches.
 2. Demo step two: wireframes.
 3. Demo step three: weekly demos.
+
+</Details>
 
 ## Before and after
 

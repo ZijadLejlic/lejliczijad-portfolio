@@ -1,34 +1,42 @@
 ---
 // Home hero (P1.HOME.02, prd.md §7.1, hero direction C · Off-axis from P1.DS.01): the H1 and lead
-// from P1.HOME.01 (variant B, used verbatim), the Book a call and View work CTAs, the availability
-// badge and mono corner labels (role, live local time). The copy is anchored bottom-left; the head
+// approved in P5.UP.01, the View work (jumps to the projects below) and Book a call CTAs, the
+// availability badge and mono corner labels (role, live local time). The copy is anchored bottom-left; the head
 // of points is drawn by the FX canvas inside the face anchor's box: a portrait, large and to the
 // right of the copy on desktop, above it on a phone (P1.FACE.16; src/fx/face/hero.ts). The anchor
-// is empty and aria-hidden: without WebGL, JS or with reduced motion the static vortex poster shows
-// behind the copy and nothing else changes.
+// is empty and aria-hidden, and shows a still of the head from the first paint. The live head takes
+// over in the same pose once it can be drawn; where it never can (no WebGL, reduced motion, no JS,
+// a lost context) the still stays (P5.UP.18).
 //
-// The H1 is plain server-rendered text and the LCP element; nothing here waits on JS or fonts
-// beyond the preloaded Clash Display 600. "Meet me" (intro video modal, P1.HOME.03) sits next to the
-// CTAs and only renders once site.introVideoYoutubeId is set.
+// The H1 is plain server-rendered text; nothing here waits on JS or fonts beyond the preloaded
+// Clash Display 600. The LCP is the H1 or the preloaded still, whichever is larger. "Meet me"
+// (intro video modal, P1.HOME.03) sits next to the CTAs and only renders once
+// site.introVideoYoutubeId is set.
 import { HEADER_HERO_ATTRIBUTES } from '@/components/layout/header';
 import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
 import Button from '@/components/ui/Button.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Text from '@/components/ui/Text.astro';
-import { HEADER_CTA } from '@/data/nav';
+import { headerCta } from '@/data/nav';
+import { bookCallAttrs } from '@/components/sections/cal-embed';
 import { site } from '@/data/site';
-import { FACE_ANCHOR_ATTRIBUTE } from '@/fx/face/hero-anchor';
+import { FACE_ANCHOR_ATTRIBUTE, FACE_STILL_ATTRIBUTE } from '@/fx/face/hero-anchor';
 import { trackAttributes } from '@/lib/analytics';
 import { fxShieldAttributes } from '@/lib/fx-shield';
+import { HERO_COPY_BS } from '@/i18n/bs/home';
+import { inLocale, pageLocale } from '@/lib/i18n';
 import { scrollOutAttributes } from '@/lib/motion';
 
 import { HERO_COPY } from './hero';
 import MeetMe from './MeetMe.astro';
 
-const faceAnchor = { [FACE_ANCHOR_ATTRIBUTE]: '' };
+const faceAnchor = { [FACE_ANCHOR_ATTRIBUTE]: '', [FACE_STILL_ATTRIBUTE]: '' };
 // The hero shows the CTA and badge, so the header hides its copies while it is on screen (P1.LAY.12).
 const headerHero = HEADER_HERO_ATTRIBUTES;
+const locale = pageLocale(Astro.url.pathname);
+const cta = headerCta(locale);
+const copy = inLocale(locale, HERO_COPY, HERO_COPY_BS);
 ---
 
 <section class="hero" aria-labelledby="hero-title" {...headerHero}>
@@ -37,7 +45,7 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
   <div class="hero__top">
     <Eyebrow as="span">{site.jobTitle}</Eyebrow>
     <p class="hero__clock" data-local-clock hidden {...fxShieldAttributes('muted')}>
-      <span>Local time</span>
+      <span>{inLocale(locale, 'Local time', 'Lokalno vrijeme')}</span>
       <time data-local-time></time>
       <span data-local-zone></span>
     </p>
@@ -45,24 +53,27 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
 
   <div class="hero__copy" {...scrollOutAttributes()}>
     <Heading level={1} size="h1" id="hero-title" class="hero__title">
-      {HERO_COPY.title}
+      {copy.title}
     </Heading>
     <div class="hero__row">
       <Text size="lead" tone="muted" shield="muted" class="hero__lead">
-        {HERO_COPY.lead}
+        {copy.lead}
       </Text>
       <div class="hero__actions">
+        <Button href={copy.primary.href} magnetic>
+          {copy.primary.label}
+        </Button>
         <Button
-          href={HEADER_CTA.href}
+          href={cta.href}
+          {...bookCallAttrs(locale)}
+          variant="secondary"
           magnetic
           {...trackAttributes('cta_book_call_click', { location: 'hero' })}
         >
-          {HEADER_CTA.label}
+          {cta.label}
         </Button>
-        <Button href={HERO_COPY.secondary.href} variant="secondary" magnetic>
-          {HERO_COPY.secondary.label}
-        </Button>
-        <MeetMe />
+        {/* The intro video is in English. */}
+        {locale === 'en' && <MeetMe />}
       </div>
     </div>
     <div class="hero__meta">
@@ -93,7 +104,9 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
     overflow: clip;
   }
 
-  /* The renderer reads this box each frame. Keep it in flow above the copy on phones. */
+  /* The renderer reads this box each frame. Keep it in flow above the copy on phones. There it takes
+     what the copy leaves: small on a short phone, so both buttons stay on the first screen
+     (P5.UP.01), and growing with the 1fr row on a tall one. */
   .hero__face {
     --fx-face-dim: 0;
     --fx-face-fade: 0.2;
@@ -101,11 +114,31 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
     position: relative;
     z-index: var(--z-fx);
     grid-row: 2;
-    min-block-size: 40svh;
+    min-block-size: 23.5svh;
 
     /* Into the gaps of the grid: the head keeps its own distance inside the box. */
     margin-block: calc(-1 * var(--space-4)) calc(-1 * var(--space-5));
     pointer-events: none;
+
+    /* The still of the head (src/pages/index.astro preloads it). It is as tall as the box, which is
+       how placeFace() sizes the live head, scrolls with the hero like it, and its edges are masked
+       into the page color. */
+    background: url('../../assets/fx/head-poster.avif') center / auto 100% no-repeat;
+    mask-image: radial-gradient(circle closest-side, var(--color-text) 75%, transparent);
+  }
+
+  /* The live head is drawn: the still, which lies over the canvas, fades into it. It comes back at
+     once if the FX stops or loses its context. */
+  :global(html:has(#fx[data-fx-status='running'][data-fx-head])) .hero__face {
+    opacity: 0;
+    transition: opacity var(--dur-base) var(--ease-out);
+  }
+
+  /* Decoration only, like the canvas. */
+  @media print, (forced-colors: active) {
+    .hero__face {
+      background: none;
+    }
   }
 
   /* Phones give the first screen to the head and the copy. */
@@ -160,6 +193,7 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
 
   .hero__row :global(.hero__lead) {
     max-inline-size: 27.32em;
+    text-wrap: balance;
 
     /* Over the static poster the lead has a dark plate that spreads past its box (fx-shield.css).
        Nothing of it above the lead: there it would darken the descenders of the H1. */
@@ -186,7 +220,7 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
       inset-inline-end: 2%;
       grid-row: auto;
       inline-size: 52%;
-      block-size: min(56svh, 60vw);
+      block-size: min(44svh, 46vw);
       min-block-size: 0;
       margin-block: 0;
     }
@@ -195,6 +229,11 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
   @media (width >= 64em) {
     .hero__face {
       block-size: min(74svh, 48vw);
+    }
+
+    /* "Custom software" is a wide first line: a step below the h1 token keeps it off the head. */
+    .hero__copy :global(.hero__title) {
+      font-size: min(var(--text-h1), 5.8vw, 5rem);
     }
 
     /* The badge stands level with the buttons, on the other side. */

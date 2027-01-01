@@ -1,9 +1,15 @@
-// Cal.com booking facade (P1.CONT.02, prd.md §7.10). The call cards on /contact are plain links to
-// Cal.com until the visitor clicks one: only then a dialog opens and an iframe with the booking page
-// is created, so nothing is requested from Cal.com before that click (NFR-08). Without JS, or for a
-// ctrl/cmd/middle click, the link opens Cal.com in a new tab as before.
+// Cal.com booking facade (P1.CONT.02, prd.md §7.10). The call cards on /contact and every "Book a
+// call" button (P5.UP.03) are plain links until the visitor clicks one: only then a dialog opens and
+// an iframe with the booking page is created, so nothing is requested from Cal.com before that click
+// (NFR-08). Without JS, or for a ctrl/cmd/middle click, the link does what it says: a card opens
+// Cal.com in a new tab, a button goes to /contact.
+import { site } from '@/data/site';
+import { inLocale, type SiteLocale, type Translation } from '@/lib/i18n';
 
-/** Marks a link that opens the embed instead of navigating (its href is the fallback). */
+/**
+ * Marks a link that opens the embed instead of navigating. Its value is the booking page; empty
+ * means the link's own href is the booking page.
+ */
 export const CAL_EMBED_ATTR = 'data-cal-embed';
 /** Accessible name of the iframe, set on the same link (the call type). */
 export const CAL_EMBED_TITLE_ATTR = 'data-cal-embed-title';
@@ -20,6 +26,37 @@ export const CAL_EMBED = {
   fallbackLabel: 'Open on Cal.com instead',
   loading: 'Loading the calendar…',
 } as const;
+
+const CAL_EMBED_BS: Translation<typeof CAL_EMBED> = {
+  modalId: CAL_EMBED.modalId,
+  title: 'Zakažite poziv',
+  description: 'Izaberite termin koji vam odgovara. Vrijeme je prikazano u vašoj vremenskoj zoni.',
+  closeLabel: 'Zatvorite kalendar',
+  fallbackLabel: 'Radije otvorite na Cal.com',
+  loading: 'Kalendar se učitava…',
+};
+
+export function calEmbedCopy(locale: SiteLocale) {
+  return inLocale(locale, CAL_EMBED, CAL_EMBED_BS);
+}
+
+/** Spread on a "Book a call" button: a click opens the 15-minute intro calendar on this page. */
+export const BOOK_CALL_ATTRS = {
+  [CAL_EMBED_ATTR]: site.cal.intro,
+  [CAL_EMBED_TITLE_ATTR]: 'Intro call booking calendar',
+} as const;
+
+/** `BOOK_CALL_ATTRS` with the calendar named in the language of the page. */
+export function bookCallAttrs(locale: SiteLocale) {
+  return {
+    ...BOOK_CALL_ATTRS,
+    [CAL_EMBED_TITLE_ATTR]: inLocale(
+      locale,
+      BOOK_CALL_ATTRS[CAL_EMBED_TITLE_ATTR],
+      'Kalendar za uvodni poziv',
+    ),
+  };
+}
 
 /** The only host the iframe may point at (tech.md §13.3: frame-src allows cal.com). */
 export const CAL_HOST = 'cal.com';

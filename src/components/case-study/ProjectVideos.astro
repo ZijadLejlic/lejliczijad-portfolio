@@ -1,0 +1,106 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+import VideoPlayer from '@/components/media/VideoPlayer.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import { inLocale, pageLocale } from '@/lib/i18n';
+
+type ProjectVideo = NonNullable<CollectionEntry<'projects'>['data']['videos']>[number];
+
+interface Props {
+  videos: readonly ProjectVideo[];
+}
+
+const { videos } = Astro.props;
+const locale = pageLocale(Astro.url.pathname);
+---
+
+{videos.length > 0 && (
+  <Section spacing="compact" aria-labelledby="case-study-videos-title">
+    <Stack gap={5}>
+      <Heading level={2} id="case-study-videos-title">
+        {videos.length === 1
+          ? inLocale(locale, 'Project video', 'Video za projekat')
+          : inLocale(locale, 'Project videos', 'Videi za projekat')}
+      </Heading>
+      <div class:list={['project-videos', { 'project-videos--multiple': videos.length > 1 }]}>
+        {videos.map((video) => (
+          <article class:list={['project-videos__item', `project-videos__item--${video.aspect}`]}>
+            <div class="project-videos__copy">
+              <Heading level={3} size="h3" shield={false}>
+                {video.title}
+              </Heading>
+              <Text size="small" tone="muted" shield={false}>
+                {`${Math.floor(video.durationSeconds / 60)}:${String(video.durationSeconds % 60).padStart(2, '0')}`}
+              </Text>
+              <Text tone="muted" shield={false} measure>
+                {video.description}
+              </Text>
+            </div>
+            <VideoPlayer
+              file={video.file}
+              title={video.title}
+              poster={video.poster}
+              aspect={video.aspect}
+              subtitles={video.subtitles}
+            />
+          </article>
+        ))}
+      </div>
+    </Stack>
+  </Section>
+)}
+
+<style>
+  .project-videos {
+    display: grid;
+    gap: var(--space-5);
+  }
+
+  .project-videos:not(.project-videos--multiple) {
+    max-inline-size: 52rem;
+  }
+
+  .project-videos__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: center;
+    padding: var(--space-4);
+    background-color: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .project-videos__copy {
+    display: grid;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+
+  .project-videos__item :global(.video-player--portrait) {
+    justify-self: center;
+    max-inline-size: min(100%, 18rem);
+  }
+
+  @media (width >= 48em) {
+    .project-videos__item {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: var(--space-6);
+      padding: var(--space-5);
+    }
+
+    .project-videos__item--portrait {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 14rem);
+    }
+  }
+
+  @media (width >= 75em) {
+    .project-videos--multiple {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

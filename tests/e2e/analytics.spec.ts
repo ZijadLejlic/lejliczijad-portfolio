@@ -40,8 +40,30 @@ test.describe('analytics events', () => {
       .getByRole('link', { name: 'Book a call' })
       .click({ noWaitAfter: true });
     expect(await events(page)).toEqual([
+      { event: 'cal_booking_opened', data: { call: 'intro' } },
       { event: 'cta_book_call_click', data: { location: 'footer' } },
     ]);
+  });
+
+  test('opening a project from the work page reports its slug', async ({ page }) => {
+    await page.goto('/work');
+    const link = page.locator('[data-work-list] a[href^="/work/"]').first();
+    const slug = (await link.getAttribute('href'))?.split('/').pop();
+    await link.click();
+    await expect(page).toHaveURL(new RegExp(`/work/${slug}/?$`));
+    expect(await events(page)).toContainEqual({ event: 'project_open', data: { slug } });
+  });
+
+  test('a client quote counts once, when it is scrolled to', async ({ page }) => {
+    await page.goto('/');
+    expect(await events(page)).toEqual([]);
+    const quotes = page.locator('[data-track-view="home"]');
+    await quotes.scrollIntoViewIfNeeded();
+    const seen = { event: 'testimonial_view', data: { page: 'home' } };
+    await expect.poll(() => events(page)).toEqual([seen]);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await quotes.scrollIntoViewIfNeeded();
+    expect(await events(page)).toEqual([seen]);
   });
 
   test('a click on something untracked sends nothing', async ({ page }) => {
@@ -85,6 +107,7 @@ test.describe('analytics events', () => {
       .click({ noWaitAfter: true });
     expect(await events(page)).toEqual([
       { event: 'meet_me_open', data: undefined },
+      { event: 'cal_booking_opened', data: { call: 'intro' } },
       { event: 'cta_book_call_click', data: { location: 'meet-me' } },
     ]);
   });

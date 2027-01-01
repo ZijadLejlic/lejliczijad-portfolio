@@ -1,0 +1,194 @@
+---
+title: 'Limont: web stranica i sistem za fakture za limarsku firmu'
+heading: 'Limont: sistem za fakture i otpremnice'
+industry: Proizvodnja, prodaja i ugradnja lima
+duration: 1–3 mjeseca
+role: Samostalni full-stack developer
+cardDescription: Izrada faktura i otpremnica
+problem: Fakture i otpremnice pravile su se ručno u starijem programu, a kupci nisu imali jednostavan način da preko interneta zatraže ponudu.
+summary: Javna web stranica sa zahtjevom za ponudu i interni sistem koji pravi fakture i otpremnice u PDF-u.
+outcome: Kupci su poslali 24 zahtjeva za ponudu u otprilike prva dva mjeseca od objave nove web stranice, a kancelarija pravi i prati fakture i otpremnice u jednom sistemu.
+callQuestion: Još uvijek ručno pišete fakture i otpremnice?
+metrics:
+  - zahtjeva za ponudu u otprilike prva dva mjeseca od objave nove web stranice
+coverAlt: Lista faktura i otpremnica firme Limont na računaru, pored odštampane fakture.
+thumbAlt: Lista dokumenata firme Limont izbliza, s datumima, klijentima i brojevima faktura.
+videos:
+  limont.mp4:
+    title: Promo video za limene krovove
+    description: 'Promo video za Limont: ravni lim, vlastita proizvodnja krovnog lima i oluka, boje, ugradnja i iznajmljivanje korpe za rad na visini. Bez naracije, s tekstom na ekranu.'
+seo:
+  title: 'Limont: web stranica i fakture za limarsku firmu'
+  description: 'Studija slučaja: nova web stranica i interni sistem za fakture i otpremnice za limarsku firmu Limont, sa zahtjevima za ponudu i dokumentima u PDF-u.'
+  keywords:
+    - web stranica za limarsku firmu
+    - program za fakture i otpremnice
+    - fakture u PDF-u za malu firmu
+    - Limont
+---
+
+import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.astro';
+import Details from '@/components/case-study/Details.astro';
+import Feature from '@/components/case-study/Feature.astro';
+import Gallery from '@/components/case-study/Gallery.astro';
+import Metric from '@/components/case-study/Metric.astro';
+
+import Architecture from './architecture.bs.svg';
+import document from './images/document.webp';
+import documentPhone from './images/document-phone.webp';
+import documents from './images/documents.webp';
+import documentsPhone from './images/documents-phone.webp';
+import pdf from './images/pdf.webp';
+import projects from './images/projects.webp';
+import quoteRequest from './images/quote-request.webp';
+import quoteRequestPhone from './images/quote-request-phone.webp';
+
+## Izazov
+
+Limont je mala firma iz Brke kod Brčkog koja proizvodi, prodaje i ugrađuje lim za krovove i fasade. Stara web stranica imala je jednu stranicu s ponudom i nije imala obrazac za upit, pa kupci nisu mogli lako zatražiti ponudu preko interneta.
+
+U kancelariji nije bilo sistema za fakture i otpremnice. Pravile su se ručno u starijem programu, a njihova izrada i praćenje oduzimali su mnogo vremena.
+
+## Ko koristi sistem i kako
+
+Interni sistem je napravljen za malu kancelariju od jedne do tri osobe:
+
+- **Kancelarija** sprema klijente, pravi fakture i otpremnice, pronalazi starije i šalje ih u PDF-u.
+- **Kupci** koriste javnu web stranicu. Gledaju usluge, proizvode i završene projekte i šalju zahtjev za ponudu.
+
+## Rješenje
+
+Sistem radi na bosanskom, a ekrani ispod su za ovaj portfolio prevedeni na engleski. Ekrani internog sistema prikazuju izmišljene podatke, a ne stvarne klijente ili iznose.
+
+<Feature
+  title="Jedan unos, dva dokumenta"
+  image={{
+    src: document,
+    alt: 'Obrazac za dokument: podaci o klijentu lijevo, a desno ukupan iznos s PDV-om i brojevi fakture i otpremnice.',
+  }}
+>
+  Kancelarija jednom unese klijenta i stavke. Iz tog unosa nastaju i faktura i otpremnica, a ukupan
+  iznos s PDV-om računa se dok se kuca.
+</Feature>
+
+<Feature
+  title="PDF spreman za slanje"
+  image={{
+    src: pdf,
+    alt: 'Faktura i otpremnica kao odštampane stranice, obje s logom firme, podacima o klijentu i iste tri stavke.',
+  }}
+  reverse
+>
+  Oba dokumenta se otvaraju kao gotov PDF s podacima firme i mjestom za potpis. Mogu se preuzeti ili
+  podijeliti direktno iz sistema.
+</Feature>
+
+<Feature
+  title="Svaki dokument se lako nađe"
+  image={{
+    src: documents,
+    alt: 'Lista dokumenata s datumom, klijentom, brojem fakture, brojem otpremnice i iznosom, ispod pretrage po broju, klijentu ili datumu.',
+  }}
+>
+  Dokumenti se traže po broju, klijentu ili datumu. Fakture i otpremnice imaju odvojene brojeve, a
+  sistem sam dodjeljuje sljedeći slobodan.
+</Feature>
+
+<Feature
+  title="Web stranica koja pokazuje radove"
+  image={{
+    src: projects,
+    alt: 'Stranica s projektima na javnoj web stranici firme Limont, s filterom po vrsti i fotografijama završenih krovova i fasada.',
+  }}
+  reverse
+>
+  Usluge, katalog proizvoda i završeni projekti imaju svoje stranice, a tu su i odgovori na česta
+  pitanja.
+</Feature>
+
+<Feature
+  title="Zahtjev za ponudu s fotografijom"
+  image={{
+    src: quoteRequest,
+    alt: 'Obrazac za ponudu na javnoj web stranici, s poljima za ime, telefon, email, vrstu radova i poruku.',
+  }}
+>
+  Kupac izabere šta mu treba, opiše posao i može dodati fotografiju objekta. Zahtjev stiže emailom.
+</Feature>
+
+<Gallery
+  label="Limont na mobitelu"
+  images={[
+    {
+      src: documentsPhone,
+      alt: 'Lista dokumenata na mobitelu, s dugmetom za novi dokument i pretragom iznad rezultata.',
+      caption: 'Kancelarija: pretraga i novi dokument',
+    },
+    {
+      src: documentPhone,
+      alt: 'Obrazac za dokument na mobitelu, s pretragom sačuvanih klijenata i podacima o klijentu ispod nje.',
+      caption: 'Kancelarija: uređivanje dokumenta',
+    },
+    {
+      src: quoteRequestPhone,
+      alt: 'Obrazac za ponudu na javnoj web stranici, na mobitelu.',
+      caption: 'Kupci: zahtjev za ponudu',
+    },
+  ]}
+/>
+
+<Details>
+<Fragment slot="heading">
+
+## Arhitektura
+
+</Fragment>
+
+Web stranica i interni sistem su jedna Next.js aplikacija, napisana u TypeScriptu. Klijenti i dokumenti su u PostgreSQL bazi na Supabaseu. Proizvodi i projekti su tipizirani fajlovi u kodu, pa web stranici ne treba poseban sistem za uređivanje sadržaja. PDF dokumenti nastaju na serveru, Resend šalje upite emailom, a aplikacija je objavljena na Vercelu.
+
+<ArchitectureDiagram caption="Web stranica i interni sistem su jedna aplikacija. Isprekidani okviri su vanjski servisi.">
+  <Architecture />
+</ArchitectureDiagram>
+
+### Brojeve dokumenata dodjeljuje baza
+
+Baza prima zahtjeve samo od servera, nikad direktno iz browsera. Brojevi dokumenata dodjeljuju se u samoj bazi, pa dva dokumenta spremljena u istom trenutku ne mogu dobiti isti broj.
+
+Stare adrese preusmjeravaju na nove stranice, a web stranica ima sitemap i strukturirane podatke za pretraživače.
+
+</Details>
+
+<Details>
+<Fragment slot="heading">
+
+## Proces
+
+</Fragment>
+
+Krenuo sam od zapisanih zahtjeva i plana sadržaja, a klijent je web stranicu mogao gledati uživo dok je nastajala.
+
+Interni sistem je došao poslije web stranice. Zatim sam ga prilagodio načinu na koji kancelarija radi: klijent se može sačuvati bez pune adrese, dokument se može obrisati, a njegov broj ponovo iskoristiti.
+
+</Details>
+
+## Prije i poslije
+
+| Prije                                                             | Poslije                                                                |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Stara web stranica s jednom stranicom ponude, bez obrasca za upit | Web stranica s uslugama, proizvodima, projektima i zahtjevom za ponudu |
+| Fakture i otpremnice pravljene ručno u starijem programu          | Jedan sistem za klijente, fakture i otpremnice, s PDF-om               |
+
+## Rezultati
+
+<Metric
+  value="24"
+  label="zahtjeva za ponudu u otprilike prva dva mjeseca od objave nove web stranice"
+  source="content/intake/limont-notes.md, addendum 2026-12-31 (stated by Zijad)"
+/>
+
+Promjena se vidi u svakodnevnom radu:
+
+- Fakture se prave brže.
+- Svi dokumenti su na jednom mjestu.
+- Novi upiti stižu preko web stranice.
+- Firma pred kupcima djeluje profesionalnije.

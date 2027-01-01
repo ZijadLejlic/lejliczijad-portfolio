@@ -1,0 +1,192 @@
+---
+// Timeline on /about (P1.ABOUT.02). From 64rem every entry is a bar on a shared year axis, so the
+// overlap of study and work is visible; below that it is a rail with dots. The list is the content;
+// the axis and the bars are decoration (aria-hidden), because each entry also states its years.
+// Columns come from data attributes, not inline styles, so the CSP needs no exception.
+import { TIMELINE_PRESENT, TIMELINE_YEARS, type TimelineEntry } from '@/layouts/about';
+import { fxShieldAttributes } from '@/lib/fx-shield';
+
+interface Props {
+  entries: readonly TimelineEntry[];
+}
+
+const { entries } = Astro.props;
+---
+
+<div class="track" {...fxShieldAttributes('muted')}>
+  <div class="track__axis" aria-hidden="true">
+    {[...TIMELINE_YEARS, TIMELINE_PRESENT].map((label) => (
+      <span>{label}</span>
+    ))}
+  </div>
+  {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list". */}
+  <ol class="track__list" role="list">
+    {entries.map((entry) => (
+      <li class="track__entry" data-from={entry.from} data-to={entry.to ?? 'present'}>
+        <span class="track__bar" aria-hidden="true" />
+        <span class="track__when">{entry.when}</span>
+        <span class="track__what">{entry.what}</span>
+      </li>
+    ))}
+  </ol>
+</div>
+
+<style>
+  .track {
+    position: relative;
+  }
+
+  .track__axis {
+    display: none;
+  }
+
+  .track__list {
+    display: grid;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .track__entry {
+    position: relative;
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    padding-block-end: var(--space-6);
+    padding-inline-start: var(--space-6);
+  }
+
+  .track__entry:last-child {
+    padding-block-end: 0;
+  }
+
+  /* The rail between the dots. */
+  .track__entry:not(:last-child)::before {
+    position: absolute;
+    inset-block: var(--space-3) calc(-1 * var(--space-3));
+    inset-inline-start: calc(var(--space-3) / 2 - var(--border-width) / 2);
+    content: '';
+    border-inline-start: var(--border-width) solid var(--color-border-strong);
+  }
+
+  .track__bar {
+    position: absolute;
+    inset-block-start: var(--space-2);
+    inset-inline-start: 0;
+    inline-size: var(--space-3);
+    block-size: var(--space-3);
+    background: var(--color-text-muted);
+    border-radius: var(--radius-pill);
+  }
+
+  .track__entry[data-to='present'] .track__bar {
+    background: var(--color-accent);
+    box-shadow: 0 0 var(--space-4) var(--color-accent);
+  }
+
+  .track__when {
+    font-family: var(--font-mono);
+    font-size: var(--text-small);
+    line-height: var(--leading-body);
+    color: var(--color-text-muted);
+  }
+
+  .track__what {
+    font-family: var(--font-display);
+    font-size: clamp(1.125rem, 1rem + 0.5vw, 1.5rem);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-h3);
+    text-wrap: balance;
+  }
+
+  @media (width >= 64rem) {
+    .track {
+      --track-columns: repeat(9, minmax(0, 1fr)) minmax(0, 2fr);
+
+      padding-block-end: var(--space-6);
+    }
+
+    /* Year columns with a hairline each, running down behind all the bars. */
+    .track__axis {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: var(--track-columns);
+    }
+
+    .track__axis span {
+      padding-inline-start: var(--space-3);
+      font-family: var(--font-mono);
+      font-size: var(--text-small);
+      color: var(--color-text-muted);
+      border-inline-start: var(--border-width) solid var(--color-border);
+    }
+
+    .track__list {
+      position: relative;
+      gap: var(--space-6);
+      padding-block-start: var(--space-8);
+    }
+
+    .track__entry {
+      grid-template-columns: var(--track-columns);
+      row-gap: var(--space-2);
+      padding: 0;
+    }
+
+    .track__entry:not(:last-child)::before {
+      content: none;
+    }
+
+    .track__bar {
+      position: static;
+      grid-column: var(--from) / var(--to);
+      inline-size: 100%;
+      background: linear-gradient(90deg, var(--color-text-muted), var(--color-border-strong));
+    }
+
+    .track__entry[data-to='present'] .track__bar {
+      background: linear-gradient(90deg, var(--color-accent) 40%, transparent);
+      box-shadow: none;
+    }
+
+    .track__when,
+    .track__what {
+      grid-column: var(--from) / -1;
+      padding-inline-start: var(--space-3);
+    }
+
+    /* Balanced lines would split "Full-Stack" at its hyphen in the narrow last columns. */
+    .track__what {
+      text-wrap: wrap;
+    }
+
+    .track__entry[data-from='2016'] {
+      --from: 1;
+    }
+
+    .track__entry[data-from='2019'] {
+      --from: 4;
+    }
+
+    .track__entry[data-from='2020'] {
+      --from: 5;
+    }
+
+    .track__entry[data-from='2024'] {
+      --from: 9;
+    }
+
+    .track__entry[data-to='2019'] {
+      --to: 5;
+    }
+
+    .track__entry[data-to='2020'] {
+      --to: 6;
+    }
+
+    .track__entry[data-to='present'] {
+      --to: 11;
+    }
+  }
+</style>

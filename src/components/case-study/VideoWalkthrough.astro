@@ -7,6 +7,7 @@ import type { ImageMetadata } from 'astro';
 
 import { FULL_WIDTH_SIZES, FULL_WIDTH_WIDTHS } from '@/components/media/picture';
 import Picture from '@/components/media/Picture.astro';
+import { inLocale, pageLocale } from '@/lib/i18n';
 
 import { youtubeWatchUrl } from './case-study';
 
@@ -23,6 +24,7 @@ interface Props {
 
 const { youtubeId, title, duration, poster } = Astro.props;
 const href = youtubeWatchUrl(youtubeId);
+const locale = pageLocale(Astro.url.pathname);
 const hasTranscript = Astro.slots.has('default');
 ---
 
@@ -44,13 +46,16 @@ const hasTranscript = Astro.slots.has('default');
       </svg>
       <span class="video__text">
         <span class="video__title">{title}</span>
-        <span class="video__hint">Watch on YouTube{duration && ` · ${duration}`}</span>
+        <span class="video__hint">
+          {inLocale(locale, 'Watch on YouTube', 'Pogledajte na YouTubeu')}
+          {duration && ` · ${duration}`}
+        </span>
       </span>
     </span>
   </a>
   {hasTranscript && (
     <details class="video__transcript">
-      <summary>Transcript</summary>
+      <summary>{inLocale(locale, 'Transcript', 'Transkript')}</summary>
       <div class="video__transcript-body">
         <slot />
       </div>

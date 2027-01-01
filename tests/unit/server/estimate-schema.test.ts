@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+
+import { ESTIMATE_LIMITS, FEATURES } from '@/data/pricing';
+import { estimateInputSchema, parsePricingConfig } from '@/server/schemas/estimate';
+
+import { PRICING } from '../../fixtures/pricing';
+
+const selection = {
+  fastTrack: false,
+  features: [...FEATURES],
+  integrations: 0,
+  extraLanguages: 0,
+  contentPages: 0,
+};
+
+const accepts = (input: unknown) => estimateInputSchema.safeParse(input).success;
+
+describe('estimate input schema', () => {
+  it('accepts each shape of project', () => {
+    expect(accepts({ type: 'landing', ...selection })).toBe(true);
+    expect(accepts({ type: 'cms', pages: 3, ...selection })).toBe(true);
+    expect(accepts({ type: 'web-app', roles: 3, ...selection })).toBe(true);
+    expect(accepts({ type: 'edu-video', videos: 3, fastTrack: true })).toBe(true);
+  });
+
+  it('rejects unknown types, features and keys', () => {
+    expect(accepts({ type: 'game', ...selection })).toBe(false);
+    expect(accepts({ type: 'landing', ...selection, features: ['blockchain'] })).toBe(false);
+    expect(accepts({ type: 'landing', ...selection, rate: 1 })).toBe(false);
+  });
+
+  it('rejects fields that belong to another project type', () => {
+    expect(accepts({ type: 'shop', pages: 3, ...selection })).toBe(false);
+    expect(accepts({ type: 'promo-video', videos: 1, ...selection })).toBe(false);
+  });
+
+  it.each([
+    ['cms', 'pages', ESTIMATE_LIMITS.pagesMin, ESTIMATE_LIMITS.pagesMax],
+    ['web-app', 'roles', ESTIMATE_LIMITS.rolesMin, ESTIMATE_LIMITS.rolesMax],
+    ['cms', 'integrations', 0, ESTIMATE_LIMITS.integrationsMax],
+    ['cms', 'extraLanguages', 0, ESTIMATE_LIMITS.extraLanguagesMax],
+    ['cms', 'contentPages', 0, ESTIMATE_LIMITS.contentPagesMax],
+  ])('bounds %s %s to whole numbers', (type, field, min, max) => {
+    const scope = type === 'cms' ? { pages: 1 } : { roles: 1 };
+    const at = (value: number) => accepts({ type, ...scope, ...selection, [field]: value });
+    expect([at(min), at(max)]).toEqual([true, true]);
+    expect([at(min - 1), at(max + 1), at(min + 0.5), at(Number.NaN)]).toEqual([
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it('bounds the number of videos', () => {
+    const at = (videos: number) => accepts({ type: 'promo-video', videos, fastTrack: false });
+    expect([at(0), at(1), at(100), at(101)]).toEqual([false, true, true, false]);
+  });
+});
+
+describe('parsePricingConfig', () => {
+  it('reads a complete price list', () => {
+    expect(parsePricingConfig(JSON.stringify(PRICING))).toEqual(PRICING);
+  });
+
+  it.each([
+    ['a missing secret', undefined],
+    ['an empty secret', ''],
+    ['broken JSON', '{'],
+    ['a missing field', JSON.stringify({ ...PRICING, rate: undefined })],
+    ['an unknown field', JSON.stringify({ ...PRICING, extra: 1 })],
+    ['a reversed range', JSON.stringify({ ...PRICING, rate: [2, 1] })],
+    ['a zero price step', JSON.stringify({ ...PRICING, priceStep: 0 })],
+  ])('returns null for %s', (_name, secret) => {
+    expect(parsePricingConfig(secret)).toBeNull();
+  });
+});

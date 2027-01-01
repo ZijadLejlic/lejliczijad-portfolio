@@ -1,11 +1,10 @@
 ---
-// FxPoster (P1.FX.03): the static stand-in for the WebGL vortex. It is a still of the real vortex
-// (AVIF, ~35-40 KB) over a plain CSS gradient, in the same fixed box as the FX canvas and one step
-// under it. It is what a visitor sees with the `static` tier (reduced motion, no WebGL, save-data,
-// `?fx=off`), without JavaScript, and in the moments before the FX bundle has drawn its first
-// frame, so the screen is never empty. FX code fades it out with setFxPosterVisible(false)
-// (fx-poster.ts) once the canvas draws; because both fill the same viewport box, the swap moves
-// nothing (no layout shift).
+// FxPoster (P1.FX.03): the static stand-in for the WebGL vortex, in the same fixed box as the FX
+// canvas and one step under it: a plain CSS gradient. Home shows its own still of the head
+// (Hero.astro, P5.UP.18), and a page with a shape a still of that shape in its own box
+// (PageShape.astro). Only the dev page for the text shields adds a still of the vortex here. FX
+// code fades the poster out with setFxPosterVisible(false) (fx-poster.ts) once the canvas can draw;
+// because both fill the same viewport box, the swap moves nothing (no layout shift).
 //
 // It is decoration only (aria-hidden, no pointer events). The gradient paints first and carries the
 // page on its own if the image is slow or fails; the image is a CSS background, so it never
@@ -40,23 +39,17 @@ const attributes = { [FX_POSTER_ATTRIBUTE]: '' };
     pointer-events: none;
     user-select: none;
     background-color: var(--color-bg);
-    background-image:
-      url('../../assets/fx/vortex-poster-landscape.avif'),
-      radial-gradient(ellipse 70% 55% at 50% 55%, var(--color-surface-1), var(--color-bg) 75%);
+    background-image: radial-gradient(
+      ellipse 70% 55% at 50% 55%,
+      var(--color-surface-1),
+      var(--color-bg) 75%
+    );
     background-repeat: no-repeat;
     background-position: center;
     background-size: cover;
     transition:
       opacity var(--dur-base) var(--ease-out),
       visibility 0s linear var(--dur-base);
-  }
-
-  @media (orientation: portrait) {
-    .fx-poster {
-      background-image:
-        url('../../assets/fx/vortex-poster-portrait.avif'),
-        radial-gradient(ellipse 70% 55% at 50% 55%, var(--color-surface-1), var(--color-bg) 75%);
-    }
   }
 
   /* Hidden once the live canvas draws: fade, then switch visibility so a hidden poster costs no
@@ -76,6 +69,33 @@ const attributes = { [FX_POSTER_ATTRIBUTE]: '' };
   @media print, (forced-colors: active) {
     .fx-poster {
       display: none;
+    }
+  }
+
+  /* /_dev/shield measures text over the whole vortex and asks for its still by name. */
+  @media (prefers-reduced-motion: no-preference) {
+    :global(
+        html:has(#fx:is([data-fx-status='static'], [data-fx-status='failed'])):has(
+            [data-fx-shape='vortex']
+          )
+      )
+      .fx-poster {
+      background-image:
+        url('../../assets/fx/vortex-poster-landscape.avif'),
+        radial-gradient(ellipse 70% 55% at 50% 55%, var(--color-surface-1), var(--color-bg) 75%);
+    }
+  }
+
+  @media (orientation: portrait) and (prefers-reduced-motion: no-preference) {
+    :global(
+        html:has(#fx:is([data-fx-status='static'], [data-fx-status='failed'])):has(
+            [data-fx-shape='vortex']
+          )
+      )
+      .fx-poster {
+      background-image:
+        url('../../assets/fx/vortex-poster-portrait.avif'),
+        radial-gradient(ellipse 70% 55% at 50% 55%, var(--color-surface-1), var(--color-bg) 75%);
     }
   }
 </style>

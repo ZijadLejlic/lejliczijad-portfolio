@@ -1,0 +1,56 @@
+---
+import Button from '@/components/ui/Button.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+
+import { ESTIMATE_PROMOTION_BS } from '@/i18n/bs/home';
+import { inLocale, localLink, pageLocale } from '@/lib/i18n';
+
+import { ESTIMATE_PROMOTION } from './estimate-promotion';
+import { ESTIMATE_PATH } from './final-cta';
+
+const locale = pageLocale(Astro.url.pathname);
+const copy = inLocale(locale, ESTIMATE_PROMOTION, ESTIMATE_PROMOTION_BS);
+const link = localLink({ label: copy.action, href: ESTIMATE_PATH }, locale);
+---
+
+<Section spacing="compact" aria-labelledby="estimate-teaser-title">
+  <div class="estimate-teaser">
+    <Stack gap={3} align="start">
+      <Heading level={2} size="h3" id="estimate-teaser-title" shield={false}>
+        {copy.title}
+      </Heading>
+      <Text tone="muted" measure shield={false}>
+        {copy.lead}
+      </Text>
+      <Text size="small" shield={false}>
+        {copy.note}
+      </Text>
+    </Stack>
+    <Button href={link.href} hreflang={link.hreflang}>
+      {link.label}
+    </Button>
+  </div>
+</Section>
+
+<style>
+  .estimate-teaser {
+    display: grid;
+    gap: var(--space-5);
+    align-items: center;
+    padding: var(--space-5);
+    background-color: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-accent);
+    border-radius: var(--radius-lg);
+  }
+
+  @media (width >= 48em) {
+    .estimate-teaser {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--space-7);
+      padding: var(--space-6);
+    }
+  }
+</style>

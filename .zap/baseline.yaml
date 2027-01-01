@@ -1,0 +1,57 @@
+# ZAP baseline plan (P3.SEC.08): spider the whole production site and run the passive rules over
+# what comes back. It never attacks: no active scan, and no form is ever filled in or submitted.
+# scripts/checks/zap-report.ts reads the two output files and decides whether the run passes.
+# Format: https://www.zaproxy.org/docs/automate/automation-framework/
+
+env:
+  contexts:
+    - name: site
+      urls:
+        - https://lejliczijad.com/
+      includePaths:
+        - https://lejliczijad\.com/.*
+      excludePaths:
+        # Cloudflare's own endpoints, not this site's code.
+        - https://lejliczijad\.com/cdn-cgi/.*
+  parameters:
+    failOnError: true
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 0
+      scanOnlyInScope: true
+
+  - type: spider
+    parameters:
+      # Minutes. A safety stop, far above what the site needs.
+      maxDuration: 10
+      parseRobotsTxt: true
+      parseSitemapXml: true
+      # Both default to true, which would send junk through the contact, estimate and guide forms.
+      postForm: false
+      processForm: false
+      threadCount: 4
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 10
+
+  - type: export
+    parameters:
+      type: url
+      source: all
+      fileName: /zap/wrk/urls.txt
+
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk
+      reportFile: report.json
+
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk
+      reportFile: report.html

@@ -53,16 +53,21 @@ describe('services schema', () => {
     expect(pathsOf(schema, { ...valid(), faq: faq(SERVICE_FAQ_MAX) })).toEqual([]);
   });
 
-  it('needs 2–3 distinct related projects', () => {
-    expect(pathsOf(schema, { ...valid(), relatedProjects: ['avicena'] })).toEqual([
-      'relatedProjects',
-    ]);
+  it('needs 1–3 distinct related projects', () => {
+    expect(pathsOf(schema, { ...valid(), relatedProjects: ['avicena'] })).toEqual([]);
+    expect(pathsOf(schema, { ...valid(), relatedProjects: [] })).toEqual(['relatedProjects']);
     expect(pathsOf(schema, { ...valid(), relatedProjects: ['avicena', 'avicena'] })).toEqual([
       'relatedProjects',
     ]);
     expect(pathsOf(schema, { ...valid(), relatedProjects: ['a', 'b', 'c', 'd'] })).toEqual([
       'relatedProjects',
     ]);
+  });
+
+  it('allows up to four distinct videos', () => {
+    expect(pathsOf(schema, { ...valid(), videos: ['a.mp4'] })).toEqual([]);
+    expect(pathsOf(schema, { ...valid(), videos: ['a.mp4', 'a.mp4'] })).toEqual(['videos']);
+    expect(pathsOf(schema, { ...valid(), videos: ['a', 'b', 'c', 'd', 'e'] })).toEqual(['videos']);
   });
 
   it('only accepts a positive whole-euro starting price', () => {

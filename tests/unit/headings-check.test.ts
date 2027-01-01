@@ -108,4 +108,14 @@ describe('auditBuild', () => {
     });
     expect(auditBuild(dir)).toEqual(['/lonely: orphan page, no internal link from another page']);
   });
+
+  it('lets a page that is not published yet be an orphan, but still audits its headings', () => {
+    const dir = dist({
+      'index.html': page([]),
+      'soon.html': page(['/'], '<h1>A</h1><h1>B</h1>'),
+    });
+    expect(auditBuild(dir, new Set(['/soon']))).toEqual([
+      '/soon: expected exactly one h1, found 2',
+    ]);
+  });
 });

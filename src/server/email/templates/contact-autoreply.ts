@@ -30,7 +30,7 @@ export const AUTOREPLY_LINKS = {
   work: `${site.url}/work`,
 } as const;
 
-function button(href: string, label: string): string {
+export function button(href: string, label: string): string {
   // A table cell button renders in Outlook, which ignores padding on <a>.
   return `<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:12px 0 24px;"><tr><td style="background:${COLOR.headerBg};border-radius:8px;"><a href="${escapeHtml(href)}" style="display:inline-block;padding:12px 20px;color:${COLOR.headerText};font-weight:600;text-decoration:none;">${escapeHtml(label)}</a></td></tr></table>`;
 }

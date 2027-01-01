@@ -1,0 +1,271 @@
+---
+/* eslint-disable astro/no-unused-css-selector -- a logo is a dynamic <Tag>, whose classes the rule cannot see. */
+// Home Clients (P1.HOME.04): the client logos circle on a ring around the title. The movement is
+// CSS only, so it runs without JavaScript and without the FX. While the FX runs, orbit.ts reads where
+// the first logo is and the vortex draws the same ring, with a tail of dust behind every logo
+// (clientRing in home-orbit.glsl).
+//
+// The circle is two back-and-forth movements a quarter lap apart: sideways on the <li>, up and down
+// (with the size) on its content. Both only move `transform`. The front of the ring is at the bottom.
+//
+// Movement stops while the ring is hovered or a logo has focus. With reduced motion and in print the logos
+// stand in plain centred rows.
+import { getCollection } from 'astro:content';
+
+import Picture from '@/components/media/Picture.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Section from '@/components/ui/Section.astro';
+import { CLIENTS_COPY_BS } from '@/i18n/bs/home';
+import { inLocale, pageLocale } from '@/lib/i18n';
+import { revealAttributes } from '@/lib/motion';
+
+import { CLIENTS_COPY, clientLogoSize, ringClients } from './clients';
+
+interface Props {
+  /** Slugs of the published case studies; only those logos are links. */
+  published: readonly string[];
+}
+
+const locale = pageLocale(Astro.url.pathname);
+const copy = inLocale(locale, CLIENTS_COPY, CLIENTS_COPY_BS);
+const clients = ringClients(
+  (await getCollection('clients')).map((entry) => entry.data),
+  new Set(Astro.props.published),
+  locale,
+);
+---
+
+<Section aria-labelledby="clients-title" spacing="compact">
+  <div class="ring" data-orbit="clients">
+    <div class="copy">
+      <Heading level={2} id="clients-title" {...revealAttributes('words')}>
+        {copy.title}
+      </Heading>
+    </div>
+    {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list" (see Stack). */}
+    <ul role="list" aria-label={copy.label}>
+      {clients.map(({ name, logo, href }) => {
+        const Tag = href ? 'a' : 'span';
+        return (
+          <li data-client>
+            <Tag class="place" href={href} data-cursor={href ? 'view' : undefined}>
+              <Picture src={logo} alt={name} {...clientLogoSize(logo)} placeholder={false} />
+            </Tag>
+          </li>
+        );
+      })}
+    </ul>
+  </div>
+</Section>
+
+<style>
+  .ring {
+    --place-width: 10rem;
+    --place-height: 6rem;
+    --logo-far: 0.78;
+    --logo-near: 1.3;
+    --radius-x: calc(50cqw - var(--place-width) / 2);
+    --radius-y: calc(50cqh - var(--place-height) / 2);
+
+    /* A sine as a Bézier curve: two of these a quarter lap apart make a circle. */
+    --ease-circle: cubic-bezier(0.3642, 0, 0.6358, 1);
+
+    position: relative;
+    display: grid;
+    place-items: center;
+    max-inline-size: 84rem;
+
+    /* Keep the live ring anchor, but leave more of the scroll journey for the work itself. */
+    block-size: clamp(25rem, 58svh, 42rem);
+    margin-inline: auto;
+    container-type: size;
+  }
+
+  .copy {
+    display: grid;
+    gap: var(--space-4);
+    justify-items: center;
+    max-inline-size: min(32rem, 50cqw);
+    text-align: center;
+  }
+
+  ul {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+    margin: 0;
+    pointer-events: none;
+    list-style: none;
+  }
+
+  /* The path itself, for a page without the FX. */
+  ul::before {
+    position: absolute;
+    inset-block: calc(var(--place-height) / 2);
+    inset-inline: calc(var(--place-width) / 2);
+    content: '';
+    border: var(--border-width) solid var(--color-border);
+    border-radius: 50%;
+  }
+
+  li {
+    --lap: calc(var(--place) / -8 * var(--dur-orbit));
+
+    position: absolute;
+    inset-block-start: calc(50% - var(--place-height) / 2);
+    inset-inline-start: calc(50% - var(--place-width) / 2);
+    inline-size: var(--place-width);
+    block-size: var(--place-height);
+    animation: client-across calc(var(--dur-orbit) / 2) var(--ease-circle) var(--lap) infinite
+      alternate;
+  }
+
+  .place {
+    display: grid;
+    place-items: center;
+    inline-size: 100%;
+    block-size: 100%;
+    pointer-events: auto;
+    border-radius: var(--radius-md);
+    animation: client-depth calc(var(--dur-orbit) / 2) var(--ease-circle)
+      calc(var(--lap) - var(--dur-orbit) / 4) infinite alternate;
+  }
+
+  .place :global(picture) {
+    display: grid;
+    place-items: center;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  .place :global(img) {
+    max-inline-size: 100%;
+    animation: client-light calc(var(--dur-orbit) / 2) var(--ease-circle)
+      calc(var(--lap) - var(--dur-orbit) / 4) infinite alternate;
+  }
+
+  li:nth-child(1) {
+    --place: 0;
+  }
+
+  li:nth-child(2) {
+    --place: 1;
+  }
+
+  li:nth-child(3) {
+    --place: 2;
+  }
+
+  li:nth-child(4) {
+    --place: 3;
+  }
+
+  li:nth-child(5) {
+    --place: 4;
+  }
+
+  li:nth-child(6) {
+    --place: 5;
+  }
+
+  li:nth-child(7) {
+    --place: 6;
+  }
+
+  li:nth-child(8) {
+    --place: 7;
+  }
+
+  @keyframes client-across {
+    from {
+      transform: translateX(var(--radius-x));
+    }
+
+    to {
+      transform: translateX(calc(-1 * var(--radius-x)));
+    }
+  }
+
+  @keyframes client-depth {
+    from {
+      transform: translateY(calc(-1 * var(--radius-y))) scale(var(--logo-far));
+    }
+
+    to {
+      transform: translateY(var(--radius-y)) scale(var(--logo-near));
+    }
+  }
+
+  @keyframes client-light {
+    from {
+      opacity: 0.85;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  /* Pause the whole ring, without dimming the other clients. */
+  .ring:focus-within :is(li, .place),
+  .ring:focus-within :global(img) {
+    animation-play-state: paused;
+  }
+
+  @media (hover: hover) {
+    .ring:hover :is(li, .place),
+    .ring:hover :global(img) {
+      animation-play-state: paused;
+    }
+  }
+
+  /* Keep the FX anchor on narrow screens, with a shorter ring and less depth scaling. */
+  @media (width < 48em) {
+    .ring {
+      --place-width: 5rem;
+      --place-height: 4.5rem;
+      --logo-far: 0.85;
+      --logo-near: 1;
+
+      block-size: clamp(20rem, 47svh, 25rem);
+    }
+
+    .copy {
+      max-inline-size: 44cqw;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce), print {
+    .ring {
+      gap: var(--space-5);
+      block-size: auto;
+      container-type: normal;
+    }
+
+    .copy {
+      max-inline-size: 32rem;
+    }
+
+    ul {
+      position: static;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-3);
+      justify-content: center;
+    }
+
+    ul::before {
+      content: none;
+    }
+
+    li {
+      position: static;
+    }
+
+    li,
+    .place,
+    .place :global(img) {
+      animation: none;
+    }
+  }
+</style>

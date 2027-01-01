@@ -21,8 +21,6 @@ import {
   FLIGHT_TITLE_SCALE,
   FLIGHT_WORD_BLUR_PX,
   FLIGHT_WORD_SCALE,
-  FLIGHT_WORD_SHARE,
-  FLIGHT_WORDS_WAIT,
   MOTION_ALLOWED_QUERY,
   REVEAL_ATTRIBUTE,
   REVEAL_DISTANCE_PX,
@@ -33,6 +31,7 @@ import {
   REVEAL_WORD_DISTANCE_PERCENT,
   SCROLL_OUT_ATTRIBUTE,
   SCROLL_OUT_SHIFT,
+  isScrollJump,
   parseReveal,
   startsBelowFold,
   type RevealKind,
@@ -58,7 +57,18 @@ function revealTween(
     ease: EASE,
     clearProps: 'opacity,transform',
     ...vars,
-    scrollTrigger: { trigger: element, start: REVEAL_START, once: true },
+    scrollTrigger: {
+      trigger: element,
+      start: REVEAL_START,
+      once: true,
+      // After a jump the group is completed here, which also restores the SplitText heading and
+      // clears the styles. Never complete it later (onLeave): that would cut a running reveal.
+      onEnter: (trigger) => {
+        if (isScrollJump(element.getBoundingClientRect().top, window.innerHeight)) {
+          trigger.animation?.progress(1);
+        }
+      },
+    },
     onComplete: onDone,
   });
 }
@@ -111,29 +121,32 @@ function reveal(element: HTMLElement, kind: RevealKind, finished: Set<Motion>): 
 
 /**
  * The title of the flight (P1.FX.24): its words come out of the depth of the vortex one by one, then
- * the title moves from the middle of the tunnel to its place. All of it is a function of the scroll
- * position, except the fade of the words: like every reveal, that runs once and on time, so the
- * title is never hidden longer than REVEAL_MAX_S wherever the visitor stops.
+ * the title moves from the middle of the tunnel to its place. The words run once and on time, like
+ * every reveal, and only the title as a whole follows the scroll: wherever the visitor stops, it is
+ * one readable line and never words of different sizes (P5.UP.02).
  */
 function flyTitle(stage: HTMLElement, title: HTMLElement, running: Set<Motion>): void {
   const heading = title.querySelector<HTMLElement>(`[${REVEAL_ATTRIBUTE}]`);
   if (!heading) return;
-  // Stays split for the whole flight; the words keep moving with the scroll in both directions.
-  const { words } = SplitText.create(heading, { type: 'words', aria: 'auto' });
   const markDone = (): void => heading.setAttribute(REVEAL_STATE_ATTRIBUTE, 'done');
 
   if (startsBelowFold(heading.getBoundingClientRect().top, window.innerHeight)) {
     heading.setAttribute(REVEAL_STATE_ATTRIBUTE, 'pending');
+    const split = SplitText.create(heading, { type: 'words', aria: 'auto' });
     running.add(
       revealTween(
         heading,
-        words,
+        split.words,
         {
+          scale: FLIGHT_WORD_SCALE,
           filter: `blur(${FLIGHT_WORD_BLUR_PX}px)`,
           stagger: { amount: REVEAL_STAGGER_S },
-          clearProps: 'opacity,filter',
+          clearProps: 'opacity,filter,transform',
         },
-        markDone,
+        () => {
+          split.revert();
+          markDone();
+        },
       ),
     );
   } else markDone();
@@ -142,39 +155,19 @@ function flyTitle(stage: HTMLElement, title: HTMLElement, running: Set<Motion>):
   const scale = (): number =>
     Math.max(1, Math.min(FLIGHT_TITLE_SCALE, stage.clientWidth / title.offsetWidth));
   const centered = (): number => (stage.clientWidth - title.offsetWidth * scale()) / 2;
-  const lead = (): number => Number.parseFloat(getComputedStyle(stage).paddingBlockStart) || 0;
   const rest = (): number =>
     (Number.parseFloat(getComputedStyle(title).insetBlockStart) || 0) + title.offsetHeight;
-  // Times are shares of the flight: the words arrive, the title waits, the title takes its place.
+  // Times are shares of the flight: the title waits in the middle, then takes its place.
   const flight = gsap.timeline({
     defaults: { ease: 'none' },
     scrollTrigger: {
       trigger: stage,
-      start: () => `top+=${lead()} 88%`,
+      start: 'top 88%',
       // Where the title stops being sticky and scrolls on with the page.
       end: () => `bottom ${rest()}px`,
       scrub: true,
       invalidateOnRefresh: true,
     },
-  });
-  // Every word's tween starts with the flight and holds still until the word's turn. A stagger would
-  // leave the later words at full size, because GSAP does not render a tween before its start.
-  const arrive = gsap.parseEase('power2.out');
-  words.forEach((word, index) => {
-    const wait = (FLIGHT_WORDS_WAIT * index) / Math.max(1, words.length - 1);
-    const duration = wait + FLIGHT_WORD_SHARE;
-    flight.fromTo(
-      word,
-      { scale: FLIGHT_WORD_SCALE },
-      {
-        scale: 1,
-        duration,
-        ease: (progress: number) =>
-          arrive(Math.max(0, (progress * duration - wait) / FLIGHT_WORD_SHARE)),
-        immediateRender: true,
-      },
-      0,
-    );
   });
   flight
     .fromTo(
@@ -205,7 +198,16 @@ function followFlight(
         const waits = element.getAttribute(REVEAL_STATE_ATTRIBUTE) === 'pending';
         if (waits && title.contains(element)) undo();
       }
-      context = gsap.context(() => flyTitle(stage, title, running));
+      context = gsap.context(() => {
+        // The stage can switch off and on within a visit. Print must only finish live tweens.
+        const flight = new Set<Motion>();
+        flyTitle(stage, title, flight);
+        for (const animation of flight) running.add(animation);
+        return () => {
+          for (const animation of flight) running.delete(animation);
+          title.querySelector(`[${REVEAL_ATTRIBUTE}]`)?.removeAttribute(REVEAL_STATE_ATTRIBUTE);
+        };
+      });
     } else {
       context?.revert();
       context = null;

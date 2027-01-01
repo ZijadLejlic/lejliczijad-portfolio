@@ -86,10 +86,14 @@ export interface WidgetHandlers {
  * match the site; `flexible` fills the form column (65 px tall, the slot reserves that). Expired
  * tokens (300 s) refresh on their own; retries stay on Cloudflare's default (`auto`).
  */
-export function widgetOptions(sitekey: string, handlers: WidgetHandlers): TurnstileOptions {
+export function widgetOptions(
+  sitekey: string,
+  handlers: WidgetHandlers,
+  action: string = CONTACT_TURNSTILE_ACTION,
+): TurnstileOptions {
   return {
     sitekey,
-    action: CONTACT_TURNSTILE_ACTION,
+    action,
     theme: 'dark',
     size: 'flexible',
     'response-field-name': TURNSTILE_RESPONSE_FIELD,

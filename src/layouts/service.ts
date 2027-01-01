@@ -4,6 +4,7 @@
 
 import type { BreadcrumbItem } from '@/components/layout/breadcrumbs';
 import { serviceLabels, type ServiceSlug } from '@/layouts/case-study';
+import { localLink, type SiteLocale } from '@/lib/i18n';
 import { pageExists } from '@/lib/seo/llms-txt';
 import {
   breadcrumbList,
@@ -38,23 +39,64 @@ export function estimatePageExists(routeFiles: readonly string[]): boolean {
   return pageExists(ESTIMATE_PATH, routeFiles);
 }
 
+/** What the starting price is for, on the services that have a public one (P5.UP.09). */
+const PRICE_SUBJECTS: Readonly<Partial<Record<string, string>>> = {
+  'web-app-development': 'Web apps',
+  'website-development': 'Business websites',
+};
+
 /**
- * "Projects typically from €4,500" (prd.md §7.4). `undefined` when the service has no starting
- * price yet, so the section shows the "ask for a quote" line instead of an invented number.
+ * "Web apps from €3,000" (prd.md §7.4). `undefined` when the service has no starting price, so the
+ * section shows the "ask for a quote" line instead of an invented number.
  */
-export function fromPriceLabel(fromPrice: number | undefined): string | undefined {
+export function fromPriceLabel(fromPrice: number | undefined, slug?: string): string | undefined {
   if (fromPrice === undefined) return undefined;
   if (!Number.isInteger(fromPrice) || fromPrice <= 0) {
     throw new Error(`fromPrice must be a positive whole number of euros, got ${fromPrice}.`);
   }
-  return `Projects typically from €${fromPrice.toLocaleString('en-US')}`;
+  const subject = (slug && PRICE_SUBJECTS[slug]) || 'Projects typically';
+  return `${subject} from €${fromPrice.toLocaleString('en-US')}`;
 }
 
 /** Same pairing as the Services section on Home: the name visitors see for this service. */
-export function serviceName(slug: ServiceSlug): string {
-  const [name] = serviceLabels([slug]);
+export function serviceName(slug: ServiceSlug, locale: SiteLocale = 'en'): string {
+  const [name] = serviceLabels([slug], locale);
   if (name === undefined) throw new Error(`Unknown service slug "${slug}".`);
   return name;
+}
+
+export interface ServiceLink {
+  label: string;
+  hreflang?: 'en';
+  /** Missing while the service has no page of its own, so a case study never links to a 404. */
+  href?: string;
+}
+
+/** The services of a case study, each linked to its page once that exists (P2.SEO.04). */
+export function serviceLinks(
+  slugs: readonly ServiceSlug[],
+  published: ReadonlySet<string>,
+  locale: SiteLocale = 'en',
+): ServiceLink[] {
+  return slugs.map((slug) => {
+    const label = serviceName(slug, locale);
+    return published.has(slug) ? localLink({ label, href: servicePath(slug) }, locale) : { label };
+  });
+}
+
+/**
+ * The videos a service page shows, in the order the service lists them. An unknown file name stops
+ * the build, so a renamed video can't silently disappear from the page.
+ */
+export function pickVideos<Video extends { file: string }>(
+  all: readonly Video[],
+  files: readonly string[],
+): Video[] {
+  return files.map((file) => {
+    const video = all.find((candidate) => candidate.file === file);
+    if (!video) throw new Error(`Unknown video "${file}" in a service entry.`);
+    return video;
+  });
 }
 
 export const SERVICE_COPY = {
@@ -62,12 +104,14 @@ export const SERVICE_COPY = {
   deliverablesTitle: 'What you get',
   audienceTitle: 'Who it is for',
   processTitle: 'How it works',
+  videosTitle: 'Sample videos',
   projectsTitle: 'Relevant projects',
   techTitle: 'Technologies',
   priceTitle: 'Price and timeline',
   priceFallback: 'Every project is different. Book a call and I will send a quote.',
   priceNote:
     'An estimate, not a quote. The final price comes after a discovery call, once we agree on the scope.',
+  priceLink: 'Get a price range in the calculator',
   faqTitle: 'Frequently asked questions',
   cta: {
     title: 'Ready to talk about your project?',

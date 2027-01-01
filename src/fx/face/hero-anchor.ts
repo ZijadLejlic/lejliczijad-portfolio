@@ -8,6 +8,13 @@ export const FACE_DRAWN = 'drawn';
 export const FACE_FORMING = 'forming';
 
 /**
+ * On an anchor that shows a still of the head until the live one takes over (the Home hero,
+ * P5.UP.18). The live head then starts formed, in the pose of the still, instead of playing the
+ * intro: a face that is already there must not vanish and gather again.
+ */
+export const FACE_STILL_ATTRIBUTE = 'data-fx-face-still';
+
+/**
  * Per-breakpoint look of the head, set in the hero CSS on the anchor (P1.FACE.10). `--fx-face-dim`
  * (0..1) darkens the whole head; `--fx-face-fade` (0..1) is the share of the anchor's height, from
  * its bottom, over which the head fades out, so a neck never runs into the copy below it.

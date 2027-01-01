@@ -1,73 +1,103 @@
 ---
 // Summary card at the top of a full case study (prd.md §7.3, section 2): client, industry,
-// services, timeline, stack, role, live link and the key result. A description list, so screen
+// services, timeline, stack, role, live link and an optional key result. A description list, so screen
 // readers pair each label with its value.
 import { trackAttributes } from '@/lib/analytics';
+import { inLocale, pageLocale } from '@/lib/i18n';
+
+import type { ServiceLink } from '@/layouts/service';
 
 import { linkHost } from './case-study';
 
 interface Props {
   client: string;
   industry: string;
-  /** Service names as shown to visitors, e.g. "Web app development". */
-  services: string[];
+  /** Service names as shown to visitors, linked when the service has its own page. */
+  services: readonly ServiceLink[];
   timeline: string;
   stack: string[];
   role: string;
-  /** One sentence; the number in it needs a source like any metric (AGENTS.md §7). */
-  result: string;
+  /** Only when the outcome is not already in the hero; any number needs a source (AGENTS.md §7). */
+  result?: string;
   liveUrl?: string;
+  /** The link is a preview that has not launched; it is labelled as such. */
+  preview?: boolean | undefined;
   /** Project slug; the live link reports it as `outbound_live_project`. Required with `liveUrl`. */
   slug?: string;
 }
 
-const { client, industry, services, timeline, stack, role, result, liveUrl, slug } = Astro.props;
+const { client, industry, services, timeline, stack, role, result, liveUrl, preview, slug } =
+  Astro.props;
+const locale = pageLocale(Astro.url.pathname);
+const labels = inLocale(
+  locale,
+  {
+    section: 'Project summary',
+    client: 'Client',
+    industry: 'Industry',
+    services: 'Services',
+    timeline: 'Timeline',
+    role: 'Role',
+    live: preview ? 'In preview' : 'Live',
+    stack: 'Stack',
+    result: 'Result',
+  },
+  {
+    section: 'Sažetak projekta',
+    client: 'Klijent',
+    industry: 'Djelatnost',
+    services: 'Usluge',
+    timeline: 'Trajanje',
+    role: 'Uloga',
+    live: preview ? 'Pregled prije objave' : 'Uživo',
+    stack: 'Tehnologije',
+    result: 'Rezultat',
+  },
+);
 const host = liveUrl ? linkHost(liveUrl) : undefined;
 // Explicit, because Safari drops list semantics with list-style: none (src/styles/reset.css).
 const LIST_ROLE = 'list';
 ---
 
-<section class="summary" aria-label="Project summary">
+<section class="summary" aria-label={labels.section}>
   <dl class="summary__list">
     <div class="summary__item">
-      <dt>Client</dt>
+      <dt>{labels.client}</dt>
       <dd>{client}</dd>
     </div>
     <div class="summary__item">
-      <dt>Industry</dt>
+      <dt>{labels.industry}</dt>
       <dd>{industry}</dd>
     </div>
     <div class="summary__item">
-      <dt>Services</dt>
+      <dt>{labels.services}</dt>
       <dd>
         <ul role={LIST_ROLE} class="summary__inline">
           {services.map((service) => (
-            <li>{service}</li>
+            <li>
+              {service.href ? (
+                <a href={service.href} hreflang={service.hreflang} data-astro-prefetch="hover">
+                  {service.label}
+                </a>
+              ) : (
+                service.label
+              )}
+            </li>
           ))}
         </ul>
       </dd>
     </div>
     <div class="summary__item">
-      <dt>Timeline</dt>
+      <dt>{labels.timeline}</dt>
       <dd>{timeline}</dd>
     </div>
     <div class="summary__item">
-      <dt>Stack</dt>
-      <dd>
-        <ul role={LIST_ROLE} class="summary__inline">
-          {stack.map((tech) => (
-            <li>{tech}</li>
-          ))}
-        </ul>
-      </dd>
-    </div>
-    <div class="summary__item">
-      <dt>Role</dt>
+      <dt>{labels.role}</dt>
       <dd>{role}</dd>
     </div>
     {liveUrl && (
       <div class="summary__item">
-        <dt>Live</dt>
+        <dt>{labels.live}</dt>
         <dd>
           <a
             href={liveUrl}
@@ -80,16 +110,28 @@ const LIST_ROLE = 'list';
         </dd>
       </div>
     )}
-    <div class="summary__item summary__item--result">
-      <dt>Result</dt>
-      <dd>{result}</dd>
+    <div class="summary__item summary__item--stack">
+      <dt>{labels.stack}</dt>
+      <dd>
+        <ul role={LIST_ROLE} class="summary__inline">
+          {stack.map((tech) => (
+            <li>{tech}</li>
+          ))}
+        </ul>
+      </dd>
     </div>
+    {result && (
+      <div class="summary__item summary__item--result">
+        <dt>{labels.result}</dt>
+        <dd>{result}</dd>
+      </div>
+    )}
   </dl>
 </section>
 
 <style>
   .summary {
-    padding: var(--space-5);
+    padding: var(--space-4);
     background-color: var(--color-surface-1);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-lg);
@@ -97,12 +139,23 @@ const LIST_ROLE = 'list';
 
   .summary__list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
-    gap: var(--space-5);
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    gap: var(--space-4);
+  }
+
+  @media (width >= 48em) {
+    .summary__list {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    }
   }
 
   .summary__item {
     min-width: 0;
+  }
+
+  .summary__item--stack {
+    grid-column: 1 / -1;
+    color: var(--color-text-muted);
   }
 
   .summary__item--result {
@@ -122,6 +175,8 @@ const LIST_ROLE = 'list';
   }
 
   dd {
+    font-size: var(--text-small);
+    line-height: var(--leading-small);
     overflow-wrap: anywhere;
   }
 
@@ -137,8 +192,24 @@ const LIST_ROLE = 'list';
     padding: 0;
   }
 
+  /* WCAG 2.5.8: at least 24 px tall, also when the services wrap onto their own lines. */
+  .summary__inline a {
+    display: inline-block;
+    padding-block: var(--space-1);
+  }
+
   /* Comma separators are visual only; the list semantics already separate the items. */
   .summary__inline li:not(:last-child)::after {
     content: ',';
+  }
+
+  /* The longer Bosnian labels wrap inside a phone's column and would push the comma onto a line of
+     its own, so there each service has its own line. */
+  .summary__inline:lang(bs) {
+    flex-direction: column;
+  }
+
+  .summary__inline:lang(bs) li:not(:last-child)::after {
+    content: none;
   }
 </style>

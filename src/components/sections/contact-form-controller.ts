@@ -6,8 +6,11 @@
 // The Turnstile widget (P1.CONT.04, turnstile-widget.ts) loads lazily into the form's slot and is
 // reset after every request that used its single-use token.
 // Rules live in contact-form.ts; the field markup comes from the shared form components.
+import { setBusy, setFieldError, setStatus, type FormControl } from '@/components/forms/form-dom';
 import { syncCounter } from '@/components/forms/textarea-counter';
 import { track } from '@/lib/analytics';
+import { contactMessageBs } from '@/i18n/bs/contact-form';
+import { documentLocale } from '@/lib/i18n';
 import { onPage } from '@/lib/lifecycle';
 
 import {
@@ -35,8 +38,6 @@ export const CONTACT_SUCCESS_EVENT = 'contact-form:success';
 
 const installed = new WeakSet<Document>();
 
-type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
-
 function text(form: HTMLFormElement, name: string): string {
   const value = new FormData(form).get(name);
   return typeof value === 'string' ? value : '';
@@ -57,7 +58,7 @@ function readValues(form: HTMLFormElement): ContactFormValues {
   };
 }
 
-function controlFor(form: HTMLFormElement, field: VisibleField): Control | null {
+function controlFor(form: HTMLFormElement, field: VisibleField): FormControl | null {
   const element = form.querySelector(`#${CONTACT_FIELD_IDS[field]}`);
   return element instanceof HTMLInputElement ||
     element instanceof HTMLSelectElement ||
@@ -66,104 +67,9 @@ function controlFor(form: HTMLFormElement, field: VisibleField): Control | null 
     : null;
 }
 
-function describedByTokens(control: Control): string[] {
-  return (control.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean);
-}
-
-/**
- * Writes or clears one field's error with the same markup FieldError renders on the server: the
- * paragraph is cloned from a <template> (no HTML strings), the text goes in with textContent.
- */
-function setFieldError(
-  form: HTMLFormElement,
-  template: HTMLTemplateElement | null,
-  field: VisibleField,
-  message: string | undefined,
-): void {
-  const control = controlFor(form, field);
-  const root = control?.closest<HTMLElement>('.field, .checkbox');
-  if (!control || !root) return;
-
-  const errorId = `${control.id}-error`;
-  let error = form.querySelector<HTMLElement>(`#${errorId}`);
-  const tokens = describedByTokens(control).filter((token) => token !== errorId);
-
-  if (message === undefined) {
-    const footer = error?.parentElement;
-    error?.remove();
-    if (footer?.classList.contains('field__footer') && footer.childElementCount === 0) {
-      footer.remove();
-    }
-    control.removeAttribute('aria-invalid');
-    delete root.dataset['invalid'];
-  } else {
-    if (!error) {
-      const clone = template?.content.firstElementChild?.cloneNode(true);
-      if (!(clone instanceof HTMLElement)) return;
-      error = clone;
-      error.id = errorId;
-      if (root.classList.contains('checkbox')) {
-        root.append(error);
-      } else {
-        let footer = root.querySelector<HTMLElement>(':scope > .field__footer');
-        if (!footer) {
-          footer = document.createElement('div');
-          footer.className = 'field__footer';
-          root.append(footer);
-        }
-        footer.prepend(error);
-      }
-    }
-    const span = error.querySelector('span');
-    if (span) span.textContent = message;
-    tokens.push(errorId);
-    control.setAttribute('aria-invalid', 'true');
-    root.dataset['invalid'] = '';
-  }
-
-  if (tokens.length > 0) control.setAttribute('aria-describedby', tokens.join(' '));
-  else control.removeAttribute('aria-describedby');
-}
-
-function setStatus(
-  status: HTMLElement | null,
-  state: 'idle' | 'sending' | 'success' | 'error',
-  message = '',
-): void {
-  if (!status) return;
-  status.dataset['state'] = state;
-  const paragraph = status.querySelector<HTMLElement>('[data-status-message]');
-  if (!paragraph) return;
-  paragraph.hidden = state === 'idle';
-  for (const icon of paragraph.querySelectorAll<HTMLElement>('[data-status-icon]')) {
-    icon.hidden = icon.dataset['statusIcon'] !== state;
-  }
-  const label = paragraph.querySelector<HTMLElement>('[data-status-text]');
-  if (label) label.textContent = state === 'idle' ? '' : message;
-}
-
-function setBusy(form: HTMLFormElement, button: HTMLButtonElement | null, busy: boolean): void {
-  form.setAttribute('aria-busy', String(busy));
-  if (!button) return;
-  // Same contract as Button's `loading` prop (P1.DS.10): focus stays on the button, and
-  // button-guard.ts cancels clicks and implicit submission while aria-disabled is set.
-  button.querySelector('.button__spinner')?.remove();
-  button.querySelector('.button__status')?.remove();
-  if (busy) {
-    button.dataset['loading'] = '';
-    button.setAttribute('aria-disabled', 'true');
-    const spinner = document.createElement('span');
-    spinner.className = 'button__spinner';
-    spinner.setAttribute('aria-hidden', 'true');
-    const label = document.createElement('span');
-    label.className = 'button__status';
-    label.textContent = CONTACT_FORM_COPY.sending;
-    button.append(spinner, label);
-  } else {
-    delete button.dataset['loading'];
-    button.removeAttribute('aria-disabled');
-  }
-}
+/** The message in the language of the page; the rules and the server speak English. */
+const local = (message: string): string =>
+  documentLocale() === 'bs' ? contactMessageBs(message) : message;
 
 const isOffline = (): boolean => navigator.onLine === false;
 
@@ -208,7 +114,7 @@ function setupForm(form: HTMLFormElement): () => void {
   const turnstile = slot
     ? attachTurnstile(form, slot, {
         onUnavailable: () => {
-          if (!sending) setStatus(status, 'error', unavailableMessage());
+          if (!sending) setStatus(status, 'error', local(unavailableMessage()));
         },
       })
     : null;
@@ -221,12 +127,13 @@ function setupForm(form: HTMLFormElement): () => void {
   const onOnline = (): void => {
     turnstile?.retry();
     const label = status?.querySelector('[data-status-text]');
-    if (label?.textContent === CONTACT_FORM_COPY.offlineError) setStatus(status, 'idle');
+    if (label?.textContent === local(CONTACT_FORM_COPY.offlineError)) setStatus(status, 'idle');
   };
 
   const showProblems = (problems: FormProblems): void => {
     for (const field of VISIBLE_FIELDS) {
-      setFieldError(form, template, field, problems.fields[field]);
+      const message = problems.fields[field];
+      setFieldError(form, template, controlFor(form, field), message && local(message));
     }
     const first = firstInvalidField(problems);
     // Fields the visitor can fix come first; a form-level problem (the security check) shows once
@@ -234,7 +141,9 @@ function setupForm(form: HTMLFormElement): () => void {
     setStatus(
       status,
       'error',
-      first ? CONTACT_FORM_COPY.checkFields : (problems.form ?? CONTACT_FORM_COPY.checkFields),
+      local(
+        first ? CONTACT_FORM_COPY.checkFields : (problems.form ?? CONTACT_FORM_COPY.checkFields),
+      ),
     );
     if (first) controlFor(form, first)?.focus();
   };
@@ -259,8 +168,8 @@ function setupForm(form: HTMLFormElement): () => void {
     }
 
     sending = true;
-    setBusy(form, button, true);
-    setStatus(status, 'sending', CONTACT_FORM_COPY.sendingStatus);
+    setBusy(form, button, true, local(CONTACT_FORM_COPY.sending));
+    setStatus(status, 'sending', local(CONTACT_FORM_COPY.sendingStatus));
     inFlight = new AbortController();
     timeout = setTimeout(() => inFlight?.abort(), SEND_TIMEOUT_MS);
     const outcome = await send(payload, inFlight.signal);
@@ -268,19 +177,20 @@ function setupForm(form: HTMLFormElement): () => void {
     inFlight = null;
     sending = false;
     if (disposed) return;
-    setBusy(form, button, false);
+    setBusy(form, button, false, local(CONTACT_FORM_COPY.sending));
     // Siteverify spends the token (tech.md §9.1, step 9). A 422 is answered before that step, so
     // only then is the current token still good.
     if (outcome.kind !== 'invalid') turnstile?.reset();
 
     if (outcome.kind === 'success') {
       form.reset();
-      for (const field of VISIBLE_FIELDS) setFieldError(form, template, field, undefined);
+      for (const field of VISIBLE_FIELDS)
+        setFieldError(form, template, controlFor(form, field), undefined);
       const textarea = controlFor(form, 'message');
       if (textarea instanceof HTMLTextAreaElement) syncCounter(textarea, false);
       attempted = false;
       startedAt = performance.now();
-      setStatus(status, 'success', CONTACT_FORM_COPY.success);
+      setStatus(status, 'success', local(CONTACT_FORM_COPY.success));
       // The polite region announces it; focus follows so keyboard users land on the outcome.
       status?.focus();
       form.dispatchEvent(new CustomEvent(CONTACT_SUCCESS_EVENT, { bubbles: true }));
@@ -288,7 +198,7 @@ function setupForm(form: HTMLFormElement): () => void {
     } else if (outcome.kind === 'invalid') {
       showProblems(outcome.problems);
     } else {
-      setStatus(status, 'error', outcome.message);
+      setStatus(status, 'error', local(outcome.message));
     }
   };
 
@@ -299,7 +209,8 @@ function setupForm(form: HTMLFormElement): () => void {
     const field = VISIBLE_FIELDS.find((name) => CONTACT_FIELD_IDS[name] === (target as Element).id);
     if (!field) return;
     const problems = validateContact(buildPayload(readValues(form), performance.now() - startedAt));
-    setFieldError(form, template, field, problems?.fields[field]);
+    const message = problems?.fields[field];
+    setFieldError(form, template, controlFor(form, field), message && local(message));
   };
 
   const submitListener = (event: SubmitEvent): void => void onSubmit(event);

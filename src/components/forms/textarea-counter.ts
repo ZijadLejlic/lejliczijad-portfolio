@@ -2,6 +2,7 @@
 // speaks through the live region only when the level changes (see counterState in form.ts).
 // One delegated listener per document, plus a sync on every page load, because the router swaps
 // the DOM without reloading this module.
+import { documentLocale } from '@/lib/i18n';
 import { onPage } from '@/lib/lifecycle';
 
 import { counterState } from './form';
@@ -22,7 +23,7 @@ export function syncCounter(textarea: HTMLTextAreaElement, announce: boolean): v
   const counter = counterFor(textarea);
   if (!counter || textarea.maxLength <= 0) return;
 
-  const state = counterState(textarea.value.length, textarea.maxLength);
+  const state = counterState(textarea.value.length, textarea.maxLength, documentLocale());
   const previous = counter.dataset['level'];
   counter.hidden = false;
   counter.dataset['level'] = state.level;

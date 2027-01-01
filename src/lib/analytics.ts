@@ -6,15 +6,32 @@
 // free text, only fixed labels and ids that are already public (a project slug, a YouTube id).
 
 /** Where a "Book a call" button sits; one label per placement, so the dashboard shows which works. */
-export type CtaLocation = 'header' | 'menu' | 'hero' | 'footer' | 'meet-me' | '404' | 'final-cta';
+export type CtaLocation =
+  | 'header'
+  | 'menu'
+  | 'hero'
+  | 'footer'
+  | 'meet-me'
+  | '404'
+  | 'final-cta'
+  | 'estimate'
+  | 'about'
+  | 'case-study'
+  | 'case-study-brief';
 
 /** Every event and the properties it must carry (`Record<never, never>` = none). */
 export interface AnalyticsEvents {
   cta_book_call_click: { location: CtaLocation };
-  /** Cal.com booking page opened from a call type card on /contact. */
+  /** A link to a case study was clicked, wherever it sits (P5.UP.21). */
+  project_open: { slug: string };
+  /** A client quote scrolled into view; once per page view (P5.UP.21). */
+  testimonial_view: { page: 'home' | 'case-study' };
+  /** The booking calendar was opened, from any "Book a call" button or call type card. */
   cal_booking_opened: { call: 'intro' | 'consultation' };
   contact_submit_success: Record<never, never>;
   estimate_started: Record<never, never>;
+  /** A calculator step opened with Continue; the step is a fixed label, never an answer. */
+  estimate_step: { step: 'type' | 'scope' | 'features' | 'timeline' | 'result' };
   estimate_completed: Record<never, never>;
   estimate_email_sent: Record<never, never>;
   lead_magnet_submit: Record<never, never>;
@@ -33,9 +50,12 @@ export type TrackArgs<E extends EventName> = keyof AnalyticsEvents[E] extends ne
 
 const EVENT_NAMES: ReadonlySet<string> = new Set<EventName>([
   'cta_book_call_click',
+  'project_open',
+  'testimonial_view',
   'cal_booking_opened',
   'contact_submit_success',
   'estimate_started',
+  'estimate_step',
   'estimate_completed',
   'estimate_email_sent',
   'lead_magnet_submit',
@@ -76,6 +96,20 @@ export function sendEvent(event: EventName, props?: EventProps): void {
 export function track<E extends EventName>(event: E, ...args: TrackArgs<E>): void {
   sendEvent(event, args[0] as EventProps | undefined);
 }
+
+/**
+ * The project a link leads to, or `null` when it is not a case study. Links to the page the visitor
+ * is already on (anchors) do not count. Reading the address covers every place a project is linked.
+ */
+export function projectSlugFromLink(href: string, pageUrl: string): string | null {
+  const page = new URL(pageUrl);
+  const url = new URL(href, page);
+  if (url.origin !== page.origin || url.pathname === page.pathname) return null;
+  return /^(?:\/bs)?\/work\/([a-z0-9-]+)\/?$/.exec(url.pathname)?.[1] ?? null;
+}
+
+/** Attribute that marks an element whose first appearance on screen is an event. */
+export const TRACK_VIEW_ATTR = 'data-track-view';
 
 /** Attribute that marks an element whose click is an event. */
 export const TRACK_ATTR = 'data-track';

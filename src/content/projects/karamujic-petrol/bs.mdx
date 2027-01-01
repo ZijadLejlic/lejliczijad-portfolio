@@ -1,0 +1,218 @@
+---
+title: 'Karamujić Petrol: web stranica i sistem za mrežu benzinskih pumpi'
+heading: 'Karamujić Petrol: sistem za benzinske pumpe'
+industry: Benzinske pumpe
+duration: 1–3 mjeseca
+role: Samostalni full-stack developer
+cardDescription: Zalihe goriva na šest pumpi
+problem: Prodaja se zapisivala ručno, evidencija je bila u Excelu i Wordu, a vozači nisu mogli naći cijene goriva na internetu.
+summary: 'Web stranica i interni sistem za mrežu benzinskih pumpi: cijene goriva na internetu, a zalihe, narudžbe, prodaja i dugovi na jednom mjestu.'
+outcome: Vozači sada vide cijene goriva na internetu, a vođenje zaliha, narudžbi, prodaje i dugova na jednom mjestu štedi zaposlenima oko 50 sati sedmično.
+callQuestion: Pratite zalihe na više lokacija?
+metrics:
+  - sati rada zaposlenih ušteđeno sedmično
+coverAlt: Tabela zaliha goriva firme Karamujić Petrol na računaru, s redom za svaku pumpu, pored dnevnog unosa zaliha jedne pumpe na mobitelu.
+thumbAlt: Tabela zaliha goriva izbliza, s jednim rezervoarom označenim crveno jer je ispod minimuma.
+seo:
+  title: 'Karamujić Petrol: softver za benzinske pumpe'
+  description: 'Studija slučaja: web stranica i softver za benzinske pumpe firme Karamujić Petrol, sa zalihama goriva, narudžbama, prodajom, dugovima i izvještajima.'
+  keywords:
+    - softver za benzinske pumpe
+    - program za benzinsku pumpu
+    - praćenje zaliha goriva i dugova
+    - Karamujić Petrol
+---
+
+import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.astro';
+import Details from '@/components/case-study/Details.astro';
+import Feature from '@/components/case-study/Feature.astro';
+import Gallery from '@/components/case-study/Gallery.astro';
+import Metric from '@/components/case-study/Metric.astro';
+
+import Architecture from './architecture.bs.svg';
+import goodsOrders from './images/goods-orders.webp';
+import history from './images/history.webp';
+import orders from './images/orders.webp';
+import overviewPhone from './images/overview-phone.webp';
+import pricing from './images/pricing.webp';
+import stationPhone from './images/station-phone.webp';
+import stock from './images/stock.webp';
+import website from './images/website.webp';
+import websitePhone from './images/website-phone.webp';
+
+## Izazov
+
+Karamujić Petrol ima šest benzinskih pumpi u Brčko distriktu i radi od 1997. godine. Firma nije imala web stranicu, pa se cijene goriva, lokacije pumpi i usluge nisu mogle naći na internetu.
+
+Unutar firme evidencija je bila u Excelu i Wordu:
+
+- Prodaja se zapisivala ručno.
+- Zalihe goriva i robe bilo je teško pratiti.
+- Nije bilo jednog pregleda za sve pumpe.
+- Izvještaji su se slagali ručno.
+
+## Ko koristi sistem i kako
+
+Šta ko vidi zavisi od njegove uloge:
+
+- **Vlasnik** vidi cijelo poslovanje: cijene, narudžbe, zalihe, historiju prodaje, dugove i dnevnik izmjena.
+- **Radnici na pumpama** potvrđuju isporuke, svaki dan unose zalihe goriva svoje pumpe i naručuju robu.
+- **Vozači cisterni** imaju svoj prikaz za isporuke.
+- **Računovodstvo** ima posebnu ulogu.
+
+Na javnoj web stranici, na bosanskom ili engleskom, kupci provjeravaju cijene goriva, nalaze pumpu na mapi i javljaju se firmi.
+
+## Rješenje
+
+Sistem radi na bosanskom, a ekrani ispod su za ovaj portfolio prevedeni na engleski. Prikazuju izmišljene podatke, a ne stvarne zalihe, cijene, prodaju ili iznose.
+
+<Feature
+  title="Cijena goriva, od nabavke do web stranice"
+  image={{
+    src: pricing,
+    alt: 'Kalkulator cijena s poljima za nabavnu cijenu, rabat, prevoz i prodajnu cijenu svakog goriva, maržom ispod njih i dugmetom za odobravanje cijene za web stranicu.',
+  }}
+>
+  Kalkulator od nabavne cijene, rabata i prevoza dolazi do prodajne cijene i upozorava kad marža
+  pređe ograničenje. Kad se cijena odobri, pojavi se na javnoj web stranici.
+</Feature>
+
+<Feature
+  title="Narudžbe koje stanu u cisternu"
+  image={{
+    src: orders,
+    alt: 'Stranica s narudžbama goriva: obrazac za cisternu, kombinaciju komora i datume, a ispod lista narudžbi koja se može pretraživati.',
+  }}
+  reverse
+>
+  Cisterna ima komore, pa se ne može dovesti svaka kombinacija goriva. Narudžbe se planiraju prema
+  kombinacijama koje stanu i prate sve do isporuke. Uz svaku narudžbu odmah nastaje i dug.
+</Feature>
+
+<Feature
+  title="Zalihe na svakoj pumpi"
+  image={{
+    src: stock,
+    alt: 'Tabela zaliha goriva s redom za svaku pumpu i kolonom za svako gorivo; dvije vrijednosti su označene crveno jer su ispod minimuma.',
+  }}
+>
+  Jedna tabela pokazuje koliko kojeg goriva ima svaka pumpa i označava ono što je ispod minimuma.
+  Zalihe se mogu ispraviti i ručno, a svaka ispravka se bilježi.
+</Feature>
+
+<Feature
+  title="Pumpa sama naručuje robu"
+  image={{
+    src: goodsOrders,
+    alt: 'Lista narudžbi robe koje čekaju pregled, s pumpom, vremenom slanja, brojem stavki i dugmetom za pregled.',
+  }}
+  reverse
+>
+  Radnici na pumpi popune narudžbu robe, vlasnik je pregleda i odobri, a sistem napravi PDF.
+</Feature>
+
+<Feature
+  title="Historija prodaje, dugovi i izvještaji"
+  image={{
+    src: history,
+    alt: 'Historija prodaje: prodani litri i broj narudžbi po mjesecima, uporedo za 2025. i 2026. godinu.',
+  }}
+>
+  Prodaja se poredi mjesec po mjesec s prethodnom godinom. Dugovi i uplate se mogu pretraživati, a
+  izvještaji izlaze u PDF-u.
+</Feature>
+
+<Feature
+  title="Prva web stranica firme"
+  image={{
+    src: website,
+    alt: 'Stranica s lokacijama na javnoj web stranici, na engleskom, s mapom pumpi i dugmetom za pronalazak najbliže.',
+  }}
+  reverse
+>
+  Web stranica pokazuje trenutne cijene goriva, mapu pumpi, novosti i kontakt obrazac, na dva
+  jezika.
+</Feature>
+
+<Gallery
+  label="Karamujić Petrol na mobitelu"
+  images={[
+    {
+      src: stationPhone,
+      alt: 'Prikaz za pumpu na mobitelu, s očekivanim isporukama i obrascem za dnevne zalihe goriva.',
+      caption: 'Radnici na pumpi: isporuke i dnevne zalihe',
+    },
+    {
+      src: overviewPhone,
+      alt: 'Pregled za vlasnika na mobitelu, s mjesečnim kalendarom i sastancima za izabrani dan.',
+      caption: 'Vlasnik: sastanci za taj dan',
+    },
+    {
+      src: websitePhone,
+      alt: 'Početna stranica javne web stranice na mobitelu, s dugmadima za kontakt i lokacije.',
+      caption: 'Kupci: javna web stranica',
+    },
+  ]}
+/>
+
+<Details>
+<Fragment slot="heading">
+
+## Arhitektura
+
+</Fragment>
+
+Web stranica i interni sistem su jedna Next.js aplikacija, napisana u TypeScriptu. Supabase daje PostgreSQL bazu i prijavu, a sigurnost na nivou reda (row-level security) u samoj bazi određuje šta koja uloga može čitati i mijenjati. Izvještaji se prave kao PDF, Resend šalje emailove, a aplikacija je objavljena na Vercelu.
+
+<ArchitectureDiagram caption="Web stranica i interni sistem dijele jednu aplikaciju i jednu bazu. Isprekidani okviri su vanjski servisi.">
+  <Architecture />
+</ArchitectureDiagram>
+
+### Jedna aplikacija, pristup po ulozi
+
+Koristio sam iste tehnologije kao za [Avicenu](/bs/work/avicena), pa sam mogao raditi brzo, a sistem ostaje jednostavan za održavanje. Vlasnik na mobitel dobija i obavještenja i jutarnji sažetak.
+
+### Pravila poslovanja testirana odvojeno
+
+Za obračun dugova i logiku narudžbi robe napisao sam unit testove, odvojeno od ekrana. Kad se neko od tih pravila promijeni, može se provjeriti bez prolaska kroz administraciju.
+
+</Details>
+
+<Details>
+<Fragment slot="heading">
+
+## Proces
+
+</Fragment>
+
+Posao je išao u koracima, počevši od onoga što vide kupci.
+
+1. **Javna web stranica.** Pumpe, cijene goriva i kontakt obrazac.
+2. **Jezgro sistema.** Cijene, narudžbe goriva s dugovima i zalihe, a zatim uloga za svaku grupu korisnika.
+3. **Svakodnevni rad.** Sastanci i obavještenja, naručivanje robe s pumpi i uloga za računovodstvo.
+
+</Details>
+
+## Prije i poslije
+
+| Prije                             | Poslije                                                            |
+| --------------------------------- | ------------------------------------------------------------------ |
+| Bez web stranice                  | Web stranica s cijenama goriva, mapom pumpi, novostima i kontaktom |
+| Prodaja i zalihe u Excelu i Wordu | Jedan sistem za zalihe, historiju prodaje, narudžbe i dugove       |
+| Izvještaji složeni ručno          | PDF izvještaji iz sistema                                          |
+
+## Rezultati
+
+<Metric
+  value="50"
+  label="sati rada zaposlenih ušteđeno sedmično"
+  approximate
+  source="content/intake/karamujic-petrol-notes.md, addendum 2026-12-31 (the client told Zijad)"
+/>
+
+Promjena se vidi u svakodnevnom radu:
+
+- Vlasnik ima jedan pregled za sve pumpe.
+- Manje je ručnog rada u tabelama.
+- Zalihe je lakše kontrolisati.
+- Firma je prvi put prisutna na internetu.

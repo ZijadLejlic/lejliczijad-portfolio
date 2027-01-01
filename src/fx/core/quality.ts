@@ -160,6 +160,8 @@ export interface QualityTarget {
 export interface AdaptiveQualityOptions extends GovernorOptions {
   loop: Pick<RenderLoop, 'subscribe'>;
   renderer: QualityTarget;
+  /** True while nothing is drawn: such frames say nothing about what the device can carry. */
+  idle?: () => boolean;
   /** Called after every change, after the renderer got the new tier. `static` means: show the poster. */
   onChange?: (change: QualityChange) => void;
 }
@@ -188,6 +190,7 @@ export function attachAdaptiveQuality(options: AdaptiveQualityOptions): Adaptive
   // Runs after everything else in the frame; it only reads the delta.
   stop = options.loop.subscribe(
     ({ delta }) => {
+      if (options.idle?.()) return;
       const result = governor.sample(delta);
       ran += delta;
       if (

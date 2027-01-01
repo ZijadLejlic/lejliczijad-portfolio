@@ -9,6 +9,7 @@ import mobile from '../case-study/images/screen-mobile.png';
 import poster from '../case-study/images/poster.png';
 
 type Project = CollectionEntry<'projects'>['data'];
+type Video = CollectionEntry<'videos'>['data'];
 
 function demo(overrides: Partial<Project> & Pick<Project, 'title' | 'slug'>): Project {
   return {
@@ -18,11 +19,31 @@ function demo(overrides: Partial<Project> & Pick<Project, 'title' | 'slug'>): Pr
   };
 }
 
+/** The files are real, so the player has something to load. */
+function demoVideo(title: string, file: string): Omit<Video, 'id' | 'client'> {
+  return {
+    file,
+    title,
+    description: 'Demo video.',
+    poster: mobile,
+    aspect: 'portrait',
+    durationSeconds: 45,
+    addedAt: new Date('2026-12-29'),
+  };
+}
+
+/** A video without a project. */
+export const DEMO_VIDEOS: readonly Video[] = [
+  { id: 'demo-barber', client: 'Demo Barber', ...demoVideo('Barbershop promo', 'limont.mp4') },
+];
+
 export const DEMO_WORK: readonly Project[] = [
   demo({
     title: 'Demo Shop: a small website',
     slug: 'demo-shop',
+    cardDescription: 'Online shop information',
     type: 'website',
+    services: ['website-development'],
     format: 'short',
     featured: false,
     order: 5,
@@ -34,6 +55,7 @@ export const DEMO_WORK: readonly Project[] = [
   demo({
     title: 'Demo Booking: reservations in one app',
     slug: 'demo-booking',
+    cardDescription: 'Online reservations',
     featured: true,
     order: 2,
     year: 2025,
@@ -43,7 +65,9 @@ export const DEMO_WORK: readonly Project[] = [
   demo({
     title: 'Demo Reel: a promo video',
     slug: 'demo-reel',
+    cardDescription: 'Product promo video',
     type: 'video',
+    services: ['promo-videos'],
     format: 'short',
     featured: false,
     order: 6,
@@ -53,11 +77,18 @@ export const DEMO_WORK: readonly Project[] = [
     thumb: poster,
     thumbAlt: 'Demo video poster',
   }),
-  demo({ title: 'Demo Clinic: one place for every appointment', slug: 'demo-clinic' }),
+  demo({
+    title: 'Demo Clinic: one place for every appointment',
+    slug: 'demo-clinic',
+    services: ['web-app-development', 'website-development'],
+    videos: [demoVideo('Clinic promo', 'kp-bau.mp4')],
+  }),
   demo({
     title: 'Demo Studio: a portfolio website',
     slug: 'demo-studio',
+    cardDescription: 'Portfolio and client inquiries',
     type: 'website',
+    services: ['website-development'],
     format: 'short',
     featured: false,
     order: 4,

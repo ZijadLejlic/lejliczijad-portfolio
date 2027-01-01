@@ -7,6 +7,7 @@
 // transition work without re-initialising; the per-slider scroll and resize listeners are
 // started per page by `onPage()` and removed before the page is swapped out.
 
+import { documentLocale } from '@/lib/i18n';
 import { onPage } from '@/lib/lifecycle';
 
 import {
@@ -67,7 +68,8 @@ export function updateSlider(root: HTMLElement): void {
   const slides = slideBoxes(track);
   const status = root.querySelector<HTMLElement>(STATUS_SELECTOR);
   if (!status) return;
-  const text = statusText(visibleRange(slides, track.scrollLeft, track.clientWidth), slides.length);
+  const range = visibleRange(slides, track.scrollLeft, track.clientWidth);
+  const text = statusText(range, slides.length, documentLocale());
   // Only on a change: rewriting the same text makes a live region speak again.
   if (status.textContent !== text) status.textContent = text;
 }

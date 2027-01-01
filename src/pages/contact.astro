@@ -6,14 +6,14 @@
 // Without JS everything except the live clock is visible: the clock stays hidden rather than show
 // the build-time time (local-clock.ts, same as the footer and the hero).
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
-import CalEmbed from '@/components/sections/CalEmbed.astro';
+import ShapeIntro from '@/components/layout/ShapeIntro.astro';
 import CallTypeCard from '@/components/sections/CallTypeCard.astro';
 import ContactForm from '@/components/sections/ContactForm.astro';
 import {
-  CALL_TYPES,
-  CONTACT_BREADCRUMBS,
   CONTACT_COPY,
-  CONTACT_META,
+  callTypes,
+  contactBreadcrumbs,
+  contactMeta,
 } from '@/components/sections/contact';
 import { CONTACT_FORM_COPY } from '@/components/sections/contact-form';
 import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
@@ -24,56 +24,65 @@ import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
 import { site } from '@/data/site';
+import { CONTACT_COPY_BS } from '@/i18n/bs/contact';
+import { CONTACT_FORM_COPY_BS } from '@/i18n/bs/contact-form';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { fxShieldAttributes } from '@/lib/fx-shield';
+import { inLocale, localePath, pageLocale } from '@/lib/i18n';
 import { revealAttributes } from '@/lib/motion';
 import { CONTACT_PATH, contactGraph } from '@/lib/seo/contact-graph';
+
+const locale = pageLocale(Astro.url.pathname);
+const copy = inLocale(locale, CONTACT_COPY, CONTACT_COPY_BS);
+const form = inLocale(locale, CONTACT_FORM_COPY, CONTACT_FORM_COPY_BS);
+const meta = contactMeta(locale);
 ---
 
 <BaseLayout
-  title={CONTACT_META.title}
-  description={CONTACT_META.description}
-  path={CONTACT_PATH}
-  jsonLd={contactGraph()}
+  title={meta.title}
+  description={meta.description}
+  path={localePath(CONTACT_PATH, locale)}
+  jsonLd={contactGraph(locale)}
 >
   <Section spacing="compact">
-    <Stack gap={7}>
-      <Breadcrumbs items={CONTACT_BREADCRUMBS} />
-      <Stack gap={5} align="start">
-        <Eyebrow tone="accent">{CONTACT_COPY.eyebrow}</Eyebrow>
-        <Heading level={1} class="contact__title">
-          {CONTACT_COPY.title}
-        </Heading>
-        <Text size="lead" tone="muted" shield="muted" measure>
-          {CONTACT_COPY.lead}
-        </Text>
+    <ShapeIntro shape="calendar" above class="contact-intro">
+      <Stack gap={7}>
+        <Breadcrumbs items={contactBreadcrumbs(locale)} />
+        <Stack gap={5} align="start">
+          <Eyebrow tone="accent">{copy.eyebrow}</Eyebrow>
+          <Heading level={1} class="contact__title">
+            {copy.title}
+          </Heading>
+          <Text size="lead" tone="muted" shield="muted" measure class="shape-intro__lead">
+            {copy.lead}
+          </Text>
+          <Text size="small" shield="text" class="contact__reply-time">
+            {copy.replyTime}
+          </Text>
+        </Stack>
       </Stack>
-    </Stack>
+    </ShapeIntro>
   </Section>
 
   <Section spacing="compact" aria-labelledby="contact-calls-title">
     <Stack gap={6}>
       <Heading level={2} size="h2" id="contact-calls-title" {...revealAttributes('words')}>
-        {CONTACT_COPY.callsTitle}
+        {copy.callsTitle}
       </Heading>
       <div class="contact-calls" {...revealAttributes('stagger')}>
-        {CALL_TYPES.map((call) => (
+        {callTypes(locale).map((call) => (
           <CallTypeCard call={call} />
         ))}
       </div>
     </Stack>
-    <CalEmbed />
   </Section>
 
   <Section spacing="compact" aria-labelledby="contact-form-title">
     <Stack gap={6}>
       <Stack gap={4} align="start">
         <Heading level={2} size="h2" id="contact-form-title" {...revealAttributes('words')}>
-          {CONTACT_FORM_COPY.title}
+          {form.title}
         </Heading>
-        <Text tone="muted" shield="muted" measure>
-          {CONTACT_FORM_COPY.lead}
-        </Text>
       </Stack>
       <ContactForm labelledBy="contact-form-title" />
     </Stack>
@@ -82,7 +91,7 @@ import { CONTACT_PATH, contactGraph } from '@/lib/seo/contact-graph';
   <Section aria-labelledby="contact-info-title">
     <Stack gap={6}>
       <Heading level={2} size="h2" id="contact-info-title" {...revealAttributes('words')}>
-        {CONTACT_COPY.infoTitle}
+        {copy.infoTitle}
       </Heading>
       <dl class="contact-info" {...revealAttributes('stagger')}>
         <div class="contact-info__item">
@@ -94,17 +103,15 @@ import { CONTACT_PATH, contactGraph } from '@/lib/seo/contact-graph';
           </dd>
         </div>
         <div class="contact-info__item" data-local-clock hidden>
-          <dt {...fxShieldAttributes('muted')}>My local time</dt>
+          <dt {...fxShieldAttributes('muted')}>
+            {inLocale(locale, 'My local time', 'Moje lokalno vrijeme')}
+          </dt>
           <dd {...fxShieldAttributes('text')}>
             <time data-local-time></time> <span data-local-zone></span>
           </dd>
         </div>
         <div class="contact-info__item">
-          <dt {...fxShieldAttributes('muted')}>Response time</dt>
-          <dd {...fxShieldAttributes('text')}>{CONTACT_COPY.replyTime}</dd>
-        </div>
-        <div class="contact-info__item">
-          <dt {...fxShieldAttributes('muted')}>Availability</dt>
+          <dt {...fxShieldAttributes('muted')}>{inLocale(locale, 'Availability', 'Dostupnost')}</dt>
           <dd>
             <AvailabilityBadge {...fxShieldAttributes('muted')} />
           </dd>
@@ -119,10 +126,21 @@ import { CONTACT_PATH, contactGraph } from '@/lib/seo/contact-graph';
 </script>
 
 <style>
+  :global(.contact-intro) {
+    --shape-text: 9.5rem;
+    --shape-width: 38%;
+    --shape-width-wide: 44%;
+  }
+
   /* 11.504em = 16ch of Clash Display 600 ("0" = 0.719em); em, not ch, so the fallback font wraps
      the title the same way before the web font arrives (P3.PERF.02). */
   :global(.contact__title) {
     max-inline-size: 11.504em;
+  }
+
+  :global(.contact__reply-time) {
+    padding-inline-start: var(--space-3);
+    border-inline-start: var(--border-width) solid var(--color-accent);
   }
 
   /* Two call types: one column on phones, side by side from tablet up. A fixed two-column grid
@@ -182,7 +200,7 @@ import { CONTACT_PATH, contactGraph } from '@/lib/seo/contact-graph';
 
   @media (width >= 80em) {
     .contact-info {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 </style>

@@ -1,4 +1,4 @@
-// Broken-link check on real build output (P1.QA.07, tech.md §16): crawls dist/client from index.html
+// Broken-link check on real build output (P1.QA.07, tech.md §16): crawls the built pages from index.html
 // with linkinator, following every internal link, and verifies images, scripts, stylesheets and
 // #fragment targets too.
 //
@@ -14,7 +14,7 @@
 // are listed in PENDING_ROUTES, so the check can guard everything else today. An entry whose page
 // now exists fails the run (delete it), and `--strict` ignores the list: that is the launch gate.
 //
-// Usage: node scripts/checks/links.ts [--external] [--strict] [dist/client]   (after `pnpm build`)
+// Usage: node scripts/checks/links.ts [--external] [--strict] [dir]   (after `pnpm build`)
 // Exit codes: 0 = clean, 1 = broken links, 2 = no build output.
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -24,9 +24,11 @@ import { fileURLToPath } from 'node:url';
 
 import { LinkChecker, LinkState, type LinkResult } from 'linkinator';
 
+import { PROJECT_TYPES } from '../../src/data/pricing.ts';
 import { site } from '../../src/data/site.ts';
+import { VIDEO_ASSET_DIR } from '../../src/lib/video.ts';
+import { CLIENT_DIR } from './build-output.ts';
 
-const DEFAULT_DIR = join('dist', 'client');
 /** Fixed so the site's own absolute URLs can be rewritten to it. */
 const SERVER_PORT = 4399;
 const siteOrigin = site.url.replace(/\/$/, '');
@@ -52,6 +54,16 @@ export function isInternal(url: string): boolean {
   } catch {
     return true;
   }
+}
+
+/** Calculator type fragments are URL state, not DOM anchors. The page itself is still checked. */
+export function isEstimateTypeFragment(fragment: string, url: string): boolean {
+  const parsed = new URL(url);
+  return (
+    isInternal(url) &&
+    parsed.pathname === '/estimate' &&
+    PROJECT_TYPES.some((type) => fragment === `type=${type}`)
+  );
 }
 
 /** A link as a short, readable site path. */
@@ -102,7 +114,9 @@ export function fileFor(dir: string, pathname: string): string | undefined {
   } catch {
     return undefined;
   }
-  const base = resolve(dir, '.' + decoded.replace(/\/+$/, ''));
+  // The Worker serves /media/<file> from the video folder (src/server/media.ts).
+  const path = decoded.replace(/^\/media\//, `${VIDEO_ASSET_DIR}/`).replace(/\/+$/, '');
+  const base = resolve(dir, '.' + path);
   if (base !== dir && !base.startsWith(dir + sep)) return undefined;
   for (const candidate of [base, base + '.html', join(base, 'index.html')]) {
     if (existsSync(candidate) && statSync(candidate).isFile()) return candidate;
@@ -139,7 +153,7 @@ async function main(): Promise<number> {
   const args = process.argv.slice(2);
   const external = args.includes('--external');
   const strict = args.includes('--strict');
-  const dir = resolve(args.find((arg) => !arg.startsWith('--')) ?? DEFAULT_DIR);
+  const dir = resolve(args.find((arg) => !arg.startsWith('--')) ?? CLIENT_DIR);
   if (!existsSync(dir)) {
     console.error(`No build output at ${dir}. Run pnpm build first.`);
     return 2;
@@ -151,6 +165,7 @@ async function main(): Promise<number> {
       path: `http://127.0.0.1:${SERVER_PORT}/`,
       recurse: true,
       checkFragments: true,
+      fragmentsToSkip: (fragment, url) => Promise.resolve(isEstimateTypeFragment(fragment, url)),
       timeout: REQUEST_TIMEOUT_MS,
       retry: true,
       retryErrors: true,

@@ -24,7 +24,7 @@
 ## Nalazi
 | # | Težina | Nalaz | Prijedlog |
 |---|---|---|---|
-| 1 | Niska | `/lab/face-scan-explained` ima link samo s jedne stranice (`/lab`), a AGENTS.md §8 traži ≥ 2 | Riješiti u P2.SEO.04 (plan internog linkovanja) |
+| 1 | Niska | `/lab/face-scan-explained` ima link samo s jedne stranice (`/lab`), a AGENTS.md §8 traži ≥ 2 | Riješeno u P2.SEO.04: drugi link je na `/services/website-development` ([internal-links.md](internal-links.md)) |
 | 2 | Vrlo niska | `http://www.lejliczijad.com/` ide u dva skoka: → `https://www.` → apex | Ostaviti; po želji jedno redirect pravilo u Cloudflareu (radi Zijad) |
 | 3 | Info | `/index.html` i `/x.html` vraćaju 307, ne 301 (poznato, P1.SEO.06) | Ništa: niko ih ne linkuje, a canonical ih normalizuje |
 

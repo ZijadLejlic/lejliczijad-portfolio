@@ -2,9 +2,11 @@
 // must have exactly one h1, a heading outline that starts at h1 and never skips a level when it
 // goes deeper, and at least one internal link pointing at it from another page (no orphans, so
 // crawlers and visitors can reach it). The 404 page and /_dev pages are outside the audit: they
-// are not content, and links from them do not count as inbound.
+// are not content, and links from them do not count as inbound. A page that is not published yet
+// (served in previews only, src/lib/dev-pages.ts) is audited, but may be an orphan: the site links
+// to it only once it is published.
 //
-// Usage: node scripts/checks/headings.ts [dist/client]   (run after `pnpm build`)
+// Usage: node scripts/checks/headings.ts [dir]   (run after `pnpm build`)
 // Exit codes: 0 = clean, 1 = problems found, 2 = no build output.
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -12,11 +14,18 @@ import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { site } from '../../src/data/site.ts';
-
-const DEFAULT_DIR = join('dist', 'client');
+import { DEV_PAGES } from '../../src/lib/dev-pages.ts';
+import { isSitemapPage } from '../../src/lib/seo/sitemap.ts';
+import { CLIENT_DIR } from './build-output.ts';
 
 /** Pages that are not content: no audit, and their links are not inbound links. */
 const EXCLUDED_PAGE = /^(404|_dev\/.*)$/;
+
+/** Preview-only routes of pages that are not published yet, and the blog while it has no article. */
+const UNPUBLISHED: ReadonlySet<string> = new Set([
+  ...DEV_PAGES.map((page) => page.pattern).filter((pattern) => !pattern.startsWith('/_dev/')),
+  ...['/blog'].filter((route) => !isSitemapPage(`${site.url}${route}`)),
+]);
 
 /**
  * Every heading and link in one pass. Comments, scripts, styles and templates are matched as
@@ -92,7 +101,7 @@ function htmlFiles(dir: string, root = dir): string[] {
 }
 
 /** All problems in a build output folder, as readable lines. */
-export function auditBuild(dir: string): string[] {
+export function auditBuild(dir: string, unpublished = UNPUBLISHED): string[] {
   const pages = htmlFiles(dir)
     .filter((file) => !EXCLUDED_PAGE.test(file.replace(/\.html$/, '')))
     .map((file) => ({ route: routeOf(file), html: readFileSync(join(dir, file), 'utf8') }));
@@ -111,14 +120,14 @@ export function auditBuild(dir: string): string[] {
     }
   }
   for (const [route, count] of inbound) {
-    if (route !== '/' && count === 0)
+    if (route !== '/' && count === 0 && !unpublished.has(route))
       problems.push(`${route}: orphan page, no internal link from another page`);
   }
   return problems;
 }
 
 function main(): number {
-  const dir = resolve(process.argv[2] ?? DEFAULT_DIR);
+  const dir = resolve(process.argv[2] ?? CLIENT_DIR);
   if (!existsSync(dir)) {
     console.error(`No build output at ${dir}. Run pnpm build first.`);
     return 2;

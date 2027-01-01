@@ -2,6 +2,10 @@
 // it uses no `@/` aliases and no Astro runtime modules.
 
 import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+
+import { DEFAULT_LOCALE, splitLocale } from '../i18n.ts';
+import { hasPublishedPost } from './blog-visibility.ts';
 
 /** Path prefixes that never belong in the sitemap: dev harnesses and the API (tech.md §12.1). */
 const EXCLUDED_PREFIXES = ['/_dev', '/api'] as const;
@@ -17,6 +21,16 @@ const SECTION_COLLECTIONS: Readonly<Record<string, string>> = {
   lab: 'lab',
 };
 
+const POSTS_DIR = 'src/content/posts';
+
+function postSources(): string[] {
+  if (!existsSync(POSTS_DIR)) return [];
+  return readdirSync(POSTS_DIR)
+    .map((slug) => `${POSTS_DIR}/${slug}/index.mdx`)
+    .filter((file) => existsSync(file))
+    .map((file) => readFileSync(file, 'utf8'));
+}
+
 /** Path of a page URL, without trailing slash or `.html` (Astro reports `/about.html` for `format: 'file'`). */
 export function pathnameOf(pageUrl: string): string {
   const { pathname } = new URL(pageUrl);
@@ -24,9 +38,13 @@ export function pathnameOf(pageUrl: string): string {
   return clean.length > 1 ? clean.replace(/\/+$/, '') : '/';
 }
 
-/** False for noindex pages (404), dev pages and API routes. */
-export function isSitemapPage(pageUrl: string): boolean {
+/** False for noindex pages (404, an empty blog), dev pages and API routes. */
+export function isSitemapPage(
+  pageUrl: string,
+  hasPosts: boolean = hasPublishedPost(postSources()),
+): boolean {
   const path = pathnameOf(pageUrl);
+  if (path === '/blog' && !hasPosts) return false;
   if ((EXCLUDED_PATHS as readonly string[]).includes(path)) return false;
   return !EXCLUDED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
 }
@@ -37,6 +55,10 @@ export function isSitemapPage(pageUrl: string): boolean {
  * included, because they are not a change of the page's content.
  */
 export function sourceCandidates(pathname: string): string[] {
+  const { locale, path } = splitLocale(pathname);
+  // A Bosnian page renders the English page file with the texts of src/i18n/bs (P5.UP.25); a case
+  // study keeps both languages in the folder of its project.
+  if (locale !== DEFAULT_LOCALE) return [...sourceCandidates(path), `src/i18n/${locale}`];
   if (pathname === '/') return ['src/pages/index.astro'];
   const [section = '', slug] = pathname.slice(1).split('/');
   const candidates = [

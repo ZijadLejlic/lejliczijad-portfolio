@@ -1,18 +1,20 @@
-// Hero copy (P1.HOME.01, variant B, chosen by Zijad on 2026-12-07; docs/design/p1-home-01). Used
-// verbatim; change it only with Zijad's approval.
+// Approved hero copy (P5.UP.01, from Zijad's upgrade plan of 2026-12-30).
+// Change copy only with Zijad’s approval.
 import type { NavLink } from '@/data/nav';
+
+import { SELECTED_WORK_ID } from './selected-work';
 
 export interface HeroCopy {
   title: string;
   lead: string;
-  /** Second CTA next to Book a call. */
-  secondary: NavLink;
+  /** Main CTA, before Book a call: jumps to the projects further down Home. */
+  primary: NavLink;
 }
 
 export const HERO_COPY: HeroCopy = {
-  title: 'One developer. The whole product.',
-  lead: 'Full-stack developer building web apps, websites and the videos that launch them. You work with me directly, from the first call through launch and support.',
-  secondary: { label: 'View work', href: '/work' },
+  title: 'Custom software for businesses that outgrew spreadsheets.',
+  lead: 'I design and build web apps and websites that replace paper, Excel and chat threads. One developer, from first call to launch.',
+  primary: { label: 'View work', href: `#${SELECTED_WORK_ID}` },
 };
 
 /** Home `<title>` (tech.md §12.1) and meta description (variant B). */

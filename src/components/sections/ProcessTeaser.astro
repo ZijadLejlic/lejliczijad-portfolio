@@ -5,6 +5,8 @@ import Link from '@/components/ui/Link.astro';
 import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
+import { PROCESS_STEPS_BS, PROCESS_TEASER_COPY_BS } from '@/i18n/bs/home';
+import { inLocale, localLink, pageLocale } from '@/lib/i18n';
 import { revealAttributes } from '@/lib/motion';
 
 import {
@@ -14,6 +16,10 @@ import {
   processPageExists,
 } from './process-teaser';
 
+const locale = pageLocale(Astro.url.pathname);
+const copy = inLocale(locale, PROCESS_TEASER_COPY, PROCESS_TEASER_COPY_BS);
+const steps = inLocale(locale, PROCESS_STEPS, PROCESS_STEPS_BS);
+const link = localLink({ label: copy.linkLabel, href: PROCESS_PATH }, locale);
 const stepNumber = (i: number): string => String(i + 1).padStart(2, '0');
 const linked = processPageExists(Object.keys(import.meta.glob('/src/pages/**/*.astro')));
 ---
@@ -21,14 +27,14 @@ const linked = processPageExists(Object.keys(import.meta.glob('/src/pages/**/*.a
 <Section aria-labelledby="process-title">
   <div class="orbit-columns">
     <Stack gap={5} align="start">
-      <Eyebrow tone="accent">03 / {PROCESS_TEASER_COPY.eyebrow}</Eyebrow>
+      <Eyebrow tone="accent">04 / {copy.eyebrow}</Eyebrow>
       <Heading level={2} id="process-title" {...revealAttributes('words')}>
-        {PROCESS_TEASER_COPY.title}
+        {copy.title}
       </Heading>
       <div class="step-summary" data-fx-shield="accent" aria-live="polite" aria-atomic="true">
         <strong aria-hidden="true">
           <span class="reel">
-            {PROCESS_STEPS.map((_, i) => (
+            {steps.map((_, i) => (
               <span data-index={stepNumber(i)}></span>
             ))}
           </span>
@@ -37,25 +43,25 @@ const linked = processPageExists(Object.keys(import.meta.glob('/src/pages/**/*.a
         <p></p>
       </div>
       <Text class="process-lead" size="lead" tone="muted" shield="muted">
-        {PROCESS_TEASER_COPY.lead}
+        {copy.lead}
       </Text>
       {linked && (
-        <Link href={PROCESS_PATH} variant="inline" data-process-link>
-          {PROCESS_TEASER_COPY.linkLabel}
+        <Link href={link.href} hreflang={link.hreflang} variant="inline" data-process-link>
+          {link.label}
         </Link>
       )}
     </Stack>
     <Stack as="ol" gap={5} data-process-steps data-orbit="process">
-      {PROCESS_STEPS.map((step, i) => (
+      {steps.map((step, i) => (
         <li>
           <Heading level={3} shield="accent">
-            <button type="button" disabled>
+            <button type="button" aria-controls={`process-step-${i + 1}`} disabled>
               <i aria-hidden="true"></i>
               <span aria-hidden="true" data-index={stepNumber(i)}></span>
               {step.name}
             </button>
           </Heading>
-          <Text tone="muted" shield="muted">
+          <Text id={`process-step-${i + 1}`} tone="muted" shield="muted">
             {step.description}
           </Text>
         </li>
@@ -67,13 +73,6 @@ const linked = processPageExists(Object.keys(import.meta.glob('/src/pages/**/*.a
 <style>
   .step-summary {
     display: none;
-  }
-
-  :global(body:has([data-process-steps] [aria-current])) .step-summary {
-    display: grid;
-    gap: var(--space-3);
-    align-content: start;
-    min-block-size: 13rem;
   }
 
   /* All five numbers in one column behind a one-line window; the active step turns the column. */
@@ -93,20 +92,17 @@ const linked = processPageExists(Object.keys(import.meta.glob('/src/pages/**/*.a
 
   .step-summary b {
     font: var(--weight-medium) var(--text-h3)/var(--leading-h3) var(--font-display);
+    word-spacing: var(--word-spacing-h3);
   }
 
   .step-summary p {
     color: var(--color-text-muted);
   }
 
-  :global(body:has([data-process-steps] [aria-current]) .process-lead),
-  li:has(button:enabled) :global(p) {
-    display: none;
-  }
-
   li {
     position: relative;
     margin-inline-start: var(--space-5);
+    scroll-margin-block: calc(var(--space-9) + var(--space-5)) var(--space-5);
   }
 
   button {
@@ -154,6 +150,34 @@ const linked = processPageExists(Object.keys(import.meta.glob('/src/pages/**/*.a
     :global(body:has(#fx[data-fx-status='running'])) li {
       margin-inline-start: var(--space-8);
     }
+
+    /* One column: an accordion, each description right under its step (P5.UP.04). */
+    button {
+      inline-size: 100%;
+    }
+
+    button:enabled::after {
+      margin-inline-start: auto;
+      content: '+' / '';
+    }
+
+    button:global([aria-expanded='true'])::after {
+      content: '−' / '';
+    }
+
+    li:has(:global([aria-expanded='false'])) :global(p) {
+      display: none;
+    }
+
+    li:has(:global([aria-expanded='true'])) :global(p) {
+      animation: step-in var(--dur-base) var(--ease-out);
+    }
+  }
+
+  @keyframes step-in {
+    from {
+      opacity: 0;
+    }
   }
 
   :global(body:has(#fx[data-fx-status='running'])) i {
@@ -161,6 +185,18 @@ const linked = processPageExists(Object.keys(import.meta.glob('/src/pages/**/*.a
   }
 
   @media (width >= 64em) {
+    :global(body:has([data-process-steps] [aria-current])) .step-summary {
+      display: grid;
+      gap: var(--space-3);
+      align-content: start;
+      min-block-size: 13rem;
+    }
+
+    :global(body:has([data-process-steps] [aria-current]) .process-lead),
+    li:has(button:enabled) :global(p) {
+      display: none;
+    }
+
     li {
       margin-inline-start: 20%;
     }

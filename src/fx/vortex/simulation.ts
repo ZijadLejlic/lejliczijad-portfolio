@@ -260,6 +260,8 @@ export interface VortexSimulationOptions {
   quality: RenderQuality;
   /** `capabilities().floatRenderTarget`; `none` never reaches here (it decides `static`). */
   floatRenderTarget: Exclude<FloatRenderTarget, 'none'>;
+  /** True while no particle is on screen (a page without a shape, P5.UP.15): nothing is computed. */
+  idle?: () => boolean;
   /** FX state; without one the idle preset is used. The owner runs `state.update()` each frame. */
   state?: Pick<StateController, 'writeUniforms'>;
   deps?: SimulationDeps;
@@ -423,7 +425,7 @@ export function createVortexSimulation(options: VortexSimulationOptions): Vortex
   const unsubscribe = loop.subscribe(
     ({ delta, time }) => {
       // Delta 0 is the first frame after a start or pause: nothing to integrate.
-      if (!build || !(delta > 0) || renderer.status !== 'ready') return;
+      if (!build || !(delta > 0) || renderer.status !== 'ready' || options.idle?.()) return;
       state?.writeUniforms(shared);
       shared.uDelta.value = delta;
       shared.uTime.value = time;

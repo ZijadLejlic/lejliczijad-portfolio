@@ -49,7 +49,7 @@ const devPages: AstroIntegration = {
   },
 };
 
-// Rendering baseline from tech.md §4. Worker settings live in wrangler.jsonc (P1.ENV.13).
+// Rendering baseline from tech.md §4. Worker settings live in cloudflare.config.ts (P1.ENV.13).
 export default defineConfig({
   site: site.url,
   trailingSlash: 'never',
@@ -70,11 +70,14 @@ export default defineConfig({
   // sitemap(): indexable pages only, lastmod from git (P1.SEO.01); robots.txt links it (P1.SEO.02).
   // ogImages(): renders the 1200×630 PNG each built page's og:image points at (P1.SEO.03).
   // cspHashes(): hashes inline scripts and styles of the built pages and writes the page CSP into
-  // dist/client/_headers (P3.SEC.02, tech.md §13.3).
+  // the built _headers (P3.SEC.02, tech.md §13.3).
   // earlyHints(): adds the Link header for the preloaded fonts to the same file (P3.PERF.05).
   integrations: [
     mdx(),
-    sitemap({ filter: isSitemapPage, serialize: (item) => serializeSitemapItem(item) }),
+    sitemap({
+      filter: (page) => isSitemapPage(page),
+      serialize: (item) => serializeSitemapItem(item),
+    }),
     contentReferences(),
     ogImages(),
     devPages,
@@ -98,6 +101,9 @@ export default defineConfig({
   vite: {
     define: { __APP_VERSION__: JSON.stringify(appVersion()) },
     build: {
+      // No source maps in production (tech.md §13.1). Without this the Cloudflare plugin writes them
+      // for the Worker, because observability is on, and `cf deploy` uploads them.
+      sourcemap: false,
       // Component scripts always ship as files (P3.SEC.02). For an inline module script the
       // ClientRouter appends `<script type="module" src="data:…">`, which CSP blocks without
       // allowing data: scripts. Other assets keep the default 4 KB limit (`undefined`).
@@ -137,6 +143,8 @@ export default defineConfig({
       // tech.md §9.7 asks for 32+ random bytes; base64 of 32 bytes is 44 chars.
       LEAD_TOKEN_SECRET: envField.string({ context: 'server', access: 'secret', min: 44 }),
       IP_HASH_SALT: envField.string({ context: 'server', access: 'secret', min: 32 }),
+      // The calculator's price list as JSON (ADR-025).
+      ESTIMATE_PRICING: envField.string({ context: 'server', access: 'secret' }),
       // Not secret, but tech.md §9.7 makes them Worker vars read at runtime, and only the
       // `secret` access level is read from the runtime env instead of being inlined at build.
       CONTACT_TO: envField.string({ context: 'server', access: 'secret' }),

@@ -20,6 +20,7 @@ const VARS = {
   CONTACT_TO: 'support@lejliczijad.com',
   MAIL_FROM: 'Zijad Lejlić <support@lejliczijad.com>',
   RL_FORMS: { limit: () => Promise.resolve({ success: true }) },
+  RL_DAILY: { get: () => Promise.resolve(null), put: () => Promise.resolve() },
 };
 
 const VALID = {
@@ -92,6 +93,22 @@ describe('/api/contact route with an incomplete Worker env', () => {
       expect(warn.mock.calls[0]?.[0]).toContain(logged);
     },
   );
+
+  it('answers 503 and sends nothing without the RL_DAILY namespace', async () => {
+    const urls = stubNetwork();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect((await post({ ...VARS, RL_DAILY: undefined })).status).toBe(503);
+    expect(urls).toStrictEqual([]);
+  });
+
+  it('answers 429 to the 21st request of the day', async () => {
+    const urls = stubNetwork();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const RL_DAILY = { get: () => Promise.resolve('20'), put: () => Promise.resolve() };
+    const response = await post({ ...VARS, RL_DAILY });
+    expect(response.status).toBe(429);
+    expect(urls).toStrictEqual([]);
+  });
 
   it('refuses a salt shorter than 32 characters', async () => {
     stubNetwork();

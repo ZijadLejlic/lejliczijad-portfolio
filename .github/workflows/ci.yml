@@ -49,7 +49,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -87,6 +87,9 @@ jobs:
       - name: Headings and internal links (one h1, no skipped levels, no orphans)
         run: pnpm check:headings
 
+      - name: Structured data (one JSON-LD graph per page, known types and properties)
+        run: pnpm check:schema
+
       - name: Internal links (no broken link, image or #fragment)
         run: pnpm check:links
 
@@ -94,7 +97,7 @@ jobs:
         run: pnpm check:html
 
       # The CI build above is a preview build and has the dev pages on purpose. A second build with
-      # the production env must not (P1.DS.26).
+      # the production env must not (P1.DS.26). It replaces the first one, so it stays the last step.
       - name: Production build has no /_dev pages, source maps, env files or intake notes
         env:
           PUBLIC_DEPLOY_ENV: production
@@ -104,12 +107,12 @@ jobs:
           # A production build needs the Umami website ID (P1.ANL.02); it is public (P0.ACC.07).
           PUBLIC_UMAMI_WEBSITE_ID: 5ffb4174-1d86-495f-97a7-7fca89f695d9
         run: |
-          pnpm exec astro build --outDir dist-prod-check
+          pnpm build
           pnpm check:dev-pages
           pnpm check:dist-leaks
 
   e2e:
-    name: E2E (${{ matrix.project }})
+    name: E2E (${{ matrix.project }} ${{ matrix.shard }}/${{ matrix.shards }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
@@ -117,10 +120,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { project: chromium, browser: chromium }
-          - { project: pixel-7, browser: chromium }
-          - { project: webkit, browser: webkit }
-          - { project: iphone-15, browser: webkit }
+          # WebKit is split in two: in one job it took 15-18 minutes and sometimes hit the limit.
+          - { project: chromium, browser: chromium, shard: 1, shards: 1 }
+          - { project: pixel-7, browser: chromium, shard: 1, shards: 1 }
+          - { project: webkit, browser: webkit, shard: 1, shards: 2 }
+          - { project: webkit, browser: webkit, shard: 2, shards: 2 }
+          - { project: iphone-15, browser: webkit, shard: 1, shards: 2 }
+          - { project: iphone-15, browser: webkit, shard: 2, shards: 2 }
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -131,7 +137,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -140,7 +146,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       # Browser binaries are cached per Playwright version; system libraries are not cacheable,
-      # so on a cache hit only the OS dependencies are installed.
+      # so the OS dependencies are installed every time.
       - name: Read Playwright version
         id: playwright
         run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
@@ -154,20 +160,35 @@ jobs:
 
       - name: Install Playwright browser
         if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
+        run: pnpm exec playwright install ${{ matrix.browser }}
 
+      # Takes under a minute, but apt once hung until the job limit (20 minutes), so a stuck attempt
+      # is stopped and repeated once. The whole command runs as root: `timeout` started by the runner
+      # user could not kill apt, which would keep the package lock and fail the second attempt.
       - name: Install Playwright system dependencies
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps ${{ matrix.browser }}
+        env:
+          BROWSER: ${{ matrix.browser }}
+          ATTEMPT_LIMIT: 3m
+        run: |
+          for attempt in 1 2; do
+            if sudo env "PATH=$PATH" timeout --kill-after=10s "$ATTEMPT_LIMIT" \
+              node_modules/.bin/playwright install-deps "$BROWSER"; then
+              exit 0
+            fi
+            echo "::warning::Installing system dependencies failed or hung (attempt $attempt of 2)"
+            # Finish what a stopped attempt left half-configured.
+            sudo dpkg --configure -a || true
+          done
+          exit 1
 
       - name: E2E, overflow and a11y tests
-        run: pnpm exec playwright test tests/e2e tests/overflow tests/a11y --project=${{ matrix.project }}
+        run: pnpm exec playwright test tests/e2e tests/overflow tests/a11y --project=${{ matrix.project }} --shard=${{ matrix.shard }}/${{ matrix.shards }}
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report-${{ matrix.project }}
+          name: playwright-report-${{ matrix.project }}-${{ matrix.shard }}
           path: |
             playwright-report/
             test-results/
@@ -182,7 +203,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
       options: --ipc=host
     steps:
       - name: Checkout
@@ -194,7 +215,7 @@ jobs:
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Set up Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm

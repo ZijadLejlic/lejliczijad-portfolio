@@ -29,7 +29,7 @@ Bez štita jezgro vortexa i postera dostiže čistu bijelu (s `--color-text-mute
 
 ## Poster
 
-Poster je originalni still vortexa (P1.FX.03), nije zatamnjen. Kao CSS slika ne može dobiti `MIN` blend, pa dok se vidi, svaki `[data-fx-shield]` blok iza sebe stavlja meku ploču boje stranice (`src/styles/fx-shield.css`): `box-shadow` unutra puni kutiju, a spolja (širenje 1,5rem, zamućenje 1rem) prekriva prepuste slova i omekšava ivicu. Neprozirnost po tonu je `shieldPlateAlpha()`: piksel × (1 − a) + stranica × a ostaje ispod sive tog tona i na čisto bijelom pikselu (`text` 58 %, `muted` 80 %, `accent` 92 %, `large` 47 %). Unit test drži CSS jednakim izračunu.
+Poster je originalni still vortexa (P1.FX.03), nije zatamnjen. Kao CSS slika ne može dobiti `MIN` blend, pa dok se vidi, svaki `[data-fx-shield]` blok iza sebe stavlja meku ploču boje stranice (`src/styles/fx-shield.css`): `::before` ispod sloja teksta puni kutiju, a njegov `box-shadow` (širenje 1,5rem, zamućenje 1rem) prekriva prepuste slova i omekšava ivicu. Ploča nije na samom bloku, jer grid i flex djeca crtaju svoju sjenu preko teksta prethodnog bloka (P4.REF.13). Neprozirnost po tonu je `shieldPlateAlpha()`: piksel × (1 − a) + stranica × a ostaje ispod sive tog tona i na čisto bijelom pikselu (`text` 58 %, `muted` 80 %, `accent` 92 %, `large` 47 %). Unit test drži CSS jednakim izračunu.
 
 Ploče rade i bez JS-a. Kad živi canvas nacrta prvi frame, poster se gasi 400 ms. Za to vrijeme se vidi kroz providni canvas, pa ploče ostaju dok se fade ne završi. Tek tada `setFxPosterVisible(false)` stavlja `data-fx-poster-faded` (na `transitionend`, ili najkasnije nakon 1 s), a ploče nestaju. Kad se poster vrati (gubitak konteksta), oznaka se odmah skida.
 

@@ -7,7 +7,7 @@ const WIDTHS = [320, 375, 768, 1280, 1920] as const;
 test.describe('Home selected work', () => {
   test('links every card to an existing case study', async ({ page }) => {
     await page.goto('/');
-    const section = page.getByRole('region', { name: 'Work I have shipped' });
+    const section = page.getByRole('region', { name: 'Selected work' });
     const links = section.getByRole('heading', { level: 3 }).getByRole('link');
     await expect(links.first()).toBeAttached();
     const hrefs = await links.evaluateAll((all) => all.map((a) => a.getAttribute('href')));
@@ -16,6 +16,19 @@ test.describe('Home selected work', () => {
       expect(href).toMatch(/^\/work\/[a-z0-9-]+$/);
       expect((await page.request.get(href ?? '')).status()).toBe(200);
     }
+  });
+
+  test('shows specific business purposes instead of type and year', async ({ page }) => {
+    await page.goto('/');
+    const descriptions = page.locator('[data-selected-work] .project-description');
+    await expect(descriptions).toHaveCount(5);
+    await expect(descriptions).toContainText([
+      'Patient records & clinic management',
+      'Fuel inventory across six stations',
+      'Online salon booking',
+      'Invoicing & delivery note management',
+      'Construction site & equipment tracking',
+    ]);
   });
 
   test('opens the case study from the keyboard', async ({ page, isMobile }) => {
@@ -33,6 +46,33 @@ test.describe('Home selected work', () => {
     const page = await context.newPage();
     await page.goto('/');
     await expect(page.locator('[data-selected-work] h3').first()).toBeVisible();
+    const images = page.locator('[data-selected-work] img.current');
+    await expect(images).toHaveCount(5);
+    for (const image of await images.all()) {
+      await image.scrollIntoViewIfNeeded();
+      await expect(image).toBeVisible();
+      await expect
+        .poll(() => image.evaluate((img) => (img as HTMLImageElement).naturalWidth))
+        .toBeGreaterThan(0);
+    }
+    await expect(page.locator('[data-selected-work] .result').first()).toContainText(
+      'About 50 inquiries',
+    );
+    await page.locator('[data-selected-work] a').nth(1).click();
+    await expect(page).toHaveURL(/\/work\/karamujic-petrol/);
+    await context.close();
+  });
+
+  test('opens a card in one tap', async ({ browser, baseURL }) => {
+    const context = await browser.newContext({
+      baseURL,
+      hasTouch: true,
+      viewport: { width: 375, height: 812 },
+    });
+    const page = await context.newPage();
+    await page.goto('/?fx=off');
+    await page.locator('[data-selected-work] a').first().tap();
+    await expect(page).toHaveURL(/\/work\/avicena/);
     await context.close();
   });
 

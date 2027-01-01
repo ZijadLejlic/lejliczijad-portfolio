@@ -3,7 +3,7 @@
 // vortex particles fly in and spell it (src/fx/glyphs), and CSS hides the anchor's own text once the
 // FX marks it; without JS, with reduced motion and on the `static` tier the text itself stays. It is
 // decorative (the eyebrow and the H1 say the same), so it is hidden from assistive tech.
-// Cloudflare's `not_found_handling: "404-page"` (wrangler.jsonc) serves this file's built HTML
+// Cloudflare's `notFoundHandling: '404-page'` (cloudflare.config.ts) serves this file's built HTML
 // with a real 404 status for every unknown path, so crawlers never see a soft 404.
 // `noindex` is forced here as well as by the status code, so a stray link to /404 stays out of search.
 import Button from '@/components/ui/Button.astro';
@@ -14,6 +14,7 @@ import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
 import { HEADER_CTA } from '@/data/nav';
+import { BOOK_CALL_ATTRS } from '@/components/sections/cal-embed';
 import { trackAttributes } from '@/lib/analytics';
 import { GLYPH_ANCHOR_ATTRIBUTE } from '@/fx/glyphs/anchor';
 import { site } from '@/data/site';
@@ -43,6 +44,7 @@ import BaseLayout from '@/layouts/BaseLayout.astro';
           </Button>
           <Button
             href={HEADER_CTA.href}
+            {...BOOK_CALL_ATTRS}
             variant="ghost"
             data-astro-prefetch="hover"
             {...trackAttributes('cta_book_call_click', { location: '404' })}

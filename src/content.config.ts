@@ -9,9 +9,11 @@ import { faqSchema } from '@/content/schemas/faq';
 import { labSchema } from '@/content/schemas/lab';
 import { postSchema } from '@/content/schemas/posts';
 import { projectIdFromEntry, projectSchema } from '@/content/schemas/projects';
+import { projectBsSchema } from '@/content/schemas/projects-bs';
 import { serviceSchema } from '@/content/schemas/services';
 import { entryName, idFromEntry } from '@/content/schemas/shared';
 import { testimonialSchema } from '@/content/schemas/testimonials';
+import { videoSchema } from '@/content/schemas/videos';
 
 const base = (collection: string) => `./src/content/${collection}`;
 
@@ -27,6 +29,16 @@ const projects = defineCollection({
       clientRef: reference('clients'),
       testimonialRef: reference('testimonials'),
     }),
+});
+
+// Bosnian version of a project (P5.UP.25), next to the English one; the folder is the id of both.
+const projectsBs = defineCollection({
+  loader: glob({
+    pattern: '*/bs.mdx',
+    base: base('projects'),
+    generateId: ({ entry }) => entry.split('/')[0] ?? entry,
+  }),
+  schema: projectBsSchema,
 });
 
 const testimonials = defineCollection({
@@ -80,4 +92,23 @@ const lab = defineCollection({
   schema: ({ image }) => labSchema({ image }),
 });
 
-export const collections = { projects, testimonials, clients, services, posts, faq, lab };
+const videos = defineCollection({
+  loader: glob({
+    pattern: '*.json',
+    base: base('videos'),
+    generateId: idFromEntry('videos', 'id'),
+  }),
+  schema: ({ image }) => videoSchema({ image }),
+});
+
+export const collections = {
+  projects,
+  projectsBs,
+  testimonials,
+  clients,
+  services,
+  posts,
+  faq,
+  lab,
+  videos,
+};

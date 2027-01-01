@@ -1,6 +1,6 @@
 # Tipografska skala (P1.DS.04)
 
-> Tokeni su u [`src/styles/tokens.css`](../../src/styles/tokens.css): `--text-*` (veličina), `--leading-*` (line-height), `--tracking-*` (letter-spacing), `--weight-*`, `--measure-prose`.
+> Tokeni su u [`src/styles/tokens.css`](../../src/styles/tokens.css): `--text-*` (veličina), `--leading-*` (line-height), `--tracking-*` (letter-spacing), `--word-spacing-*` (dodatni razmak među riječima u naslovima; Clash Display ima uzak), `--weight-*`, `--measure-prose`.
 > Matematiku skale (dobro formiran `clamp`, hijerarhija na svakoj širini, body ≥ 16 px) čuva test [`tests/unit/styles/type-scale.test.ts`](../../tests/unit/styles/type-scale.test.ts).
 
 ## Skala

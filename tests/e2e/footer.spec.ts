@@ -11,6 +11,7 @@ test.describe('Footer', () => {
 
     const bar = page.getByRole('contentinfo');
     await expect(bar).toBeVisible();
+    await expect(bar.getByText("Let's work together", { exact: true })).toHaveCount(0);
     await expect(
       bar.getByRole('heading', { level: 2, name: 'Have a project in mind?' }),
     ).toBeVisible();
@@ -21,13 +22,17 @@ test.describe('Footer', () => {
     await expect(bar.getByRole('navigation', { name: 'Footer' }).getByRole('link')).toHaveText([
       'Work',
       'Services',
+      'About',
       'Process',
-      'Blog',
       'Lab',
+      'Estimate',
       'FAQ',
+      'Free guide',
+      'Contact',
     ]);
     await expect(bar.getByRole('navigation', { name: 'Legal' }).getByRole('link')).toHaveText([
       'Privacy',
+      'Impressum',
       'Terms',
     ]);
     await expect(bar.getByText('Available for new projects')).toBeVisible();

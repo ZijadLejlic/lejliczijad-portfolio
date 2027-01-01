@@ -1,0 +1,48 @@
+---
+// Home Testimonials (P1.HOME.08): four picked testimonials in the slider from P1.DS.15.
+import { getCollection } from 'astro:content';
+
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import TestimonialSlider from '@/components/ui/TestimonialSlider.astro';
+import { TESTIMONIALS_COPY_BS } from '@/i18n/bs/home';
+import { inLocale, pageLocale } from '@/lib/i18n';
+import { revealAttributes } from '@/lib/motion';
+import { caseStudyPath } from '@/layouts/case-study';
+
+import { TESTIMONIALS_COPY, homeTestimonials } from './testimonials';
+
+interface Props {
+  published: readonly string[];
+}
+
+const locale = pageLocale(Astro.url.pathname);
+const copy = inLocale(locale, TESTIMONIALS_COPY, TESTIMONIALS_COPY_BS);
+const published = new Set(Astro.props.published);
+const logos = new Map((await getCollection('clients')).map(({ data }) => [data.id, data.logo]));
+const items = homeTestimonials(await getCollection('testimonials')).map(({ data }) => {
+  // Client and project ids share the existing slug convention used by the Home orbit.
+  const slug = data.projectRef?.id;
+  return {
+    ...data,
+    logo: slug ? logos.get(slug) : undefined,
+    projectHref: slug && published.has(slug) ? caseStudyPath(slug, locale) : undefined,
+  };
+});
+---
+
+<Section aria-labelledby="testimonials-title" spacing="compact">
+  <Stack gap={5}>
+    <Stack gap={4} align="start">
+      <Eyebrow tone="accent">03 / {copy.eyebrow}</Eyebrow>
+      <Heading level={2} id="testimonials-title" {...revealAttributes('words')}>
+        {copy.title}
+      </Heading>
+    </Stack>
+    <div data-track-view="home">
+      <TestimonialSlider label={copy.label} items={items} />
+    </div>
+  </Stack>
+</Section>

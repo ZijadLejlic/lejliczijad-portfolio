@@ -1,0 +1,46 @@
+---
+// Videos on /work (P2.WORK.08): one upright card per client video, with the player in the card and
+// the client, the title and a link to the project below it. The filter tabs treat the section as one
+// item of the type `video`, so it leaves and returns as a whole.
+import VideoCards from '@/components/media/VideoCards.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Stack from '@/components/ui/Stack.astro';
+import { workCopy, type WorkVideo } from '@/layouts/work';
+import { pageLocale } from '@/lib/i18n';
+
+import { WORK_VIDEO_COUNT_ATTR } from './work-filter';
+
+interface Props {
+  id: string;
+  videos: readonly WorkVideo[];
+}
+
+const { id, videos } = Astro.props;
+const titleId = `${id}-title`;
+---
+
+<section
+  id={id}
+  class="work-videos"
+  aria-labelledby={titleId}
+  data-project-type="video"
+  {...{ [WORK_VIDEO_COUNT_ATTR]: videos.length }}
+>
+  <Stack gap={6}>
+    <Heading level={2} id={titleId}>
+      {workCopy(pageLocale(Astro.url.pathname)).videosTitle}
+    </Heading>
+    <VideoCards videos={videos} />
+  </Stack>
+</section>
+
+<style>
+  .work-videos {
+    margin-block-start: var(--space-7);
+  }
+
+  /* With every project filtered out, the videos start right below the tabs. */
+  :global([data-work-list]:not(:has(> li:not([data-work-hidden])))) + .work-videos {
+    margin-block-start: calc(-1 * var(--space-7));
+  }
+</style>

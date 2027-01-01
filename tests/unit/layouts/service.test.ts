@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
   estimatePageExists,
   fromPriceLabel,
+  pickVideos,
   serviceBreadcrumbs,
   serviceGraph,
+  serviceLinks,
   serviceName,
   servicePath,
 } from '@/layouts/service';
@@ -24,6 +26,13 @@ describe('service paths', () => {
     expect(serviceName('seo')).toBe('SEO');
   });
 
+  it('links a case study to the services that have a page', () => {
+    expect(serviceLinks(['seo', 'ai-integration'], new Set(['seo']))).toEqual([
+      { label: 'SEO', href: '/services/seo' },
+      { label: 'AI integration' },
+    ]);
+  });
+
   it('links to the calculator only once its page file exists', () => {
     expect(estimatePageExists(['/src/pages/index.astro'])).toBe(false);
     expect(estimatePageExists(['/src/pages/estimate.astro'])).toBe(true);
@@ -35,6 +44,11 @@ describe('fromPriceLabel', () => {
   it('formats whole euros with a thousands separator', () => {
     expect(fromPriceLabel(4500)).toBe('Projects typically from €4,500');
     expect(fromPriceLabel(900)).toBe('Projects typically from €900');
+  });
+
+  it('names what the price is for on the two main services (P5.UP.09)', () => {
+    expect(fromPriceLabel(3000, 'web-app-development')).toBe('Web apps from €3,000');
+    expect(fromPriceLabel(1250, 'website-development')).toBe('Business websites from €1,250');
   });
 
   it('returns nothing when the service has no starting price', () => {
@@ -82,5 +96,18 @@ describe('serviceGraph', () => {
   it('carries every visible FAQ question', () => {
     const faq = nodes.find((n) => n['@type'] === 'FAQPage');
     expect(faq?.['mainEntity']).toHaveLength(2);
+  });
+});
+
+describe('pickVideos', () => {
+  const all = [{ file: 'a.mp4' }, { file: 'b.mp4' }, { file: 'c.mp4' }];
+
+  it('keeps the order of the service entry', () => {
+    expect(pickVideos(all, ['c.mp4', 'a.mp4'])).toEqual([{ file: 'c.mp4' }, { file: 'a.mp4' }]);
+    expect(pickVideos(all, [])).toEqual([]);
+  });
+
+  it('stops on a file no video has', () => {
+    expect(() => pickVideos(all, ['gone.mp4'])).toThrow('Unknown video "gone.mp4"');
   });
 });

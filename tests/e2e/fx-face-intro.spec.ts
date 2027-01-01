@@ -2,12 +2,12 @@
 // (tech.md §16).
 import { expect, test, type Page } from '@playwright/test';
 
-import { FACE_INTRO, FACE_INTRO_STORAGE_KEY } from '@/fx/face/intro';
+import { FACE_INTRO } from '@/fx/face/intro';
 
-// P1.FACE.06: the first time in a session the hero head is on screen, its points gather from the
+// P1.FACE.06: on every load of About, when the head is first on screen, its points gather from the
 // dust behind it and form the face within 2.5 s; the anchor reads `forming` meanwhile and `drawn` after.
-// The intro never moves the layout and never becomes the LCP (the H1 stays the LCP). A reload in
-// the same session shows the head formed at once. Needs hardware WebGL, so it is skipped in CI;
+// The intro never moves the layout. A reload plays it again. On Home a still of the head already
+// stands there, so the live head takes over from it without an intro (P5.UP.18). Needs hardware WebGL, so it is skipped in CI;
 // the look is judged by eye (PR).
 
 // The config emulates reduced motion, which keeps FX static; the intro needs the live vortex.
@@ -68,7 +68,7 @@ async function open(page: Page, path: string): Promise<void> {
 const statesOf = (timeline: Timeline): (string | null)[] => timeline.states.map((s) => s.state);
 
 test('forms the head from the dust within 2.5 s, without moving the layout', async ({ page }) => {
-  await open(page, '/');
+  await open(page, '/about');
   const timeline = await watch(page);
   expect(statesOf(timeline)).toContain('forming');
   expect(statesOf(timeline).at(-1)).toBe('drawn');
@@ -78,29 +78,63 @@ test('forms the head from the dust within 2.5 s, without moving the layout', asy
   expect(drawn && forming ? drawn.at - forming.at : Infinity).toBeLessThanOrEqual(2500 + SLACK_MS);
   expect(FACE_INTRO.DURATION_S * 1000).toBeLessThanOrEqual(2500);
 
-  // The canvas is fixed and behind the content: no shift, and the H1 stays the LCP.
+  // The canvas is fixed and behind the content: no shift, and the LCP came before it.
   expect(timeline.shift).toBe(0);
-  expect(timeline.lcp?.tag).toBe('H1');
   if (forming && timeline.lcp) expect(timeline.lcp.at).toBeLessThan(forming.at);
-
-  expect(await page.evaluate((key) => sessionStorage.getItem(key), FACE_INTRO_STORAGE_KEY)).toBe(
-    '1',
-  );
 });
 
-test('plays only once per session', async ({ page }) => {
+test('on Home the live head replaces the still, formed from its first frame', async ({ page }) => {
+  // Hold the head back, as a slow phone would.
+  let release = (): void => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(
+    // In dev `face.bin?url&import` is the module with its URL, not the file.
+    (url) => /\/face[^/]*\.bin$/.test(url.pathname) && !url.searchParams.has('import'),
+    async (route) => {
+      await held;
+      await route.continue();
+    },
+  );
   await open(page, '/');
-  await expect(page.locator(ANCHOR)).toHaveAttribute('data-fx-face', 'drawn', { timeout: 15_000 });
-  // Same tab, same sessionStorage.
-  await open(page, '/');
+  const face = page.locator(ANCHOR);
+  await expect(face).toHaveAttribute('data-fx-face', '');
+  await expect(face).toHaveCSS('opacity', '1');
+
+  release();
   const timeline = await watch(page);
   expect(statesOf(timeline)).not.toContain('forming');
   expect(statesOf(timeline).at(-1)).toBe('drawn');
+  expect(timeline.shift).toBe(0);
+  await expect(face).toHaveCSS('opacity', '0');
+
+  // Back on Home the live head is there at once: the still never shows over it.
+  await page.getByRole('navigation').getByRole('link', { name: 'Services' }).first().click();
+  await expect(page).toHaveURL(/\/services$/);
+  await page.goBack();
+  await expect(face).toHaveAttribute('data-fx-face', 'drawn', { timeout: 15_000 });
+  await expect(face).toHaveCSS('opacity', '0');
+
+  // A lost context brings it back.
+  await page.locator('#fx').evaluate((el) => {
+    (el as HTMLCanvasElement)
+      .getContext('webgl2')
+      ?.getExtension('WEBGL_lose_context')
+      ?.loseContext();
+  });
+  await expect(face).toHaveCSS('opacity', '1');
+});
+
+test('plays again after a reload', async ({ page }) => {
+  await open(page, '/about');
+  await expect(page.locator(ANCHOR)).toHaveAttribute('data-fx-face', 'drawn', { timeout: 15_000 });
+  await open(page, '/about');
+  expect(statesOf(await watch(page))).toContain('forming');
 });
 
 test('can be skipped and replayed with ?intro=off|on', async ({ page }) => {
-  await open(page, '/?intro=off');
+  await open(page, '/about?intro=off');
   expect(statesOf(await watch(page))).not.toContain('forming');
+  // Home has no intro of its own, so this also shows that `on` forces it.
   await open(page, '/?intro=on');
   expect(statesOf(await watch(page))).toContain('forming');
 });

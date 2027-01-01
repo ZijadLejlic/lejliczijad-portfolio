@@ -7,17 +7,17 @@
 //
 // initFx decides the tier (capabilities), and for a live tier builds the vortex on the site canvas:
 // renderer, render loop, FX state, simulation, particles, text shields, mouse field, scroll reaction,
-// adaptive quality, the hero head (drawn only on a page with a face anchor, P1.HOME.02), the
+// adaptive quality, the hero head (drawn only on a page with a face anchor: Home and About), the
 // particle glyphs (only on a page with a glyph anchor, the 404 page, P1.FX.20) and the particle page
 // transition (P1.FX.14). The poster stays until the first frame with particles is drawn; it comes
 // back when the context is lost, when adaptive quality falls to `static`, and when FX fails or is
 // disposed.
 
-import { Scene } from 'three';
+import { Scene, type Object3D } from 'three';
 
 import faceUrl from '@/assets/fx/face.bin?url';
 
-import { setFxStatus, type FxStatus } from '@/components/layout/fx-canvas';
+import { FX_HEAD_ATTRIBUTE, setFxStatus, type FxStatus } from '@/components/layout/fx-canvas';
 import { setFxPosterVisible } from '@/components/layout/fx-poster';
 
 import { browserEnv } from './core/browser-env';
@@ -29,7 +29,12 @@ import {
 } from './core/capabilities';
 import { createPointerInput } from './core/input';
 import { disposeLoop, initLoop } from './core/loop';
-import { attachPageLock, drawPastScreen, PAGE_LOCK_MARGIN } from './core/page-lock';
+import {
+  attachPageLock,
+  drawObjectPastScreen,
+  drawPastScreen,
+  PAGE_LOCK_MARGIN,
+} from './core/page-lock';
 import { attachAdaptiveQuality, type QualityChange } from './core/quality';
 import { disposeRenderer, initRenderer, type RenderQuality } from './core/renderer';
 import {
@@ -42,7 +47,7 @@ import { createFlightStage } from './flight/stage';
 import { isDebugRequested, mountDebugPanel } from './debug/mount';
 import type { DebugPanel, DebugSources } from './debug/panel';
 import { attachHeroFace } from './face/hero';
-import { browserIntroStorage, parseIntroOverride } from './face/intro';
+import { parseIntroOverride } from './face/intro';
 import { attachGlyphs } from './glyphs/glyphs';
 import { attachMouseField } from './vortex/mouse';
 import { createProjectPictures } from './pictures/pictures';
@@ -56,6 +61,8 @@ import { createVortexCamera, fitVortexCamera, poseVortex } from './vortex/view';
 
 /** Loop order of the FX state tween: before the mouse field (−150) and the simulation (−100). */
 const STATE_UPDATE_ORDER = -200;
+/** Seconds of running after which the other particle program compiles too; the intro is over then. */
+const PREPARE_AFTER_S = 5;
 
 /**
  * Tiers with the particle page transition (P1.FX.14), the flight to the projects (P1.FX.24) and the
@@ -180,10 +187,17 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   if (isMobile) drawPastScreen(scene);
   const camera = createVortexCamera();
 
-  const simulation = createVortexSimulation({ renderer, loop, quality, floatRenderTarget, state });
   const pointer = createPointerInput();
   const flight = createFlightStage();
-  const orbit = createOrbit(pointer, flight.box);
+  const orbit = createOrbit(pointer, flight.box, report);
+  const simulation = createVortexSimulation({
+    renderer,
+    loop,
+    quality,
+    floatRenderTarget,
+    state,
+    idle: () => orbit.intensity() === 0,
+  });
   const pictures = createProjectPictures({
     three: renderer.three,
     camera,
@@ -191,11 +205,19 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     onError: report,
   });
   scene.add(pictures.mesh);
+  const compile = (object: Object3D): Promise<unknown> => {
+    if (isMobile) drawObjectPastScreen(object);
+    // Without the extension nothing can compile in the background and three warns in the console,
+    // so the program compiles when it first draws.
+    if (!renderer.three.extensions.has('KHR_parallel_shader_compile')) return Promise.resolve();
+    return renderer.three.compileAsync(object, camera, scene);
+  };
   const particles = createVortexParticles({
     simulation,
     state,
     orbit: orbit.uniforms,
     pictures: pictures.uniforms,
+    compile,
   });
   poseVortex(particles.points);
   scene.add(particles.points);
@@ -204,7 +226,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   const shieldTracker = createShieldTracker();
   scene.add(shields.mesh);
 
-  // The hero head (P1.HOME.02): loads once a page with a face anchor is shown (only Home).
+  // The hero head (P1.HOME.02): loads once a page with a face anchor is shown (Home, About).
   const heroFace = attachHeroFace({
     loop,
     scene,
@@ -215,7 +237,8 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     viewport: () => renderer.size,
     pointer,
     onShow: (shown) => particles.setBehindHead(shown),
-    introStorage: browserIntroStorage(),
+    onReady: () => canvas.setAttribute(FX_HEAD_ATTRIBUTE, ''),
+    compile,
     introOverride: parseIntroOverride(location.search),
     onError: report,
   });
@@ -247,8 +270,10 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
 
   let status: FxStatus = 'loading';
   let stopped = false;
-  // The poster hides only once particles are on screen, so there is never an empty frame.
+  // The poster hides only once the particles can be drawn, so there is never an empty frame.
   let posterHidden = false;
+  // A page without a shape (P5.UP.15) is cleared once and then costs no drawing.
+  let blank = false;
 
   const setStatus = (next: FxStatus): void => {
     status = next;
@@ -260,6 +285,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   const syncFullTier = (): void => {
     flight.setLive(isFull());
     pictures.setLive(isFull());
+    orbit.setCalm(renderer.quality === 'low');
   };
 
   // The particle page transition (P1.FX.14); it also applies the page state from <main>.
@@ -269,11 +295,12 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   });
 
   const stopDrawing = loop.subscribe((frame) => {
-    orbit.update(frame, renderer.size, scroll.tracker.value, state.values.uAttract);
+    orbit.update(frame, renderer.size, scroll.tracker.value, state.values.uAttract, particles.use);
+    if (loop.time > PREPARE_AFTER_S) particles.prepare();
     pageLock.update(orbit.inFlight());
     pictures.update(frame, renderer.size);
     particles.setBehindPicture(pictures.mesh.visible);
-    particles.update(renderer.size.pixelRatio);
+    particles.update(renderer.size.pixelRatio, orbit.intensity());
     heroFace.update({
       pixelRatio: renderer.size.pixelRatio,
       time: loop.time,
@@ -281,9 +308,11 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
       viewportHeight: renderer.size.height,
     });
     glyphs.update({ pixelRatio: renderer.size.pixelRatio, time: loop.time });
-    shields.update(shieldTracker.collect(renderer.size), renderer.size);
-    renderer.three.render(scene, camera);
-    if (!posterHidden && particles.points.visible) {
+    const wasBlank = blank;
+    blank = scene.children.every((child) => child === shields.mesh || !child.visible);
+    if (!blank) shields.update(shieldTracker.collect(renderer.size), renderer.size);
+    if (!blank || !wasBlank) renderer.three.render(scene, camera);
+    if (!posterHidden && particles.ready) {
       posterHidden = true;
       setFxPosterVisible(false);
       setStatus('running');
@@ -297,6 +326,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     initial: quality,
     isMobile,
     adaptive: adaptiveOn,
+    idle: () => blank,
     onChange: (change: QualityChange) => {
       tierChanges.push(change.to);
       if (change.to === 'static') stop('static');
@@ -346,11 +376,13 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     scroll.dispose();
     mouse.dispose();
     heroFace.dispose();
+    canvas.removeAttribute(FX_HEAD_ATTRIBUTE);
     glyphs.dispose();
     pointer.dispose();
     shieldTracker.dispose();
     shields.dispose();
     particles.dispose();
+    orbit.dispose();
     simulation.dispose();
     state.dispose();
     disposeLoop();

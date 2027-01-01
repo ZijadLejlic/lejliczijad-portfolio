@@ -24,13 +24,13 @@ export type RevealKind = (typeof REVEAL_KINDS)[number];
 export const MOTION_ALLOWED_QUERY = '(prefers-reduced-motion: no-preference)';
 
 /** Length of one element's reveal. */
-export const REVEAL_DURATION_S = 0.45;
+export const REVEAL_DURATION_S = 0.32;
 /** Total delay spread across the items of a stagger or a split heading, however many there are. */
-export const REVEAL_STAGGER_S = 0.15;
+export const REVEAL_STAGGER_S = 0.08;
 /** prd.md §6.5: an animation never hides content for longer than this once it starts. */
 export const REVEAL_MAX_S = 0.6;
 /** How far an element rises while it fades in, in px (small: a hint of movement, not a slide). */
-export const REVEAL_DISTANCE_PX = 24;
+export const REVEAL_DISTANCE_PX = 16;
 /** Words rise by a share of their own height, so the movement scales with the heading size. */
 export const REVEAL_WORD_DISTANCE_PERCENT = 40;
 /**
@@ -40,19 +40,28 @@ export const REVEAL_WORD_DISTANCE_PERCENT = 40;
  */
 export const REVEAL_START = 'clamp(top 88%)';
 /**
+ * An element whose top is already above this line (share of the viewport height) when its reveal
+ * starts was reached by a jump (anchor, End key, scrollbar), not by scrolling. It is shown at once,
+ * so nobody waits for text in the middle of the screen. Normal scrolling never crosses the distance
+ * between REVEAL_START and this line in one frame, so it always gets the whole animation.
+ */
+export const REVEAL_JUMP_LINE = 0.6;
+/**
  * The title of the flight (P1.FX.24): how small its words start (far away), how much larger than
  * its place the title gets in the tunnel, and the blur its words fade in from.
  */
 export const FLIGHT_WORD_SCALE = 0.3;
 export const FLIGHT_TITLE_SCALE = 1.5;
 export const FLIGHT_WORD_BLUR_PX = 12;
-/** Shares of the flight: how long one word grows, and how long the last word waits for its turn. */
-export const FLIGHT_WORD_SHARE = 0.3;
-export const FLIGHT_WORDS_WAIT = 0.15;
 /** Hero parallax: the copy moves up by this share of the viewport over its section's exit. */
 export const SCROLL_OUT_SHIFT = 0.12;
 
 export type RevealAttributes = Record<typeof REVEAL_ATTRIBUTE, RevealKind>;
+
+/** True when a reveal starts so far up the screen that only a scroll jump can have caused it. */
+export function isScrollJump(top: number, viewportHeight: number): boolean {
+  return top < viewportHeight * REVEAL_JUMP_LINE;
+}
 
 /** Attributes a component spreads on an element to reveal it on scroll. */
 export function revealAttributes(kind: RevealKind = 'fade'): RevealAttributes {

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  articlesLinkingTo,
+  linkedPaths,
   MIN_TOC_ITEMS,
   WORDS_PER_MINUTE,
   countReadableWords,
@@ -113,6 +115,31 @@ describe('related posts', () => {
     expect(relatedPosts(all, current).map((p) => p.slug)).toEqual(['y', 'x']);
     expect(relatedPosts(all, current, 1)).toHaveLength(1);
     expect(relatedPosts([current], current)).toEqual([]);
+  });
+});
+
+describe('articlesLinkingTo', () => {
+  const entry = (slug: string, day: number, body?: string) => ({
+    data: { slug, publishedAt: new Date(Date.UTC(2027, 0, day)) },
+    body,
+  });
+
+  it('reads the internal links of a body without query and fragment', () => {
+    const body = '[a](/work/avicena#results) [b](/services/seo) [c](https://example.com/work/x)';
+    expect([...linkedPaths(body)]).toEqual(['/work/avicena', '/services/seo']);
+  });
+
+  it('returns the newest posts that link to the exact path', () => {
+    const entries = [
+      entry('old', 1, '[Avicena](/work/avicena)'),
+      entry('new', 9, '[Avicena](/work/avicena)'),
+      entry('other', 5, '[Other](/work/avicena-two)'),
+      entry('empty', 6),
+    ];
+    const slugs = (max?: number) =>
+      articlesLinkingTo(entries, '/work/avicena', max).map((post) => post.slug);
+    expect(slugs()).toEqual(['new', 'old']);
+    expect(slugs(1)).toEqual(['new']);
   });
 });
 

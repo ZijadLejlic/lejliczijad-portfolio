@@ -17,12 +17,17 @@ const NOT_FOUND_PATH = '/this-page-does-not-exist';
 
 const PAGES = [
   { name: 'home', path: '/' },
+  { name: 'about', path: '/about' },
   { name: 'contact', path: '/contact' },
   { name: 'work', path: '/work' },
   { name: 'lab', path: '/lab' },
   { name: 'lab experiment', path: '/lab/face-scan-explained' },
   { name: 'privacy', path: '/privacy' },
   { name: 'terms', path: '/terms' },
+  { name: 'impressum', path: '/impressum' },
+  { name: 'home in Bosnian', path: '/bs' },
+  { name: 'contact in Bosnian', path: '/bs/contact' },
+  { name: 'avicena in Bosnian', path: '/bs/work/avicena' },
   { name: '404', path: NOT_FOUND_PATH },
 ] as const;
 
@@ -117,10 +122,11 @@ test.describe('live (FX on, motion allowed)', () => {
     await page.waitForTimeout(FX_SETTLE_MS);
 
     // Real navigations through the page transition, as a visitor makes them. `evaluate` clicks the
-    // header link directly so a phone's collapsed menu does not need opening for this check.
+    // link directly so a phone's collapsed menu does not need opening for this check. The call
+    // buttons also point to /contact, but they open the calendar.
     for (const href of ['/contact', '/work', '/']) {
       await page
-        .locator(`header a[href="${href}"]`)
+        .locator(`a[href="${href}"]:not([data-cal-embed])`)
         .first()
         .evaluate((link) => {
           (link as HTMLAnchorElement).click();

@@ -38,11 +38,16 @@ function toKebab(name: string): string {
   return name.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase();
 }
 
+// The calculator's steps stay in the browser: nothing personal is asked and nothing is sent. The
+// form that emails the estimate (P2.EST.10) must be its own component, so it gets the full check.
+const SENDS_NOTHING = 'components/sections/Estimator.astro';
+
 describe('forms link to the Privacy Policy', () => {
   const forms = sourceFiles(SRC).filter((file) => {
     const path = relative(SRC, file).replaceAll('\\', '/');
     return (
       !IGNORED.some((prefix) => path.startsWith(prefix)) &&
+      path !== SENDS_NOTHING &&
       /<form[\s>]/.test(readFileSync(file, 'utf8'))
     );
   });
@@ -53,12 +58,19 @@ describe('forms link to the Privacy Policy', () => {
     );
   });
 
+  it('exempts the calculator only while it sends nothing and asks for nothing personal', () => {
+    const source = readFileSync(join(SRC, SENDS_NOTHING), 'utf8');
+    expect(source).not.toMatch(/\b(method|action)=|type="(email|tel)"|name="(name|email)"/);
+  });
+
   it.each(forms.map((f) => [relative(SRC, f).replaceAll('\\', '/'), f] as const))(
     '%s has a required consent checkbox with a Privacy link',
     (_name, file) => {
       const source = readWithSiblings(file);
       expect(source).toMatch(/<Checkbox[^>]*\brequired\b/);
-      expect(source).toMatch(new RegExp(`href=\\{COPY\\.privacyHref\\}|href="${PRIVACY_PATH}"`));
+      expect(source).toMatch(
+        new RegExp(`href=\\{(COPY|copy)\\.privacyHref\\}|href="${PRIVACY_PATH}"`),
+      );
       expect(source).toContain(`privacyHref: '${PRIVACY_PATH}'`);
     },
   );

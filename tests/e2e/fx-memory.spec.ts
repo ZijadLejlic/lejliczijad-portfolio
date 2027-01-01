@@ -237,13 +237,14 @@ async function waitForHead(page: Page): Promise<void> {
   await expect(page.locator('[data-fx-face="drawn"]')).toHaveCount(1, { timeout: 20_000 });
 }
 
-/** Home → Contact (hero CTA) and back (wordmark), waiting until each transition has ended. */
+/** Home → Contact and back (wordmark), waiting until each transition has ended. */
 async function navigate(page: Page, times: number): Promise<void> {
   for (let i = 0; i < times; i += 1) {
     const onHome = new URL(page.url()).pathname === '/';
     const href = onHome ? '/contact' : '/';
     // Visible links only: on Home the header CTA hides next to the hero's own (P1.LAY.12).
-    await page.locator(`a[href="${href}"]:visible`).first().click();
+    // Not a "Book a call" button either: it opens the calendar on the same page (P5.UP.03).
+    await page.locator(`a[href="${href}"]:not([data-cal-embed]):visible`).first().click();
     await page.waitForURL((url) => url.pathname === href);
     await expect(page.locator('html')).not.toHaveAttribute(TRANSITION_ATTRIBUTE, /.+/);
     if (href === '/') await waitForHead(page);

@@ -65,11 +65,14 @@ describe('matchesFilter', () => {
 
 describe('resultText', () => {
   it('names the count and the type, singular or plural', () => {
-    expect(resultText('all', 5)).toBe('Showing all 5 projects.');
-    expect(resultText('all', 1)).toBe('Showing all 1 project.');
-    expect(resultText('app', 2)).toBe('Showing 2 web apps.');
-    expect(resultText('website', 1)).toBe('Showing 1 website.');
-    expect(resultText('video', 3)).toBe('Showing 3 videos.');
+    const count = (projects: number, videos = 0) => ({ projects, videos });
+    expect(resultText('all', count(5))).toBe('Showing all 5 projects.');
+    expect(resultText('all', count(1))).toBe('Showing all 1 project.');
+    expect(resultText('all', count(5, 1))).toBe('Showing all 5 projects and 1 video.');
+    expect(resultText('app', count(2))).toBe('Showing 2 web apps.');
+    expect(resultText('website', count(1))).toBe('Showing 1 website.');
+    expect(resultText('video', count(0, 3))).toBe('Showing 3 videos.');
+    expect(resultText('video', count(1, 3))).toBe('Showing 4 videos.');
   });
 });
 

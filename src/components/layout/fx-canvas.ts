@@ -19,6 +19,13 @@ export function getFxCanvas(root: ParentNode = document): HTMLCanvasElement | nu
 export const FX_STATUS_ATTRIBUTE = 'data-fx-status';
 export type FxStatus = 'loading' | 'running' | 'static' | 'failed';
 
+/**
+ * Set once the live head can be drawn, until the FX stops (P5.UP.18). With `running` it hides the
+ * still portrait of the Home hero (Hero.astro). It is on the canvas because that outlives a
+ * navigation: back on Home the live head is there at once, and the still does not flash.
+ */
+export const FX_HEAD_ATTRIBUTE = 'data-fx-head';
+
 /** Set while the canvas scrolls with the page (touch screens, src/fx/core/page-lock.ts). */
 export const FX_PAGE_LOCK_ATTRIBUTE = 'data-fx-page-lock';
 

@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { BASE_DIRECTIVES } from '../../scripts/security/csp';
 import { stubTurnstile } from '../fixtures/turnstile';
 
-// P3.SEC.02: the page CSP from dist/client/_headers (scripts/security/csp.ts) is enforced on every
+// P3.SEC.02: the page CSP from the built _headers (scripts/security/csp.ts) is enforced on every
 // page and blocks nothing the site itself needs, on a full load and after a ClientRouter swap. Like
 // public/_headers it only exists in the built site, not in `astro dev`.
 const DEV_PORT = ':4321';
@@ -12,6 +12,7 @@ const DEV_PORT = ':4321';
 // Add every new indexable page here.
 const PAGES = [
   '/',
+  '/about',
   '/contact',
   '/services',
   '/process',
@@ -20,11 +21,13 @@ const PAGES = [
   '/work/avicena',
   '/work/aps-aluminium',
   '/work/promax-home',
+  '/work/aligner',
   '/lab',
   '/lab/face-scan-explained',
   '/blog',
   '/privacy',
   '/terms',
+  '/impressum',
   '/this-page-does-not-exist',
 ] as const;
 

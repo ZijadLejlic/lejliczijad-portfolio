@@ -90,6 +90,7 @@ describe('Header', () => {
       '/',
       ...builtLinks(PRIMARY_NAV).map((item) => item.href),
       HEADER_CTA.href,
+      '/bs',
     ]);
   });
 

@@ -1,0 +1,276 @@
+---
+// "How I work" on /about (P1.ABOUT.02): a mosaic of four promises, each with its own line drawing.
+// The drawings are decoration (aria-hidden); the text carries the meaning. Hover only moves and
+// fades (transform, opacity), and the tiles are opaque, so their text needs no FX shield.
+import Heading from '@/components/ui/Heading.astro';
+import Text from '@/components/ui/Text.astro';
+import type { AboutItem, ValueArt } from '@/layouts/about';
+import { revealAttributes } from '@/lib/motion';
+
+interface Props {
+  values: readonly (AboutItem & { art: ValueArt })[];
+}
+
+const { values } = Astro.props;
+
+// Four weeks of seven days; the demo is on the same day each week.
+const WEEKS = [0, 1, 2, 3];
+const DAYS = [0, 1, 2, 3, 4, 5, 6];
+const DEMO_DAY = 4;
+const CELL_X = 42;
+const CELL_Y = 34;
+---
+
+{/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list". */}
+<ul class="values" role="list" {...revealAttributes('stagger')}>
+  {values.map((value) => (
+    <li class:list={['value', `value--${value.art}`]}>
+      <svg class="value__art" viewBox="0 0 320 150" aria-hidden="true" focusable="false">
+        {value.art === 'direct' && (
+          <>
+            <path class="line line--faint line--dashed" d="M40 100 C 80 10, 240 10, 280 100" />
+            <circle class="node" cx="98" cy="45" r="7" />
+            <circle class="node" cx="160" cy="32" r="7" />
+            <circle class="node" cx="222" cy="45" r="7" />
+            <path class="line line--accent" d="M40 100 H 280" />
+            <circle class="node node--strong" cx="40" cy="100" r="13" />
+            <circle class="node node--strong" cx="280" cy="100" r="13" />
+            <circle class="pulse" cx="70" cy="100" r="5" />
+          </>
+        )}
+        {value.art === 'demo' &&
+          WEEKS.map((week) => (
+            <g class="week">
+              {DAYS.map((day) => (
+                <rect
+                  class:list={['day', day === DEMO_DAY && 'day--demo']}
+                  x={16 + day * CELL_X}
+                  y={10 + week * CELL_Y}
+                  width="34"
+                  height="26"
+                  rx="6"
+                />
+              ))}
+            </g>
+          ))}
+        {value.art === 'updates' && (
+          <>
+            <rect class="sheet sheet--back" x="92" y="10" width="190" height="98" rx="12" />
+            <rect class="sheet sheet--mid" x="68" y="24" width="190" height="98" rx="12" />
+            <g class="sheet-front">
+              <rect class="sheet" x="44" y="38" width="190" height="98" rx="12" />
+              <path class="line line--faint" d="M66 64 H 172 M66 84 H 210 M66 104 H 140" />
+              <path class="line line--accent" d="M186 106 l8 8 l16 -18" />
+            </g>
+          </>
+        )}
+        {value.art === 'support' && (
+          <>
+            <path class="line line--faint" d="M16 100 H 116" />
+            <circle class="node node--launch" cx="130" cy="100" r="13" />
+            <path class="line line--faint line--dashed" d="M130 82 V 18" />
+            <path
+              class="line line--accent beat"
+              d="M144 100 H 180 l10 -34 l14 58 l12 -36 l6 12 H 304"
+            />
+          </>
+        )}
+      </svg>
+      <div class="value__text">
+        <Heading level={3} class="value__name" shield={false}>
+          {value.name}
+        </Heading>
+        <Text tone="muted" shield={false}>
+          {value.text}
+        </Text>
+      </div>
+    </li>
+  ))}
+</ul>
+
+<style>
+  .values {
+    display: grid;
+    gap: var(--space-4);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .value {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    justify-content: space-between;
+    min-inline-size: 0;
+    padding: var(--space-6);
+    overflow: clip;
+    background: linear-gradient(160deg, var(--color-surface-2), var(--color-bg) 75%);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  /* Light behind the drawing; brighter under the pointer. */
+  .value::before {
+    position: absolute;
+    inset: 0;
+    content: '';
+    background: radial-gradient(
+      60% 60% at 50% 20%,
+      color-mix(in srgb, var(--color-accent) 22%, transparent),
+      transparent
+    );
+    opacity: 0.45;
+    transition: opacity var(--dur-base) var(--ease-out);
+  }
+
+  .value__art {
+    position: relative;
+    inline-size: 100%;
+    max-inline-size: 26rem;
+    block-size: auto;
+    margin-inline: auto;
+    overflow: visible;
+  }
+
+  .value__text {
+    position: relative;
+    display: grid;
+    gap: var(--space-2);
+  }
+
+  .value :global(.value__name) {
+    font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.875rem);
+  }
+
+  .line {
+    fill: none;
+    stroke: var(--color-text-muted);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .line--faint {
+    opacity: 0.45;
+  }
+
+  .line--dashed {
+    stroke-dasharray: 2 8;
+  }
+
+  .line--accent {
+    stroke: var(--color-accent);
+    stroke-width: 3;
+  }
+
+  .node {
+    fill: var(--color-surface-2);
+    stroke: var(--color-text-muted);
+    stroke-width: 2;
+  }
+
+  .node--strong {
+    fill: var(--color-text);
+    stroke: none;
+  }
+
+  .node--launch {
+    fill: var(--color-accent);
+    stroke: none;
+  }
+
+  .pulse {
+    fill: var(--color-text);
+  }
+
+  .day {
+    fill: var(--color-border);
+  }
+
+  .day--demo {
+    fill: var(--color-accent);
+  }
+
+  .week:nth-child(1) .day--demo {
+    opacity: 0.4;
+  }
+
+  .week:nth-child(2) .day--demo {
+    opacity: 0.6;
+  }
+
+  .week:nth-child(3) .day--demo {
+    opacity: 0.8;
+  }
+
+  .sheet {
+    fill: var(--color-surface-2);
+    stroke: var(--color-border-strong);
+    stroke-width: 2;
+  }
+
+  .sheet--back {
+    opacity: 0.4;
+  }
+
+  .sheet--mid {
+    opacity: 0.7;
+  }
+
+  .pulse,
+  .week,
+  .sheet--back,
+  .sheet-front,
+  .beat {
+    transition: transform var(--dur-slow) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .value:hover::before {
+      opacity: 1;
+    }
+
+    .value:hover .pulse {
+      transform: translateX(180px);
+    }
+
+    .value:hover .week:nth-child(odd) {
+      transform: translateX(6px);
+    }
+
+    .value:hover .week:nth-child(even) {
+      transform: translateX(-6px);
+    }
+
+    .value:hover .sheet--back {
+      transform: translate(12px, -6px);
+    }
+
+    .value:hover .sheet-front {
+      transform: translate(-12px, 6px);
+    }
+
+    .value:hover .beat {
+      transform: translateX(8px);
+    }
+  }
+
+  /* Wide and narrow tiles swap sides from one row to the next. */
+  @media (width >= 48rem) {
+    .values {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+    }
+
+    .value:nth-child(4n + 1),
+    .value:nth-child(4n) {
+      grid-column: span 7;
+    }
+
+    .value:nth-child(4n + 2),
+    .value:nth-child(4n + 3) {
+      grid-column: span 5;
+    }
+  }
+</style>

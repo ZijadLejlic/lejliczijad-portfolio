@@ -292,7 +292,7 @@ const COMPONENTS: GalleryEntry[] = [
     id: 'testimonial-card',
     name: 'TestimonialCard',
     purpose:
-      'One client quote on an opaque card, with the name, role and company of the person. The quote is shown verbatim and must come from the testimonials collection (consent: true); a quote over 400 characters fails the build. Rating and source appear as small text. The card has no links, so it adds nothing to the tab order.',
+      'One client quote on an opaque card, with the name, role and company of the person. The quote is shown verbatim and must come from the testimonials collection (consent: true); a quote over 400 characters fails the build. Rating and source appear as small text. Translated quotes use a native disclosure for the original. An optional project link and decorative logo identify the client.',
     props: [
       { name: 'quote', values: 'verbatim text, 400 characters or fewer', fallback: 'required' },
       {
@@ -311,6 +311,16 @@ const COMPONENTS: GalleryEntry[] = [
         fallback: 'none',
       },
       { name: 'source', values: 'direct, clutch, google; direct says nothing', fallback: 'none' },
+      {
+        name: 'lang, quoteEn',
+        values: 'original language and approved English translation',
+        fallback: 'en',
+      },
+      {
+        name: 'logo, projectHref',
+        values: 'client logo and published case study path',
+        fallback: 'none',
+      },
     ],
   },
   {
@@ -1299,9 +1309,8 @@ const demoTestimonials = [
                 <ProjectCard
                   href="/work/demo-app"
                   title="Demo Clinic Management System"
-                  client="Demo Clinic"
+                  description="Patient records & clinic management"
                   type="app"
-                  year={2026}
                   stack={['Astro', 'Svelte', 'PostgreSQL', 'Cloudflare']}
                   image={dashboard}
                   imageAlt="Dashboard with a calendar and patient list"
@@ -1317,9 +1326,8 @@ const demoTestimonials = [
                   <ProjectCard
                     href="/work/demo-app"
                     title="Demo booking app"
-                    client="Demo Booking"
+                    description="Online appointment booking"
                     type="app"
-                    year={2025}
                     stack={['Svelte', 'Cloudflare']}
                     image={dashboard}
                     imageAlt="Dashboard screenshot"
@@ -1330,9 +1338,8 @@ const demoTestimonials = [
                   <ProjectCard
                     href="/work/demo-site"
                     title="A website title that is long enough to wrap onto several lines"
-                    client="Demo Aluminium Manufacturing Company"
+                    description="Manufacturing services & customer inquiries"
                     type="website"
-                    year={2024}
                     stack={['Astro']}
                     image={poster}
                     imageAlt="Poster image"
@@ -1342,9 +1349,8 @@ const demoTestimonials = [
                   <ProjectCard
                     href="/work/demo-reel"
                     title="Demo reel"
-                    client="Demo Studio"
+                    description="Product promo video"
                     type="video"
-                    year={2025}
                     stack={['Motion', 'Sound design']}
                     image={poster}
                     imageAlt="Video poster"

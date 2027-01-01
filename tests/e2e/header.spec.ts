@@ -19,7 +19,13 @@ test.describe('Header', () => {
       'page',
     );
     const nav = page.getByRole('navigation', { name: 'Primary' });
-    await expect(nav.getByRole('link')).toHaveText(['Work', 'Services', 'Process', 'Blog']);
+    await expect(nav.getByRole('link')).toHaveText([
+      'Work',
+      'Services',
+      'About',
+      'Process',
+      'Estimate',
+    ]);
     // On Home the CTA is hidden next to the hero (P1.LAY.12), so find it by markup, not by role.
     await expect(page.locator(`${header} .site-header__echo--cta a`)).toHaveAttribute(
       'href',
@@ -81,7 +87,7 @@ test.describe('Header', () => {
     const tab = tabKey(browserName);
 
     const order: string[] = [];
-    for (let i = 0; i < 7; i += 1) {
+    for (let i = 0; i < 8; i += 1) {
       await page.keyboard.press(tab);
       order.push(
         await page.evaluate(
@@ -89,13 +95,14 @@ test.describe('Header', () => {
         ),
       );
     }
-    expect(order.slice(0, 7)).toEqual([
+    expect(order.slice(0, 8)).toEqual([
       'Skip to main content',
       'Zijad Lejlić',
       'Work',
       'Services',
+      'About',
       'Process',
-      'Blog',
+      'Estimate',
       'Book a call',
     ]);
   });
@@ -103,13 +110,15 @@ test.describe('Header', () => {
   test('the current link keeps its underline drawn', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
-    // No nav link is current on Home, so check the rule through an explicit aria-current.
-    await page.evaluate(() => {
-      document
-        .querySelector('.site-header__list a[href="/work"]')
-        ?.setAttribute('aria-current', 'page');
-    });
-    const label = page.locator('.site-header__list a[href="/work"] .link__label');
+    const nav = page.getByRole('navigation', { name: 'Primary' });
+    await nav.getByRole('link', { name: 'Estimate' }).click();
+    await expect(page).toHaveURL(/\/estimate(\?|$)/);
+    await expect(nav.getByRole('link', { name: 'Estimate' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    await expect(nav.locator('[aria-current]')).toHaveCount(1);
+    const label = nav.locator('a[href="/estimate"] .link__label');
     // background-size transitions (link.css), so wait for it to settle.
     await expect
       .poll(() => label.evaluate((el) => getComputedStyle(el).backgroundSize.startsWith('100%')))
@@ -181,7 +190,10 @@ test.describe('Header', () => {
       await scrollTo(page, 900);
       await expect(page.locator(header)).toHaveAttribute('data-header-state', 'hidden');
 
-      await page.getByRole('link', { name: 'Book a call' }).first().focus();
+      await page
+        .getByRole('navigation', { name: 'Primary' })
+        .getByRole('link', { name: 'Estimate' })
+        .focus();
       await expect(page.locator(header)).toHaveAttribute('data-header-state', 'shown');
     });
 
@@ -322,13 +334,13 @@ test.describe('Header', () => {
       await page.goto('/');
       const tab = tabKey(browserName);
 
-      // Skip link, wordmark and four nav links; the next stop is already in the hero.
-      for (let i = 0; i < 7; i += 1) await page.keyboard.press(tab);
+      // Skip link, wordmark, five nav links and the language switch; the next stop is in the hero.
+      for (let i = 0; i < 9; i += 1) await page.keyboard.press(tab);
       const next = await page.evaluate(() => ({
         text: document.activeElement?.textContent?.trim(),
         inHeader: Boolean(document.activeElement?.closest('header')),
       }));
-      expect(next).toEqual({ text: 'Book a call', inHeader: false });
+      expect(next).toEqual({ text: 'View work', inHeader: false });
     });
 
     test('a CTA that has focus stays visible when the hero comes back', async ({

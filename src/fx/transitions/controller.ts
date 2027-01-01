@@ -54,6 +54,7 @@ export interface ContentAnimator {
   leave: () => void;
   /** Grows the freshly swapped page back in, then leaves it with no inline effect. */
   enter: () => void;
+  cancel: () => void;
 }
 
 export interface PageTransitionDeps {
@@ -96,15 +97,23 @@ export function withOutWait(
 
 export function attachPageTransitions(deps: PageTransitionDeps): PageTransitions {
   let active = false;
+  let entering = false;
   let disposed = false;
   // A newer navigation or the page state tween makes an older chain's `then` stale.
   let generation = 0;
 
   const onPreparation = (event: Event): void => {
     if (!deps.enabled()) {
+      if (active || entering) {
+        generation += 1;
+        entering = false;
+        deps.content.cancel();
+        deps.setPhase(null);
+      }
       active = false;
       return;
     }
+    entering = false;
     active = true;
     generation += 1;
     deps.setPhase('out');
@@ -129,10 +138,13 @@ export function attachPageTransitions(deps: PageTransitionDeps): PageTransitions
     if (!active) return;
     active = false;
     const mine = (generation += 1);
+    entering = true;
     deps.setPhase('in');
     deps.content.enter();
     void deps.setState('transition-in').then((result) => {
       if (disposed || mine !== generation) return;
+      entering = false;
+      deps.content.cancel();
       deps.setPhase(null);
       if (result === 'completed') void deps.setState(deps.pageState());
     });
@@ -152,6 +164,7 @@ export function attachPageTransitions(deps: PageTransitionDeps): PageTransitions
     dispose() {
       if (disposed) return;
       disposed = true;
+      deps.content.cancel();
       active = false;
       deps.setPhase(null);
       deps.target.removeEventListener(BEFORE_PREPARATION, onPreparation);
@@ -186,7 +199,11 @@ function viewportOrigin(element: HTMLElement, view: Window): string {
  */
 export function createContentAnimator(doc: Document = document): ContentAnimator {
   const view = doc.defaultView ?? window;
-  const running = new WeakMap<HTMLElement, Animation>();
+  const running = new Map<HTMLElement, Animation>();
+  const cancel = (): void => {
+    for (const animation of running.values()) animation.cancel();
+    running.clear();
+  };
 
   return {
     leave() {
@@ -212,15 +229,20 @@ export function createContentAnimator(doc: Document = document): ContentAnimator
         );
       }
     },
+    cancel,
     enter() {
+      cancel();
       for (const element of contentElements(doc)) {
         const origin = viewportOrigin(element, view);
-        element.animate(
-          [
-            { opacity: 0, transform: `scale(${CONTENT_IN_SCALE})`, transformOrigin: origin },
-            { opacity: 1, transform: 'none', transformOrigin: origin },
-          ],
-          { duration: CONTENT_IN_MS, easing: cssEase('out') },
+        running.set(
+          element,
+          element.animate(
+            [
+              { opacity: 0, transform: `scale(${CONTENT_IN_SCALE})`, transformOrigin: origin },
+              { opacity: 1, transform: 'none', transformOrigin: origin },
+            ],
+            { duration: CONTENT_IN_MS, easing: cssEase('out') },
+          ),
         );
       }
     },

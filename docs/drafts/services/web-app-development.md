@@ -1,5 +1,7 @@
 # Draft: `/services/web-app-development` (P2.SRV.03)
 
+> **Objavljeno (2026-12-25):** važeći tekst je `src/content/services/web-app-development.mdx`; ovaj nacrt je samo historija odluka.
+
 > **Status: nacrt za Zijadovo odobrenje.** Ne ide u build. Kad projekti (`avicena`, `karamujic-petrol`, `kp-bau`) postoje u `src/content/projects`, ovaj sadržaj se prebacuje u `src/content/services/web-app-development.mdx` (frontmatter ispod prati `src/content/schemas/services.ts`).
 > Copy je US English. Činjenice dolaze iz `content/intake/*-notes.md` (stanje repoa 2026-12-16), a **nijedna brojka nije izmišljena**.
 > Ključne riječi: `docs/seo/keywords.md` §3.1 (PR #159). Primarna: `custom web application development`.

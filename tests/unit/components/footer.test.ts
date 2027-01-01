@@ -10,7 +10,7 @@ import {
   socialLinks,
   zoneLabel,
 } from '@/components/layout/footer';
-import { FOOTER_NAV, LEGAL_NAV, PRIMARY_NAV } from '@/data/nav';
+import { FOOTER_NAV, LEGAL_NAV } from '@/data/nav';
 import { site } from '@/data/site';
 
 // Footer (P1.LAY.06): the clock rules, the social list and the rendered markup.
@@ -138,7 +138,7 @@ describe('Footer markup', () => {
   });
 
   it('links every primary, secondary and legal page', () => {
-    for (const item of builtLinks([...PRIMARY_NAV, ...FOOTER_NAV, ...LEGAL_NAV])) {
+    for (const item of builtLinks([...FOOTER_NAV, ...LEGAL_NAV])) {
       expect(anchor(item.href), item.href).toBeTruthy();
     }
   });

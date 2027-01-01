@@ -63,7 +63,7 @@ test.describe('blog listing', () => {
   test('an empty blog shows an empty state', async ({ page }) => {
     await page.goto('/_dev/blog/empty');
     await expect(page.locator('main h1')).toHaveText('Blog');
-    await expect(page.getByText('The first articles are on the way')).toBeVisible();
+    await expect(page.getByText('No articles have been published yet.')).toBeVisible();
     await expect(page.locator('main article')).toHaveCount(0);
   });
 

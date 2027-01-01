@@ -4,6 +4,7 @@ import {
   WORK_BREADCRUMBS,
   WORK_META,
   WORK_PATH,
+  listVideos,
   nextProject,
   sortProjects,
   workGraph,
@@ -58,6 +59,71 @@ describe('work listing rules', () => {
       'Person',
       'BreadcrumbList',
       'CollectionPage',
+    ]);
+  });
+
+  // P2.WORK.06: a video without a project has no case study to describe it.
+  it('adds a VideoObject for each video without a project', () => {
+    const graph = workGraph([
+      {
+        client: 'Demo Co',
+        file: 'demo-promo.mp4',
+        title: 'Promo',
+        description: 'A demo promo.',
+        poster: { src: '/_astro/demo.webp?w=9' },
+        durationSeconds: 80,
+        addedAt: '2026-12-29',
+      },
+    ]);
+
+    expect(graph['@graph'].at(-1)).toMatchObject({
+      '@type': 'VideoObject',
+      '@id': 'https://lejliczijad.com/work#video-demo-promo',
+      name: 'Demo Co: Promo',
+      thumbnailUrl: ['https://lejliczijad.com/_astro/demo.webp'],
+      uploadDate: '2026-12-29',
+      duration: 'PT1M20S',
+      contentUrl: 'https://lejliczijad.com/media/demo-promo.mp4',
+    });
+  });
+
+  // P2.WORK.08: the Videos section.
+  it('lists the videos of the projects in listing order, then the ones without a project', () => {
+    const video = (file: string, title = file) => ({
+      file,
+      title,
+      poster: { src: '/p.webp', width: 9, height: 16, format: 'webp' as const },
+      aspect: 'portrait' as const,
+    });
+    const listed = listVideos(
+      [
+        {
+          ...project('Old', false, 2024),
+          slug: 'old',
+          client: { name: 'Old Co' },
+          videos: [video('old.mp4')],
+        },
+        { ...project('None', true, 2026), slug: 'none', client: { name: 'None Co' } },
+        {
+          ...project('New', true, 2025),
+          slug: 'new',
+          client: { name: 'New Co' },
+          videos: [video('new-b.mp4'), video('new-a.mp4')],
+        },
+      ],
+      [
+        { ...video('z.mp4', 'Z'), client: 'Barber' },
+        { ...video('b.mp4', 'B'), client: 'Auto' },
+        { ...video('a.mp4', 'A'), client: 'Auto' },
+      ],
+    );
+    expect(listed.map(({ file, client, projectSlug }) => [file, client, projectSlug])).toEqual([
+      ['new-b.mp4', 'New Co', 'new'],
+      ['new-a.mp4', 'New Co', 'new'],
+      ['old.mp4', 'Old Co', 'old'],
+      ['a.mp4', 'Auto', undefined],
+      ['b.mp4', 'Auto', undefined],
+      ['z.mp4', 'Barber', undefined],
     ]);
   });
 

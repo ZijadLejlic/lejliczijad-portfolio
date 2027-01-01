@@ -13,22 +13,23 @@ Jedna ključna riječ = jedna stranica. Svaka stranica ima 1 primarnu i do 5 sek
 | Stranica | Status | Primarna | Sekundarne |
 |---|---|---|---|
 | `/` | postoji | `full-stack developer` | `hire freelance web app developer`, `Zijad Lejlić` |
-| `/about` | **nema stranice** (P1.ABOUT.02), rezervisano | `web developer from Bosnia and Herzegovina` | `remote web developer in CET timezone` |
+| `/about` | postoji | `web developer from Bosnia and Herzegovina` | `remote web developer in CET timezone` |
 | `/work` | postoji | `web development case studies` | `web developer portfolio`, `website case studies` |
 | `/work/avicena` | nacrt (`draft: true`, P1.WORK.09) | `dental clinic management software` | `clinic management software developer`, `patient records web app`, `dental clinic website`, `PZU Avicena` |
 | `/work/aps-aluminium` | postoji | `aluminum manufacturer website` | `PVC windows and doors company website`, `fence and gate manufacturer website`, `APS Aluminium` |
 | `/work/promax-home` | postoji | `chair manufacturer website` | `website with product catalog`, `Webflow product catalog website`, `Promax Home` |
-| `/work/karamujic-petrol` | nema stranice (P1.WORK.*), rezervisano | `gas station management software` | `fuel station management system`, `fuel stock and debt tracking software`, `Karamujić Petrol` |
-| `/work/limont` | nema stranice (P1.WORK.*), rezervisano | `sheet metal company website` | `invoicing system for small business`, `delivery note and invoice PDF generator`, `Limont` |
-| `/work/kp-bau` | nema stranice (P1.WORK.*), rezervisano | `construction company management software` | `construction company website`, `fleet and material stock tracking app`, `KP Bau` |
+| `/work/aligner` | postoji | `clear aligner website` | `clear aligner landing page`, `orthodontic landing page design`, `Avicena Aligner` |
+| `/work/karamujic-petrol` | postoji | `gas station management software` | `fuel station management system`, `fuel stock and debt tracking software`, `Karamujić Petrol` |
+| `/work/limont` | postoji | `sheet metal company website` | `invoicing system for small business`, `delivery note and invoice PDF generator`, `Limont` |
+| `/work/kp-bau` | postoji | `construction company management software` | `construction company website`, `fleet and material stock tracking app`, `KP Bau` |
 | `/work/rezervacija` | nema stranice (P1.WORK.*), rezervisano | `salon booking web app` | `salon appointment booking platform`, `web version of a mobile booking app`, `Rezervacija` |
 | `/blog` | postoji | `web development blog` | `custom web software costs`, `booking system development` |
 | `/lab` | postoji | `WebGL experiments` | `interactive WebGL demos` |
 | `/lab/face-scan-explained` | postoji | `face scan to point cloud` | `three.js point cloud shader`, `Polycam scan to WebGL` |
 | `/contact` | postoji | `book a call with Zijad Lejlić` | `web developer consultation call` |
-| `/services/*` (6) | nema stranica (P2.SRV.*), rezervisano | vidi keywords.md §3 | vidi keywords.md §3 |
+| `/services/*` (6) | web-app-development, website-development i seo postoje; ostale 3 rezervisane (P2.SRV.*) | vidi keywords.md §3 | vidi keywords.md §3 |
 
-Bez ključnih riječi: `/privacy`, `/terms`, `/404` (pravne i tehničke stranice, ne ciljaju upite).
+Bez ključnih riječi: `/privacy`, `/impressum`, `/terms`, `/404` (pravne i tehničke stranice, ne ciljaju upite).
 
 ## 3. Sudari koje je mapa našla i kako su riješeni
 
@@ -52,5 +53,5 @@ Ostaju kako jesu (odobreni copy ili već bez sudara): Home (title i description 
 ## 5. Za Zijada (odluke)
 
 - ❓ **Home:** da li ostaje `hire freelance web app developer` (prd.md §7.1)? Preporuka: da; sudar je riješen na strani usluge.
-- ❓ **About:** riječi su pretpostavka dok stranica ne postoji (P1.ABOUT.02). Potvrdi da želiš cilj "web developer from Bosnia and Herzegovina", a ne samo ime; pri pisanju stranice provjeriti u alatu da li iko to traži.
+- ❓ **About:** stranica postoji od P1.ABOUT.02, a odobreni H1 i description sadrže "web developer from Bosnia and Herzegovina". Da li iko to traži, još nije provjereno u alatu.
 - TODO(verify): sve nove riječi provjeriti u Ahrefsu ili Keyword Planneru čim bude pristupa (isto kao keywords.md §5).

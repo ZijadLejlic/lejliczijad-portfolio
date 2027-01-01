@@ -1,0 +1,235 @@
+---
+title: 'KP Bau: a website and management software for a construction company'
+heading: 'KP Bau: construction company management system'
+slug: kp-bau
+client:
+  name: KP Bau
+  country: Bosnia and Herzegovina
+  industry: Construction and bulk building materials
+type: app
+format: full
+featured: true
+order: 5
+year: 2026
+duration: 1–3 months
+role: Solo full-stack developer
+services:
+  - web-app-development
+  - website-development
+  - promo-videos
+stack:
+  - Next.js
+  - React
+  - TypeScript
+  - Tailwind CSS
+  - Supabase
+  - PostgreSQL
+  - Resend
+  - Vercel
+cardDescription: Construction site & equipment tracking
+problem: Job sites and materials were tracked on paper and in Excel and Word, and the company had no website.
+summary: 'A website that brings in inquiries, and an internal system for job sites, material stock, vehicles and reminders.'
+outcome: Customers can see services and prices and send an inquiry, and the team tracks job sites, stock and vehicles in one place.
+callQuestion: Tracking job sites and equipment by hand?
+liveUrl: https://kpbau.ba
+cover: ./cover.webp
+coverAlt: KP Bau list of open job sites on a desktop screen, with dates, status and cost, next to a truck's record open on a phone.
+thumb: ./thumb.webp
+thumbAlt: Close view of the KP Bau job site list, with work order numbers, locations and dates.
+testimonial: kp-bau-owner
+videos:
+  - file: kp-bau.mp4
+    title: 'Excavation and site preparation promo'
+    description: 'A promo video for KP Bau: excavation, hauling, leveling and compacting, their own machines, plus gravel and coal delivery. No voiceover; the on-screen text is in Bosnian.'
+    poster: ./video-kp-bau.webp
+    aspect: portrait
+    durationSeconds: 53
+    addedAt: 2026-12-29
+seo:
+  title: 'KP Bau: Construction Company Management Software'
+  description: 'Case study: I built a website and management software for KP Bau, a construction company, to track job sites, material stock, vehicles and service reminders.'
+  keywords:
+    - construction company management software
+    - construction company website
+    - fleet and material stock tracking app
+    - KP Bau
+publishedAt: 2026-12-27
+updatedAt: 2026-12-29
+draft: false
+---
+
+import ArchitectureDiagram from '@/components/case-study/ArchitectureDiagram.astro';
+import Details from '@/components/case-study/Details.astro';
+import Feature from '@/components/case-study/Feature.astro';
+import Gallery from '@/components/case-study/Gallery.astro';
+
+import Architecture from './architecture.svg';
+import calendar from './images/calendar.webp';
+import jobSite from './images/job-site.webp';
+import jobSites from './images/job-sites.webp';
+import jobSitesPhone from './images/job-sites-phone.webp';
+import stock from './images/stock.webp';
+import vehiclePhone from './images/vehicle-phone.webp';
+import vehicles from './images/vehicles.webp';
+import website from './images/website.webp';
+import websitePhone from './images/website-phone.webp';
+
+## The challenge
+
+KP Bau is a small company that does excavation and earthworks with its own machines, sells gravel, sand, crushed stone and coal, and runs a small used vehicle lot. It had no website, so none of this could be found online.
+
+Job sites and materials were tracked on paper and in Excel and Word. It was hard to see what was happening on each site and how much material was in stock.
+
+## Who uses it and how
+
+A few people use the system, each with their own role:
+
+- **The owner** has access to everything.
+- **The foreman** works with job sites, vehicles, stock and the calendar.
+- **Drivers** see vehicles, record service entries and deliveries, and check upcoming deadlines, often from a phone.
+
+On the public website, customers look at services and past work, check material and coal prices with delivery zones, browse vehicles and send an inquiry or a job application.
+
+## The solution
+
+The screens below are translated from Bosnian. Those of the internal system show invented demo data, not real clients, vehicles or amounts.
+
+<Feature
+  title="Every job site and what it earns"
+  image={{
+    src: jobSites,
+    alt: 'List of open job sites with work order number, location, dates, status, total cost and profit.',
+  }}
+>
+  Each job site keeps its machines, materials, prices and costs, so its profit is visible while the
+  work is still going on.
+</Feature>
+
+<Feature
+  title="Work orders as PDFs"
+  image={{
+    src: jobSite,
+    alt: 'Page of one job site, with buttons for a PDF with or without prices above the list of machines, their hours and amounts.',
+  }}
+  reverse
+>
+  A work order is generated from the data already in the system, with or without prices.
+</Feature>
+
+<Feature
+  title="Material stock tied to the work"
+  image={{
+    src: stock,
+    alt: 'Stock page listing gravel, sand, crushed stone and coal with the current quantity and the date of the last movement.',
+  }}
+>
+  Stock goes up with each delivery and down when a job site uses the material. Nobody has to enter
+  the same quantity twice.
+</Feature>
+
+<Feature
+  title="Vehicles and machines"
+  image={{
+    src: vehicles,
+    alt: 'Fleet page with a card for each vehicle and machine, showing the meter reading and how long the registration is valid.',
+  }}
+  reverse
+>
+  Every vehicle has a service log and a registration date. The ones that expire soon stand out.
+</Feature>
+
+<Feature
+  title="A calendar that reminds the team"
+  image={{
+    src: calendar,
+    alt: 'Month view of the calendar with job sites as bars across days, and deliveries and services as single entries.',
+  }}
+>
+  Job sites, registrations and reminders share one calendar. Deadlines and new entries arrive as
+  push notifications on the phone.
+</Feature>
+
+<Feature
+  title="A website the owner edits"
+  image={{
+    src: website,
+    alt: 'Materials page of the public KP Bau website, with photos and prices per cubic meter.',
+  }}
+  reverse
+>
+  Services, materials, coal, vehicles, projects and testimonials are managed from the same admin.
+  New inquiries land in an inbox, with an email notice.
+</Feature>
+
+<Gallery
+  label="KP Bau on a phone"
+  images={[
+    {
+      src: jobSitesPhone,
+      alt: 'Job sites on a phone, one card per site with dates, status, cost and profit.',
+      caption: 'Owner: open job sites',
+    },
+    {
+      src: vehiclePhone,
+      alt: 'Record of one truck on a phone, with meter reading, registration date and service log.',
+      caption: 'Driver: a vehicle record',
+    },
+    {
+      src: websitePhone,
+      alt: 'Home page of the public website on a phone, with buttons to call and to send an inquiry.',
+      caption: 'Customers: the public website',
+    },
+  ]}
+/>
+
+<Details>
+<Fragment slot="heading">
+
+## Architecture
+
+</Fragment>
+
+The website and the internal system are one Next.js application, written in TypeScript. Supabase provides the PostgreSQL database, sign-in and file storage. The admin can be installed on a phone as a web app. Resend sends the email notices, work orders are turned into PDFs on the server, and the application is deployed on Vercel. Website analytics do not use cookies.
+
+<ArchitectureDiagram caption="The website and the internal system share one application and one database. Dashed boxes are external services.">
+  <Architecture />
+</ArchitectureDiagram>
+
+### Enforce permissions in the database
+
+Internal rates and purchase prices are kept away from the driver role by row-level security, so the rule holds in the database and not only on the screen. One codebase for both parts keeps the system simple to maintain for a small company.
+
+### Static pages with on-demand updates
+
+The public site uses static generation and on-demand revalidation. Content updates can refresh the affected public pages without rendering every page from scratch on each visit.
+
+</Details>
+
+<Details>
+<Fragment slot="heading">
+
+## Process
+
+</Fragment>
+
+The website and its admin came first, so the owner could publish services, materials and vehicles.
+
+The internal system followed as a separate phase, with written requirements for who does what and what each role may see. Job sites came before the fleet and stock, because stock depends on what the job sites use. I also wrote automated tests that check the access rules for every role in the database.
+
+</Details>
+
+## Before and after
+
+| Before                                               | After                                                                   |
+| ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| No website                                           | A website with services, prices, projects, vehicles and an inquiry form |
+| Job sites and materials on paper and in spreadsheets | Job sites and stock in one system                                       |
+
+## Results
+
+The change shows in daily work:
+
+- All job sites are visible in one place.
+- Materials are easier to control.
+- New inquiries come in through the website.
+- There is less paper.

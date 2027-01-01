@@ -1,11 +1,15 @@
-// Home Services section data and rules (P1.HOME.06, prd.md §7.1 and §7.4): four main services and
-// two additional ones. The names match KNOWS_ABOUT in the Home JSON-LD (a test keeps them equal).
+// Home Services section data and rules (P1.HOME.06, prd.md §7.1 and §7.4): two main services and
+// four additional ones. The names match KNOWS_ABOUT in the Home JSON-LD (a test keeps them equal).
 //
-// Links: in v1 each card points at `/services#<slug>`, in v2 at `/services/<slug>` (P2.SRV.10). The
-// /services page does not exist yet, and a link to a missing page is a dead link, so cards only link
-// once the page file is in `src/pages` (`servicesPageExists()`); until then they are plain cards.
+// Links: a card points at the service's own page, `/services/<slug>`, once that service has an entry
+// in the `services` collection (P2.SRV.10), and at its card on the overview, `/services#<slug>`,
+// until then. A link to a missing page is a dead link, so without the /services page file in
+// `src/pages` (`servicesPageExists()`) the cards are plain.
 
 import type { IconName } from '@/components/ui/icons';
+import { SERVICE_TEXTS_BS } from '@/i18n/bs/services';
+import { servicePath } from '@/layouts/service';
+import { inLocale, type SiteLocale } from '@/lib/i18n';
 import { pageExists } from '@/lib/seo/llms-txt';
 
 export type ServiceSlug =
@@ -25,15 +29,18 @@ export interface HomeService {
   tier: 'main' | 'additional';
   /** Decorative; drawn by service-icons-controller.ts (P1.HOME.14). */
   icon: IconName;
+  /** Starting price in whole euros, shown on the two main cards (P5.UP.07). */
+  fromPrice?: number;
+  /** The published project shown on a main card. */
+  example?: { slug: string; label: string };
 }
 
 export const SERVICES_COPY = {
   eyebrow: 'Services',
   title: 'What I can build for you',
-  lead: 'Web apps and websites are my core work. Video and growth services come with the same direct line to me.',
-  mainLabel: 'Core service',
-  additionalLabel: 'Also offered',
-  linkLabel: 'Learn more',
+  alsoLabel: 'Also available',
+  exampleLabel: 'Example:',
+  linkLabel: 'View service details',
 } as const;
 
 export const SERVICES_PATH = '/services';
@@ -42,58 +49,91 @@ export const HOME_SERVICES: readonly HomeService[] = [
   {
     slug: 'web-app-development',
     name: 'Web application development',
-    description:
-      'Custom web apps built around how your team works, from the first sketch to launch and support.',
+    description: 'Manage orders, inventory, invoices and bookings in one place.',
     tier: 'main',
     icon: 'panels-top-left',
+    fromPrice: 3000,
+    example: { slug: 'avicena', label: 'Avicena clinic system' },
   },
   {
     slug: 'website-development',
     name: 'Website development',
-    description:
-      'Fast, accessible business websites that are easy to find and easy to update, with a CMS when you need one.',
+    description: 'Show your products and services and give customers a way to get in touch.',
     tier: 'main',
     icon: 'globe',
+    fromPrice: 1250,
+    example: { slug: 'promax-home', label: 'Promax Home website' },
   },
   {
     slug: 'promo-videos',
     name: 'Promo videos',
-    description:
-      'Short promo videos and reels that show your product or business in action, ready for your site and social channels.',
-    tier: 'main',
+    description: 'Product demos, launch videos and social media reels.',
+    tier: 'additional',
     icon: 'circle-play',
   },
   {
     slug: 'educational-videos',
     name: 'Educational videos',
-    description:
-      'Clear tutorial and training videos that help your customers and staff learn your product.',
-    tier: 'main',
+    description: 'Animated explainers, product tutorials and staff training videos.',
+    tier: 'additional',
     icon: 'graduation-cap',
   },
   {
     slug: 'seo',
     name: 'Search engine optimization',
-    description: 'Technical and content SEO so the right people find your site through search.',
+    description: 'Fix slow pages, broken redirects and indexing issues.',
     tier: 'additional',
     icon: 'search-check',
   },
   {
     slug: 'ai-integration',
     name: 'AI integration',
-    description:
-      'Practical AI features added to your existing product or workflow, where they save real work.',
+    description: 'Add document chat, text automation and smarter search to your app.',
     tier: 'additional',
     icon: 'sparkle',
   },
 ];
+
+/** `From €3,000` on a main card (P5.UP.07), `Od 3.000 €` in Bosnian. */
+export function fromPriceLabel(fromPrice: number, locale: SiteLocale = 'en'): string {
+  return inLocale(
+    locale,
+    `From €${fromPrice.toLocaleString('en-US')}`,
+    // Not toLocaleString: browsers and workerd ship without Bosnian number formats.
+    `Od ${String(fromPrice).replace(/\B(?=(\d{3})+$)/g, '.')} €`,
+  );
+}
+
+/** The offer in the language of the page; prices, icons and examples are the same in both. */
+export function homeServices(locale: SiteLocale): readonly HomeService[] {
+  if (locale === 'en') return HOME_SERVICES;
+  return HOME_SERVICES.map((service) => {
+    const { name, description, example } = SERVICE_TEXTS_BS[service.slug];
+    return {
+      ...service,
+      name,
+      description,
+      ...(service.example && {
+        example: { ...service.example, label: example ?? service.example.label },
+      }),
+    };
+  });
+}
 
 /** True once the /services page file exists (route files from `import.meta.glob`). */
 export function servicesPageExists(routeFiles: readonly string[]): boolean {
   return pageExists(SERVICES_PATH, routeFiles);
 }
 
-/** v1 anchor link on the overview page, or `null` while that page does not exist. */
-export function serviceHref(slug: ServiceSlug, linked: boolean): string | null {
-  return linked ? `${SERVICES_PATH}#${slug}` : null;
+/**
+ * The service's own page if it is published, else its anchor on the overview page, or `null` while
+ * the overview does not exist.
+ */
+export function serviceHref(
+  slug: ServiceSlug,
+  linked: boolean,
+  publishedSlugs: ReadonlySet<string>,
+): string | null {
+  if (!linked) return null;
+  return publishedSlugs.has(slug) ? servicePath(slug) : `${SERVICES_PATH}#${slug}`;
 }

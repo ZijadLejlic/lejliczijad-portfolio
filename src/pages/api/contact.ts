@@ -7,7 +7,7 @@ import { CONTACT_ACTION, handleContact } from '@/server/contact';
 import { envString, MIN_SALT_LENGTH } from '@/server/env';
 import { withErrorBoundary } from '@/server/errors';
 import { allowedOrigins } from '@/server/http';
-import { isRateLimiter } from '@/server/ratelimit';
+import { isCounterStore, isRateLimiter } from '@/server/ratelimit';
 
 // Rendered by the Worker on every request, unlike the rest of the site (tech.md §4).
 export const prerender = false;
@@ -24,13 +24,11 @@ export const ALL: APIRoute = ({ request, locals }) =>
         hostnames: origins.map((origin) => new URL(origin).hostname),
         allowTestSecret: !isProduction,
       },
-      // Bindings from wrangler.jsonc (production and preview each have their own). A missing one is
+      // Bindings from cloudflare.config.ts (production and preview each have their own). A missing one is
       // a deploy mistake and answers 503 instead of letting traffic through unlimited.
       rateLimit: {
         perMinute: isRateLimiter(env.RL_FORMS) ? env.RL_FORMS : undefined,
-        // The daily KV counter is ready but off until Zijad creates the RL_DAILY namespaces
-        // (P1.CONT.14); then this becomes `isCounterStore(env.RL_DAILY) ? env.RL_DAILY : undefined`.
-        daily: 'disabled',
+        daily: isCounterStore(env.RL_DAILY) ? env.RL_DAILY : undefined,
         salt: envString(env, 'IP_HASH_SALT', MIN_SALT_LENGTH),
       },
       // A missing key or address answers 503 ('misconfigured') instead of crashing the route.

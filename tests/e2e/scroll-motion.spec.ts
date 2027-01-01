@@ -43,14 +43,14 @@ test.describe('scroll motion with motion allowed', () => {
     expect(await aboveFoldStates(page)).not.toContain('pending');
 
     // Split into words while it waits; the heading keeps its accessible name.
-    await expect(info).toHaveAttribute('aria-label', 'Other ways to reach me');
+    await expect(info).toHaveAttribute('aria-label', 'Contact details');
 
     await info.scrollIntoViewIfNeeded();
     await expect(info).toHaveAttribute(STATE, 'done', { timeout: 3000 });
     // Plain text again, with no inline styles or aria-label stand-in left behind.
     await expect(info).not.toHaveAttribute('aria-label', /./);
     expect(await info.evaluate((element) => element.children.length)).toBe(0);
-    await expect(info).toHaveText('Other ways to reach me');
+    await expect(info).toHaveText('Contact details');
 
     const grid = page.locator('.contact-info');
     await expect(grid).toHaveAttribute(STATE, 'done', { timeout: 3000 });
@@ -60,14 +60,57 @@ test.describe('scroll motion with motion allowed', () => {
     expect(styles.every((style) => style === '')).toBe(true);
   });
 
+  test('finishes a skipped entrance without waiting for the stagger', async ({ page }) => {
+    await page.goto(withFxOff('/contact'));
+    const info = page.locator('#contact-info-title');
+    await expect(info).toHaveAttribute(STATE, 'pending');
+    const result = await info.evaluate(async (heading, state) => {
+      heading.scrollIntoView({ block: 'center', behavior: 'instant' });
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
+      return [heading.getAttribute(state), heading.children.length];
+    }, STATE);
+    expect(result).toEqual(['done', 0]);
+  });
+
+  test('plays the whole reveal when the visitor scrolls normally', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'mouse wheel');
+    await page.goto(withFxOff('/contact'));
+    const info = page.locator('#contact-info-title');
+    await expect(info).toHaveAttribute(STATE, 'pending');
+    // From the first visible change to the end: a cut reveal is much shorter than its 0.32 s.
+    const duration = info.evaluate(
+      (heading, state) =>
+        new Promise<number>((resolve) => {
+          let start = 0;
+          const tick = (now: number): void => {
+            const word = heading.firstElementChild;
+            if (!start && word && Number(getComputedStyle(word).opacity) > 0) start = now;
+            if (heading.getAttribute(state) === 'done') resolve(start ? now - start : 0);
+            else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }),
+      STATE,
+    );
+    await page.mouse.move(640, 400);
+    for (let step = 0; step < 60; step += 1) {
+      if ((await info.getAttribute(STATE)) === 'done') break;
+      await page.mouse.wheel(0, 100);
+      await page.waitForTimeout(50);
+    }
+    expect(await duration).toBeGreaterThan(250);
+  });
+
   test('reveals on the next page after a client-side navigation', async ({ page }) => {
     await page.goto(withFxOff('/contact'));
     await expect(page.locator('#contact-info-title')).toHaveAttribute(STATE, 'pending');
 
     await page.locator('.site-header a[href="/"]').first().click();
     await expect(page).toHaveURL(/\/$|\/\?/);
-    // On Home the header CTA hides next to the hero (P1.LAY.12), so take the visible one.
-    await page.locator('a[href="/contact"]:visible').first().click();
+    // The call buttons also point to /contact, but they open the calendar.
+    await page.locator('a[href="/contact"]:not([data-cal-embed]):visible').first().click();
     await expect(page).toHaveURL(/\/contact/);
 
     const info = page.locator('#contact-info-title');

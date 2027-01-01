@@ -6,9 +6,9 @@ import { KEYWORD_MAP } from '@/data/keyword-map';
 const MAX_SECONDARY = 5;
 const normalize = (keyword: string) => keyword.trim().toLowerCase();
 
-/** `seo.keywords` of a project, read from its front matter without a YAML dependency. */
-function projectKeywords(slug: string): string[] {
-  const source = readFileSync(`src/content/projects/${slug}/index.mdx`, 'utf8');
+/** `seo.keywords` of an entry, read from its front matter without a YAML dependency. */
+function entryKeywords(file: string): string[] {
+  const source = readFileSync(file, 'utf8');
   const block = /^ {2}keywords:\n((?: {4}- .+\n)+)/m.exec(source)?.[1] ?? '';
   return block
     .split('\n')
@@ -42,7 +42,18 @@ describe('keyword map', () => {
       (entry) => entry.kind === 'case-study' && !entry.reserved,
     )) {
       const slug = page.path.replace('/work/', '');
-      expect(projectKeywords(slug).map(normalize).sort()).toEqual(
+      expect(entryKeywords(`src/content/projects/${slug}/index.mdx`).map(normalize).sort()).toEqual(
+        [page.primary, ...page.secondary].map(normalize).sort(),
+      );
+    }
+  });
+
+  it('matches the seo.keywords of each service page', () => {
+    const pages = KEYWORD_MAP.filter((entry) => entry.kind === 'service' && !entry.reserved);
+    expect(pages.length).toBeGreaterThan(0);
+    for (const page of pages) {
+      const slug = page.path.replace('/services/', '');
+      expect(entryKeywords(`src/content/services/${slug}.mdx`).map(normalize).sort()).toEqual(
         [page.primary, ...page.secondary].map(normalize).sort(),
       );
     }

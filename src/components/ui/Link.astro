@@ -9,9 +9,17 @@ import type { HTMLAttributes } from 'astro/types';
 
 import { site } from '@/data/site';
 import { fxShieldAttributes, type ShieldTone } from '@/lib/fx-shield';
+import { pageLocale } from '@/lib/i18n';
 
 import Icon from './Icon.astro';
-import { classifyHref, linkClasses, linkPrefetch, mergeRel, type LinkVariant } from './link';
+import {
+  classifyHref,
+  linkClasses,
+  linkPrefetch,
+  mergeRel,
+  newTabHint,
+  type LinkVariant,
+} from './link';
 import type { PrefetchStrategy } from '@/lib/view-transitions';
 import '@/styles/link.css';
 
@@ -40,7 +48,7 @@ const {
   variant = 'inline',
   external: externalOverride,
   newTab: newTabOverride,
-  newTabLabel = '(opens in a new tab)',
+  newTabLabel = newTabHint(pageLocale(Astro.url.pathname)),
   prefetch = 'hover',
   shield,
   class: className,

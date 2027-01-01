@@ -100,7 +100,7 @@ test('leaves the glyphs behind on a page without an anchor', async ({ page }) =>
   });
   await page.getByRole('main').getByRole('link', { name: 'Back to home' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    'One developer. The whole product.',
+    'Custom software for businesses that outgrew spreadsheets.',
   );
   await expect(page.locator(ANCHOR)).toHaveCount(0);
   await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'running');

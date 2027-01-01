@@ -1,6 +1,6 @@
-# Worker runtime variables for local `wrangler dev` (tech.md §9.7). Copy to `.dev.vars`:
+# Worker runtime variables for local `pnpm dev` and `pnpm preview` (tech.md §9.7). Copy to `.dev.vars`:
 #   cp .dev.vars.example .dev.vars
-# `.dev.vars` is gitignored. Production values are set by Zijad with `wrangler secret put <NAME>`;
+# `.dev.vars` is gitignored. Production values are set by Zijad with `wrangler secret put <NAME> --name lejliczijad`;
 # never commit a real value and never paste one into this file.
 
 # Cloudflare's test secret that always passes siteverify (pairs with the test sitekey in .env).
@@ -17,6 +17,10 @@ LEAD_TOKEN_SECRET=
 #   openssl rand -base64 32
 IP_HASH_SALT=
 
-# Plain Worker vars (not secret). In production they come from wrangler.jsonc `vars`.
+# Price list of the calculator as one line of JSON (ADR-025). These numbers are made up; the real list
+# is private (content/intake/pricing.json).
+ESTIMATE_PRICING='{"rate":[10,20],"priceStep":100,"minPrice":300,"hoursPerWeek":[10,20],"fastTrack":{"priceMultiplier":2,"weeksMultiplier":0.5},"scoping":{"threshold":20000,"fromPrice":9999},"baseHours":{"landing":[40,60],"business":[100,200],"cms":[200,300],"shop":[300,400],"web-app":[400,500],"complex-app":[500,600],"promo-video":[20,30],"edu-video":[10,20]},"includedPages":{"business":5,"cms":8},"extraPageHours":[10,20],"includedRoles":3,"extraRoleHours":[30,40],"videoSeries":{"minVideos":4,"discount":0.5},"featureHours":{"auth":[1,2],"payments":[3,4],"booking":[5,6],"admin":[7,8],"ai":[9,10],"seo":[11,12],"migration":[13,14]},"integrationHours":[10,20],"contentPageHours":[6,8],"customDesignShare":0.5,"extraLanguageShare":0.3}'
+
+# Plain Worker vars (not secret). In production they come from cloudflare.config.ts.
 CONTACT_TO=support@lejliczijad.com
 MAIL_FROM="Zijad Lejlić <support@lejliczijad.com>"

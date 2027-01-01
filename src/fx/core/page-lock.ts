@@ -86,18 +86,28 @@ export function shrinkToScreen(vertexShader: string): string {
   return `${vertexShader.slice(0, end)}  gl_Position.y /= ${(1 + 2 * PAGE_LOCK_MARGIN).toFixed(4)};\n}`;
 }
 
+const shrunk = new WeakSet<ShaderMaterial>();
+
+/** Adds the margin to the materials of one object; a material that already has it stays as it is. */
+export function drawObjectPastScreen(root: Object3D): void {
+  root.traverse((object) => {
+    const { material } = object as Partial<Mesh>;
+    if (!(material instanceof ShaderMaterial)) return;
+    // The camera only knows the screen.
+    object.frustumCulled = false;
+    if (shrunk.has(material)) return;
+    shrunk.add(material);
+    material.vertexShader = shrinkToScreen(material.vertexShader);
+  });
+}
+
 /**
  * Every effect places itself on a canvas as large as the screen. This keeps that true on the taller
- * canvas of a touch screen, for whatever is added to the scene from now on.
+ * canvas of a touch screen, for whatever is added to the scene from now on. A material that is put
+ * on an object later needs drawObjectPastScreen() before it compiles.
  */
 export function drawPastScreen(scene: Scene): void {
   scene.addEventListener('childadded', ({ child }: { child: Object3D }) => {
-    child.traverse((object) => {
-      const { material } = object as Partial<Mesh>;
-      if (!(material instanceof ShaderMaterial)) return;
-      material.vertexShader = shrinkToScreen(material.vertexShader);
-      // The camera only knows the screen.
-      object.frustumCulled = false;
-    });
+    drawObjectPastScreen(child);
   });
 }

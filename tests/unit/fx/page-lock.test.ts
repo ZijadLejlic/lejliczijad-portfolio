@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { FX_PAGE_LOCK_ATTRIBUTE } from '@/components/layout/fx-canvas';
 import {
   attachPageLock,
+  drawObjectPastScreen,
   drawPastScreen,
   PAGE_LOCK_MARGIN,
   shrinkToScreen,
@@ -108,5 +109,14 @@ describe('drawPastScreen', () => {
       expect(mesh.material.vertexShader).toBe(shrinkToScreen(vertexShader));
       expect(mesh.frustumCulled).toBe(false);
     }
+  });
+
+  it('does it once, also for a material that compiles before it is in the scene', () => {
+    const scene = new Scene();
+    drawPastScreen(scene);
+    const mesh = new Mesh(undefined, new ShaderMaterial({ vertexShader }));
+    drawObjectPastScreen(mesh);
+    scene.add(mesh);
+    expect(mesh.material.vertexShader).toBe(shrinkToScreen(vertexShader));
   });
 });

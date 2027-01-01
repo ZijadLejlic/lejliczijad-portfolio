@@ -1,5 +1,6 @@
 ---
-// Cal.com facade (P1.CONT.02, prd.md §7.10): the dialog the call cards on /contact open. It holds
+// Cal.com facade (P1.CONT.02, prd.md §7.10): the dialog that the call cards on /contact and every
+// "Book a call" button open (P5.UP.03). BaseLayout renders it once on every page. It holds
 // no iframe until a click (cal-embed-controller.ts creates it), so nothing is requested from Cal.com
 // before the visitor asks for it (NFR-08). The "open on Cal.com" link is the fallback for a booking
 // page that does not load in the frame, and for visitors who prefer the full page.
@@ -7,20 +8,24 @@ import Button from '@/components/ui/Button.astro';
 import Icon from '@/components/ui/Icon.astro';
 import Modal from '@/components/ui/Modal.astro';
 import { site } from '@/data/site';
+import { pageLocale } from '@/lib/i18n';
 
-import { CAL_EMBED, CAL_EMBED_FALLBACK_ATTR, CAL_EMBED_SLOT_ATTR } from './cal-embed';
+import { CAL_EMBED_FALLBACK_ATTR, CAL_EMBED_SLOT_ATTR, calEmbedCopy } from './cal-embed';
+
+const copy = calEmbedCopy(pageLocale(Astro.url.pathname));
 ---
 
 <Modal
-  id={CAL_EMBED.modalId}
-  title={CAL_EMBED.title}
-  description={CAL_EMBED.description}
+  class="cal-embed"
+  id={copy.modalId}
+  title={copy.title}
+  description={copy.description}
   size="lg"
-  closeLabel={CAL_EMBED.closeLabel}
+  closeLabel={copy.closeLabel}
 >
   <div class="cal-embed__stage" {...{ [CAL_EMBED_SLOT_ATTR]: '' }}>
     <p class="cal-embed__loading" aria-hidden="true">
-      {CAL_EMBED.loading}
+      {copy.loading}
     </p>
   </div>
   <Button
@@ -31,7 +36,7 @@ import { CAL_EMBED, CAL_EMBED_FALLBACK_ATTR, CAL_EMBED_SLOT_ATTR } from './cal-e
     data-cursor="open"
     {...{ [CAL_EMBED_FALLBACK_ATTR]: '' }}
   >
-    {CAL_EMBED.fallbackLabel}
+    {copy.fallbackLabel}
     <Icon slot="icon-end" name="arrow-up-right" />
   </Button>
 </Modal>
@@ -44,10 +49,24 @@ import { CAL_EMBED, CAL_EMBED_FALLBACK_ATTR, CAL_EMBED_SLOT_ATTR } from './cal-e
 
 <style is:global>
   /* The iframe is created by script, so these rules are global (and prefixed). */
+
+  /* The calendar scrolls inside its frame, so the dialog around it must not scroll too: the panel
+     takes a fixed height and the stage gets whatever the header and footer leave. */
+  .cal-embed .modal__panel {
+    block-size: 56rem;
+  }
+
+  .cal-embed .modal__body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
   .cal-embed__stage {
     position: relative;
+    flex: 1 1 auto;
     min-inline-size: 0;
-    block-size: clamp(28rem, 72svh, 44rem);
+    min-block-size: 0;
     overflow: hidden;
     background-color: var(--color-surface-2);
     border-radius: var(--radius-md);

@@ -25,6 +25,7 @@ Preuzeto i provjereno: **2026-11-26** (licenca u ZIP-u: `License/FFL.txt`, "ITF 
 - **Posljedica za repo:** ITF fajlovi se ne commituju ([ADR-017](adr/017-fonts-fetched-not-committed.md)). `pnpm install` ih preuzima iz Fontshare ZIP-ova i provjerava puni SHA-256 (`scripts/fonts/fetch.ts`, gdje su i puni hashevi). Javni repo dobija historiju bez njih (P1.ENV.20).
 
 - **OG slike (P1.SEO.03):** TTF fajlovi se čitaju samo pri buildu i nikad ne idu u `dist/`; na sajt idu samo PNG slike napravljene fontom, što FFL §01 izričito dozvoljava ("Digital Images", "images"), i nisu Derivative Work (definicije u licenci). TTF fajlovi iz ZIP-a su originalni, bez konverzije.
+- **PDF vodiča (P2.LEAD.02):** FFL §03 izričito dozvoljava ugradnju fonta u PDF i distribuciju takvog PDF-a bez ograničenja broja primalaca, uz uslov da se font ne može izvući ni koristiti odvojeno. Chromium u PDF ugrađuje samo korištene glifove; fajlovi fontova se ne mijenjaju i ne šalju.
 
 ### SIL OFL 1.1 (JetBrains Mono)
 - Dozvoljeno korištenje, izmjena (uključujući subset) i redistribucija, uz tekst licence uz fajl (`src/assets/fonts/JetBrainsMono-OFL.txt`).
@@ -64,7 +65,7 @@ MPL-2.0 je izuzetak od liste u AGENTS.md §11, dozvoljen samo za build-time alat
 
 | Gdje | Ikona | Izvor | Licenca | Izmijenjena? |
 |---|---|---|---|---|
-| `src/components/ui/icons.ts` (set za `Icon.astro`, P1.DS.13; koristi ga i `Link.astro`) | Lucide `arrow-down`, `arrow-left`, `arrow-right`, `arrow-up-right`, `calendar`, `check`, `chevron-down`, `chevron-left`, `chevron-right`, `circle-alert`, `circle-play`, `clock`, `globe`, `graduation-cap`, `mail`, `map-pin`, `menu`, `panels-top-left`, `play`, `search-check`, `sparkle`, `x` | [lucide.dev](https://lucide.dev/icons), `lucide-static` 1.83.0 (djeca SVG elementa, prepisana kao podaci) | ISC, Copyright (c) 2026 Lucide Icons and Contributors (dio ikona izveden iz Feathera, MIT) | Ne (oblici su isti; `circle-alert` ima dvije `line` linije prepisane kao `path` istog oblika; komponenta dodaje samo `class`, `aria-*`, `focusable`, `data-icon`) |
+| `src/components/ui/icons.ts` (set za `Icon.astro`, P1.DS.13; koristi ga i `Link.astro`) | Lucide `arrow-down`, `arrow-left`, `arrow-right`, `arrow-up-right`, `calendar`, `check`, `chevron-down`, `chevron-left`, `chevron-right`, `circle-alert`, `circle-play`, `clock`, `globe`, `graduation-cap`, `mail`, `map-pin`, `maximize-2`, `menu`, `panels-top-left`, `play`, `search-check`, `sparkle`, `x` | [lucide.dev](https://lucide.dev/icons), `lucide-static` 1.83.0 (djeca SVG elementa, prepisana kao podaci) | ISC, Copyright (c) 2026 Lucide Icons and Contributors (dio ikona izveden iz Feathera, MIT) | Ne (oblici su isti; `circle-alert` ima dvije `line` linije prepisane kao `path` istog oblika; komponenta dodaje samo `class`, `aria-*`, `focusable`, `data-icon`) |
 
 Provjereno: **2026-11-28** (šest ikona usluga za P1.HOME.14 dodano 2026-12-24 iz iste verzije). ISC i MIT dozvoljavaju upotrebu i izmjenu uz očuvanje napomene o licenci; napomena je u komentaru na vrhu `icons.ts`. Npm paket se ne koristi (Zijadova odluka 2026-11-28); nova ikona se kopira s lucide.dev i dodaje u ovu listu.
 

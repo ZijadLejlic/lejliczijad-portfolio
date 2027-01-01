@@ -44,6 +44,7 @@
   font-weight: var(--weight-medium);
   line-height: var(--leading-h3);
   color: var(--color-text);
+  word-spacing: var(--word-spacing-h3);
   cursor: pointer;
   list-style: none;
 }

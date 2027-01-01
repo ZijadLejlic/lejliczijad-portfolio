@@ -144,6 +144,27 @@ export function relatedPosts<T extends RelatedCandidate>(
     .slice(0, max);
 }
 
+/** Site paths a post links to in its MDX body, without the query or the fragment. */
+export function linkedPaths(body: string): Set<string> {
+  return new Set([...body.matchAll(/\]\((\/[^)\s?#]*)/g)].map((match) => match[1] ?? ''));
+}
+
+/**
+ * Newest posts whose body links to `path`, a case study or a service page (P2.SEO.04). The article's
+ * own links decide, so the link back appears by itself when the post is published.
+ */
+export function articlesLinkingTo<T extends { publishedAt: Date }>(
+  entries: readonly { data: T; body?: string | undefined }[],
+  path: string,
+  max: number = RELATED_POSTS_MAX,
+): (T & { minutes: number })[] {
+  return entries
+    .filter((entry) => linkedPaths(entry.body ?? '').has(path))
+    .map((entry) => ({ ...entry.data, minutes: readingMinutes(entry.body ?? '') }))
+    .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime())
+    .slice(0, max);
+}
+
 // --- Copy ------------------------------------------------------------------------------------
 
 export const POST_COPY = {
@@ -156,11 +177,12 @@ export const POST_COPY = {
     button: 'Book a call',
     href: '/contact',
   },
-  // Hidden until /guide/web-app-cost exists. Zijad approves the copy before it ships (P2.LEAD).
+  // Hidden until /guide/web-app-cost exists. It shows on every article, so it cannot say that the
+  // article is about costs.
   leadMagnet: {
     eyebrow: 'Free guide',
     title: 'How Much Does a Custom Web App Cost in 2027?',
-    text: 'The guide behind this article, as a PDF you can keep.',
+    text: 'Planning a web app? See what it costs and what moves the price, in a free PDF.',
     button: 'Get the guide',
     href: LEAD_MAGNET_PATH,
   },

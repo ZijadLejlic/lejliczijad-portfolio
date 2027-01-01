@@ -2,10 +2,12 @@
 // JSON-LD graph and the link rule. Kept out of the .astro files so unit tests cover them.
 
 import type { BreadcrumbItem } from '@/components/layout/breadcrumbs';
-import { SERVICES_PATH } from '@/components/sections/services';
+import { SERVICES_PATH, type ServiceSlug } from '@/components/sections/services';
 import { site } from '@/data/site';
 import { assertMeta, type PageMeta } from '@/layouts/lab';
+import { SERVICES_INDEX_META_BS } from '@/i18n/bs/services';
 import { servicePath } from '@/layouts/service';
+import { inLocale, localePath, type SiteLocale } from '@/lib/i18n';
 import {
   breadcrumbList,
   createGraph,
@@ -17,28 +19,49 @@ import {
 
 export { SERVICES_PATH };
 
-export const SERVICES_BREADCRUMBS: readonly BreadcrumbItem[] = [
-  { name: 'Services', path: SERVICES_PATH },
-];
+export const SERVICES_BREADCRUMBS: readonly BreadcrumbItem[] = servicesBreadcrumbs('en');
+
+export function servicesBreadcrumbs(locale: SiteLocale): BreadcrumbItem[] {
+  return [
+    { name: inLocale(locale, 'Services', 'Usluge'), path: localePath(SERVICES_PATH, locale) },
+  ];
+}
 
 export const SERVICES_INDEX_COPY = {
-  eyebrow: 'What I do',
   title: 'Services',
-  lead: 'Web apps and websites are my core work. Video, SEO and AI integration come with the same direct line to me: one person who plans, builds and answers your messages.',
-  listLabel: 'All services',
-  coreTitle: 'Core services',
-  additionalTitle: 'Also offered',
+  lead: 'I build custom software for your team and public websites for your customers. I can also help with video, technical SEO and AI features.',
   linkLabel: 'See what is included',
 } as const;
 
 export const SERVICES_INDEX_META: PageMeta = assertMeta(
   {
-    title: `Web, Video, SEO and AI Services — ${site.name}`,
+    title: `Web App and Website Development — ${site.name}`,
     description:
-      'Custom web apps, business websites, promo and educational videos, SEO and AI integration from one freelance developer, Zijad Lejlić. See what is included.',
+      'Custom web application and website development by Zijad Lejlić, plus promo and educational videos, technical SEO and AI integration for businesses.',
   },
   'SERVICES_INDEX_META',
 );
+
+export function servicesIndexMeta(locale: SiteLocale): PageMeta {
+  return inLocale(
+    locale,
+    SERVICES_INDEX_META,
+    assertMeta(SERVICES_INDEX_META_BS, 'SERVICES_INDEX_META_BS'),
+  );
+}
+
+// What each service includes on the overview; Home only introduces the offer. The project shown
+// with a main service comes from HOME_SERVICES, so both pages show the same one.
+export const SERVICE_OVERVIEWS: Record<ServiceSlug, string> = {
+  'web-app-development':
+    'I build internal business systems and customer-facing apps with user accounts, shared records and PDF exports.',
+  'website-development':
+    'I design and develop responsive landing pages and multi-page sites, including catalogs and inquiry forms.',
+  'promo-videos': 'Short videos for campaigns and product launches, with motion graphics.',
+  'educational-videos': 'A process or product explained with animation, captions or narration.',
+  seo: 'Fixes for duplicate URLs, slow images, structured data and redirects.',
+  'ai-integration': 'Chat over your documents or text drafting inside a web app.',
+};
 
 /**
  * Path of a service's own page, or `null` while it has none. The detail pages arrive one by one
@@ -52,16 +75,17 @@ export function serviceDetailHref(
   return publishedSlugs.has(slug) ? servicePath(slug) : null;
 }
 
-export function servicesIndexGraph(): JsonLdGraph {
+export function servicesIndexGraph(locale: SiteLocale = 'en'): JsonLdGraph {
+  const meta = servicesIndexMeta(locale);
   return createGraph([
     webSite(),
     person(),
-    breadcrumbList(SERVICES_BREADCRUMBS),
+    breadcrumbList(servicesBreadcrumbs(locale)),
     webPage({
       type: 'CollectionPage',
-      path: SERVICES_PATH,
-      name: SERVICES_INDEX_META.title,
-      description: SERVICES_INDEX_META.description,
+      path: localePath(SERVICES_PATH, locale),
+      name: meta.title,
+      description: meta.description,
       breadcrumb: true,
     }),
   ]);

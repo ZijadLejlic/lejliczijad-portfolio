@@ -43,6 +43,38 @@ src/content/projects/example-bakery/
 └─ home-mobile.webp
 ```
 
+## 3a. Pripremi video (ako postoji)
+
+Videi stoje na samom sajtu, ne na YouTubeu ([ADR-029](adr/029-self-hosted-video.md)). Original ostaje kod tebe.
+
+1. Kompresuj ga (treba `ffmpeg`). Treći argument je sekunda za poster:
+
+   ```bash
+   bash scripts/video/compress.sh ~/Desktop/original.mp4 example-bakery 12
+   ```
+
+   Rezultat je `public/video/example-bakery.mp4` (mora biti manji od 25 MiB) i `.output/video/example-bakery.png`.
+2. Poster pretvori u WebP (do ~100 KB) i stavi ga u folder projekta.
+3. Kad neko govori, dodaj engleske titlove: `public/video/example-bakery.en.vtt`.
+4. U frontmatter dodaj:
+
+   ```yaml
+   videos:
+     - file: example-bakery.mp4
+       title: Example Bakery promo
+       description: A short promo for the order form. No voiceover; the on-screen text is in Bosnian.
+       poster: ./video-example-bakery.webp
+       aspect: portrait
+       durationSeconds: 45
+       addedAt: 2026-12-29
+   ```
+
+   Uz titlove dodaj i `subtitles: example-bakery.en.vtt`.
+
+Video bez projekta ide u `src/content/videos/<id>.json` (poster pored njega) s istim poljima, uz `id` i `client`; vidi se samo na `/work`.
+
+Prije objave pogledaj cijeli video: bez ličnih podataka krajnjih korisnika (AGENTS.md §7).
+
 ## 4. Napiši frontmatter
 
 `src/content/projects/example-bakery/index.mdx`:
@@ -85,9 +117,11 @@ Polja koja nisu očigledna:
 
 | Polje | Pravilo |
 |---|---|
-| `type` | `app`, `website` ili `video`; `video` traži `youtubeId` |
+| `type` | `app`, `website` ili `video`; `video` traži `videos` ili `youtubeId` |
+| `videos` | videi na samom sajtu (korak 3a); opciono |
 | `featured`, `order` | redoslijed na `/work`: prvo `featured`, pa novija `year`, pa manji `order`, pa naslov |
 | `services` | samo `web-app-development`, `website-development`, `promo-videos`, `educational-videos`, `seo`, `ai-integration` |
+| `problem` | ≤ 200 znakova; obavezno za `full` (Problem u sažetku na vrhu, uz `summary` i `outcome`) |
 | `summary` | ≤ 160 znakova |
 | `seo.title` / `seo.description` | ≤ 60 / 140–160 znakova |
 | `year` | ne smije biti poslije godine `publishedAt` |
@@ -137,9 +171,11 @@ Example Bakery takes cake orders by phone and needed a way to get them in writin
 7. `## Results`
 8. `## Video walkthrough` (opciono)
 
+`Architecture` i `Process` idu u `<Details>` (otvaraju se na klik), a naslov u `<Fragment slot="heading">`; bez toga pada unit test.
+
 Hero, summary, testimonijal i „Next project“ pravi layout iz frontmattera; ne piši ih u tijelu.
 
-Komponente: `Feature`, `Gallery`, `ArchitectureDiagram` ([vodič za dijagrame](design/architecture-diagrams.md)), `BeforeAfter`, `Metric`, `VideoWalkthrough`. Gotov primjer sa svim sekcijama: [`tests/fixtures/case-study/full/body.mdx`](../tests/fixtures/case-study/full/body.mdx) (kopiraj strukturu, ne demo sadržaj). Props: tech.md §5.4.
+Komponente: `Feature`, `Gallery`, `ArchitectureDiagram` ([vodič za dijagrame](design/architecture-diagrams.md)), `BeforeAfter`, `Details`, `Metric`, `VideoWalkthrough`. Gotov primjer sa svim sekcijama: [`tests/fixtures/case-study/full/body.mdx`](../tests/fixtures/case-study/full/body.mdx) (kopiraj strukturu, ne demo sadržaj). Props: tech.md §5.4.
 
 ## 6. Testimonijal i logo (ako postoje)
 

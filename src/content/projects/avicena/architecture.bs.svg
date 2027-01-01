@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 430" role="img" aria-labelledby="avicena-arch-bs-title avicena-arch-bs-desc">
+  <title id="avicena-arch-bs-title">Arhitektura sistema Avicena</title>
+  <desc id="avicena-arch-bs-desc">Pacijenti otvaraju javnu web stranicu, a zaposleni interni sistem. Oboje su dijelovi jedne Next.js aplikacije. Web stranica čita cjenovnik iz PostgreSQL baze na Supabaseu i šalje poruke iz kontakt obrasca preko Resenda. Interni sistem koristi istu bazu, koja za svaki red provjerava ulogu, zajedno sa Supabase prijavom i privatnim prostorom za rendgenske snimke.</desc>
+  <defs>
+    <marker id="avicena-arch-bs-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path class="arch-arrowhead" d="M0 0L10 5L0 10z" />
+    </marker>
+  </defs>
+
+  <rect class="arch-group" x="190" y="30" width="200" height="330" rx="16" />
+  <text class="arch-group-label" x="208" y="60">Next.js app</text>
+  <rect class="arch-group" x="440" y="120" width="195" height="300" rx="16" />
+  <text class="arch-group-label" x="458" y="150">Supabase</text>
+
+  <path class="arch-edge" d="M140 125H205" marker-end="url(#avicena-arch-bs-arrow)" />
+  <path class="arch-edge" d="M140 285H205" marker-end="url(#avicena-arch-bs-arrow)" />
+  <path class="arch-edge" d="M375 105H410V60H455" marker-end="url(#avicena-arch-bs-arrow)" />
+  <path class="arch-edge" d="M375 145H420V190H455" marker-end="url(#avicena-arch-bs-arrow)" />
+  <path class="arch-edge" d="M375 265H405V215H455" marker-end="url(#avicena-arch-bs-arrow)" />
+  <path class="arch-edge" d="M375 285H455" marker-end="url(#avicena-arch-bs-arrow)" />
+  <path class="arch-edge" d="M375 305H405V365H455" marker-end="url(#avicena-arch-bs-arrow)" />
+
+  <rect class="arch-node" x="10" y="85" width="130" height="80" rx="10" />
+  <text class="arch-label" x="75" y="121" text-anchor="middle">Pacijenti</text>
+  <text class="arch-sublabel" x="75" y="143" text-anchor="middle">Browser</text>
+
+  <rect class="arch-node" x="10" y="245" width="130" height="80" rx="10" />
+  <text class="arch-label" x="75" y="281" text-anchor="middle">Zaposleni</text>
+  <text class="arch-sublabel" x="75" y="303" text-anchor="middle">Četiri uloge</text>
+
+  <rect class="arch-node arch-node--accent" x="205" y="80" width="170" height="90" rx="10" />
+  <text class="arch-label" x="290" y="121" text-anchor="middle">Web stranica</text>
+  <text class="arch-sublabel" x="290" y="143" text-anchor="middle">Bosanski, engleski</text>
+
+  <rect class="arch-node arch-node--accent" x="205" y="240" width="170" height="90" rx="10" />
+  <text class="arch-label" x="290" y="281" text-anchor="middle">Interni sistem</text>
+  <text class="arch-sublabel" x="290" y="303" text-anchor="middle">Ekrani i PDF</text>
+
+  <rect class="arch-node arch-node--external" x="455" y="25" width="165" height="70" rx="10" />
+  <text class="arch-label" x="537" y="56" text-anchor="middle">Resend</text>
+  <text class="arch-sublabel" x="537" y="78" text-anchor="middle">Kontakt poruke</text>
+
+  <rect class="arch-node arch-node--external" x="455" y="165" width="165" height="70" rx="10" />
+  <text class="arch-label" x="537" y="196" text-anchor="middle">PostgreSQL</text>
+  <text class="arch-sublabel" x="537" y="218" text-anchor="middle">Pristup po ulozi</text>
+
+  <rect class="arch-node arch-node--external" x="455" y="250" width="165" height="70" rx="10" />
+  <text class="arch-label" x="537" y="281" text-anchor="middle">Prijava</text>
+  <text class="arch-sublabel" x="537" y="303" text-anchor="middle">Računi zaposlenih</text>
+
+  <rect class="arch-node arch-node--external" x="455" y="335" width="165" height="70" rx="10" />
+  <text class="arch-label" x="537" y="366" text-anchor="middle">Fajlovi</text>
+  <text class="arch-sublabel" x="537" y="388" text-anchor="middle">Privatni snimci</text>
+</svg>

@@ -72,12 +72,16 @@ describe('availabilityLabel', () => {
 
 // Files that cannot import site.ts must repeat its values; these tests stop them drifting apart.
 describe('config files stay in sync with site.ts', () => {
-  it('wrangler.jsonc vars (production and previews)', () => {
-    const wrangler = read('../../../wrangler.jsonc');
-    const contactTo = [...wrangler.matchAll(/"CONTACT_TO":\s*"([^"]*)"/g)].map((m) => m[1]);
-    const mailFrom = [...wrangler.matchAll(/"MAIL_FROM":\s*"([^"]*)"/g)].map((m) => m[1]);
-    expect(contactTo).toEqual([site.email, site.email]);
-    expect(mailFrom).toEqual([MAIL_FROM, MAIL_FROM]);
+  it('cloudflare.config.ts vars', () => {
+    const config = read('../../../cloudflare.config.ts');
+    const contactTo = [...config.matchAll(/CONTACT_TO: bindings\.text\('([^']*)'\)/g)].map(
+      (m) => m[1],
+    );
+    const mailFrom = [...config.matchAll(/MAIL_FROM: bindings\.text\('([^']*)'\)/g)].map(
+      (m) => m[1],
+    );
+    expect(contactTo).toEqual([site.email]);
+    expect(mailFrom).toEqual([MAIL_FROM]);
   });
 
   it('.dev.vars.example', () => {

@@ -1,0 +1,32 @@
+---
+// "Related articles" on case studies and service pages (P2.SEO.04): the posts that link to the page
+// (`articlesLinkingTo()`). Renders nothing until there is one.
+import Grid from '@/components/ui/Grid.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+
+import type { ListedPost } from './listing';
+import PostCard from './PostCard.astro';
+
+interface Props {
+  articles: readonly ListedPost[];
+}
+
+const { articles } = Astro.props;
+---
+
+{articles.length > 0 && (
+  <Section spacing="compact" aria-labelledby="related-articles-title">
+    <Stack gap={5}>
+      <Heading level={2} size="h2" id="related-articles-title">
+        Related articles
+      </Heading>
+      <Grid as="div" min="lg" gap={5}>
+        {articles.map((post) => (
+          <PostCard post={post} headingLevel={3} />
+        ))}
+      </Grid>
+    </Stack>
+  </Section>
+)}

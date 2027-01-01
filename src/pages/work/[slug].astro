@@ -7,26 +7,44 @@ import type { GetStaticPaths } from 'astro';
 
 import { CASE_STUDY_MDX_COMPONENTS } from '@/components/case-study/mdx-components';
 import CaseStudyLayout from '@/layouts/CaseStudyLayout.astro';
-import { isPublished } from '@/layouts/case-study';
+import { caseStudyPath, isPublished } from '@/layouts/case-study';
+import { articlesLinkingTo, isPublishedPost } from '@/layouts/post';
 import { nextProject } from '@/layouts/work';
 import { isProduction } from '@/lib/deploy-env';
 
 export const getStaticPaths = (async () => {
   const projects = await getCollection('projects', ({ data }) => isPublished(data, isProduction));
+  const posts = await getCollection('posts', ({ data }) => isPublishedPost(data, isProduction));
+  const servicePages = new Set<string>((await getCollection('services')).map(({ id }) => id));
   const listed = projects.map((entry) => ({ ...entry.data, entry }));
   return projects.map((entry) => ({
     params: { slug: entry.id },
-    props: { entry, next: nextProject(listed, entry.data.slug)?.entry.data },
+    props: {
+      entry,
+      servicePages,
+      articles: articlesLinkingTo(posts, caseStudyPath(entry.id)),
+      next: nextProject(listed, entry.data.slug)?.entry.data,
+    },
   }));
 }) satisfies GetStaticPaths;
 
-const { entry, next } = Astro.props;
+const { entry, servicePages, articles, next } = Astro.props;
 const { Content, headings } = await render(entry);
 const testimonial = entry.data.testimonial
   ? (await getEntry(entry.data.testimonial))?.data
   : undefined;
+// A client has the same id as its case study (clients.ts).
+const client = await getEntry('clients', entry.id);
 ---
 
-<CaseStudyLayout project={entry.data} headings={headings} testimonial={testimonial} next={next}>
+<CaseStudyLayout
+  project={entry.data}
+  logo={client?.data.logo}
+  headings={headings}
+  testimonial={testimonial}
+  servicePages={servicePages}
+  articles={articles}
+  next={next}
+>
   <Content components={CASE_STUDY_MDX_COMPONENTS} />
 </CaseStudyLayout>

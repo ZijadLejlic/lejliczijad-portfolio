@@ -6,42 +6,58 @@
 // The layout builds the sections
 // that come from frontmatter and other collections; the MDX body (default slot, rendered with
 // CASE_STUDY_MDX_COMPONENTS) tells the story in between:
-//    1 hero (client, title, summary, cover)       layout
-//    2 summary card                               layout (Summary)
-//    3–10 challenge … video walkthrough           MDX body, `##` headings checked in order
+//    1 hero (client, brief, cover)                layout; Brief is problem, solution, result and
+//                                                 the call button (P5.UP.11)
+//    2 compact project details                    layout (Summary)
+//    3–10 challenge … video walkthrough           MDX body, `##` headings checked in order;
+//                                                 Architecture and Process open on click (Details)
+//      videos made for the client                layout (`videos`, ADR-029), only when there are any
 //   11 testimonial                                layout (Quote, verbatim from the collection)
+//      related articles                          layout, only when a post links here (P2.SEO.04)
+//      call prompt (P5.UP.06)                     layout, `callQuestion` and "Book a free intro call"
 //   12 next project                               layout; the page passes `next` (P1.WORK.05).
 //      The closing CTA (Book a call) is the site footer's, right below, so it is not repeated.
 // The page resolves references (testimonial) and passes plain data, so the dev harness
 // (/_dev/case-study) renders the same layout from fixtures.
-import type { MarkdownHeading } from 'astro';
+import type { ImageMetadata, MarkdownHeading } from 'astro';
 import type { CollectionEntry } from 'astro:content';
 
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import PageShape from '@/components/layout/PageShape.astro';
+import RelatedArticles from '@/components/blog/RelatedArticles.astro';
+import type { ListedPost } from '@/components/blog/listing';
+import Brief from '@/components/case-study/Brief.astro';
+import Lightbox from '@/components/case-study/Lightbox.astro';
+import ProjectVideos from '@/components/case-study/ProjectVideos.astro';
 import Quote from '@/components/case-study/Quote.astro';
 import Summary from '@/components/case-study/Summary.astro';
 import LiteYouTube from '@/components/media/LiteYouTube.astro';
 import { FULL_WIDTH_SIZES, FULL_WIDTH_WIDTHS } from '@/components/media/picture';
 import Picture from '@/components/media/Picture.astro';
+import PicturePreload from '@/components/media/PicturePreload.astro';
+import { bookCallAttrs } from '@/components/sections/cal-embed';
 import Button from '@/components/ui/Button.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Heading from '@/components/ui/Heading.astro';
-import ProjectCard from '@/components/ui/ProjectCard.astro';
+import Icon from '@/components/ui/Icon.astro';
 import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
-import { projectTypeLabel } from '@/components/ui/project-card';
+import { headerCta } from '@/data/nav';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import {
   assertCaseStudySections,
   assertShortCaseStudyBody,
   caseStudyBreadcrumbs,
+  caseStudyCallLabel,
   caseStudyGraph,
   caseStudyPath,
   heroVideoId,
-  serviceLabels,
   summaryTimeline,
 } from '@/layouts/case-study';
+import { serviceLinks } from '@/layouts/service';
+import { trackAttributes } from '@/lib/analytics';
+import { inLocale, localHref, pageLocale } from '@/lib/i18n';
 
 type Project = CollectionEntry<'projects'>['data'];
 type Testimonial = Pick<
@@ -52,38 +68,59 @@ type Testimonial = Pick<
 
 interface Props {
   project: Project;
+  /** The client's logo, which the FX particles draw next to the title (P5.UP.16). */
+  logo?: ImageMetadata;
   /** Headings of the MDX body (`render(entry).headings`), checked against the section order. */
   headings: readonly MarkdownHeading[];
   testimonial?: Testimonial;
+  /** Slugs of the services that have a page; the summary card links to those. */
+  servicePages?: ReadonlySet<string>;
+  /** Posts that link to this case study (`articlesLinkingTo()`). */
+  articles?: readonly ListedPost[];
   /** The next case study (P1.WORK.05 picks it). */
   next?: Project;
   /** Dev harness only: the demo page must stay out of search. */
   noindex?: boolean;
 }
 
-const { project, headings, testimonial, next, noindex } = Astro.props;
+const {
+  project,
+  logo,
+  headings,
+  testimonial,
+  servicePages = new Set<string>(),
+  articles = [],
+  next,
+  noindex,
+} = Astro.props;
 
-const where = `projects/${project.slug}/index.mdx`;
+const locale = pageLocale(Astro.url.pathname);
+const cta = headerCta(locale);
+const where = `projects/${project.slug}/${inLocale(locale, 'index', 'bs')}.mdx`;
 if (project.format === 'short') assertShortCaseStudyBody(headings, where);
-else assertCaseStudySections(headings, where);
+else assertCaseStudySections(headings, where, locale);
 const videoId = heroVideoId(project);
+const videos = project.videos ?? [];
 
-const path = caseStudyPath(project.slug);
-const crumbs = caseStudyBreadcrumbs(project.title, project.slug);
+const path = caseStudyPath(project.slug, locale);
+const crumbs = caseStudyBreadcrumbs(project.client.name, project.slug, locale);
 const jsonLd = caseStudyGraph(
   {
     slug: project.slug,
     title: project.title,
+    breadcrumbTitle: project.client.name,
     summary: project.summary,
     type: project.type,
     coverSrc: project.cover.src,
     liveUrl: project.liveUrl,
     youtubeId: project.youtubeId,
+    videos: videos.map((video) => ({ ...video, posterSrc: video.poster.src })),
     keywords: project.seo.keywords,
     publishedAt: project.publishedAt,
     updatedAt: project.updatedAt,
   },
   testimonial,
+  locale,
 );
 ---
 
@@ -97,19 +134,56 @@ const jsonLd = caseStudyGraph(
   jsonLd={jsonLd}
   noindex={noindex}
 >
+  {/* The cover, or the video poster made from it, is the mobile LCP. Without the preload it queues
+      behind every stylesheet and script and misses the first paint (P3.PERF.12). */}
+  <PicturePreload
+    slot="head"
+    src={project.cover}
+    sizes={FULL_WIDTH_SIZES}
+    widths={FULL_WIDTH_WIDTHS}
+  />
   <Section spacing="compact" class="case-study__hero">
-    <Stack gap={7}>
-      <Breadcrumbs items={crumbs} />
-      <Stack gap={5} align="start">
-        <Eyebrow tone="accent">
-          {project.client.name} · {projectTypeLabel(project.type)} · {project.year}
-        </Eyebrow>
-        <Heading level={1} class="case-study__title">
-          {project.title}
-        </Heading>
-        <Text size="lead" tone="muted" shield="muted" measure>
-          {project.summary}
-        </Text>
+    <Stack gap={6}>
+      <Stack gap={3} align="start">
+        <div
+          class:list={['case-study__intro', { 'case-study__intro--logo': logo }]}
+          data-shape-intro
+        >
+          <Stack gap={6}>
+            <Breadcrumbs items={crumbs} />
+            {logo && (
+              <PageShape shape="logo" class="case-study__logo">
+                <Picture
+                  src={logo}
+                  alt=""
+                  decorative
+                  width={logo.width}
+                  height={logo.height}
+                  densities={[1]}
+                  placeholder={false}
+                />
+              </PageShape>
+            )}
+            <Stack gap={3} align="start">
+              <Eyebrow tone="accent">{project.cardDescription}</Eyebrow>
+              <Heading level={1} class="case-study__title">
+                {project.heading}
+              </Heading>
+            </Stack>
+          </Stack>
+        </div>
+        {project.format === 'full' && project.problem ? (
+          <Brief problem={project.problem} solution={project.summary} result={project.outcome} />
+        ) : (
+          <>
+            <Text size="lead" shield="text" measure class="case-study__outcome">
+              {project.outcome}
+            </Text>
+            <Text tone="muted" shield="muted" measure>
+              {project.summary}
+            </Text>
+          </>
+        )}
       </Stack>
       {videoId ? (
         <LiteYouTube
@@ -136,67 +210,157 @@ const jsonLd = caseStudyGraph(
     <Summary
       client={project.client.name}
       industry={project.client.industry}
-      services={serviceLabels(project.services)}
+      services={serviceLinks(project.services, servicePages, locale)}
       timeline={summaryTimeline(project.duration, project.year)}
       stack={project.stack}
       role={project.role}
-      result={project.outcome}
       liveUrl={project.liveUrl}
+      preview={project.preview}
       slug={project.slug}
     />
   </Section>
 
   <Section spacing="compact">
-    <div class="case-study__body">
+    <div class:list={['case-study__body', { 'case-study__body--full': project.format === 'full' }]}>
       <slot />
     </div>
   </Section>
+
+  {videos.length > 0 && <ProjectVideos videos={videos} />}
 
   {testimonial && (
     <Section spacing="compact" aria-labelledby="case-study-testimonial-title">
       <Stack gap={6}>
         <Heading level={2} size="h2" id="case-study-testimonial-title">
-          In the client's words
+          {inLocale(locale, "In the client's words", 'Riječima klijenta')}
         </Heading>
-        <Quote {...testimonial} />
+        <div data-track-view="case-study">
+          <Quote {...testimonial} />
+        </div>
       </Stack>
     </Section>
   )}
 
-  <Section aria-labelledby="case-study-next-title">
-    <Stack gap={6} align="start">
-      <Heading level={2} size="h2" id="case-study-next-title">
-        {next ? 'Next project' : 'More work'}
+  <Section spacing="compact" aria-labelledby="case-study-call-title">
+    <Stack gap={5} align="start">
+      <Heading level={2} size="h2" id="case-study-call-title">
+        {project.callQuestion}
       </Heading>
-      {next && (
-        <ProjectCard
-          class="case-study__next"
-          sizes="(min-width: 44em) 42rem, 94vw"
-          href={caseStudyPath(next.slug)}
-          title={next.title}
-          client={next.client.name}
-          type={next.type}
-          year={next.year}
-          stack={next.stack}
-          image={next.thumb}
-          imageAlt={next.thumbAlt}
-          headingLevel={3}
-          size="small"
-          format={next.format}
-        />
-      )}
-      <Button href="/work" variant="secondary">
-        All projects
+      <Button
+        href={cta.href}
+        {...bookCallAttrs(locale)}
+        magnetic
+        {...trackAttributes('cta_book_call_click', { location: 'case-study' })}
+      >
+        {caseStudyCallLabel(locale)}
       </Button>
     </Stack>
   </Section>
+
+  <RelatedArticles articles={articles} />
+
+  <Section aria-labelledby="case-study-next-title">
+    <Stack gap={6} align="start">
+      <Heading level={2} size="h2" id="case-study-next-title">
+        {next
+          ? inLocale(locale, 'Next project', 'Sljedeći projekat')
+          : inLocale(locale, 'More work', 'Ostali radovi')}
+      </Heading>
+      {/* The link is named by all of its visible text, so voice control can call any of it
+          (WCAG 2.5.3); the alt text of the picture would only make the name longer. The spaces
+          keep the words of the blocks apart. */}
+      {next && (
+        <a
+          class="case-study__next"
+          href={caseStudyPath(next.slug, locale)}
+          data-cursor="view"
+          data-astro-prefetch="hover"
+          aria-labelledby="case-study-next-copy"
+        >
+          <Picture
+            class="case-study__next-image"
+            src={next.thumb}
+            alt={next.thumbAlt}
+            sizes="(min-width: 48em) 38vw, 94vw"
+            widths={[320, 480, 800]}
+          />
+          <div class="case-study__next-copy" id="case-study-next-copy">
+            <Text size="small" tone="muted" shield={false}>
+              {next.cardDescription}
+            </Text>{' '}
+            <Heading level={3} size="h2" shield={false}>
+              {next.client.name}
+            </Heading>{' '}
+            <Text shield={false}>{next.outcome}</Text>{' '}
+            <span class="case-study__next-action">
+              {inLocale(locale, 'View project', 'Pogledajte projekat')} <Icon name="arrow-right" />
+            </span>
+          </div>
+        </a>
+      )}
+      <Button href={localHref('/work', locale)} variant="secondary">
+        {inLocale(locale, 'All projects', 'Svi projekti')}
+      </Button>
+    </Stack>
+  </Section>
+
+  <Lightbox />
 </BaseLayout>
 
 <style>
-  /* 12.942em = 18ch of Clash Display 600 ("0" = 0.719em); em, not ch, so the fallback font wraps
-     the title the same way before the web font arrives (P3.PERF.02). */
   :global(.case-study__title) {
-    max-inline-size: 12.942em;
+    overflow-wrap: anywhere;
+  }
+
+  .case-study__intro {
+    position: relative;
+    inline-size: 100%;
+  }
+
+  /* On a phone the title needs the whole width, so the logo stands above it, as wide as it is. */
+  .case-study__intro :global(.case-study__logo) {
+    position: relative;
+    inline-size: fit-content;
+    max-inline-size: 16rem;
+    block-size: 5.5rem;
+  }
+
+  .case-study__intro :global(.case-study__logo img) {
+    inline-size: auto;
+    block-size: 5.5rem;
+  }
+
+  /* From tablets up there is room next to the breadcrumbs, and on a wide screen next to the title. */
+  @media (width >= 48rem) {
+    .case-study__intro :global(.case-study__logo) {
+      position: absolute;
+      inset-block-start: calc(-1 * var(--space-5));
+      inset-inline-end: 0;
+      inline-size: 40%;
+      max-inline-size: none;
+      block-size: 7rem;
+    }
+
+    .case-study__intro :global(.case-study__logo img) {
+      inline-size: 100%;
+      block-size: 100%;
+    }
+  }
+
+  @media (width >= 80rem) {
+    .case-study__intro :global(.case-study__logo) {
+      inset-block: 0;
+      inline-size: 27%;
+      block-size: auto;
+    }
+
+    .case-study__intro--logo :global(.case-study__title) {
+      max-inline-size: 70%;
+    }
+  }
+
+  :global(.case-study__outcome) {
+    font-weight: var(--weight-medium);
   }
 
   /* <Picture> renders the img, so the class is reached globally. The cover is cropped to 16:9 so a
@@ -218,8 +382,51 @@ const jsonLd = caseStudyGraph(
     border-radius: var(--radius-lg);
   }
 
-  :global(.case-study__next) {
-    max-inline-size: 32rem;
+  .case-study__next {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    inline-size: 100%;
+    overflow: hidden;
+    color: var(--color-text);
+    text-decoration: none;
+    background-color: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  .case-study__next :global(.case-study__next-image) {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: top;
+  }
+
+  .case-study__next-copy {
+    display: grid;
+    gap: var(--space-3);
+    align-content: center;
+    min-inline-size: 0;
+    padding: var(--space-6);
+  }
+
+  .case-study__next-action {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    font-weight: var(--weight-medium);
+  }
+
+  .case-study__next:is(:hover, :focus-visible) .case-study__next-action {
+    text-decoration: underline;
+  }
+
+  @media (width >= 48em) {
+    .case-study__next {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      align-items: center;
+    }
   }
 
   /* MDX body: blocks stack with the prose rhythm; components (features, galleries, diagrams) use
@@ -236,12 +443,32 @@ const jsonLd = caseStudyGraph(
   }
 
   .case-study__body > :global(h2) {
+    padding-block-start: var(--space-5);
     margin-block-start: var(--space-9);
     scroll-margin-block-start: var(--space-9);
+    border-block-start: var(--border-width) solid var(--color-border);
   }
 
   .case-study__body > :global(h2:first-child) {
+    padding-block-start: 0;
     margin-block-start: 0;
+    border-block-start: 0;
+  }
+
+  /* Sections that open on click form one ruled list; the heading after it needs no second line. */
+  .case-study__body > :global(details) {
+    margin-block-start: calc(-1 * var(--space-5));
+  }
+
+  .case-study__body > :global(:not(details) + details) {
+    margin-block-start: var(--space-9);
+    border-block-start: var(--border-width) solid var(--color-border-strong);
+  }
+
+  .case-study__body > :global(details + h2) {
+    padding-block-start: 0;
+    margin-block-start: var(--space-7);
+    border-block-start: 0;
   }
 
   .case-study__body > :global(h3) {

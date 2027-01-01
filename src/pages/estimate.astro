@@ -1,0 +1,61 @@
+---
+// Estimate calculator (P2.EST, prd.md §7.9, tech.md §11.4). The range comes from /api/estimate, which
+// needs the ESTIMATE_PRICING Worker secret (tech.md §9.3, secrets-rotation.md §4.8).
+import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
+import ShapeIntro from '@/components/layout/ShapeIntro.astro';
+import Estimator from '@/components/sections/Estimator.astro';
+import {
+  ESTIMATE_BREADCRUMBS,
+  ESTIMATE_COPY as COPY,
+  ESTIMATE_META,
+  estimateGraph,
+} from '@/components/sections/estimator';
+import { ESTIMATE_PATH } from '@/components/sections/final-cta';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Section from '@/components/ui/Section.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title={ESTIMATE_META.title}
+  description={ESTIMATE_META.description}
+  path={ESTIMATE_PATH}
+  jsonLd={estimateGraph()}
+>
+  <Section spacing="compact">
+    <Stack gap={7}>
+      <ShapeIntro shape="bars" above class="estimate-intro">
+        <Stack gap={7}>
+          <Breadcrumbs items={ESTIMATE_BREADCRUMBS} />
+          <Stack gap={5} align="start">
+            <Eyebrow tone="accent">{COPY.eyebrow}</Eyebrow>
+            <Heading level={1} class="estimate-intro__title">
+              {COPY.title}
+            </Heading>
+            <Text size="lead" tone="muted" shield="muted" measure class="shape-intro__lead">
+              {COPY.lead}
+            </Text>
+          </Stack>
+        </Stack>
+      </ShapeIntro>
+      <Estimator />
+    </Stack>
+  </Section>
+</BaseLayout>
+
+<style>
+  :global(.estimate-intro) {
+    --shape-text: 9.5rem;
+    --shape-width: 32%;
+    --shape-width-wide: 37%;
+    --shape-lead: 41rem;
+  }
+
+  /* Two lines, so there is room for the shape. 11.504em = 16ch, as on Contact. */
+  :global(.estimate-intro__title) {
+    max-inline-size: 11.504em;
+  }
+</style>

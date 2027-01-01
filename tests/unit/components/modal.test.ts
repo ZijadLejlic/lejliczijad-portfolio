@@ -113,6 +113,12 @@ describe('Modal', () => {
     );
   });
 
+  it('adds no page landmarks: a <header> or <footer> here would be a second banner or contentinfo', async () => {
+    const html = await render({ id: 'a', title: 'T' }, { footer: '<a href="/x">X</a>' });
+    expect(html).toContain('modal__footer');
+    expect(html).not.toMatch(/<(header|footer)\b/);
+  });
+
   it('renders the footer only when the slot is filled', async () => {
     expect(await render({ id: 'a', title: 'T' })).not.toContain('modal__footer');
     expect(await render({ id: 'a', title: 'T' }, { footer: '<button>OK</button>' })).toContain(

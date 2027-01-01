@@ -1,0 +1,284 @@
+---
+// The offer as Home and /services show it (P5.UP.07): web apps and websites as two large cards with
+// a project and a starting price, the other four services in one row under "Also available".
+import type { CollectionEntry } from 'astro:content';
+
+import Picture from '@/components/media/Picture.astro';
+import Eyebrow from '@/components/ui/Eyebrow.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Icon from '@/components/ui/Icon.astro';
+import Link from '@/components/ui/Link.astro';
+import Stack from '@/components/ui/Stack.astro';
+import Text from '@/components/ui/Text.astro';
+import { caseStudyPath } from '@/layouts/case-study';
+import { SERVICES_COPY_BS } from '@/i18n/bs/services';
+import { inLocale, localLink, pageLocale } from '@/lib/i18n';
+import { revealAttributes } from '@/lib/motion';
+
+import { DRAW_ICON_ATTRIBUTE } from './service-icons';
+import { fromPriceLabel, SERVICES_COPY, type HomeService } from './services';
+
+export interface ServiceOfferEntry {
+  service: HomeService;
+  description: string;
+  /** The service's page or anchor; `null` renders no link. */
+  href: string | null;
+  estimateHref?: string | null;
+}
+
+interface Props {
+  entries: readonly ServiceOfferEntry[];
+  /** Published projects; a main card shows its example only when that project is among them. */
+  projects: readonly CollectionEntry<'projects'>['data'][];
+  /**
+   * `overview` is /services itself: each service is the target of its `#slug` anchor, the row
+   * describes what it offers, and "Also available" is a heading of the page.
+   */
+  variant?: 'home' | 'overview';
+  linkLabel: string;
+}
+
+const { entries, projects, variant = 'home', linkLabel } = Astro.props;
+const locale = pageLocale(Astro.url.pathname);
+const copy = inLocale(locale, SERVICES_COPY, SERVICES_COPY_BS);
+/** Link to a page of the site, marked when the page is only in English. */
+const linkTo = (label: string, href: string) => localLink({ label, href }, locale);
+const overview = variant === 'overview';
+const main = entries
+  .filter(({ service }) => service.tier === 'main')
+  .map((entry) => ({
+    ...entry,
+    project: projects.find((project) => project.slug === entry.service.example?.slug),
+  }));
+const additional = entries
+  .filter(({ service }) => service.tier === 'additional')
+  .map(({ service, description, href }) => ({
+    service,
+    description,
+    link: href ? linkTo(service.name, href) : null,
+  }));
+const draw = { [DRAW_ICON_ATTRIBUTE]: '' };
+---
+
+<div class="offer" data-services>
+  <ul class="main" {...revealAttributes('stagger')}>
+    {main.map(({ service, description, href, estimateHref, project }) => (
+      <li
+        class="card"
+        id={overview ? service.slug : undefined}
+        data-service={service.slug}
+        data-service-tier="main"
+      >
+        {project && (
+          <Picture
+            src={project.cover}
+            alt={project.coverAlt}
+            sizes="(min-width: 48em) 45vw, 92vw"
+            class="card__shot"
+          />
+        )}
+        <div class="card__body">
+          <Heading level={overview ? 2 : 3} size="h3" shield={false}>
+            <Icon name={service.icon} size="lg" class="service-icon" {...draw} />
+            {service.name}
+          </Heading>
+          <Text tone="muted" shield={false} class="card__text">
+            {description}
+          </Text>
+          {service.fromPrice !== undefined && (
+            <Text size="lead" shield={false} class="card__price">
+              {fromPriceLabel(service.fromPrice, locale)}
+            </Text>
+          )}
+          <Stack gap={2} align="start">
+            {project && service.example && (
+              <Link href={caseStudyPath(project.slug, locale)} variant="inline" shield={false}>
+                {`${copy.exampleLabel} ${service.example.label}`}
+              </Link>
+            )}
+            {[
+              estimateHref && {
+                ...linkTo(inLocale(locale, 'Get an estimate', 'Izračunajte cijenu'), estimateHref),
+                variant: 'inline' as const,
+                hint: inLocale(locale, ' for ', ': '),
+              },
+              href && {
+                ...linkTo(linkLabel, href),
+                variant: 'quiet' as const,
+                hint: inLocale(locale, ' about ', ': '),
+              },
+            ].map(
+              (link) =>
+                link && (
+                  <Link
+                    href={link.href}
+                    hreflang={link.hreflang}
+                    variant={link.variant}
+                    shield={false}
+                  >
+                    {link.label}
+                    <span class="hint">{`${link.hint}${service.name.toLowerCase()}`}</span>
+                  </Link>
+                ),
+            )}
+          </Stack>
+        </div>
+      </li>
+    ))}
+  </ul>
+
+  <Stack gap={4}>
+    {overview ? (
+      <Heading level={2} size="h3" id="services-additional">
+        {copy.alsoLabel}
+      </Heading>
+    ) : (
+      <Eyebrow tone="muted">{copy.alsoLabel}</Eyebrow>
+    )}
+    <ul class="also" {...revealAttributes('stagger')}>
+      {additional.map(({ service, description, link }) => (
+        <li
+          class="also__item"
+          id={overview ? service.slug : undefined}
+          data-service={service.slug}
+          data-service-tier="additional"
+        >
+          <Heading level={3} shield="accent">
+            <Icon name={service.icon} size="md" class="service-icon" {...draw} />
+            {link ? (
+              <Link href={link.href} hreflang={link.hreflang} variant="quiet" shield={false}>
+                {link.label}
+              </Link>
+            ) : (
+              service.name
+            )}
+          </Heading>
+          {overview && (
+            <Text tone="muted" shield="muted">
+              {description}
+            </Text>
+          )}
+        </li>
+      ))}
+    </ul>
+  </Stack>
+</div>
+
+<style>
+  .offer {
+    display: grid;
+    gap: var(--space-7);
+  }
+
+  .main,
+  .also {
+    display: grid;
+    gap: var(--space-5);
+    padding: 0;
+    list-style: none;
+  }
+
+  .card,
+  .also__item {
+    min-inline-size: 0;
+
+    /* Keeps the target clear of the sticky header when a link jumps to its anchor. */
+    scroll-margin-block-start: var(--space-9);
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--color-surface-1);
+    border: var(--border-width) solid var(--color-accent);
+    border-radius: var(--radius-lg);
+  }
+
+  .card :global(.card__shot img) {
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+  }
+
+  .card__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-4);
+    align-items: flex-start;
+    padding: var(--space-5);
+  }
+
+  .card__body :global(.card__text) {
+    flex-grow: 1;
+  }
+
+  .card__body :global(.card__price) {
+    color: var(--color-accent-hover);
+  }
+
+  .also__item {
+    display: grid;
+    gap: var(--space-2);
+    align-content: start;
+    padding-block-start: var(--space-3);
+    border-block-start: var(--border-width) solid var(--color-border-strong);
+  }
+
+  .also__item:global([data-active]) {
+    border-color: var(--color-accent);
+  }
+
+  .also__item :global(h3) {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    font-size: var(--text-body);
+  }
+
+  .card__body :global(:is(h2, h3)) {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+  }
+
+  .offer :global(.service-icon) {
+    flex-shrink: 0;
+    color: var(--color-accent-hover);
+    stroke-width: 1.5;
+  }
+
+  /* Real text, not an aria-label: search engines and Lighthouse read the link text. */
+  .hint {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+
+  @media (width >= 30em) {
+    .also {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (width >= 48em) {
+    .main {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .card__body {
+      padding: var(--space-6);
+    }
+  }
+
+  @media (width >= 64em) {
+    .also {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>

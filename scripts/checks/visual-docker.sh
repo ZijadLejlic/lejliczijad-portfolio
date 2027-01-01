@@ -6,12 +6,12 @@
 #   pnpm test:visual:update            rewrite the baselines (review every changed PNG in the PR)
 #
 # The repo is mounted read-write; node_modules lives in a Docker volume, because the host's
-# node_modules holds native binaries for the host OS. .wrangler gets a throwaway volume: workerd's
+# node_modules holds native binaries for the host OS. .cloudflare gets a throwaway volume: workerd's
 # SQLite state cannot share files with a host `pnpm dev` across the bind mount. Extra arguments go to `playwright test`.
 set -euo pipefail
 
 # Keep in step with @playwright/test in package.json and the `visual` job in .github/workflows/ci.yml.
-IMAGE="mcr.microsoft.com/playwright:v1.65.2-noble"
+IMAGE="mcr.microsoft.com/playwright:v1.66.1-noble"
 NODE_VERSION="$(tr -d '[:space:]' < .nvmrc)"
 PNPM_VERSION="$(node -p "require('./package.json').packageManager.split('@')[1]")"
 
@@ -22,7 +22,7 @@ docker run --rm --ipc=host \
   -v "$(pwd)":/work \
   -v lejliczijad-visual-node-modules:/work/node_modules \
   -v lejliczijad-visual-node:/opt/node \
-  -v /work/.wrangler \
+  -v /work/.cloudflare \
   -w /work \
   -e PUBLIC_SITE_URL=https://lejliczijad.com \
   -e PUBLIC_DEPLOY_ENV=preview \

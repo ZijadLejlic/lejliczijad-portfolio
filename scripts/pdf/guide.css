@@ -1,0 +1,264 @@
+/*
+ * Print layout of the guide PDF (P2.LEAD.02). Colors, fonts and radii come from
+ * src/styles/tokens.css; sizes are in pt and mm, because the page is A4 paper and the fluid
+ * viewport sizes of the site do not apply. guide.ts fails when a page's text does not fit.
+ */
+
+@page {
+  size: a4;
+  margin: 0;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-body);
+  font-size: 11.5pt;
+  line-height: 1.5;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+.page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 210mm;
+  height: 297mm;
+  padding: 18mm 22mm 11mm;
+  overflow: hidden;
+  background: var(--color-bg);
+  break-after: page;
+}
+
+.page:last-child {
+  break-after: auto;
+}
+
+.page__body {
+  flex: 1;
+  min-height: 0;
+}
+
+.page__body > * + * {
+  margin-top: 3.4mm;
+}
+
+.page__footer {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 3mm;
+  margin-top: 5mm;
+  font-family: var(--font-mono);
+  font-size: 8pt;
+  color: var(--color-text-subtle);
+  border-top: 0.25mm solid var(--color-border);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-semibold);
+  text-wrap: balance;
+}
+
+h2 {
+  font-size: 30pt;
+  line-height: 1.05;
+  letter-spacing: var(--tracking-h2);
+}
+
+.page__body > h2 + * {
+  margin-top: 8mm;
+}
+
+h3 {
+  font-size: 14pt;
+  line-height: 1.2;
+}
+
+.page__body > * + h3 {
+  margin-top: 7mm;
+}
+
+.page__body > h2 + h3 {
+  margin-top: 8mm;
+}
+
+.page__body > h3 + * {
+  margin-top: 1.8mm;
+}
+
+strong {
+  font-weight: var(--weight-medium);
+}
+
+p,
+li,
+td {
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+:is(p, li, td) strong {
+  color: var(--color-text);
+}
+
+a {
+  color: var(--color-accent);
+  text-decoration: none;
+}
+
+.page__footer a {
+  color: inherit;
+}
+
+ul,
+ol {
+  padding-left: 5.5mm;
+}
+
+li + li {
+  margin-top: 1.5mm;
+}
+
+li::marker {
+  color: var(--color-accent);
+}
+
+.checklist {
+  padding-left: 0;
+  list-style: none;
+}
+
+.checklist li {
+  position: relative;
+  padding-left: 7mm;
+}
+
+.checklist li::before {
+  position: absolute;
+  top: 1.1mm;
+  left: 0;
+  width: 3.6mm;
+  height: 3.6mm;
+  content: '';
+  border: 0.3mm solid var(--color-border-strong);
+  border-radius: 0.8mm;
+}
+
+blockquote {
+  padding: 4mm 5mm;
+  font-weight: var(--weight-medium);
+  text-wrap: balance;
+  background: var(--color-surface-1);
+  border-radius: 2.5mm;
+}
+
+table {
+  width: 100%;
+  font-size: 10.5pt;
+  line-height: 1.4;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 2.2mm 4mm 2.2mm 0;
+  vertical-align: top;
+  text-align: left;
+  border-bottom: 0.25mm solid var(--color-border);
+}
+
+th {
+  font-weight: var(--weight-medium);
+}
+
+thead :is(th, td) {
+  border-bottom-color: var(--color-border-strong);
+}
+
+:is(th, td):last-child {
+  padding-right: 0;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.blank {
+  display: inline-block;
+  width: 22mm;
+  border-bottom: 0.3mm solid var(--color-border-strong);
+}
+
+/* The brief is written on by hand: its lines share whatever height the page has left. */
+.page__body:has(> .fill) {
+  display: flex;
+  flex-direction: column;
+}
+
+.page__body > .fill {
+  flex: 1;
+  min-height: 7mm;
+  margin-top: 0;
+  border-bottom: 0.3mm solid var(--color-border-strong);
+}
+
+/* Cover */
+
+.cover__art {
+  position: absolute;
+  inset: 32mm 0 auto;
+  width: 100%;
+}
+
+.cover > :not(.cover__art) {
+  position: relative;
+}
+
+.cover__brand {
+  display: flex;
+  gap: 3mm;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 9pt;
+}
+
+.cover__brand svg {
+  width: 10mm;
+  height: 10mm;
+}
+
+.cover__brand a {
+  color: var(--color-text);
+}
+
+.cover__body {
+  padding-top: 22mm;
+}
+
+h1 {
+  font-size: 50pt;
+  line-height: 0.98;
+  letter-spacing: var(--tracking-h1);
+}
+
+.cover__subtitle {
+  max-width: 120mm;
+  font-size: 14pt;
+  line-height: 1.45;
+}
+
+.page__body > h1 + .cover__subtitle {
+  margin-top: 9mm;
+}
+
+.cover__author {
+  padding-bottom: 8mm;
+  font-size: 11pt;
+}

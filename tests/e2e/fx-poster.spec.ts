@@ -1,3 +1,5 @@
+import type { Page } from '@playwright/test';
+
 import { expect, test } from '../fixtures/stable';
 
 // FxPoster (P1.FX.03). "Gotovo kad": no empty screen and no layout shift when the live canvas takes
@@ -43,14 +45,17 @@ test('the static poster is a decorative, click-through layer right under the can
   expect(hit).toBe(false);
 });
 
-test('the poster paints a vortex AVIF over a CSS gradient, so the screen is never empty', async ({
+test('the poster paints a vortex AVIF over a CSS gradient where a page asks for it', async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   const images: string[] = [];
   page.on('response', (response) => {
     if (response.url().includes('vortex-poster')) images.push(response.url());
   });
-  await page.goto('/_dev/ui');
+  await page.goto('/_dev/shield');
+  // The still is added once the FX is known not to run.
+  await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'static');
   await page.waitForLoadState('networkidle');
 
   const background = await page.locator('[data-fx-poster]').evaluate((el) => {
@@ -68,6 +73,165 @@ test('the poster paints a vortex AVIF over a CSS gradient, so the screen is neve
   const orientation = (viewport?.height ?? 0) > (viewport?.width ?? 0) ? 'portrait' : 'landscape';
   expect(images).toHaveLength(1);
   expect(images[0]).toContain(orientation);
+});
+
+// Lighthouse measured an LCP of 4.8 s on Process: without WebGL the still of the path arrives late,
+// and on a large phone it covered more than the title. These two sizes leave the title the least room.
+for (const size of [
+  { width: 412, height: 915 },
+  { width: 430, height: 932 },
+]) {
+  test(`the still on Process is not the largest paint at ${size.width}px`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.addInitScript(() => {
+      const painted: string[] = [];
+      Object.assign(window, { painted });
+      if (!PerformanceObserver.supportedEntryTypes.includes('largest-contentful-paint')) return;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          const { element } = entry as PerformanceEntry & { element?: Element | null };
+          painted.push(element?.className ?? '');
+        }
+      }).observe({ type: 'largest-contentful-paint', buffered: true });
+    });
+    const still = page.waitForResponse(/path-tall-poster/);
+    await page.goto('/process');
+    const supported = await page.evaluate(() =>
+      PerformanceObserver.supportedEntryTypes.includes('largest-contentful-paint'),
+    );
+    test.skip(!supported, 'The browser does not report the largest paint.');
+    await still;
+    // The paints of the fade are reported two frames after it has ended.
+    await page.locator('.page-shape').evaluate(async (el) => {
+      await Promise.all(el.getAnimations({ subtree: true }).map((fade) => fade.finished));
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    });
+    const painted = await page.evaluate(() => (window as unknown as { painted: string[] }).painted);
+    expect(painted.length).toBeGreaterThan(0);
+    expect(painted.filter((name) => name.includes('page-shape'))).toEqual([]);
+  });
+}
+
+// P5.UP.18: the right side of the hero is never empty.
+test('Home shows the still of the head until the live head is drawn', async ({ page }) => {
+  const face = page.locator('[data-fx-face]');
+  const canvas = page.locator('#fx');
+  await page.goto('/');
+  await expect(canvas).toHaveAttribute('data-fx-status', 'static');
+  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await expect(face).toHaveCSS('background-image', /head-poster/);
+    await expect(face).toHaveCSS('opacity', '1');
+    await expect(page.locator('[data-fx-poster]')).toHaveCSS(
+      'background-image',
+      /^radial-gradient/,
+    );
+  }
+
+  // The states the FX goes through, set by hand: only a running FX with a head replaces the still.
+  const set = (status: string, head: boolean) =>
+    canvas.evaluate(
+      (el, state) => {
+        el.setAttribute('data-fx-status', state.status);
+        el.toggleAttribute('data-fx-head', state.head);
+      },
+      { status, head },
+    );
+  for (const [status, head, opacity] of [
+    ['loading', false, '1'],
+    ['running', false, '1'],
+    ['running', true, '0'],
+    // Context lost, then a tier that fell to static, then a failure.
+    ['loading', true, '1'],
+    ['static', false, '1'],
+    ['failed', false, '1'],
+  ] as const) {
+    await set(status, head);
+    await expect(face, `${status}, head ${head}`).toHaveCSS('opacity', opacity);
+  }
+});
+
+test('Home shows the still of the head without JavaScript', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto('/');
+  const face = page.locator('[data-fx-face]');
+  await expect(face).toHaveCSS('background-image', /head-poster/);
+  await expect(face).toHaveCSS('opacity', '1');
+  await context.close();
+});
+
+/** Requests for the still of the head during one fresh visit to Home. */
+async function headStillRequests(page: Page): Promise<string[]> {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('head-poster')) requests.push(request.url());
+  });
+  await page.goto('/');
+  await page.waitForLoadState('networkidle');
+  return requests;
+}
+
+test('Home preloads the still of the head and downloads it once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // A URL that differs from the one in the CSS would download the image twice.
+  expect(await headStillRequests(page)).toHaveLength(1);
+  const preload = page.locator('link[rel="preload"][as="image"][href*="head-poster"]');
+  const href = await preload.getAttribute('href');
+  expect(href).toBeTruthy();
+  const background = await page
+    .locator('[data-fx-face]')
+    .evaluate((el) => getComputedStyle(el).backgroundImage);
+  expect(background).toContain(href);
+});
+
+test('the other pages have no vortex, with reduced motion or without', async ({ page }) => {
+  const poster = page.locator('[data-fx-poster]');
+  for (const path of ['/work', '/faq']) {
+    await page.goto(path);
+    await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'static');
+    for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+      await page.emulateMedia({ reducedMotion });
+      await expect(poster).toHaveCSS('background-image', /^radial-gradient/);
+    }
+  }
+});
+
+test('a page shape shows its still where the FX does not run', async ({ page }) => {
+  for (const [path, still] of [
+    ['/work', /windows-poster/],
+    ['/services', /layers-poster/],
+    ['/process', /path-(wide|tall)-poster/],
+    ['/estimate', /bars-poster/],
+    ['/contact', /calendar-poster/],
+    ['/about', /head-poster/],
+  ] as const) {
+    await page.goto(path);
+    await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'static');
+    const shape = page.locator('[data-fx-shape]');
+    await expect(shape).toHaveAttribute('aria-hidden', 'true');
+    for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+      await page.emulateMedia({ reducedMotion });
+      await expect
+        .poll(() => shape.evaluate((el) => getComputedStyle(el, '::before').backgroundImage))
+        .toMatch(still);
+      await expect
+        .poll(() => shape.evaluate((el) => getComputedStyle(el, '::before').opacity))
+        .toBe('1');
+    }
+  }
+});
+
+test('a case study shows the logo itself where the FX does not run', async ({ page }) => {
+  await page.goto('/work/avicena');
+  await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'static');
+  const logo = page.locator('[data-fx-shape="logo"] img');
+  await expect(logo).toHaveAttribute('alt', '');
+  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    await page.emulateMedia({ reducedMotion });
+    await expect(logo).toHaveCSS('opacity', '1');
+  }
 });
 
 test('the poster covers the viewport without horizontal overflow', async ({ page }) => {
@@ -110,16 +274,6 @@ test('hiding and showing the poster causes no layout shift and leaves nothing pa
   page,
 }) => {
   await page.goto('/_dev/ui');
-  await page.evaluate(() => {
-    const w = window as unknown as { __cls: number };
-    w.__cls = 0;
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) {
-        const shift = entry as PerformanceEntry & { value: number; hadRecentInput: boolean };
-        if (!shift.hadRecentInput) w.__cls += shift.value;
-      }
-    }).observe({ type: 'layout-shift', buffered: true });
-  });
 
   // Let late layout (web fonts, images, the footer clock) settle first: only the poster toggle may
   // be responsible for a height change below. Two equal reads in a row are not enough on a slow
@@ -139,6 +293,19 @@ test('hiding and showing the poster causes no layout shift and leaves nothing pa
       { intervals: [250] },
     )
     .toBeGreaterThanOrEqual(3);
+
+  // Observe from here on, not `buffered`: the font swap during load moves the page's own contents
+  // list by a few pixels, and that shift is not the poster's.
+  await page.evaluate(() => {
+    const w = window as unknown as { __cls: number };
+    w.__cls = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries()) {
+        const shift = entry as PerformanceEntry & { value: number; hadRecentInput: boolean };
+        if (!shift.hadRecentInput) w.__cls += shift.value;
+      }
+    }).observe({ type: 'layout-shift' });
+  });
   await page.evaluate(() => {
     document.querySelector('[data-fx-poster]')?.setAttribute('data-state', 'hidden');
   });

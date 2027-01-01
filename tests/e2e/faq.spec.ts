@@ -20,9 +20,14 @@ test.describe('faq', () => {
       JSON.parse(ld ?? '{}') as { '@graph': { '@type': string; mainEntity?: unknown }[] }
     )['@graph'];
     const faq = graph.find((node) => node['@type'] === 'FAQPage');
-    const names = (faq?.mainEntity as { name: string }[]).map((entry) => entry.name);
+    const entities = faq?.mainEntity as { name: string; acceptedAnswer: { text: string } }[];
+    const names = entities.map((entry) => entry.name);
     const visible = await page.locator('[data-faq] summary .accordion__label').allTextContents();
     expect(names).toEqual(visible.map((text) => text.trim()));
+    const answers = await page.locator('[data-faq] details p').allTextContents();
+    expect(entities.map((entry) => entry.acceptedAnswer.text)).toEqual(
+      answers.map((text) => text.trim()),
+    );
   });
 
   test('a #id link opens its question', async ({ page }) => {

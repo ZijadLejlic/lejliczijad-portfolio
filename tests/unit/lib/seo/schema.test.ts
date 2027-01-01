@@ -88,7 +88,7 @@ describe('webSite', () => {
       name: site.name,
       url: `${ORIGIN}/`,
       description: 'Portfolio',
-      inLanguage: 'en-US',
+      inLanguage: ['en-US', 'bs-BA'],
       publisher: { '@id': SCHEMA_IDS.person },
     });
   });
@@ -337,7 +337,7 @@ describe('creativeWork', () => {
 describe('videoObject', () => {
   const options = {
     path: '/work/avicena',
-    youtubeId: 'dQw4w9WgXcQ',
+    source: { youtubeId: 'dQw4w9WgXcQ' },
     name: 'Avicena walkthrough',
     description: 'A tour of the system.',
     thumbnailUrl: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
@@ -358,8 +358,19 @@ describe('videoObject', () => {
 
   it('omits the duration when unknown and rejects a malformed id', () => {
     expect(videoObject(options)).not.toHaveProperty('duration');
-    expect(() => videoObject({ ...options, youtubeId: 'short' })).toThrow('YouTube id');
-    expect(() => videoObject({ ...options, youtubeId: '"><script>x<' })).toThrow('YouTube id');
+    expect(() => videoObject({ ...options, source: { youtubeId: 'short' } })).toThrow('YouTube id');
+    expect(() => videoObject({ ...options, source: { youtubeId: '"><script>x<' } })).toThrow(
+      'YouTube id',
+    );
+  });
+
+  it('points at the file for a video hosted here, without an embed URL', () => {
+    const node = videoObject({ ...options, source: { url: '/media/kp-bau.mp4' } });
+    expect(node).toMatchObject({
+      '@id': `${ORIGIN}/work/avicena#video-kp-bau`,
+      contentUrl: `${ORIGIN}/media/kp-bau.mp4`,
+    });
+    expect(node).not.toHaveProperty('embedUrl');
   });
 });
 

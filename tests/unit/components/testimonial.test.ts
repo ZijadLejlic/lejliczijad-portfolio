@@ -5,7 +5,6 @@ import TestimonialCard from '@/components/ui/TestimonialCard.astro';
 import TestimonialSlider from '@/components/ui/TestimonialSlider.astro';
 import {
   QUOTE_MAX,
-  originalLabel,
   overflows,
   scrollEdges,
   slideLabel,
@@ -81,15 +80,14 @@ describe('translated testimonials', () => {
     expect(() => validateTestimonial({ ...BASE, quoteEn: 'Extra.' })).toThrow(/quoteEn/);
   });
 
-  it('labels the original by language', () => {
-    expect(originalLabel('bs')).toBe('Original (Bosnian)');
-  });
-
-  it('renders the original with its language and the translation under it', async () => {
+  it('renders the translation first and the original in a closed native disclosure', async () => {
     const html = await container.renderToString(TestimonialCard, {
       props: { ...CARD, quote: 'Izvorni citat.', lang: 'bs', quoteEn: 'The quote.' },
     });
-    expect(html).toContain('Original (Bosnian)');
+    expect(html).toContain('(Bosnian)');
+    expect(html).toContain('Read original');
+    expect(html).toMatch(/<details(?![^>]*\bopen(?:=|\s|>))[^>]*>/);
+    expect(html.indexOf('The quote.')).toBeLessThan(html.indexOf('Izvorni citat.'));
     expect(html).toContain('English translation');
     expect(html).toMatch(/<blockquote[^>]*lang="bs"[^>]*>\s*<p[^>]*>Izvorni citat\.<\/p>/);
     expect(html).toMatch(/<blockquote[^>]*lang="en"[^>]*>\s*<p[^>]*>The quote\.<\/p>/);
@@ -98,6 +96,7 @@ describe('translated testimonials', () => {
   it('shows no labels for an English quote', async () => {
     const html = await container.renderToString(TestimonialCard, { props: CARD });
     expect(html).not.toContain('English translation');
+    expect(html).not.toContain('<details');
   });
 });
 
@@ -191,9 +190,18 @@ describe('TestimonialCard markup', () => {
     expect(html).not.toMatch(/\salt="[^"]+"/);
   });
 
-  it('has no link or button, so it adds nothing to the tab order', async () => {
+  it('has no link or button without optional project and translation', async () => {
     const html = await container.renderToString(TestimonialCard, { props: CARD });
     expect(html).not.toMatch(/<(a|button)\b/);
+  });
+
+  it('renders a supplied project link and decorative logo', async () => {
+    const html = await container.renderToString(TestimonialCard, {
+      props: { ...CARD, logo: avatar, projectHref: '/work/demo' },
+    });
+    expect(html).toContain('href="/work/demo"');
+    expect(html).toContain('View project: Demo Company');
+    expect(html).toMatch(/<img[^>]*\salt[\s>]/);
   });
 
   it('fails the build for an invalid testimonial', async () => {
@@ -212,12 +220,31 @@ describe('TestimonialSlider markup', () => {
 
   it('is a labelled carousel region with numbered slides', async () => {
     const html = await render();
-    expect(html).toContain('role="region"');
+    expect(html).toMatch(/^<section /);
     expect(html).toContain('aria-roledescription="carousel"');
     expect(html).toContain('aria-label="Client testimonials"');
     expect(html.match(/aria-roledescription="slide"/g)).toHaveLength(3);
     expect(html).toContain('aria-label="1 of 3"');
     expect(html).toContain('aria-label="3 of 3"');
+  });
+
+  it('passes the project and translation to the card', async () => {
+    const html = await render({
+      items: [
+        {
+          ...BASE,
+          quote: 'Izvorni citat.',
+          lang: 'bs',
+          quoteEn: 'The quote.',
+          projectHref: '/work/demo',
+          logo: avatar,
+        },
+      ],
+    });
+    expect(html).toContain('href="/work/demo"');
+    expect(html).toContain('Read original');
+    expect(html).toContain('Izvorni citat.');
+    expect(html).toContain('testimonial-card__logo');
   });
 
   it('ships a focusable, scrollable row that works without JavaScript', async () => {

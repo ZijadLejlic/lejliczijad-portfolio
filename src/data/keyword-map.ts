@@ -28,7 +28,6 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
     kind: 'about',
     primary: 'web developer from Bosnia and Herzegovina',
     secondary: ['remote web developer in CET timezone'],
-    reserved: true,
   },
   {
     path: '/work',
@@ -64,6 +63,12 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
     secondary: ['website with product catalog', 'Webflow product catalog website', 'Promax Home'],
   },
   {
+    path: '/work/aligner',
+    kind: 'case-study',
+    primary: 'clear aligner website',
+    secondary: ['clear aligner landing page', 'orthodontic landing page design', 'Avicena Aligner'],
+  },
+  {
     path: '/work/karamujic-petrol',
     kind: 'case-study',
     primary: 'gas station management software',
@@ -72,7 +77,6 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
       'fuel stock and debt tracking software',
       'Karamujić Petrol',
     ],
-    reserved: true,
   },
   {
     path: '/work/limont',
@@ -83,14 +87,12 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
       'delivery note and invoice PDF generator',
       'Limont',
     ],
-    reserved: true,
   },
   {
     path: '/work/kp-bau',
     kind: 'case-study',
     primary: 'construction company management software',
     secondary: ['construction company website', 'fleet and material stock tracking app', 'KP Bau'],
-    reserved: true,
   },
   {
     path: '/work/rezervacija',
@@ -127,7 +129,7 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
     primary: 'book a call with Zijad Lejlić',
     secondary: ['web developer consultation call'],
   },
-  // Services (docs/seo/keywords.md §3). Pages arrive with P2.SRV.*; rows reserve the keywords now.
+  // Services (docs/seo/keywords.md §3). A row stays reserved until its page exists (P2.SRV.*).
   {
     path: '/services/web-app-development',
     kind: 'service',
@@ -138,7 +140,6 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
       'custom business software development',
       'web app development for startups',
     ],
-    reserved: true,
   },
   {
     path: '/services/website-development',
@@ -151,7 +152,6 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
       'english speaking web developer Germany',
       'freelance web developer UK',
     ],
-    reserved: true,
   },
   {
     path: '/services/promo-videos',
@@ -190,7 +190,6 @@ export const KEYWORD_MAP: readonly PageKeywords[] = [
       'Core Web Vitals optimization',
       'structured data schema markup service',
     ],
-    reserved: true,
   },
   {
     path: '/services/ai-integration',

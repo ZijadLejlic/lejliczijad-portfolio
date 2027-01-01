@@ -63,7 +63,7 @@ describe('safeErrorName', () => {
 // Structural guard (AGENTS.md §6.5): server code logs only through `logEvent`, whose event type has
 // no free-text fields, and never hands an error object, message or stack to a log or a response.
 describe('server logging hygiene', () => {
-  const roots = ['src/server', 'src/pages/api'];
+  const roots = ['src/server', 'src/pages/api', 'src/pages/media'];
 
   function files(dir: string): string[] {
     return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

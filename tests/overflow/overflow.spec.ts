@@ -9,12 +9,22 @@ import { expect, test } from '../fixtures/stable';
 // Case studies (`/work/<slug>`) join the list with the first real project (P1.WORK.08).
 const PAGES = [
   { name: 'home', path: '/' },
+  { name: 'about', path: '/about' },
   { name: 'contact', path: '/contact' },
+  { name: 'estimate', path: '/estimate' },
+  { name: 'guide', path: '/guide/web-app-cost' },
   { name: 'work', path: '/work' },
   { name: 'avicena', path: '/work/avicena' },
+  { name: 'aligner', path: '/work/aligner' },
   { name: 'lab', path: '/lab' },
   { name: 'lab experiment', path: '/lab/face-scan-explained' },
   { name: 'privacy', path: '/privacy' },
+  { name: 'impressum', path: '/impressum' },
+  { name: 'home in Bosnian', path: '/bs' },
+  { name: 'contact in Bosnian', path: '/bs/contact' },
+  { name: 'services in Bosnian', path: '/bs/services' },
+  { name: 'work in Bosnian', path: '/bs/work' },
+  { name: 'avicena in Bosnian', path: '/bs/work/avicena' },
   { name: '404', path: '/this-page-does-not-exist' },
 ] as const;
 
@@ -28,9 +38,9 @@ const MAX_PHONE_WIDTH = 430;
 // Sub-pixel layout rounding is not an overflow a visitor can scroll to.
 const TOLERANCE_PX = 1;
 
-// Parked off-screen on purpose: the contact form honeypot is `aria-hidden`, out of the tab order and
-// invisible, and sits left of the page where scrolling cannot reach it.
-const INTENTIONALLY_OFFSCREEN = '.contact-form__trap';
+// Parked off-screen on purpose: the honeypot of the contact and guide forms is `aria-hidden`, out of
+// the tab order and invisible, and sits left of the page where scrolling cannot reach it.
+const INTENTIONALLY_OFFSCREEN = '.contact-form__trap, .guide-form__trap';
 
 interface Offender {
   element: string;

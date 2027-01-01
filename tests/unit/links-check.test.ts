@@ -8,6 +8,7 @@ import {
   brokenLinks,
   fileFor,
   isInternal,
+  isEstimateTypeFragment,
   PENDING_ROUTES,
   stalePending,
 } from '../../scripts/checks/links';
@@ -96,5 +97,16 @@ describe('stalePending', () => {
   });
   it('lists routes in the form the links use', () => {
     for (const route of PENDING_ROUTES) expect(route).toMatch(/^\/[a-z-]+(\/[a-z-]+)*$/);
+  });
+});
+
+describe('isEstimateTypeFragment', () => {
+  it('recognizes only supported project types on the internal calculator', () => {
+    const url = 'http://127.0.0.1:4399/estimate#type=web-app';
+    expect(isEstimateTypeFragment('type=web-app', url)).toBe(true);
+    expect(isEstimateTypeFragment('type=unknown', url)).toBe(false);
+    expect(isEstimateTypeFragment('missing-anchor', url)).toBe(false);
+    expect(isEstimateTypeFragment('type=web-app', 'http://localhost/work')).toBe(false);
+    expect(isEstimateTypeFragment('type=web-app', 'https://example.org/estimate')).toBe(false);
   });
 });

@@ -11,8 +11,9 @@ import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Icon from '@/components/ui/Icon.astro';
 import Text from '@/components/ui/Text.astro';
+import { newTabHint } from '@/components/ui/link';
 
-import { trackAttributes } from '@/lib/analytics';
+import { inLocale, pageLocale } from '@/lib/i18n';
 
 import { CAL_EMBED_ATTR, CAL_EMBED_TITLE_ATTR } from './cal-embed';
 
@@ -24,7 +25,13 @@ interface Props {
   newTabLabel?: string;
 }
 
-const { call, newTabLabel = '(opens in a new tab)' } = Astro.props;
+const locale = pageLocale(Astro.url.pathname);
+const { call, newTabLabel = newTabHint(locale) } = Astro.props;
+const calendar = inLocale(
+  locale,
+  `${call.title} booking calendar`,
+  `Kalendar: ${call.title.toLowerCase()}`,
+);
 const titleId = `${call.id}-title`;
 ---
 
@@ -44,10 +51,7 @@ const titleId = `${call.id}-title`;
     data-cursor="open"
     class="call-card__cta"
     magnetic
-    {...{ [CAL_EMBED_ATTR]: '', [CAL_EMBED_TITLE_ATTR]: `${call.title} booking calendar` }}
-    {...trackAttributes('cal_booking_opened', {
-      call: call.id === 'intro-call' ? 'intro' : 'consultation',
-    })}
+    {...{ [CAL_EMBED_ATTR]: '', [CAL_EMBED_TITLE_ATTR]: calendar }}
   >
     {call.cta}
     <span class="call-card__hint">{` ${newTabLabel}`}</span>
@@ -62,7 +66,7 @@ const titleId = `${call.id}-title`;
     gap: var(--space-4);
     align-items: flex-start;
     min-inline-size: 0;
-    padding: var(--space-6);
+    padding: var(--space-5);
     background-color: var(--color-surface-1);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--radius-lg);
@@ -80,6 +84,12 @@ const titleId = `${call.id}-title`;
     overflow: hidden;
     white-space: nowrap;
     clip-path: inset(50%);
+  }
+
+  @media (width < 48em) {
+    .call-card :global(.call-card__cta) {
+      inline-size: 100%;
+    }
   }
 
   @media (width >= 48em) {

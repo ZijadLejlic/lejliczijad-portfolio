@@ -1,0 +1,395 @@
+---
+// Estimate calculator (P2.EST.03–10, prd.md §7.9): one step per screen, with the answers in the URL
+// (estimator.ts, estimator-controller.ts). The result step asks /api/estimate for the range, which
+// only the server can compute (ADR-025). Without JavaScript a line with a link to the contact page
+// replaces the form (P2.EST.13). The scope step holds every scope field; the script shows the one for the type. Invisible until the script has read the URL, so
+// a shared link does not flash the first step, but it keeps its space, so nothing below it moves.
+import Checkbox from '@/components/forms/Checkbox.astro';
+import FieldGroup from '@/components/forms/FieldGroup.astro';
+import Input from '@/components/forms/Input.astro';
+import RadioCard from '@/components/forms/RadioCard.astro';
+import Button from '@/components/ui/Button.astro';
+import Grid from '@/components/ui/Grid.astro';
+import Heading from '@/components/ui/Heading.astro';
+import Icon from '@/components/ui/Icon.astro';
+import Text from '@/components/ui/Text.astro';
+import { FEATURES, PROJECT_TYPES } from '@/data/pricing';
+import { POST_COPY } from '@/layouts/post';
+import { trackAttributes } from '@/lib/analytics';
+import { fxShieldAttributes } from '@/lib/fx-shield';
+import { CONTACT_PATH } from '@/lib/seo/contact-graph';
+
+import { ESTIMATE_EMAIL_COPY, ESTIMATE_EMAIL_FORM_ID } from './estimate-email-form';
+import EstimateEmailForm from './EstimateEmailForm.astro';
+import GuideTeaser from './GuideTeaser.astro';
+import {
+  CONSULTATION_PATH,
+  COUNT_OPTIONS,
+  EMPTY_DRAFT,
+  ESTIMATE_COPY as COPY,
+  ESTIMATE_STEPS,
+  EXTRA_COUNTS,
+  FEATURE_OPTIONS,
+  SCOPE_COUNTS,
+  STEP_TITLES,
+  TIMELINE_OPTIONS,
+  TYPE_OPTIONS,
+  countRange,
+  stepProgress,
+  type CountField,
+  type EstimateStep,
+} from './estimator';
+
+const PROGRESS_ID = 'estimate-progress';
+const initial = stepProgress({ step: 'type', draft: EMPTY_DRAFT });
+
+// One plate behind the whole result: its lines sit so close that plates of their own would overlap
+// and darken the line above (fx-shield.css).
+const stepShield = (step: EstimateStep) => fxShieldAttributes(step === 'result' ? 'muted' : false);
+
+const countProps = (field: CountField) => ({
+  id: `estimate-${field}`,
+  name: field,
+  type: 'number' as const,
+  inputmode: 'numeric' as const,
+  step: 1,
+  value: EMPTY_DRAFT[field],
+  'data-estimate-count': field,
+  ...countRange(field),
+  ...COUNT_OPTIONS[field],
+});
+---
+
+<noscript>
+  <p class="estimator__noscript" {...fxShieldAttributes('accent')}>
+    {COPY.noscriptBefore} <a href={CONTACT_PATH}>{COPY.noscriptLink}</a>
+  </p>
+</noscript>
+
+<form class="estimator" novalidate autocomplete="off" data-estimator aria-label={COPY.formLabel}>
+  <div class="estimator__progress">
+    <p
+      class="estimator__count"
+      id={PROGRESS_ID}
+      data-estimate-progress
+      {...fxShieldAttributes('muted')}
+    >
+      {initial.text}
+    </p>
+    <div class="estimator__track" aria-hidden="true">
+      <div class="estimator__bar"></div>
+    </div>
+  </div>
+
+  {ESTIMATE_STEPS.map((step) => (
+    <div
+      class="estimator__step"
+      data-estimate-step={step}
+      hidden={step !== 'type'}
+      {...stepShield(step)}
+    >
+      <Heading
+        level={2}
+        size="h3"
+        class="estimator__title"
+        tabindex="-1"
+        aria-describedby={PROGRESS_ID}
+        data-estimate-title
+      >
+        {STEP_TITLES[step]}
+      </Heading>
+      {step === 'type' && (
+        <FieldGroup id="estimate-type" legend={COPY.typeLegend} radios layout="grid">
+          {PROJECT_TYPES.map((type) => (
+            <RadioCard
+              id={`estimate-type-${type}`}
+              name="type"
+              value={type}
+              label={TYPE_OPTIONS[type].label}
+              description={TYPE_OPTIONS[type].description}
+            />
+          ))}
+        </FieldGroup>
+      )}
+      {step === 'scope' &&
+        SCOPE_COUNTS.map((field) => (
+          <div class="estimator__count-field" data-estimate-scope={field} hidden>
+            <Input {...countProps(field)} />
+          </div>
+        ))}
+      {step === 'features' && (
+        <>
+          <FieldGroup
+            id="estimate-features"
+            legend={COPY.featuresLegend}
+            hint={COPY.featuresHint}
+            layout="grid"
+          >
+            {FEATURES.map((feature) => (
+              <Checkbox
+                id={`estimate-feature-${feature}`}
+                name="features"
+                value={feature}
+                hint={FEATURE_OPTIONS[feature].hint}
+                class="estimator__feature"
+              >
+                {FEATURE_OPTIONS[feature].label}
+              </Checkbox>
+            ))}
+          </FieldGroup>
+          <Grid>
+            {EXTRA_COUNTS.map((field) => (
+              <Input {...countProps(field)} />
+            ))}
+          </Grid>
+        </>
+      )}
+      {step === 'timeline' && (
+        <FieldGroup id="estimate-timeline" legend={COPY.timelineLegend} radios layout="grid">
+          {(['standard', 'fast'] as const).map((timeline) => (
+            <RadioCard
+              id={`estimate-timeline-${timeline}`}
+              name="timeline"
+              value={timeline}
+              {...TIMELINE_OPTIONS[timeline]}
+            />
+          ))}
+        </FieldGroup>
+      )}
+      {step === 'result' && (
+        <>
+          {/* Always in the DOM, so what the script writes into it is announced (FormStatus.astro). */}
+          <div
+            class="estimator__answer"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            data-estimate-answer
+          >
+            <p class="estimator__price" data-estimate-price hidden />
+            <Text size="lead" tone="muted" shield={false} data-estimate-detail />
+          </div>
+          <div class="estimator__retry" data-estimate-retry hidden>
+            <Button variant="secondary">{COPY.retry}</Button>
+          </div>
+          <div class="estimator__included">
+            <Heading level={3} size="body" shield={false}>
+              {COPY.includedTitle}
+            </Heading>
+            {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list" (see Stack). */}
+            <ul class="estimator__list" role="list" data-estimate-summary />
+          </div>
+          <Text size="small" tone="muted" shield={false} measure>
+            {COPY.disclaimer}
+          </Text>
+        </>
+      )}
+    </div>
+  ))}
+
+  <div class="estimator__actions">
+    <Button variant="secondary" size="lg" data-estimate-back hidden>
+      <Icon name="arrow-left" slot="icon-start" />
+      {COPY.back}
+    </Button>
+    <Button type="submit" size="lg" data-estimate-next>
+      {COPY.next}
+      <Icon name="arrow-right" slot="icon-end" />
+    </Button>
+    <Button
+      href={CONSULTATION_PATH}
+      size="lg"
+      data-estimate-cta
+      hidden
+      {...trackAttributes('cta_book_call_click', { location: 'estimate' })}
+    >
+      {COPY.cta}
+    </Button>
+    <Button
+      variant="secondary"
+      size="lg"
+      aria-expanded="false"
+      aria-controls={ESTIMATE_EMAIL_FORM_ID}
+      data-estimate-email-toggle
+      hidden
+    >
+      {ESTIMATE_EMAIL_COPY.title}
+    </Button>
+  </div>
+
+  <template data-estimate-item-template>
+    <li class="estimator__item">
+      <Icon name="check" size="sm" />
+      <span></span>
+    </li>
+  </template>
+
+  <template data-field-error-template>
+    <p class="field__error">
+      <Icon name="circle-alert" size="sm" />
+      <span></span>
+    </p>
+  </template>
+</form>
+
+<EstimateEmailForm />
+
+{/* Outside the form and below its buttons, so it does not compete with the consultation CTA. */}
+<div data-estimate-guide hidden>
+  <GuideTeaser titleId="estimate-guide-title" {...POST_COPY.leadMagnet} text={COPY.guideText} />
+</div>
+
+<script>
+  import { installEstimator } from './estimator-controller';
+
+  installEstimator();
+</script>
+
+<style>
+  .estimator {
+    display: grid;
+    gap: var(--space-6);
+    min-inline-size: 0;
+    scroll-margin-block-start: var(--space-9);
+  }
+
+  .estimator:not([data-ready]) {
+    visibility: hidden;
+  }
+
+  /* No script will ever show it, so the <noscript> line takes its place. */
+  @media (scripting: none) {
+    .estimator {
+      display: none;
+    }
+  }
+
+  .estimator__noscript {
+    margin: 0;
+  }
+
+  .estimator__noscript a {
+    color: var(--color-accent);
+  }
+
+  .estimator__progress {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .estimator__count {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-mono);
+    line-height: var(--leading-mono);
+    color: var(--color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-mono);
+  }
+
+  .estimator__track {
+    block-size: 0.25rem;
+    overflow: hidden;
+    background: var(--color-border-strong);
+    border-radius: var(--radius-pill);
+  }
+
+  /* The share comes from the controller (setProperty); 0.2 is step 1 of 5. */
+  .estimator__bar {
+    block-size: 100%;
+    background: var(--color-accent);
+    transform: scaleX(var(--estimate-progress, 0.2));
+    transform-origin: left;
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+
+  .estimator__step {
+    display: grid;
+    gap: var(--space-5);
+    min-inline-size: 0;
+  }
+
+  .estimator__count-field {
+    max-inline-size: var(--grid-min-md);
+  }
+
+  /* The hint lines up with the label, past the 1.5rem box, and stays close to it. */
+  .estimator__step :global(.estimator__feature) {
+    gap: 0;
+    align-content: start;
+  }
+
+  .estimator__step :global(.estimator__feature .field__hint) {
+    padding-inline-start: calc(1.5rem + var(--space-3));
+  }
+
+  /* Two lines of room from the start, so the list below does not jump when the answer arrives. */
+  .estimator__answer {
+    display: grid;
+    gap: var(--space-2);
+    align-content: end;
+    min-block-size: calc(var(--text-h2) * var(--leading-h2) + 2 * var(--space-6));
+  }
+
+  .estimator__price {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--text-h2);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-h2);
+    letter-spacing: var(--tracking-h2);
+  }
+
+  .estimator__included {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .estimator__list {
+    display: grid;
+    gap: var(--space-2);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .estimator__list :global(.estimator__item) {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+  }
+
+  .estimator__list :global(.estimator__item svg) {
+    flex: none;
+    color: var(--color-accent);
+  }
+
+  .estimator__price[hidden],
+  .estimator__retry[hidden],
+  .estimator__step[hidden],
+  .estimator__step :global(.estimator__feature[hidden]),
+  .estimator__actions :global([hidden]) {
+    display: none;
+  }
+
+  /* Focused by script to announce the step, not a control. */
+  .estimator__step :global(.estimator__title:focus) {
+    outline: none;
+  }
+
+  .estimator__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+
+  @media (forced-colors: active) {
+    .estimator__track {
+      border: var(--border-width) solid canvastext;
+    }
+
+    .estimator__bar {
+      background: highlight;
+    }
+  }
+</style>
