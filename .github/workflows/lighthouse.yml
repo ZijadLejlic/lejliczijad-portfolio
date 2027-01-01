@@ -31,9 +31,14 @@ env:
 
 jobs:
   lighthouse:
-    name: Lighthouse (mobile + desktop)
+    name: Lighthouse (${{ matrix.profile }})
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    # One job per profile: both in one take longer than the timeout since the Bosnian pages.
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [mobile, desktop]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,13 +62,13 @@ jobs:
 
       # The runner image ships Google Chrome; lhci finds it on its own.
       - name: Lighthouse CI
-        run: pnpm lhci
+        run: pnpm lhci ${{ matrix.profile }}
 
       - name: Upload Lighthouse reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: lighthouse-reports
+          name: lighthouse-reports-${{ matrix.profile }}
           include-hidden-files: true
           path: .lighthouseci/
           retention-days: 14
