@@ -30,14 +30,14 @@ const career = localLink(
 const portraitAlt = inLocale(
   locale,
   ABOUT_COPY.portraitAlt,
-  'Zijad Lejlić s blagim osmijehom, kratkom tamnom kosom i bradom, u bijeloj majici',
+  'Zijad Lejlić s osmijehom, kratkom tamnom kosom, bradom i okruglim naočalama, u zelenom prsluku i s crnom kravatom',
 );
 ---
 
 <Section spacing="compact" aria-labelledby="about-teaser-title">
   <div class="about-teaser">
     <div class="about-teaser__portrait">
-      <Picture src={portrait} alt={portraitAlt} width={192} height={192} />
+      <Picture src={portrait} alt={portraitAlt} width={320} height={400} />
     </div>
     <Stack gap={3} align="start">
       <Heading level={2} size="h3" id="about-teaser-title" shield={false}>
@@ -75,7 +75,7 @@ const portraitAlt = inLocale(
   }
 
   .about-teaser__portrait {
-    inline-size: min(100%, 12rem);
+    inline-size: min(100%, 20rem);
     overflow: clip;
     border-radius: var(--radius-md);
   }
@@ -94,7 +94,7 @@ const portraitAlt = inLocale(
 
   @media (width >= 48em) {
     .about-teaser {
-      grid-template-columns: 12rem minmax(0, 1fr);
+      grid-template-columns: 15rem minmax(0, 1fr);
       gap: var(--space-7);
       padding: var(--space-6);
     }

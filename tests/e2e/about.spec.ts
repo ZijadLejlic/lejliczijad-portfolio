@@ -1,7 +1,8 @@
 import { expect, test } from '../fixtures/stable';
 
 // About page (P1.ABOUT.02): content blocks, portrait size, hidden video block, no overflow.
-const PORTRAIT_MAX_PX = 400;
+const PORTRAIT_MAX_PX = 352;
+const PORTRAIT_RATIO = 4 / 5;
 
 test.describe('about', () => {
   test('shows the story, stack, timeline and the call to action', async ({ page }) => {
@@ -77,7 +78,7 @@ test.describe('about', () => {
       expect(overflow).toBeLessThanOrEqual(0);
       const portrait = await page.getByRole('img', { name: /^Zijad Lejlić/ }).boundingBox();
       expect(portrait?.width).toBeLessThanOrEqual(PORTRAIT_MAX_PX);
-      expect(portrait?.width).toBeCloseTo(portrait?.height ?? 0, 0);
+      expect(portrait?.width).toBeCloseTo((portrait?.height ?? 0) * PORTRAIT_RATIO, 0);
     });
   }
 });
