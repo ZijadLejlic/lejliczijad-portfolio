@@ -44,8 +44,10 @@ import { trackAttributes } from '@/lib/analytics';
 import { fxShieldAttributes } from '@/lib/fx-shield';
 import { revealAttributes } from '@/lib/motion';
 
-// The photo holds about 400 px of real detail, so it never renders larger (P0.CNT.15).
-const PORTRAIT_SIZE = 400;
+// The crop is 672 × 840 px, so this size stays sharp at 2x (P5.UP.24). Home uses the same size, so
+// both pages share the files.
+const PORTRAIT_WIDTH = 320;
+const PORTRAIT_HEIGHT = 400;
 const [titleStart, titleAccent] = splitTitle(ABOUT_COPY.title, ABOUT_COPY.titleAccent);
 const [storyLead, ...storyRest] = ABOUT_STORY;
 const [timeZone, ...facts] = ABOUT_ABROAD;
@@ -95,8 +97,8 @@ const career = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro'))
           <Picture
             src={portrait}
             alt={ABOUT_COPY.portraitAlt}
-            width={PORTRAIT_SIZE}
-            height={PORTRAIT_SIZE}
+            width={PORTRAIT_WIDTH}
+            height={PORTRAIT_HEIGHT}
             placeholder={false}
           />
         </div>
@@ -289,7 +291,7 @@ const career = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro'))
   }
 
   .portrait {
-    inline-size: min(100%, 12rem);
+    inline-size: min(100%, 22rem);
     overflow: clip;
     background-color: var(--color-surface-1);
     border-radius: var(--radius-lg);
@@ -328,9 +330,12 @@ const career = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro'))
 
   @media (width >= 64rem) {
     .split {
-      grid-template-columns: 12rem minmax(0, 1fr);
+      grid-template-columns: 20rem minmax(0, 1fr);
+      column-gap: var(--space-7);
     }
+  }
 
+  @media (width >= 75rem) {
     .story__rest {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }

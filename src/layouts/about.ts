@@ -49,7 +49,8 @@ export const ABOUT_COPY = {
   title: 'A developer with firsthand business experience',
   /** The end of `title` that is set in the accent color; the page fails to build if it drifts. */
   titleAccent: 'firsthand business experience',
-  portraitAlt: 'Zijad Lejlić, smiling slightly, with short dark hair, a beard and a white T-shirt',
+  portraitAlt:
+    'Zijad Lejlić, smiling, with short dark hair, a beard, round glasses, a green vest and a black tie',
   storyTitle: 'My story',
   valuesTitle: 'How I work',
   stackTitle: 'Tools I build with',
