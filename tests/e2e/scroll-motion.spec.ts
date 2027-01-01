@@ -74,6 +74,69 @@ test.describe('scroll motion with motion allowed', () => {
     expect(result).toEqual(['done', 0]);
   });
 
+  test('shows text when the scroll settles just inside the viewport', async ({ page }) => {
+    await page.goto(withFxOff('/contact'));
+    const info = page.locator('#contact-info-title');
+    await expect(info).toHaveAttribute(STATE, 'pending');
+    await info.evaluate((heading) => {
+      window.scrollBy({
+        top: heading.getBoundingClientRect().top - window.innerHeight * 0.94,
+        behavior: 'instant',
+      });
+    });
+    await expect(info).toHaveAttribute(STATE, 'done');
+    await expect(info).toHaveText('Contact details');
+  });
+
+  test('shows a focused project immediately, even with scrolling prevented', async ({ page }) => {
+    await page.goto(withFxOff('/'));
+    const project = page.locator('[data-selected-work] a').last();
+    const copy = project.locator('[data-reveal]');
+    await expect(copy).toHaveAttribute(STATE, 'pending');
+    const opacity = await project.evaluate((link) => {
+      link.focus({ preventScroll: true });
+      const label = link.querySelector('[data-reveal]');
+      return label && getComputedStyle(label).opacity;
+    });
+    expect(opacity).toBe('1');
+    await expect(copy).toHaveAttribute(STATE, 'done');
+  });
+
+  test('leaves all Home reveals readable after jumping down and back', async ({ page }) => {
+    await page.goto(withFxOff('/bs'));
+    await expect(page.locator('#final-cta-title')).toHaveAttribute(STATE, 'pending');
+    const pending = await page.evaluate(async () => {
+      const frame = () =>
+        new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        );
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+      await frame();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      await frame();
+      return [...document.querySelectorAll('main [data-reveal-state="pending"]')]
+        .filter((element) => element.id !== 'final-cta-title')
+        .map((element) => element.id || element.className);
+    });
+    expect(pending).toEqual([]);
+    await expect(page.locator('#final-cta-title')).toHaveAttribute(STATE, 'done');
+  });
+
+  test('respects motion changes from an initially reduced page and cleans up on reversal', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto(withFxOff('/contact'));
+    const heading = page.locator('#contact-info-title');
+    await expect(heading).not.toHaveAttribute(STATE);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await expect(heading).toHaveAttribute(STATE, 'pending');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(heading).not.toHaveAttribute(STATE);
+    await expect(heading.locator(':scope > *')).toHaveCount(0);
+    await expect(heading).toHaveCSS('opacity', '1');
+  });
+
   test('plays the whole reveal when the visitor scrolls normally', async ({ page, isMobile }) => {
     test.skip(isMobile, 'mouse wheel');
     await page.goto(withFxOff('/contact'));

@@ -14,6 +14,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { SplitText } from 'gsap/SplitText';
 
+import { ease } from '@/fx/core/state';
 import { FLIGHT_ATTRIBUTE, FLIGHT_ON, FLIGHT_TITLE_ATTRIBUTE } from '@/fx/flight/anchor';
 import { TRANSITION_ATTRIBUTE } from '@/fx/transitions/controller';
 
@@ -43,7 +44,9 @@ gsap.registerPlugin(ScrollTrigger, SplitText);
 // refresh then would make reveals jump. Width changes still refresh.
 ScrollTrigger.config({ ignoreMobileResize: true });
 
-const EASE = 'power3.out';
+// Share the CSS token curves with the page transition.
+const easeOut = (progress: number): number => ease('out', progress);
+const easeInOut = (progress: number): number => ease('in-out', progress);
 
 function revealTween(
   element: HTMLElement,
@@ -54,19 +57,22 @@ function revealTween(
   return gsap.from(targets, {
     opacity: 0,
     duration: REVEAL_DURATION_S,
-    ease: EASE,
+    ease: easeOut,
     clearProps: 'opacity,transform',
     ...vars,
     scrollTrigger: {
       trigger: element,
       start: REVEAL_START,
       once: true,
-      // After a jump the group is completed here, which also restores the SplitText heading and
-      // clears the styles. Never complete it later (onLeave): that would cut a running reveal.
+      // A jump can land in the middle of the screen or continue beyond the element
+      // on the next frame. Only finish a running reveal once it has left the viewport.
       onEnter: (trigger) => {
         if (isScrollJump(element.getBoundingClientRect().top, window.innerHeight)) {
           trigger.animation?.progress(1);
         }
+      },
+      onLeave: (trigger) => {
+        if (element.getBoundingClientRect().bottom <= 0) trigger.animation?.progress(1);
       },
     },
     onComplete: onDone,
@@ -173,7 +179,7 @@ function flyTitle(stage: HTMLElement, title: HTMLElement, running: Set<Motion>):
     .fromTo(
       title,
       { x: centered, scale, transformOrigin: '0% 50%' },
-      { x: 0, scale: 1, duration: 0.35, ease: 'power2.inOut', immediateRender: true },
+      { x: 0, scale: 1, duration: 0.35, ease: easeInOut, immediateRender: true },
       0.55,
     )
     .set({}, {}, 1);
@@ -263,38 +269,65 @@ export function startScrollMotion(): () => void {
     const stage = document.querySelector<HTMLElement>(`[${FLIGHT_ATTRIBUTE}]`);
     const stopFlight = stage ? followFlight(stage, tweens, marked) : null;
 
+    const complete = (tween: Motion): void => {
+      tween.scrollTrigger?.kill(false, true);
+      tween.progress(1);
+    };
+    // An anchor may contain a reveal (Home project) or sit inside a staggered grid.
+    // Finish just that reveal before focus or hover becomes visible, even without a scroll.
+    const finish = (shouldFinish: (element: Element, trigger: ScrollTrigger) => boolean): void => {
+      for (const tween of tweens) {
+        const trigger = tween.scrollTrigger;
+        const element = trigger?.trigger;
+        if (!element || element.getAttribute(REVEAL_STATE_ATTRIBUTE) !== 'pending') continue;
+        if (!shouldFinish(element, trigger)) continue;
+        complete(tween);
+      }
+    };
+    const interact = (event: FocusEvent | PointerEvent): void => {
+      if (!(event.target instanceof Element)) return;
+      const control = event.target.closest('a, button, input, select, textarea, summary');
+      if (
+        !control ||
+        (event.relatedTarget instanceof Node && control.contains(event.relatedTarget))
+      )
+        return;
+      finish((element) => element.contains(control) || control.contains(element));
+    };
+    // Keep the full reveal at 88% during a normal scroll. If the visitor stops short of
+    // that line, the last visible strip must not sit blank until the next wheel event.
+    const settle = (): void =>
+      finish(
+        (element, trigger) =>
+          trigger.progress === 0 && element.getBoundingClientRect().top < window.innerHeight,
+      );
+    // Print shows the whole page, with the title of the flight in its place too.
+    const print = (): void => tweens.forEach(complete);
+    ScrollTrigger.addEventListener('scrollEnd', settle);
+    document.addEventListener('focusin', interact);
+    document.addEventListener('pointerover', interact);
+    window.addEventListener('beforeprint', print);
+
+    // Re-measure once the new page is no longer scaled by its entrance animation.
+    const root = document.documentElement;
+    const transitions = new MutationObserver(() => {
+      if (!root.hasAttribute(TRANSITION_ATTRIBUTE)) ScrollTrigger.refresh();
+    });
+    transitions.observe(root, { attributeFilter: [TRANSITION_ATTRIBUTE] });
+    const offSmoothScroll = onSmoothScroll(() => ScrollTrigger.update());
+
     return () => {
+      offSmoothScroll();
+      transitions.disconnect();
+      ScrollTrigger.removeEventListener('scrollEnd', settle);
+      document.removeEventListener('focusin', interact);
+      document.removeEventListener('pointerover', interact);
+      window.removeEventListener('beforeprint', print);
       stopFlight?.();
       tweens.clear();
       for (const element of marked.keys()) element.removeAttribute(REVEAL_STATE_ATTRIBUTE);
     };
   });
 
-  // Print shows the whole page: finish every reveal that has not run yet.
-  const finishAll = (): void => {
-    for (const tween of tweens) {
-      tween.scrollTrigger?.kill();
-      tween.progress(1);
-    }
-  };
-  window.addEventListener('beforeprint', finishAll);
-
-  // The particle page transition (P1.FX.14) scales <main> while the new page grows in; positions
-  // measured during it are off by a few percent. Measure again once it ends.
-  const root = document.documentElement;
-  const transitions = new MutationObserver(() => {
-    if (!root.hasAttribute(TRANSITION_ATTRIBUTE)) ScrollTrigger.refresh();
-  });
-  transitions.observe(root, { attributes: true, attributeFilter: [TRANSITION_ATTRIBUTE] });
-
-  // With Lenis (P1.LAY.10) the page moves inside its animation frame; updating ScrollTrigger there
-  // keeps scrubbed parallax in the same frame instead of one native scroll event later.
-  const offSmoothScroll = onSmoothScroll(() => ScrollTrigger.update());
-
-  return () => {
-    offSmoothScroll();
-    transitions.disconnect();
-    window.removeEventListener('beforeprint', finishAll);
-    mm.revert();
-  };
+  return () => mm.revert();
 }

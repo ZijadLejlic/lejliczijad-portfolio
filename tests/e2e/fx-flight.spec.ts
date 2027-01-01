@@ -74,6 +74,15 @@ test.describe('flight layout', () => {
     });
   }
 
+  test('puts the title in its place for print', async ({ page }) => {
+    await openStage(page);
+    await scrollStage(page, 0.7);
+    await expect.poll(() => titleOffset(page)).toBeGreaterThan(5);
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    expect(await titleOffset(page)).toBeLessThan(0.5);
+    await expect(page.locator(TITLE)).toHaveAttribute('data-reveal-state', 'done');
+  });
+
   test('brings the title out of the depth, to its place and back', async ({ page }) => {
     await openStage(page);
     const heading = page.locator(TITLE);

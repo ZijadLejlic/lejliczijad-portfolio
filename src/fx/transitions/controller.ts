@@ -24,6 +24,9 @@ export const OUT_WAIT_MAX_MS = 350;
 export const CONTENT_OUT_MS = TRANSITION_TWEENS['transition-out'].duration * 1000;
 export const CONTENT_IN_MS = TRANSITION_TWEENS['transition-in'].duration * 1000;
 
+/** An exit can outlast its tween on a slow connection. Keep the page in view until the swap. */
+export const CONTENT_SWAP_OPACITY = 0.6;
+
 /** How far the old page shrinks into the vortex, and how big the new one starts. */
 export const CONTENT_OUT_SCALE = 0.94;
 export const CONTENT_IN_SCALE = 1.03;
@@ -41,6 +44,7 @@ const AFTER_SWAP = 'astro:after-swap';
 
 /** The parts of Astro's `astro:before-preparation` event this module uses. */
 export interface PreparationEvent extends Event {
+  signal?: AbortSignal;
   loader: () => Promise<void>;
 }
 
@@ -102,29 +106,64 @@ export function attachPageTransitions(deps: PageTransitionDeps): PageTransitions
   // A newer navigation or the page state tween makes an older chain's `then` stale.
   let generation = 0;
 
+  let unwatch: (() => void) | undefined;
+
+  const restore = (): void => {
+    if (!active && !entering) return;
+    unwatch?.();
+    unwatch = undefined;
+    generation += 1;
+    active = entering = false;
+    deps.content.cancel();
+    deps.setPhase(null);
+    void deps.setState(deps.pageState(), { immediate: true });
+  };
+
   const onPreparation = (event: Event): void => {
-    if (!deps.enabled()) {
-      if (active || entering) {
-        generation += 1;
-        entering = false;
-        deps.content.cancel();
-        deps.setPhase(null);
-      }
-      active = false;
+    const prep = event as PreparationEvent;
+    if (!deps.enabled() || prep.defaultPrevented || prep.signal?.aborted) {
+      restore();
       return;
     }
+    unwatch?.();
     entering = false;
     active = true;
-    generation += 1;
+    const mine = ++generation;
     deps.setPhase('out');
     deps.content.leave();
     const out = deps.setState('transition-out');
-    const prep = event as PreparationEvent;
-    prep.loader = withOutWait(prep.loader, out, deps.wait);
+
+    // Astro never dispatches a swap for a cancelled preparation. Only this navigation
+    // can undo its exit, even if a previous loader rejects after a second click.
+    const recover = (): void => {
+      if (!disposed && mine === generation) restore();
+    };
+    // The router aborts this navigation right before it announces the next one, in the same task.
+    // Waiting a microtask lets that one take over from the current look instead of a full page.
+    const onAbort = (): void => queueMicrotask(recover);
+    prep.signal?.addEventListener('abort', onAbort, { once: true });
+    unwatch = () => prep.signal?.removeEventListener('abort', onAbort);
+    queueMicrotask(() => {
+      if (prep.defaultPrevented) recover();
+    });
+    const load = withOutWait(prep.loader, out, deps.wait);
+    prep.loader = async () => {
+      try {
+        await load();
+        if (prep.defaultPrevented || !deps.enabled()) recover();
+      } catch (error) {
+        recover();
+        throw error;
+      }
+    };
   };
 
   const onBeforeSwap = (event: Event): void => {
     if (!active) return;
+    if (!deps.enabled()) {
+      restore();
+      return;
+    }
     // The browser's View Transition would show a frozen snapshot of the canvas; the vortex and the
     // content animator carry the transition instead. Skipping rejects `ready` with an AbortError,
     // which is expected, so it is silenced first (as Astro does).
@@ -136,6 +175,8 @@ export function attachPageTransitions(deps: PageTransitionDeps): PageTransitions
 
   const onAfterSwap = (): void => {
     if (!active) return;
+    unwatch?.();
+    unwatch = undefined;
     active = false;
     const mine = (generation += 1);
     entering = true;
@@ -164,6 +205,8 @@ export function attachPageTransitions(deps: PageTransitionDeps): PageTransitions
     dispose() {
       if (disposed) return;
       disposed = true;
+      unwatch?.();
+      unwatch = undefined;
       deps.content.cancel();
       active = false;
       deps.setPhase(null);
@@ -219,7 +262,7 @@ export function createContentAnimator(doc: Document = document): ContentAnimator
             [
               { ...from, transformOrigin: origin },
               {
-                opacity: 0,
+                opacity: CONTENT_SWAP_OPACITY,
                 transform: `scale(${CONTENT_OUT_SCALE})`,
                 transformOrigin: origin,
               },
@@ -238,7 +281,11 @@ export function createContentAnimator(doc: Document = document): ContentAnimator
           element,
           element.animate(
             [
-              { opacity: 0, transform: `scale(${CONTENT_IN_SCALE})`, transformOrigin: origin },
+              {
+                opacity: CONTENT_SWAP_OPACITY,
+                transform: `scale(${CONTENT_IN_SCALE})`,
+                transformOrigin: origin,
+              },
               { opacity: 1, transform: 'none', transformOrigin: origin },
             ],
             { duration: CONTENT_IN_MS, easing: cssEase('out') },

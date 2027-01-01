@@ -20,7 +20,9 @@ import {
 const FRAME = 1 / 60;
 
 function preparation(loader: () => Promise<void> = () => Promise.resolve()) {
-  const event = new Event('astro:before-preparation') as Event & { loader: () => Promise<void> };
+  const event = new Event('astro:before-preparation', { cancelable: true }) as Event & {
+    loader: () => Promise<void>;
+  };
   event.loader = loader;
   return event;
 }
@@ -237,6 +239,69 @@ describe('attachPageTransitions', () => {
     await t.flush();
     expect(t.state.state).toBe('transition-out');
     expect(t.phases.at(-1)).toBe('out');
+  });
+
+  it('restores the current page if the loader fails instead of swapping', async () => {
+    const t = setup();
+    const prep = preparation(() => Promise.reject(new Error('offline')));
+    t.target.dispatchEvent(prep);
+    await expect(prep.loader()).rejects.toThrow('offline');
+    expect(t.transitions.active).toBe(false);
+    expect(t.content.cancel).toHaveBeenCalledOnce();
+    expect(t.phases.at(-1)).toBeNull();
+    expect(t.state.state).toBe('idle');
+  });
+
+  it('releases the page if another listener cancels preparation before the loader', async () => {
+    const t = setup();
+    t.target.addEventListener('astro:before-preparation', (event) => event.preventDefault());
+    t.target.dispatchEvent(preparation());
+    await t.flush();
+    expect(t.transitions.active).toBe(false);
+    expect(t.content.cancel).toHaveBeenCalledOnce();
+    expect(t.state.state).toBe('idle');
+  });
+
+  it('observes only the current abort signal, including before the swap', async () => {
+    const t = setup();
+    const old = new AbortController();
+    const current = new AbortController();
+    t.target.dispatchEvent(Object.assign(preparation(), { signal: old.signal }));
+    t.target.dispatchEvent(Object.assign(preparation(), { signal: current.signal }));
+    old.abort();
+    await t.flush();
+    expect(t.content.cancel).not.toHaveBeenCalled();
+    current.abort();
+    await t.flush();
+    expect(t.content.cancel).toHaveBeenCalledOnce();
+    expect(t.transitions.active).toBe(false);
+    expect(t.state.state).toBe('idle');
+  });
+
+  it('keeps the exit going when a second click aborts the first, as the router does', async () => {
+    const t = setup();
+    const first = new AbortController();
+    t.target.dispatchEvent(Object.assign(preparation(), { signal: first.signal }));
+    t.run(0.1);
+    // Astro aborts the old navigation right before it announces the new one.
+    first.abort();
+    t.target.dispatchEvent(preparation());
+    await t.flush();
+    expect(t.content.cancel).not.toHaveBeenCalled();
+    expect(t.phases).toEqual(['out', 'out']);
+    expect(t.transitions.active).toBe(true);
+    expect(t.state.state).toBe('transition-out');
+  });
+
+  it('does not let an old failed loader cancel the new navigation', async () => {
+    const t = setup();
+    const first = preparation(() => Promise.reject(new Error('offline')));
+    t.target.dispatchEvent(first);
+    const failed = first.loader();
+    t.target.dispatchEvent(preparation());
+    await expect(failed).rejects.toThrow('offline');
+    expect(t.transitions.active).toBe(true);
+    expect(t.content.cancel).not.toHaveBeenCalled();
   });
 
   it('releases the outgoing fill if FX stops before the swap', () => {

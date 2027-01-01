@@ -129,8 +129,11 @@ describe('project pictures', () => {
       removeAttribute: (name: string) => attributes.delete(name),
     };
     let active = 0;
+    const page = { moving: false, opacity: '1' };
+    vi.stubGlobal('getComputedStyle', () => page);
     vi.stubGlobal('document', {
       body: {},
+      documentElement: { hasAttribute: () => page.moving },
       querySelector: () => anchor,
       createElement: () => ({ getContext: () => ({ drawImage: () => undefined }) }),
     });
@@ -165,6 +168,7 @@ describe('project pictures', () => {
       }
     };
     return {
+      page,
       pictures,
       images,
       attributes,
@@ -179,6 +183,26 @@ describe('project pictures', () => {
       },
     };
   }
+
+  it('fades with the page during a transition, and only then', async () => {
+    const { page, pictures, box, frames, set } = setup();
+    const opacity = () => pictures.mesh.material.uniforms.uPictureOpacity?.value;
+    pictures.setLive(true);
+    box.top = 200;
+    box.bottom = 500;
+    set({ share: 1 });
+    await frames(8);
+    expect(pictures.mesh.visible).toBe(true);
+    page.opacity = '0.7';
+    await frames(1);
+    expect(opacity()).toBe(1);
+    page.moving = true;
+    await frames(1);
+    expect(opacity()).toBe(0.7);
+    page.moving = false;
+    await frames(1);
+    expect(opacity()).toBe(1);
+  });
 
   it('takes over only once every picture is ready, and shows the selected one', async () => {
     const { pictures, attributes, box, frames, uploaded, set } = setup();

@@ -24,8 +24,10 @@ import {
 
 import type { FrameInfo } from '../core/loop';
 import type { RendererSize } from '../core/renderer';
+import { contentOpacityOf } from '../face/hero';
 import fragmentShader from '../shaders/project-picture.frag.glsl?raw';
 import vertexShader from '../shaders/project-picture.vert.glsl?raw';
+import { TRANSITION_ATTRIBUTE } from '../transitions/controller';
 import type { createOrbit } from '../vortex/orbit';
 import { PICTURE_ATTRIBUTE, PICTURE_LIVE, PICTURE_SETTLED_ATTRIBUTE } from './anchor';
 import { createPictureMorph } from './morph';
@@ -114,10 +116,13 @@ export function createProjectPictures({ three, camera, orbit, onError }: Project
     uPictureA: { value: null } as IUniform<Texture | null>,
     uPictureB: { value: null } as IUniform<Texture | null>,
   };
+  // A page transition fades <main>; the picture on the canvas fades with it (P6.REF.26).
+  const opacity = { value: 1 };
   const material = new ShaderMaterial({
     uniforms: {
       ...uniforms,
       uOrbitSize: orbit.uniforms.uOrbitSize,
+      uPictureOpacity: opacity,
     },
     vertexShader,
     fragmentShader,
@@ -252,6 +257,9 @@ export function createProjectPictures({ three, camera, orbit, onError }: Project
     uniforms.uPictures.value = 1;
     if (!visible) return;
 
+    opacity.value = document.documentElement.hasAttribute(TRANSITION_ATTRIBUTE)
+      ? contentOpacityOf(anchor)
+      : 1;
     if (!mesh.visible) {
       mesh.visible = true;
       anchor.setAttribute(PICTURE_ATTRIBUTE, PICTURE_LIVE);

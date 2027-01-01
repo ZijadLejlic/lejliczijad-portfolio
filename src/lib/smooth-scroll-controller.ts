@@ -52,6 +52,8 @@ function attach(lenis: Lenis): () => void {
   };
 
   lenis.on('scroll', () => {
+    // Lenis also emits on native scroll, reset and resize. ScrollTrigger already handles those.
+    if (lenis.isScrolling !== 'smooth') return;
     for (const listener of scrollListeners) listener();
   });
 

@@ -912,6 +912,8 @@ Svaka stranica usluge:
 
 - [x] **P6.REF.25** Client orbit optimization · Ko: A · Zavisi: P4.REF.14, P5.UP.25 · Gotovo kad: kompaktnija orbita u oba jezika, čitljivi logotipi zaštićeni od čestica, ručna pauza bez JS-a i automatska izvan viewporta; hover, fokus, reduced motion i FX veza očuvani. · Zijad odabrao varijantu A (2027-01-01). · Sol High · (agent: Codex, 2027-01-01) · **Bilješka:** pri provjeri ispravljeno preklapanje logotipa na 320–375 px; test prati puni krug.
 
+- [x] **P6.REF.26** Global motion & transitions polish · Ko: A · Zavisi: P4.REF.18, P5.UP.04 · Gotovo kad: ujednačeni prelazi, sadržaj vidljiv pri brzom skrolu u oba smjera, Process na desktopu prati korake bez preskakanja, očuvan mobilni accordion, provjereni povratak, reduced motion i cleanup bez duplih listenera. (agent: Codex, 2027-01-01) · **Bilješka:** pri provjeri popravljeno: dupli klik usred prelaza više ne vraća staru stranicu na punu vidljivost, slika projekta na canvasu se zatamni zajedno sa stranicom, a naslov leta je pri štampi na svom mjestu. Provjereno: build, dotaknuti e2e u 4 browsera, na pravom GPU-u (Chromium) 375 i 1280 px: brzi skrol u oba smjera, koraci 1–5 i nazad, accordion, povratak, spora veza, reduced motion.
+
 ---
 
 ## 11. Rizici
