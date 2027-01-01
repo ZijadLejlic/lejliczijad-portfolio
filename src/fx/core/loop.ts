@@ -136,8 +136,10 @@ export function createLoop(options: CreateLoopOptions = {}): RenderLoop {
     const info: FrameInfo = { delta, time, frame };
 
     // A snapshot: callbacks may (un)subscribe while the frame runs.
-    for (const subscriber of [...subscribers]) {
-      if (!subscribers.includes(subscriber)) continue;
+    // Subscribe and unsubscribe replace the list. Only a mid-frame change needs a lookup.
+    const snapshot = subscribers;
+    for (const subscriber of snapshot) {
+      if (snapshot !== subscribers && !subscribers.includes(subscriber)) continue;
       try {
         subscriber.callback(info);
       } catch (error) {

@@ -22,6 +22,7 @@ export interface LoadedFace {
   normals: Float32Array;
   count: number;
   tier: FaceTier;
+  tiers: FaceBinHeader['tiers'];
 }
 
 export interface FaceLoaderDeps {
@@ -44,7 +45,11 @@ export interface LoadFaceOptions {
  * 2026-12-25), because on a small dense screen fewer points means coarser dots; only the low tier
  * keeps its short prefix there.
  */
-export function faceBudget(header: FaceBinHeader, quality: FaceTier, mobile: boolean): number {
+export function faceBudget(
+  header: Pick<FaceBinHeader, 'count' | 'tiers'>,
+  quality: FaceTier,
+  mobile: boolean,
+): number {
   const tier = mobile && quality !== 'low' ? 'high' : quality;
   return Math.min(header.tiers[tier], header.count);
 }
@@ -99,5 +104,5 @@ export async function loadFace(options: LoadFaceOptions): Promise<LoadedFace> {
       throwIfAborted(signal);
     }
   }
-  return { positions, luminance, normals, count, tier: quality };
+  return { positions, luminance, normals, count, tiers: header.tiers, tier: quality };
 }

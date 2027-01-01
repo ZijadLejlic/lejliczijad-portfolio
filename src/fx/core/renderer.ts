@@ -119,7 +119,7 @@ export interface RendererEventMap {
 type Listener<T> = (payload: T) => void;
 
 /** The parts of three's WebGLRenderer this module drives, so tests can pass a fake. */
-export type WebGLRendererLike = Pick<WebGLRenderer, 'setPixelRatio' | 'setSize' | 'dispose'>;
+export type WebGLRendererLike = Pick<WebGLRenderer, 'setDrawingBufferSize' | 'dispose'>;
 
 export interface RendererDeps<R extends WebGLRendererLike = WebGLRenderer> {
   createRenderer: (canvas: HTMLCanvasElement) => R;
@@ -259,9 +259,8 @@ export function createRenderer<R extends WebGLRendererLike = WebGLRenderer>(
     if (!changed && !force) return;
 
     size = { width, height, margin: margin * height, pixelRatio };
-    three.setPixelRatio(pixelRatio);
-    // `false`: CSS owns the canvas' layout size; three only sets the drawing buffer.
-    three.setSize(width, canvasHeight, false);
+    // setPixelRatio alone resizes the previous buffer. Apply size and DPR in one pass.
+    three.setDrawingBufferSize(width, canvasHeight, pixelRatio);
     if (changed) emit('resize', size);
   }
 

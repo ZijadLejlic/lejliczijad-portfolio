@@ -82,6 +82,17 @@ export function shieldBox(element: ShieldBox, content: ShieldBox | null): Shield
   return content && !isEmptyBox(content) ? content : element;
 }
 
+function reachesViewport(box: ShieldBox, viewport: ViewportSize): boolean {
+  const reach = SHIELD_REACH_PX + (viewport.margin ?? 0);
+  return (
+    !isEmptyBox(box) &&
+    box.right >= -SHIELD_REACH_PX &&
+    box.left <= viewport.width + SHIELD_REACH_PX &&
+    box.bottom >= -reach &&
+    box.top <= viewport.height + reach
+  );
+}
+
 /**
  * Keeps the boxes that can touch the viewport and attaches their ceiling. Empty boxes (display:
  * none, a closed dialog) are dropped. Pure, so the selection is unit-tested without a DOM.
@@ -92,10 +103,7 @@ export function selectShieldRects(
 ): ShieldRect[] {
   const rects: ShieldRect[] = [];
   for (const { box, tone } of blocks) {
-    if (isEmptyBox(box)) continue;
-    if (box.right < -SHIELD_REACH_PX || box.left > viewport.width + SHIELD_REACH_PX) continue;
-    const reach = SHIELD_REACH_PX + (viewport.margin ?? 0);
-    if (box.bottom < -reach || box.top > viewport.height + reach) continue;
+    if (!reachesViewport(box, viewport)) continue;
     // Copied field by field: a DOMRect keeps them as prototype getters, which a spread drops.
     rects.push({
       left: box.left,
@@ -152,7 +160,7 @@ export function createShieldTracker(root: Document = document): ShieldTracker {
       const near: { box: ShieldBox; tone: ShieldTone }[] = [];
       for (const { element, tone, range } of blocks) {
         const box = element.getBoundingClientRect();
-        if (selectShieldRects([{ box, tone }], viewport).length === 0) continue;
+        if (!reachesViewport(box, viewport)) continue;
         near.push({ box: shieldBox(box, range.getBoundingClientRect()), tone });
       }
       return selectShieldRects(near, viewport);
@@ -225,12 +233,26 @@ export function createShieldLayer(): ShieldLayer {
       }
       const rect = mesh.geometry.getAttribute('aRect') as InstancedBufferAttribute;
       const ceiling = mesh.geometry.getAttribute('aCeiling') as InstancedBufferAttribute;
+      // Compare at buffer precision. DOM coordinates and tone ceilings are doubles.
+      let moved = false;
+      let recolored = false;
       rects.forEach((r, i) => {
-        rect.setXYZW(i, r.left, r.top, r.right, r.bottom);
-        ceiling.setX(i, r.ceiling);
+        if (
+          rect.getX(i) !== Math.fround(r.left) ||
+          rect.getY(i) !== Math.fround(r.top) ||
+          rect.getZ(i) !== Math.fround(r.right) ||
+          rect.getW(i) !== Math.fround(r.bottom)
+        ) {
+          rect.setXYZW(i, r.left, r.top, r.right, r.bottom);
+          moved = true;
+        }
+        if (ceiling.getX(i) !== Math.fround(r.ceiling)) {
+          ceiling.setX(i, r.ceiling);
+          recolored = true;
+        }
       });
-      rect.needsUpdate = true;
-      ceiling.needsUpdate = true;
+      if (moved) rect.needsUpdate = true;
+      if (recolored) ceiling.needsUpdate = true;
       mesh.geometry.instanceCount = rects.length;
       mesh.visible = rects.length > 0;
       (material.uniforms['uViewport']?.value as Vector2).set(

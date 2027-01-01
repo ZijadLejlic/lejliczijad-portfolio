@@ -288,6 +288,7 @@ export function createOrbit(
   /** Reads the way from the sign of the services, down the page margin, to the first process step. */
   function updateTrail(steps: DOMRect, sectionTop: number, signBottom: number, width: number) {
     const first = page.steps[0]?.getBoundingClientRect() ?? steps;
+    nodes[0]?.set(first.left + first.width / 2, first.top + first.height / 2);
     const lane = trailLane({ left: steps.left, right: steps.left + steps.width }, width);
     const y = first.top + first.height / 2;
     uniforms.uTrail.value.set(
@@ -298,7 +299,7 @@ export function createOrbit(
       trailBend(lane - first.left - first.width / 2, y - sectionTop),
     );
   }
-  /** Reads the last button every frame: it moves with the scroll and leans towards the mouse. */
+  /** Follow the magnetic label while the contact ring is in use. */
   function updateButton(delta: number, height: number, arrived: boolean) {
     const { button, label } = page;
     let near = false;
@@ -318,6 +319,12 @@ export function createOrbit(
     const gather = uniforms.uGather.value + ((near ? 1 : -1) * delta) / GATHER_S;
     uniforms.uGather.value = Math.min(1, Math.max(0, gather));
   }
+  function readFrame(i: number, anchor: Element) {
+    const box = anchor.getBoundingClientRect();
+    frames[i]?.set(box.left + box.width / 2, box.top + box.height / 2, box.width, box.height);
+    return box;
+  }
+
   function update(
     { delta }: FrameInfo,
     { width, height }: ViewportSize,
@@ -326,6 +333,8 @@ export function createOrbit(
     use: VortexParticles['use'] = () => true,
   ) {
     if (page.body !== document.body) {
+      // A case study can be followed by a page that never calls logo.read().
+      logo.dispose();
       page = readPage();
       position = null;
       shapeMotion.reset();
@@ -356,20 +365,20 @@ export function createOrbit(
     const present: number[] = [];
     let target = 0;
     let signBottom: number | null = null;
+    let processTop = 0;
     let reading = 0;
     const stage = flightBox();
-    frames.forEach((frame, i) => {
-      const section = page.sections[i];
+    page.sections.forEach((section, i) => {
       const anchor = page.anchors[i];
       if (!section || !anchor) return;
-      const box = anchor.getBoundingClientRect();
-      frame.set(box.left + box.width / 2, box.top + box.height / 2, box.width, box.height);
-      const { top } = section.getBoundingClientRect();
-      // The sign's place has no height until the FX runs (Services.astro).
-      if (i === SERVICES) signBottom = box.height > 0 ? box.top + box.height : top;
+      const top = i === 0 ? 0 : section.getBoundingClientRect().top;
+      // Only the service anchor itself affects scroll progress, even when off screen.
+      if (i === SERVICES) {
+        const box = readFrame(i, anchor);
+        signBottom = box.height > 0 ? box.top + box.height : top;
+      }
       if (i === PROCESS && signBottom !== null) {
-        // Estimate, Testimonials and About have no shape of their own; the trail passes them.
-        updateTrail(box, top, signBottom, width);
+        processTop = top;
         const started = 1 - between(signBottom / height, TRAIL_TO, TRAIL_FROM);
         reading = started - sectionProgress(top, height);
         target += started;
@@ -385,7 +394,6 @@ export function createOrbit(
       } else if (present.length > 0) target += sectionProgress(top, height);
       present.push(i);
       if (i === 0 && page.clients && page.clientSection) {
-        updateClients(page.clients);
         target += sectionProgress(page.clientSection.getBoundingClientRect().top, height);
         present.push(CLIENTS);
       }
@@ -413,9 +421,24 @@ export function createOrbit(
     uniforms.uFrom.value = leg.from;
     uniforms.uTo.value = leg.to;
     uniforms.uMix.value = leg.mix;
+    // Match orbitShape in home-orbit.glsl: the second shape is sampled only during a mix.
+    // Use the eased leg so a jump and a reversal still measure every intermediate shape.
+    const active = (id: number) => leg.from === id || (leg.mix > 0 && leg.to === id);
+    if (active(CLIENTS) && page.clients) updateClients(page.clients);
+    const process = active(PROCESS);
+    const trail = process || active(TRAIL);
+    page.anchors.forEach((anchor, i) => {
+      if (!anchor || i === SERVICES) return;
+      if (i === PROCESS && trail && signBottom !== null) {
+        updateTrail(readFrame(i, anchor), processTop, signBottom, width);
+      } else if (active(i)) readFrame(i, anchor);
+    });
     page.steps.forEach((marker, i) => {
-      const box = marker.getBoundingClientRect();
-      nodes[i]?.set(box.left + box.width / 2, box.top + box.height / 2);
+      // The trail already measured the first node. Keep the light's easing alive off screen.
+      if (process && (i > 0 || signBottom === null)) {
+        const box = marker.getBoundingClientRect();
+        nodes[i]?.set(box.left + box.width / 2, box.top + box.height / 2);
+      }
       if (marker.parentElement?.hasAttribute('aria-current'))
         uniforms.uProgress.value = follow(uniforms.uProgress.value, i, LIGHT_FOLLOW, delta);
     });
@@ -426,7 +449,8 @@ export function createOrbit(
     uniforms.uSignTo.value = sign.to;
     uniforms.uSignMix.value = sign.change;
     const last = present.indexOf(CONTACT);
-    updateButton(delta, height, last > 0 && position > last - 1 + GATHER_FROM);
+    if (active(CONTACT) || uniforms.uGather.value > 0)
+      updateButton(delta, height, last > 0 && position > last - 1 + GATHER_FROM);
     const selected = page.projects.findIndex((a) => a.hasAttribute('data-active'));
     uniforms.uProject.value += (selected - uniforms.uProject.value) * blend;
   }

@@ -84,6 +84,8 @@ export interface Fx {
 }
 
 export interface InitFxOptions {
+  /** Reuse boot's hardware probe. Direct callers and the debug panel can omit it. */
+  probeContext?: WebGL2RenderingContext;
   canvas: HTMLCanvasElement;
   /** Browser probes for the capability check; tests may inject fakes. */
   env?: CapabilityEnv;
@@ -141,7 +143,11 @@ function staticFx(
   };
 }
 
-async function start({ canvas, env = browserEnv() }: InitFxOptions): Promise<Fx> {
+async function start({
+  canvas,
+  probeContext,
+  env = browserEnv(probeContext),
+}: InitFxOptions): Promise<Fx> {
   let capability: FxCapabilities;
   try {
     capability = await detectCapabilities(env);
@@ -330,7 +336,10 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     onChange: (change: QualityChange) => {
       tierChanges.push(change.to);
       if (change.to === 'static') stop('static');
-      else simulation.setQuality(change.to);
+      else {
+        simulation.setQuality(change.to);
+        heroFace.setQuality(change.to);
+      }
       syncFullTier();
     },
   });

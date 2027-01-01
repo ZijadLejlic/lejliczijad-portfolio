@@ -11,6 +11,7 @@ import type { AstroIntegration } from 'astro';
 import { contentReferences } from './scripts/checks/content-references.ts';
 import { ogImages } from './scripts/og/generate.ts';
 import { earlyHints } from './scripts/perf/early-hints.ts';
+import { fxShaders } from './scripts/perf/fx-shaders.ts';
 import { cspHashes } from './scripts/security/csp.ts';
 import { site } from './src/data/site.ts';
 import { DEFAULT_LOCALE, ENABLED_LOCALES } from './src/lib/i18n.ts';
@@ -99,6 +100,7 @@ export default defineConfig({
     inlineStylesheets: 'never',
   },
   vite: {
+    plugins: [fxShaders],
     define: { __APP_VERSION__: JSON.stringify(appVersion()) },
     build: {
       // No source maps in production (tech.md §13.1). Without this the Cloudflare plugin writes them

@@ -34,7 +34,7 @@ import {
 import { createFaceDissolve, heroScrollProgress } from './dissolve';
 import { createFaceGlow } from './glow';
 import { createFaceIntro, type IntroOverride, type IntroPhase } from './intro';
-import { loadFace, type LoadedFace } from './loader';
+import { faceBudget, loadFace, type LoadedFace } from './loader';
 import {
   createFacePoints,
   type FacePlacementLook,
@@ -238,6 +238,7 @@ export function dissolveSection(anchor: Element): Element {
 }
 
 export interface HeroFace {
+  setQuality: (tier: HeroFaceOptions['quality']) => void;
   /** Call once per frame before rendering. */
   update: (frame: FacePointsFrame) => void;
   /** The current head turn, for the debug panel and tests. */
@@ -263,6 +264,12 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
   let scatterRadius = 0;
   let turnMode: FaceTurnMode = 'none';
   let face: FacePoints | null = null;
+  let currentTier = quality;
+  let budget: Pick<LoadedFace, 'count' | 'tiers'> | null = null;
+  const setQuality = (tier: HeroFaceOptions['quality']): void => {
+    currentTier = tier;
+    if (face && budget) face.setBudget(faceBudget(budget, tier, mobile), mobile && tier !== 'low');
+  };
   let bounds: FaceBounds | null = null;
   let loading = false;
   let disposed = false;
@@ -300,6 +307,9 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
       (loaded: LoadedFace) => {
         if (disposed) return;
         face = createFacePoints({ face: loaded, fine: mobile && quality !== 'low' });
+        // Keep the initial ceiling decoded so recovery never needs another download.
+        budget = { count: loaded.count, tiers: loaded.tiers };
+        if (currentTier !== quality) setQuality(currentTier);
         bounds = faceBounds(loaded.positions, loaded.count, CHIN_Y);
         face.points.renderOrder = FACE_RENDER_ORDER;
         // Yaw around the head's own vertical axis, then pitch: a head turns, then nods.
@@ -321,6 +331,7 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
   const stop = loop.subscribe(
     ({ delta, time }) => {
       const anchor = root.querySelector(FACE_ANCHOR_SELECTOR);
+      if (styledAnchor !== anchor) styledAnchor = null;
       if (!anchor) {
         show(false);
         turnMode = 'none';
@@ -431,6 +442,7 @@ export function attachHeroFace(options: HeroFaceOptions): HeroFace {
   );
 
   return {
+    setQuality,
     update(frame) {
       if (face?.points.visible) face.update(frame);
     },

@@ -905,6 +905,7 @@ Svaka stranica usluge:
 ### FAZA 6: Portfolio refinement — Phase 2
 
 - [x] **P6.REF.21** Work multi-category filters · Ko: A · Zavisi: P4.REF.06, P2.WORK.08, P5.UP.25 · Gotovo kad: projekti s obje usluge su pod Websites i Web apps, All nema duplikata, Videos ostaje zaseban; URL, FLIP, EN/BS i brojevi rezultata provjereni. · Sol Medium · (agent: Sol, 2027-01-01) · **Bilješka:** e2e prolazi u sva 4 browsera; All 8, Websites 8, Web apps 5, Videos 10 u EN i BS.
+- [x] **P6.REF.22** WebGL performance optimization · Ko: A · Zavisi: P1.FX.21, P4.REF.17 · Gotovo kad: dokumentovan profil prije i poslije po sekcijama i tierovima, provjereni memorija, lifecycle, fallbackovi, vizuelni kvalitet i budžeti. Veće zahvate prethodno odobrava Zijad. (agent: Codex, 2027-01-01) · **Bilješka:** [mjerenja](docs/perf/p6-ref-22-webgl.md): 60 FPS na svim tierovima, glavna nit u prosjeku 15–26 % rasterećena, GPU memorija ista nakon 50 navigacija i 10 min mirovanja. Nije provjereno na stvarnom telefonu.
 
 ---
 

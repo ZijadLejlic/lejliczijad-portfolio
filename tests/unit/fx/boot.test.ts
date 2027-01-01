@@ -10,6 +10,7 @@ import {
   type FxModule,
 } from '@/fx/boot';
 
+const context = {} as WebGL2RenderingContext;
 const NONE = { search: '', prefersReducedMotion: false, saveData: false };
 
 /** A canvas stand-in with just the attribute methods the boot uses. */
@@ -30,7 +31,7 @@ function deps(overrides: Partial<BootDeps> = {}): BootDeps {
     canvas: () => fakeCanvas(),
     signals: () => NONE,
     load: vi.fn(() => Promise.resolve<FxModule>({ initFx: () => Promise.resolve() })),
-    hasHardwareWebgl2: () => true,
+    probeContext: () => context,
     mark: vi.fn(),
     report: vi.fn(),
     ...overrides,
@@ -93,7 +94,7 @@ describe('startFx', () => {
 
     await expect(startFx(d)).resolves.toBe('running');
     expect(d.mark).toHaveBeenCalledWith(FX_IMPORT_MARK);
-    expect(initFx).toHaveBeenCalledWith({ canvas });
+    expect(initFx).toHaveBeenCalledWith({ canvas, probeContext: context });
   });
 
   it('never downloads the chunk when the poster is the answer', async () => {
@@ -107,7 +108,7 @@ describe('startFx', () => {
 
   it('never downloads the chunk without WebGL2 or on a software rasterizer', async () => {
     const canvas = fakeCanvas();
-    const d = deps({ canvas: () => canvas, hasHardwareWebgl2: () => false });
+    const d = deps({ canvas: () => canvas, probeContext: () => null });
 
     await expect(startFx(d)).resolves.toBe('static');
     expect(d.load).not.toHaveBeenCalled();
@@ -120,7 +121,7 @@ describe('startFx', () => {
     const d = deps({
       canvas: () => canvas,
       signals: () => ({ ...NONE, search: '?fx=debug' }),
-      hasHardwareWebgl2: () => false,
+      probeContext: () => null,
     });
 
     await startFx(d);
@@ -128,10 +129,10 @@ describe('startFx', () => {
   });
 
   it('does not create a WebGL context when a cheaper reason already answers', async () => {
-    const hasHardwareWebgl2 = vi.fn(() => false);
-    await startFx(deps({ signals: () => ({ ...NONE, search: '?fx=off' }), hasHardwareWebgl2 }));
-    await startFx(deps({ signals: () => ({ ...NONE, saveData: true }), hasHardwareWebgl2 }));
-    expect(hasHardwareWebgl2).not.toHaveBeenCalled();
+    const probeContext = vi.fn(() => null);
+    await startFx(deps({ signals: () => ({ ...NONE, search: '?fx=off' }), probeContext }));
+    await startFx(deps({ signals: () => ({ ...NONE, saveData: true }), probeContext }));
+    expect(probeContext).not.toHaveBeenCalled();
   });
 
   it('leaves manual canvases and pages without a canvas alone', async () => {
