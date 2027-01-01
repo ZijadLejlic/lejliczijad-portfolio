@@ -1,4 +1,4 @@
-// The one render loop of the site (tech.md §7.1). Every effect (vortex simulation, face points,
+// The one render loop of the site (tech.md §7.1). Every effect (particles, face points,
 // transitions, debug panel) registers a frame callback here instead of calling
 // requestAnimationFrame itself, so the site never runs more than one rAF chain.
 //
@@ -12,7 +12,7 @@
 // It also idles while nothing is subscribed.
 //
 // Time: `delta` is clamped to MAX_DELTA_S so a long frame (GC pause, slow device, debugger) never
-// turns into one huge simulation step. `time` only advances while the loop runs, so shaders driven
+// turns into one huge step. `time` only advances while the loop runs, so shaders driven
 // by it continue where they stopped after a pause instead of jumping.
 
 /** Longest step one frame may take, in seconds (= 20 FPS). Longer frames are slowed down, not skipped. */
@@ -35,7 +35,7 @@ export type FrameCallback = (info: FrameInfo) => void;
 export type PauseReason = 'hidden' | 'offscreen' | 'context' | (string & {});
 
 export interface SubscribeOptions {
-  /** Lower runs first (simulation before drawing). Equal orders keep subscription order. */
+  /** Lower runs first (state before drawing). Equal orders keep subscription order. */
   order?: number;
 }
 
@@ -71,7 +71,7 @@ export interface CreateLoopOptions {
   deps?: LoopDeps;
 }
 
-/** Clamps a raw frame interval (ms) to the step the simulation may take (s). */
+/** Clamps a raw frame interval (ms) to the step one frame may take (s). */
 export function clampDelta(elapsedMs: number): number {
   if (!Number.isFinite(elapsedMs) || elapsedMs <= 0) return 0;
   return Math.min(elapsedMs / MS_PER_S, MAX_DELTA_S);

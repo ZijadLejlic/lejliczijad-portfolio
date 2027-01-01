@@ -1,21 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import type { FrameCallback, SubscribeOptions } from '@/fx/core/loop';
-import { VORTEX_SIMULATION_ORDER, vortexDefines } from '@/fx/vortex/simulation';
 import {
   PAGE_SWAP_EVENT,
   SCROLL,
   SCROLL_REACTION_ORDER,
-  SCROLL_SPEED_BOOST,
-  SCROLL_SWIRL_BOOST,
   attachScrollReaction,
   createScrollTracker,
-  scrollRotationFactor,
   type ScrollTracker,
 } from '@/fx/vortex/scroll';
 
-// The tracker is fed scroll positions frame by frame; the browser path (real wheel scrolling on
-// /_dev/fx?scene=vortex) is covered by tests/e2e/fx-scroll.spec.ts.
+// The tracker is fed scroll positions frame by frame, like the loop does in the browser.
 
 const FRAME = 1 / 60;
 const VIEWPORT = 800;
@@ -160,23 +155,6 @@ describe('createScrollTracker', () => {
   });
 });
 
-describe('scrollRotationFactor', () => {
-  it('is 1 at rest and bounded on the fastest scroll', () => {
-    expect(scrollRotationFactor(0)).toBe(1);
-    expect(scrollRotationFactor(1)).toBeCloseTo(
-      (1 + SCROLL_SPEED_BOOST) * (1 + SCROLL_SWIRL_BOOST),
-      10,
-    );
-    expect(scrollRotationFactor(1)).toBeLessThanOrEqual(3);
-  });
-
-  it('reaches the shaders as defines', () => {
-    const defines = vortexDefines();
-    expect(defines.SCROLL_SPEED_BOOST).toBe(String(SCROLL_SPEED_BOOST));
-    expect(Number(defines.SCROLL_SWIRL_BOOST)).toBe(SCROLL_SWIRL_BOOST);
-  });
-});
-
 describe('attachScrollReaction', () => {
   function setup() {
     const subscribers: Array<{ callback: FrameCallback; options?: SubscribeOptions }> = [];
@@ -193,8 +171,7 @@ describe('attachScrollReaction', () => {
     };
     const source = { scrollY: 0, innerHeight: VIEWPORT };
     const events = new EventTarget();
-    const target = { value: 0 };
-    const reaction = attachScrollReaction({ loop, target, source, events });
+    const reaction = attachScrollReaction({ loop, source, events });
     const frame = (delta = FRAME): void => {
       for (const { callback } of [...subscribers]) callback({ delta, time: 0, frame: 0 });
     };
@@ -203,49 +180,45 @@ describe('attachScrollReaction', () => {
       subscribers,
       source,
       events,
-      target,
       frame,
       unsubscribed: () => unsubscribed,
     };
   }
 
-  it('runs between the state tween and the simulation', () => {
+  it('runs before drawing, so the frame uses its own scroll speed', () => {
     const { subscribers } = setup();
     expect(subscribers[0]?.options?.order).toBe(SCROLL_REACTION_ORDER);
-    expect(SCROLL_REACTION_ORDER).toBeLessThan(VORTEX_SIMULATION_ORDER);
+    expect(SCROLL_REACTION_ORDER).toBeLessThan(0);
   });
 
-  it('writes the scroll value into the target every frame', () => {
-    const { source, target, frame } = setup();
+  it('measures the scroll every frame', () => {
+    const { reaction, source, frame } = setup();
     frame(0);
     for (let i = 0; i < 30; i += 1) {
       source.scrollY += 40;
       frame();
     }
-    expect(target.value).toBeGreaterThan(0.3);
+    expect(reaction.tracker.value).toBeGreaterThan(0.3);
   });
 
   it('resets the baseline on a page swap', () => {
-    const { source, target, events, frame } = setup();
+    const { reaction, source, events, frame } = setup();
     frame(0);
     events.dispatchEvent(new Event(PAGE_SWAP_EVENT));
     source.scrollY = 300;
     frame();
-    expect(target.value).toBe(0);
+    expect(reaction.tracker.value).toBe(0);
   });
 
-  it('dispose() stops listening and zeroes the target', () => {
-    const { reaction, source, target, events, frame, subscribers, unsubscribed } = setup();
+  it('dispose() stops listening', () => {
+    const { reaction, source, frame, subscribers, unsubscribed } = setup();
     frame(0);
-    source.scrollY = 40;
-    frame();
-    expect(target.value).toBeGreaterThan(0);
     reaction.dispose();
     reaction.dispose();
     expect(unsubscribed()).toBe(1);
     expect(subscribers).toHaveLength(0);
-    expect(target.value).toBe(0);
-    events.dispatchEvent(new Event(PAGE_SWAP_EVENT));
-    expect(target.value).toBe(0);
+    source.scrollY = 40;
+    frame();
+    expect(reaction.tracker.value).toBe(0);
   });
 });

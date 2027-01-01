@@ -13,7 +13,7 @@ import { startHttp2Proxy } from '../fixtures/http2-proxy';
 //   plus the tier trail from the debug panel (`?fx=debug`, a second load).
 //
 // Two profiles: a phone (Pixel 7 emulation: 412 px, touch, mobile UA) and a weak laptop (1280 px).
-// Only the CPU is slowed: the GPU stays the Mac's own, so FPS here is a CPU bound (simulation step,
+// Only the CPU is slowed: the GPU stays the Mac's own, so FPS here is a CPU bound (the loop,
 // uniforms, DOM reads), not a phone GPU (P1.QA.08 covers real phones). Targets: LCP < 2.0 s,
 // CLS < 0.05, INP < 200 ms (prd.md §2.2); FX ≥ 30 FPS on a phone and ≥ the governor floor on a
 // laptop, or the tier falls back to `static` (NFR-03).

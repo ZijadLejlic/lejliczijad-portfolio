@@ -151,7 +151,7 @@ describe('project pictures', () => {
       } as never,
       camera: new PerspectiveCamera(40, 1.6, 0.1, 50),
       orbit: {
-        uniforms: { uOrbit: { value: 1 }, uOrbitSize: { value: new Vector4() } },
+        uniforms: { uOrbitSize: { value: new Vector4() } },
         workShare: () => share,
       } as never,
       onError: (error) => errors.push(error),

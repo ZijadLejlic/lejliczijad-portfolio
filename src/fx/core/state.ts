@@ -1,22 +1,17 @@
 // The FX state controller (tech.md §7.1, §7.3). Pages and the transition controller only say
 // which state the scene is in (`idle`, `hero`, `transition-out`, `transition-in`, `section:<id>`);
-// this module turns that into the uniform values the vortex reads and tweens between them.
+// this module turns that into the values the particles follow and tweens between them.
 //
 // It is plain TypeScript with no WebGL and no clock of its own: the render loop calls
-// `update(delta)` once per frame and the simulation copies `values` into its uniforms with
-// `writeUniforms()`. That keeps every state and every tween unit-testable (P1.FX.13).
-//
-// Uniforms driven by input rather than state (`uMouse`, `uScrollVel`, `uTime`) are not here.
+// `update(delta)` once per frame, the particles copy `uDim` into their uniforms with
+// `writeUniforms()`, and orbit.ts fades them by `uAttract`. That keeps every state and every tween
+// unit-testable (P1.FX.13).
 
-/** Uniforms whose value depends on the FX state (tech.md §7.3). */
-export const STATE_UNIFORMS = [
-  'uSpeed',
-  'uSwirl',
-  'uNoiseAmp',
-  'uDim',
-  'uAttract',
-  'uMouseStrength',
-] as const;
+/**
+ * Values that depend on the FX state (tech.md §7.3): `uDim` darkens the particles (1 = black) and
+ * `uAttract` is how far a page transition has faded them out (1 = gone).
+ */
+export const STATE_UNIFORMS = ['uDim', 'uAttract'] as const;
 export type StateUniform = (typeof STATE_UNIFORMS)[number];
 export type UniformValues = Record<StateUniform, number>;
 
@@ -30,36 +25,21 @@ const SECTION_PREFIX = 'section:';
 const SECTION_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
- * Starting values per state. They are tuned visually once the vortex renders (P1.FX.08–P1.FX.12)
- * and the page transition is approved (P1.FX.14); only the shape of each state is fixed here:
- * - `idle`: the neutral vortex every other state is measured against (all factors 1, no dim).
- * - `hero`: calmer and slightly dimmed so the face and the H1 stay in front.
- * - `transition-out`: speed-up and pull to the centre ("swallowing" the old page), no mouse field.
- * - `transition-in`: the vortex releases the particles again; the page state follows.
+ * Values per state:
+ * - `idle`: what every other state is measured against.
+ * - `hero`: slightly dimmed, so the face and the H1 stay in front.
+ * - `transition-out`: the particles of the old page fade out where they are.
+ * - `transition-in`: those of the new page come back; the page state follows.
  */
 export const STATE_PRESETS: Readonly<Record<BaseState, Readonly<UniformValues>>> = {
-  idle: { uSpeed: 1, uSwirl: 1, uNoiseAmp: 1, uDim: 0, uAttract: 0, uMouseStrength: 1 },
-  hero: { uSpeed: 0.8, uSwirl: 1, uNoiseAmp: 0.9, uDim: 0.15, uAttract: 0, uMouseStrength: 1 },
-  'transition-out': {
-    uSpeed: 3,
-    uSwirl: 2.2,
-    uNoiseAmp: 0.4,
-    uDim: 0,
-    uAttract: 1,
-    uMouseStrength: 0,
-  },
-  'transition-in': {
-    uSpeed: 1.6,
-    uSwirl: 1.4,
-    uNoiseAmp: 1,
-    uDim: 0,
-    uAttract: 0.3,
-    uMouseStrength: 0.5,
-  },
+  idle: { uDim: 0, uAttract: 0 },
+  hero: { uDim: 0.15, uAttract: 0 },
+  'transition-out': { uDim: 0, uAttract: 1 },
+  'transition-in': { uDim: 0, uAttract: 0.3 },
 };
 
 /**
- * A section without its own overrides is the idle vortex, a little dimmed. `uDim` is mood only:
+ * A section without its own overrides is `idle`, a little dimmed. `uDim` is mood only:
  * text contrast is held by the text shields (P1.FX.12, src/fx/vortex/shields.ts).
  */
 export const DEFAULT_SECTION: Readonly<Partial<UniformValues>> = { uDim: 0.35 };
@@ -193,7 +173,7 @@ export interface StateController {
   setState: (state: FxState, options?: SetStateOptions) => Promise<TransitionResult>;
   /** Advances the tween by `delta` seconds; call it once per frame from the render loop. */
   update: (delta: number) => void;
-  /** Copies the current values into three.js-style uniforms (`{ uSpeed: { value } }`). */
+  /** Copies the current values into three.js-style uniforms (`{ uDim: { value } }`). */
   writeUniforms: (uniforms: Partial<Record<StateUniform, { value: number }>>) => void;
   /** Called on every state change (not every frame). Returns an unsubscribe function. */
   onChange: (listener: (change: StateChange) => void) => () => void;
@@ -206,7 +186,7 @@ export interface CreateStateControllerOptions {
   sections?: Readonly<Record<string, Readonly<Partial<UniformValues>>>>;
 }
 
-/** The target values of a state. Unknown sections get the idle vortex with DEFAULT_SECTION. */
+/** The target values of a state. Unknown sections get `idle` with DEFAULT_SECTION. */
 export function resolveValues(
   state: FxState,
   sections: CreateStateControllerOptions['sections'] = {},

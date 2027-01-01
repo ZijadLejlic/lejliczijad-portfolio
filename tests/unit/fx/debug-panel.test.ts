@@ -1,4 +1,3 @@
-import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import { STATE_PRESETS } from '@/fx/core/state';
@@ -13,22 +12,6 @@ function values(sources: DebugSources): Record<string, string> {
   return result;
 }
 
-const inputs = {
-  uMouse: { value: new Vector3(1.234, 0, -0.5) },
-  uMouseRadius: { value: 0.6 },
-  uMouseAmount: { value: 0.5 },
-  uScrollVel: { value: 0.12345 },
-};
-
-const simulation = {
-  count: 65_536,
-  size: { width: 256, height: 256 },
-  steps: 1000,
-  building: false,
-  disposed: false,
-  inputs,
-};
-
 const full: DebugSources = {
   capability: { quality: 'high', reason: 'auto', floatRenderTarget: 'float' },
   renderer: {
@@ -41,8 +24,8 @@ const full: DebugSources = {
   governor: { fps: 58.26, quality: 'medium', recoveries: 0 },
   adaptive: true,
   tierChanges: ['medium'],
-  simulation,
-
+  particles: { count: 65_536 },
+  scroll: { value: 0.12345 },
   state: { state: 'hero', values: STATE_PRESETS.hero, animating: true },
   face: {
     turn: { mode: 'pointer', yawDeg: 12.345, pitchDeg: -3.21 },
@@ -84,15 +67,13 @@ describe('formatSnapshot', () => {
     expect(v['tier-changes']).toBe('medium');
     expect(v['frames']).toBe('12,345');
     expect(v['particles']).toBe('65,536');
-    expect(v['texture']).toBe('256×256');
     expect(v['size']).toBe('1280×800 @1.5');
     expect(v['restores']).toBe('1');
     expect(v['loop']).toBe('paused (hidden, offscreen)');
     expect(v['state']).toBe('hero');
     expect(v['tween']).toBe('running');
     expect(v['uDim']).toBe('0.150');
-    expect(v['uSpeed']).toBe('0.800');
-    expect(v['mouse']).toBe('0.50 at 1.23, -0.50');
+    expect(v['uAttract']).toBe('0.000');
     expect(v['scroll']).toBe('0.123');
   });
 
@@ -103,20 +84,11 @@ describe('formatSnapshot', () => {
       adaptive: false,
       tierChanges: [],
       loop: { running: true, frame: 0, pauseReasons: new Set() },
-      simulation: {
-        ...simulation,
-        disposed: true,
-        building: true,
-        inputs: { ...inputs, uMouseAmount: { value: 0 } },
-      },
     });
     expect(v['fps']).toBe('–');
     expect(v['adaptive']).toBe('off (forced tier)');
     expect(v['tier-changes']).toBe('none');
     expect(v['loop']).toBe('running');
-    expect(v['particles']).toBe('0');
-    expect(v['building']).toBe('yes');
-    expect(v['mouse']).toBe('off');
   });
 
   it('shows an idle loop with no pause reason, and the static tier after a drop', () => {

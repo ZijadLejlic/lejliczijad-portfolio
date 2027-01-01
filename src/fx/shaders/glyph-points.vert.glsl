@@ -1,10 +1,10 @@
 // Glyph points, vertex stage (P1.FX.20). Draws text (the 404 page's "404") as soft dots in the
 // vortex's colours: white and grey by hash, ~3 % accent blue, with a slow per-dot shimmer of alpha
 // and size. Dot size is set in CSS px by the owner (about the spacing between dots on screen).
-// Intro: while uForm < 1 each dot flies from a random spot in the vortex disk to its place in the
+// Intro: while uForm < 1 each dot flies from a random spot in a tilted disk to its place in the
 // text, in its own window, left to right (glyphPointForm() mirrors glyphPointForm() in
 // src/fx/glyphs/points.ts): eased, along a small arc towards the camera, starting small and faint
-// like a vortex grain. The start spots turn with the vortex during the intro.
+// like a grain of dust. The start spots turn in the disk during the intro.
 //
 // Attributes: position (model units: ink height 1.0, centred, small z for depth).
 // Uniforms: uTime (s), uPixelRatio, uPointPx (CSS px), uDim (0..1, darkens everything),
@@ -13,7 +13,7 @@
 //           uLeft, uRight (model x of the text's edges, for the stagger),
 //           uForm (intro progress 0..1; 1 = formed, the flight work is skipped), uIntroStagger,
 //           uIntroJitter, uIntroSpin (radians), uIntroArc (model units), uIntroFlightAlpha,
-//           uIntroFlightSize, uIntroFadeIn, uVortexMatrix (vortex disk local → world),
+//           uIntroFlightSize, uIntroFadeIn, uDiskMatrix (disk → world),
 //           uDiskInner, uDiskOuter, uDiskThickness (start spots in the disk, world units),
 //           uColorWhite, uColorGrey, uColorAccent (sRGB, 0..1).
 // Varyings: vAlpha, vColor.
@@ -39,7 +39,7 @@ uniform float uIntroArc;
 uniform float uIntroFlightAlpha;
 uniform float uIntroFlightSize;
 uniform float uIntroFadeIn;
-uniform mat4 uVortexMatrix;
+uniform mat4 uDiskMatrix;
 uniform float uDiskInner;
 uniform float uDiskOuter;
 uniform float uDiskThickness;
@@ -88,7 +88,7 @@ void main() {
     // Two hashes averaged: most start spots sit around the middle of the disk, where it is densest.
     float radius = mix(uDiskInner, uDiskOuter, 0.5 * (h4 + h5));
     vec3 disk = vec3(cos(angle) * radius, (h2 - 0.5) * uDiskThickness, sin(angle) * radius);
-    vec3 start = (uVortexMatrix * vec4(disk, 1.0)).xyz;
+    vec3 start = (uDiskMatrix * vec4(disk, 1.0)).xyz;
     vec3 target = (modelMatrix * vec4(position, 1.0)).xyz;
     mvPosition = viewMatrix * vec4(mix(start, target, landed), 1.0);
     mvPosition.z += uIntroArc * length(modelViewMatrix[0].xyz) * sin(PI * landed);

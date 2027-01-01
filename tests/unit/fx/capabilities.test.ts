@@ -260,7 +260,7 @@ describe('detectCapabilities', () => {
     });
   });
 
-  it('skips detect-gpu when the hardware cannot run the simulation', async () => {
+  it('skips detect-gpu when the hardware falls short', async () => {
     const { env, gpuTier, release } = makeEnv({}, { floatRenderTarget: 'none' });
     await expect(detectCapabilities(env)).resolves.toEqual({
       quality: 'static',
@@ -272,7 +272,7 @@ describe('detectCapabilities', () => {
     expect(release).toHaveBeenCalledOnce();
   });
 
-  it('reports the float precision the simulation should use', async () => {
+  it('reports the float precision of the GPU', async () => {
     const { env } = makeEnv({}, { floatRenderTarget: 'half' });
     await expect(detectCapabilities(env)).resolves.toMatchObject({ floatRenderTarget: 'half' });
   });

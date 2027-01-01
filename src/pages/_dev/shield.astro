@@ -1,23 +1,29 @@
 ---
 // Text shield harness (P1.FX.12). Served at /_dev/shield in dev and preview builds only
 // (src/lib/dev-pages.ts). The real FX runs here (initFx, not a manual harness), and text of every
-// shield tone sits on the core of the vortex, where it is brightest. In the middle is an empty,
-// unshielded probe, so the measurement shows how bright the vortex gets without a shield.
+// shield tone sits on a backdrop that no page of the site has: a solid white "logo" across the whole
+// screen. Live, the particles draw it (src/fx/shapes/logo.ts); where the FX does not run, the image
+// itself shows, which is the brightest still there can be. In the middle is an empty, unshielded
+// probe, so the measurement shows how bright the backdrop gets without a shield.
 // tests/e2e/fx-shield.spec.ts measures the brightest pixel behind each block (docs/design/p1-fx-12).
+import PageShape from '@/components/layout/PageShape.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Link from '@/components/ui/Link.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
-import { SHAPE_ANCHOR_ATTRIBUTE } from '@/fx/shapes/anchor';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 
-// Pages have no vortex at rest any more (P5.UP.15); this one asks for it.
-const vortex = { [SHAPE_ANCHOR_ATTRIBUTE]: 'vortex' };
+// A white square; the box below is square too, so it is filled at any screen size.
+const BACKDROP =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2000' height='2000'%3E%3Cpath fill='white' d='M0 0h2000v2000H0z'/%3E%3C/svg%3E";
 ---
 
 <BaseLayout title="Text shields — dev" noindex>
   <div class="shield-page">
+    <PageShape shape="logo" class="shield-page__backdrop">
+      <img src={BACKDROP} alt="" width="2000" height="2000" />
+    </PageShape>
     <Stack gap={4} class="shield-page__column" data-measure="left">
       <Eyebrow data-measure-tone="muted">Muted label</Eyebrow>
       <Heading level={1} size="h1" data-measure-tone="large">
@@ -27,7 +33,7 @@ const vortex = { [SHAPE_ANCHOR_ATTRIBUTE]: 'vortex' };
         Body text in the primary color, shielded with the text tone.
       </Text>
     </Stack>
-    <div class="shield-page__probe" data-measure-probe aria-hidden="true" {...vortex}></div>
+    <div class="shield-page__probe" data-measure-probe aria-hidden="true"></div>
     <Stack gap={4} class="shield-page__column" data-measure="right">
       <Text tone="muted" shield="muted" data-measure-tone="muted">
         Muted body text, shielded with the muted tone.
@@ -41,14 +47,25 @@ const vortex = { [SHAPE_ANCHOR_ATTRIBUTE]: 'vortex' };
 </BaseLayout>
 
 <style>
-  /* The vortex core sits at the centre of the viewport; the probe takes it, the text flanks it. */
+  /* The probe takes the middle of the screen, the text flanks it. */
   .shield-page {
+    position: relative;
     display: grid;
     gap: var(--space-5);
     align-content: center;
     align-items: center;
     min-block-size: 100svh;
     padding-inline: var(--gutter);
+    overflow: clip;
+  }
+
+  .shield-page :global(.shield-page__backdrop) {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: 120vmax;
+    block-size: 120vmax;
+    transform: translate(-50%, -50%);
   }
 
   .shield-page__probe {

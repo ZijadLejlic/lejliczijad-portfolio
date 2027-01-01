@@ -45,36 +45,6 @@ test('the static poster is a decorative, click-through layer right under the can
   expect(hit).toBe(false);
 });
 
-test('the poster paints a vortex AVIF over a CSS gradient where a page asks for it', async ({
-  page,
-}) => {
-  await page.emulateMedia({ reducedMotion: 'no-preference' });
-  const images: string[] = [];
-  page.on('response', (response) => {
-    if (response.url().includes('vortex-poster')) images.push(response.url());
-  });
-  await page.goto('/_dev/shield');
-  // The still is added once the FX is known not to run.
-  await expect(page.locator('#fx')).toHaveAttribute('data-fx-status', 'static');
-  await page.waitForLoadState('networkidle');
-
-  const background = await page.locator('[data-fx-poster]').evaluate((el) => {
-    const s = getComputedStyle(el);
-    return { color: s.backgroundColor, image: s.backgroundImage, size: s.backgroundSize };
-  });
-  // The page color is the floor, the gradient is the second layer, the AVIF the first.
-  expect(background.color).toBe('rgb(5, 5, 7)');
-  expect(background.image).toContain('radial-gradient');
-  expect(background.image).toContain('.avif');
-  expect(background.size).toContain('cover');
-
-  // One still is requested, never both: a phone does not download the desktop image.
-  const viewport = page.viewportSize();
-  const orientation = (viewport?.height ?? 0) > (viewport?.width ?? 0) ? 'portrait' : 'landscape';
-  expect(images).toHaveLength(1);
-  expect(images[0]).toContain(orientation);
-});
-
 // Lighthouse measured an LCP of 4.8 s on Process: without WebGL the still of the path arrives late,
 // and on a large phone it covered more than the title. These two sizes leave the title the least room.
 for (const size of [
@@ -186,7 +156,7 @@ test('Home preloads the still of the head and downloads it once', async ({ page 
   expect(background).toContain(href);
 });
 
-test('the other pages have no vortex, with reduced motion or without', async ({ page }) => {
+test('the other pages have only the gradient, with reduced motion or without', async ({ page }) => {
   const poster = page.locator('[data-fx-poster]');
   for (const path of ['/work', '/faq']) {
     await page.goto(path);

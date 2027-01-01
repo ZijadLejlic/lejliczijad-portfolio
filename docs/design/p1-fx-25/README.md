@@ -1,6 +1,6 @@
 # P1.FX.25: Slike projekata iz čestica
 
-Odluka: [ADR-023](../../adr/023-home-orbit-depth.md). Tehnika: [tech.md §7.3](../../../tech.md#73-vortex-simulacija), „Slike projekata“.
+Odluka: [ADR-023](../../adr/023-home-orbit-depth.md). Tehnika: [tech.md §7.3](../../../tech.md#73-čestice), „Slike projekata“.
 
 - `pictures-1280.mp4` i `pictures-375.mp4`: hero → projekti → nazad na prethodni → usluge, snimljeno u stvarnom vremenu na produkcijskom buildu. Na 1280 se na kraju projekat mijenja i mišem.
 - `375.jpg`, `768.jpg`, `1280.jpg`, `1920.jpg`: slika se slaže, stoji, pretvara se u sljedeću, zadnji projekat.

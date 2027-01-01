@@ -1,6 +1,6 @@
 # P1.FX.26: 3D znakovi usluga i prsten oko dugmeta
 
-Odluka: [ADR-023](../../adr/023-home-orbit-depth.md). Tehnika: [tech.md §7.3](../../../tech.md#73-vortex-simulacija), „Znakovi usluga“ i „Prsten oko zadnjeg dugmeta“.
+Odluka: [ADR-023](../../adr/023-home-orbit-depth.md). Tehnika: [tech.md §7.3](../../../tech.md#73-čestice), „Znakovi usluga“ i „Prsten oko zadnjeg dugmeta“.
 
 - `signs-1280.mp4` i `signs-375.mp4`: svih šest usluga redom, pa kraj stranice i prsten oko dugmeta, snimljeno u stvarnom vremenu na produkcijskom buildu. Na 1280 miš na kraju pomjera dugme.
 - `signs-1280.jpg` (high tier) i `signs-375.jpg` (low tier): svih šest znakova.

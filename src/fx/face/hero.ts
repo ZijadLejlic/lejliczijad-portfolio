@@ -53,7 +53,7 @@ export const FACE_RENDER_ORDER = 5;
 export const FACE_ANCHOR_FILL = 0.92;
 /** The portrait ends here (model y); below is the neck of the scan, which the hero fades out. */
 export const CHIN_Y = -0.47;
-/** Loop order: after the simulation (−100), before drawing (0). */
+/** Loop order: before drawing (0). */
 const HERO_FACE_ORDER = -50;
 
 export interface FaceBounds {

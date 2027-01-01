@@ -1,9 +1,7 @@
-// Draws the vortex simulation as points (P1.FX.08 wiring, P1.FX.09 look): soft white/grey dots
-// sized and faded by depth, ~3 % accent blue particles, a few larger dust motes, additive blending.
-//
-// One vertex per particle; the vertex shader reads its position from the simulation texture, so
-// nothing is copied back to the CPU. The geometry only changes when the simulation is rebuilt at a
-// different size (adaptive quality).
+// Draws the particles of Home and of the page shapes as points (P1.FX.09 look): soft white/grey dots
+// with accent blue ones, additive blending. Where each one is comes from the shader alone
+// (home-orbit.glsl, page-shapes.glsl), from its identity and the time, so there is no state to keep
+// on the GPU or the CPU (P6.REF.28). The geometry only changes with the tier (adaptive quality).
 
 import {
   AdditiveBlending,
@@ -13,9 +11,9 @@ import {
   Points,
   ShaderMaterial,
   type IUniform,
-  type Texture,
 } from 'three';
 
+import type { RenderQuality } from '../core/renderer';
 import type { StateController } from '../core/state';
 import fragmentShader from '../shaders/vortex-points.frag.glsl?raw';
 import orbitShader from '../shaders/home-orbit.glsl?raw';
@@ -23,32 +21,28 @@ import shapesShader from '../shaders/page-shapes.glsl?raw';
 import vertexShader from '../shaders/vortex-points.vert.glsl?raw';
 import type { ProjectPictures } from '../pictures/pictures';
 import type { createOrbit } from './orbit';
-import { SIMULATION_SIZE, type SimulationSize, type VortexSimulation } from './simulation';
 
-/**
- * Look of the vortex particles (P1.FX.09). Sizes are px before DPR; the dev camera sits ~6.5 units
- * from the disk, so a plain particle is ~1–1.5 CSS px.
- */
+export interface ParticleGrid {
+  width: number;
+  height: number;
+}
+
+/** Particles per tier (tech.md §7.2), as a grid: width × height. */
+export const PARTICLE_GRID: Readonly<Record<RenderQuality, Readonly<ParticleGrid>>> = {
+  high: { width: 512, height: 256 },
+  medium: { width: 256, height: 256 },
+  low: { width: 128, height: 128 },
+};
+
+/** Look of a dot (P1.FX.09); the glyphs of the 404 page share the accent values. */
 export const PARTICLE_LOOK = {
-  /** Point size in px at view depth 1. */
-  POINT_SIZE: 7.5,
-  /** Cap for particles that come close to the camera, so none turns into a blob. */
-  MAX_POINT_SIZE: 6,
   /** Peak alpha of one dot; additive blending builds density where particles overlap. */
   OPACITY: 0.6,
-  /** View depth with full alpha; nearer stays full, farther fades with (ref / depth)². */
-  DEPTH_REF: 6,
-  /** Alpha floor of the depth fade (the far side of the disk never vanishes). */
-  DEPTH_MIN_ALPHA: 0.35,
   /** Share of accent (blue) particles: ~3 % (prd.md §6.1). */
   ACCENT_RATIO: 0.03,
   /** Accent particles are a little larger and brighter, or additive white drowns them. */
   ACCENT_SCALE: 1.5,
   ACCENT_BOOST: 1.6,
-  /** Share of larger, fainter dust motes that give the dust depth. */
-  MOTE_RATIO: 0.04,
-  MOTE_SCALE: 2.2,
-  MOTE_ALPHA: 0.45,
 } as const;
 
 /**
@@ -69,8 +63,8 @@ export function hexToRgb(hex: string): [number, number, number] {
   return [channel(match[1]), channel(match[2]), channel(match[3])];
 }
 
-/** Texel-centre uv of every particle, row by row (matches GPUComputationRenderer's layout). */
-export function particleReferences(size: SimulationSize): Float32Array {
+/** Identity of every particle: the centre of its cell in the grid, 0..1, row by row. */
+export function particleReferences(size: ParticleGrid): Float32Array {
   const { width, height } = size;
   const references = new Float32Array(width * height * 2);
   for (let y = 0; y < height; y += 1) {
@@ -88,12 +82,12 @@ export function particleReferences(size: SimulationSize): Float32Array {
  * particles each one is brighter, by the square root of the ratio, so the ring stays visible
  * without single dots burning out.
  */
-export function orbitGain({ width, height }: SimulationSize): number {
-  const { high } = SIMULATION_SIZE;
+export function orbitGain({ width, height }: ParticleGrid): number {
+  const { high } = PARTICLE_GRID;
   return Math.sqrt((high.width * high.height) / Math.max(width * height, 1));
 }
 
-function createGeometry(size: SimulationSize): BufferGeometry {
+function createGeometry(size: ParticleGrid): BufferGeometry {
   const geometry = new BufferGeometry();
   const count = size.width * size.height;
   // Unused by the shader; three takes the vertex count from it.
@@ -109,11 +103,11 @@ function createGeometry(size: SimulationSize): BufferGeometry {
 export type ParticleProgram = 'home' | 'page';
 
 export interface VortexParticlesOptions {
+  quality: RenderQuality;
   orbit?: ReturnType<typeof createOrbit>['uniforms'];
   /** The project pictures the Home Orbit builds (P1.FX.25). */
   pictures?: ProjectPictures['uniforms'];
-  simulation: Pick<VortexSimulation, 'size' | 'generation' | 'positionTexture'>;
-  /** FX state, for `uDim`. Without one the vortex is not dimmed. */
+  /** FX state, for `uDim`. Without one the particles are not dimmed. */
   state?: Pick<StateController, 'writeUniforms'>;
   /**
    * Compiles the program of these points without blocking the page and resolves when it can draw
@@ -123,22 +117,25 @@ export interface VortexParticlesOptions {
 }
 
 export interface VortexParticles {
-  /** Add this to the scene. It moves and rotates like any object (the disk's tilt is the owner's). */
+  /** Add this to the scene. The shader places the particles; the object's own pose does nothing. */
   readonly points: Points<BufferGeometry, ShaderMaterial>;
-  /** True once there are positions to draw and a program to draw them with. */
+  readonly count: number;
+  /** True once there is a program to draw them with. */
   readonly ready: boolean;
   /**
    * Switches to this program. While it still compiles the answer is false and the other one stays
-   * on; only what both draw, the plain vortex (uOrbit = 0), is right then.
+   * on, which draws something else: the caller then shows nothing.
    */
   use: (program: ParticleProgram) => boolean;
   /** Compiles both programs, so the first visit to another kind of page does not wait for one. */
   prepare: () => void;
   /**
-   * Call once per frame before rendering: picks up the latest positions and geometry size. An
-   * intensity of 0 draws nothing.
+   * Call once per frame before rendering. `time` is the loop's, in seconds; an intensity of 0 draws
+   * nothing.
    */
-  update: (pixelRatio: number, intensity?: number) => void;
+  update: (frame: { pixelRatio: number; time: number; intensity: number }) => void;
+  /** Changes the number of particles to this tier's. */
+  setQuality: (quality: RenderQuality) => void;
   /**
    * Depth tests the particles against the hero head, whose occluder (P1.FACE.07) then hides the
    * dust that starts behind it (P1.FACE.16).
@@ -150,23 +147,14 @@ export interface VortexParticles {
 }
 
 export function createVortexParticles(options: VortexParticlesOptions): VortexParticles {
-  const { simulation, state } = options;
+  const { state } = options;
   const uniforms = {
     ...options.orbit,
     ...options.pictures,
-    texturePosition: { value: null } as IUniform<Texture | null>,
-    uPointSize: { value: PARTICLE_LOOK.POINT_SIZE },
-    uMaxPointSize: { value: PARTICLE_LOOK.MAX_POINT_SIZE },
     uPixelRatio: { value: 1 },
+    uTime: { value: 0 },
     uDim: { value: 0 },
-    uDepthRef: { value: PARTICLE_LOOK.DEPTH_REF },
-    uDepthMinAlpha: { value: PARTICLE_LOOK.DEPTH_MIN_ALPHA },
-    uAccentRatio: { value: PARTICLE_LOOK.ACCENT_RATIO },
-    uAccentScale: { value: PARTICLE_LOOK.ACCENT_SCALE },
     uAccentBoost: { value: PARTICLE_LOOK.ACCENT_BOOST },
-    uMoteRatio: { value: PARTICLE_LOOK.MOTE_RATIO },
-    uMoteScale: { value: PARTICLE_LOOK.MOTE_SCALE },
-    uMoteAlpha: { value: PARTICLE_LOOK.MOTE_ALPHA },
     uOpacity: { value: PARTICLE_LOOK.OPACITY } as IUniform<number>,
     // Vector3, not three's Color: Color converts hex to linear, but this material writes sRGB.
     uColorWhite: { value: new Vector3(...hexToRgb(PARTICLE_COLORS.white)) },
@@ -196,8 +184,7 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
     page: createMaterial('page'),
   };
 
-  let generation = simulation.generation;
-  let size = simulation.size;
+  let size = PARTICLE_GRID[options.quality];
   let behindHead = false;
   let behindPicture = false;
   const syncDepthTest = (): void => {
@@ -205,7 +192,7 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
   };
   if (options.orbit) options.orbit.uOrbitGain.value = orbitGain(size);
   const points = new Points(createGeometry(size), materials.home);
-  // Positions come from a texture, so three's bounding sphere (all zeros) means nothing.
+  // The shader places the particles, so three's bounding sphere (all zeros) means nothing.
   points.frustumCulled = false;
 
   const { compile } = options;
@@ -225,8 +212,11 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
 
   return {
     points,
+    get count() {
+      return size.width * size.height;
+    },
     get ready() {
-      return simulation.positionTexture !== null && isCompiled();
+      return isCompiled();
     },
     use(program) {
       ask(program);
@@ -238,22 +228,20 @@ export function createVortexParticles(options: VortexParticlesOptions): VortexPa
       ask('home');
       ask('page');
     },
-    update(pixelRatio, intensity = 1) {
-      if (simulation.generation !== generation) {
-        generation = simulation.generation;
-        if (simulation.size !== size) {
-          size = simulation.size;
-          points.geometry.dispose();
-          points.geometry = createGeometry(size);
-          if (options.orbit) options.orbit.uOrbitGain.value = orbitGain(size);
-        }
-      }
+    update({ pixelRatio, time, intensity }) {
       state?.writeUniforms(uniforms);
-      // Nothing to draw while the simulation is (re)building or the program compiles.
-      points.visible = simulation.positionTexture !== null && isCompiled() && intensity > 0;
-      uniforms.texturePosition.value = simulation.positionTexture;
+      points.visible = isCompiled() && intensity > 0;
       uniforms.uPixelRatio.value = pixelRatio;
+      uniforms.uTime.value = time;
       uniforms.uOpacity.value = PARTICLE_LOOK.OPACITY * intensity;
+    },
+    setQuality(quality) {
+      const next = PARTICLE_GRID[quality];
+      if (next === size) return;
+      size = next;
+      points.geometry.dispose();
+      points.geometry = createGeometry(size);
+      if (options.orbit) options.orbit.uOrbitGain.value = orbitGain(size);
     },
     setBehindHead(on) {
       behindHead = on;

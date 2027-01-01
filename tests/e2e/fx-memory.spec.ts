@@ -75,7 +75,7 @@ function instrumentWebGl(): void {
   const activeUnit = new WeakMap<WebGL2RenderingContext, number>();
   let draws = 0;
 
-  // Bytes per texel of the internal formats three.js and the simulation use; 4 for the rest.
+  // Bytes per texel of the internal formats three.js uses; 4 for the rest.
   const BYTES: Record<number, number> = {
     0x8814: 16, // RGBA32F
     0x881a: 8, // RGBA16F

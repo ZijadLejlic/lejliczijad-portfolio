@@ -1,13 +1,13 @@
 // Pointer input for the FX layer (P1.FX.10, tech.md §7.3). One passive listener set on the window
-// records where a mouse (or pen) is, in normalized device coordinates of the viewport, and how far
-// it moved since the last frame. It does no smoothing and knows nothing about the scene: the vortex
-// mouse field (src/fx/vortex/mouse.ts) reads it once per frame.
+// records where a mouse (or pen) is, in normalized device coordinates of the viewport. It does no
+// smoothing and knows nothing about the scene: the particles (src/fx/vortex/orbit.ts) and the head
+// read it once per frame.
 //
-// Touch is ignored on purpose: a finger has no hover, and dragging to scroll would sweep the field
+// Touch is ignored on purpose: a finger has no hover, and dragging to scroll would sweep the particles
 // through the text the reader is following. The FX canvas has `pointer-events: none`, so the
 // listeners sit on the window and see the pointer over any content.
 
-/** Pointer types that move the field. Touch never does (see above). */
+/** Pointer types that move the particles. Touch never does (see above). */
 export const FIELD_POINTER_TYPES: ReadonlySet<string> = new Set(['mouse', 'pen']);
 
 export interface PointerSnapshot {
@@ -19,8 +19,6 @@ export interface PointerSnapshot {
 }
 
 export interface PointerInput extends PointerSnapshot {
-  /** CSS px the pointer travelled since the previous call; resets the counter. */
-  takeTravel: () => number;
   dispose: () => void;
 }
 
@@ -54,25 +52,14 @@ export function createPointerInput(deps: PointerInputDeps = browserDeps()): Poin
   let present = false;
   let ndcX = 0;
   let ndcY = 0;
-  let lastX: number | null = null;
-  let lastY: number | null = null;
-  let travel = 0;
 
   const onMove = (event: PointerEvent): void => {
     if (!FIELD_POINTER_TYPES.has(event.pointerType)) {
       // A touch after a mouse (hybrid laptop): the mouse is no longer where the user looks.
       present = false;
-      lastX = null;
-      lastY = null;
       return;
     }
-    const { clientX, clientY } = event;
-    if (present && lastX !== null && lastY !== null) {
-      travel += Math.hypot(clientX - lastX, clientY - lastY);
-    }
-    lastX = clientX;
-    lastY = clientY;
-    const ndc = toNdc(clientX, clientY, viewport());
+    const ndc = toNdc(event.clientX, event.clientY, viewport());
     ndcX = ndc.x;
     ndcY = ndc.y;
     present = true;
@@ -80,8 +67,6 @@ export function createPointerInput(deps: PointerInputDeps = browserDeps()): Poin
 
   const leave = (): void => {
     present = false;
-    lastX = null;
-    lastY = null;
   };
 
   // `relatedTarget === null` on pointerout from any element means the pointer left the window.
@@ -104,11 +89,6 @@ export function createPointerInput(deps: PointerInputDeps = browserDeps()): Poin
     },
     get ndcY() {
       return ndcY;
-    },
-    takeTravel() {
-      const value = travel;
-      travel = 0;
-      return value;
     },
     dispose() {
       target.removeEventListener('pointermove', onMove as EventListener);

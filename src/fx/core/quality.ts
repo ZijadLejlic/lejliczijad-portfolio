@@ -174,7 +174,7 @@ export interface AdaptiveQuality {
 
 /**
  * Feeds the loop's frame deltas to a governor and applies its decisions: a new tier goes to the
- * renderer (pixel ratio cap now; particle counts when the simulation listens to `onChange`), and
+ * renderer (pixel ratio cap now; particle counts when the owner listens to `onChange`), and
  * `static` is handed to the owner, which stops the effects and brings the poster back.
  */
 export function attachAdaptiveQuality(options: AdaptiveQualityOptions): AdaptiveQuality {

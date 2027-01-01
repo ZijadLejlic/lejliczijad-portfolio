@@ -72,23 +72,13 @@ describe('presets', () => {
     }
   });
 
-  it('idle is the neutral vortex', () => {
-    expect(STATE_PRESETS.idle).toEqual({
-      uSpeed: 1,
-      uSwirl: 1,
-      uNoiseAmp: 1,
-      uDim: 0,
-      uAttract: 0,
-      uMouseStrength: 1,
-    });
+  it('idle changes nothing', () => {
+    expect(STATE_PRESETS.idle).toEqual({ uDim: 0, uAttract: 0 });
   });
 
-  it('transition-out speeds up and pulls in, without the mouse field', () => {
-    const out = STATE_PRESETS['transition-out'];
-    expect(out.uSpeed).toBeGreaterThan(STATE_PRESETS.idle.uSpeed);
-    expect(out.uSwirl).toBeGreaterThan(STATE_PRESETS.idle.uSwirl);
-    expect(out.uAttract).toBeGreaterThan(STATE_PRESETS['transition-in'].uAttract);
-    expect(out.uMouseStrength).toBe(0);
+  it('transition-out takes the old page all the way out', () => {
+    expect(STATE_PRESETS['transition-out'].uAttract).toBe(1);
+    expect(STATE_PRESETS['transition-in'].uAttract).toBeLessThan(1);
   });
 
   it('dims stay within [0, 1]', () => {
@@ -110,17 +100,17 @@ describe('resolveValues', () => {
   it('returns a copy of the preset for base states', () => {
     const values = resolveValues('hero');
     expect(values).toEqual(STATE_PRESETS.hero);
-    values.uSpeed = 99;
-    expect(STATE_PRESETS.hero.uSpeed).not.toBe(99);
+    values.uDim = 99;
+    expect(STATE_PRESETS.hero.uDim).not.toBe(99);
   });
 
-  it('gives an unknown section the idle vortex with the default dim', () => {
+  it('gives an unknown section the idle values with the default dim', () => {
     expect(resolveValues('section:stats')).toEqual({ ...STATE_PRESETS.idle, ...DEFAULT_SECTION });
   });
 
   it('applies per-section overrides on top of the default', () => {
-    const values = resolveValues('section:stats', { stats: { uDim: 0.6, uSpeed: 0.5 } });
-    expect(values).toEqual({ ...STATE_PRESETS.idle, uDim: 0.6, uSpeed: 0.5 });
+    const values = resolveValues('section:stats', { stats: { uDim: 0.6 } });
+    expect(values).toEqual({ ...STATE_PRESETS.idle, uDim: 0.6 });
   });
 });
 
@@ -188,8 +178,8 @@ describe('createStateController', () => {
   it('values is a copy: callers cannot change the controller', () => {
     const fx = createStateController();
     const values = fx.values as Record<StateUniform, number>;
-    values.uSpeed = 42;
-    expect(fx.values.uSpeed).toBe(1);
+    values.uDim = 42;
+    expect(fx.values.uDim).toBe(0);
   });
 
   it.each([...BASE_STATES.filter((s) => s !== 'idle'), 'section:stats' as const])(
@@ -210,8 +200,8 @@ describe('createStateController', () => {
     const fx = createStateController();
     void fx.setState('hero', { tween: { duration: 1, ease: 'in-out' } });
     fx.update(0.5);
-    const { uSpeed } = fx.values;
-    expect(uSpeed).toBeCloseTo((STATE_PRESETS.idle.uSpeed + STATE_PRESETS.hero.uSpeed) / 2, 5);
+    const { uDim } = fx.values;
+    expect(uDim).toBeCloseTo((STATE_PRESETS.idle.uDim + STATE_PRESETS.hero.uDim) / 2, 5);
   });
 
   it('uses the default tween for page states and the transition tweens for transitions', () => {
@@ -255,7 +245,7 @@ describe('createStateController', () => {
     await expect(first).resolves.toBe('interrupted');
     expect(fx.values).toEqual(midway);
     fx.update(FRAME);
-    const step = Math.abs(fx.values.uSpeed - midway.uSpeed);
+    const step = Math.abs(fx.values.uAttract - midway.uAttract);
     expect(step).toBeLessThan(0.05);
     run(fx, 1);
     expect(fx.values).toEqual(STATE_PRESETS.hero);
@@ -341,12 +331,9 @@ describe('createStateController', () => {
   it('writeUniforms copies current values into present uniforms only', () => {
     const fx = createStateController();
     void fx.setState('hero', { immediate: true });
-    const uniforms = { uSpeed: { value: 0 }, uDim: { value: 0 } };
+    const uniforms = { uDim: { value: 0 } };
     fx.writeUniforms(uniforms);
-    expect(uniforms).toEqual({
-      uSpeed: { value: STATE_PRESETS.hero.uSpeed },
-      uDim: { value: STATE_PRESETS.hero.uDim },
-    });
+    expect(uniforms).toEqual({ uDim: { value: STATE_PRESETS.hero.uDim } });
   });
 
   it('dispose interrupts the running tween and makes later calls no-ops', async () => {

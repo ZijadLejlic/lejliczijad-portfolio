@@ -1,5 +1,7 @@
 # P1.FX.09: shader za čestice vortexa (screenshotovi za pregled)
 
+> **Istorijski zapis.** Stari vortex, njegova simulacija i dev scena `/_dev/fx?scene=vortex` su uklonjeni u P6.REF.28 (2027-01-01, [ADR-031](../../adr/031-page-shapes.md)).
+
 > Status: **odobreno** (Zijad, 2026-11-28).
 > Poređenje: bazno crtanje iz P1.FX.08 je u [`../p1-fx-08/`](../p1-fx-08/README.md). Mjesto i nagib diska na stranici određuju P1.FX.02 i hero (P1.FACE.10).
 

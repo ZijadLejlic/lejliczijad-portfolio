@@ -1,6 +1,6 @@
 // FX debug panel (P1.FX.19, tech.md §7.1): a small read-only overlay with the numbers that matter
-// while tuning the vortex: FPS, tier, particle count, renderer and loop state, the FX state's
-// uniform values and the input-driven uniforms.
+// while tuning the FX: FPS, tier, particle count, renderer and loop state, the values of the FX
+// state and the scroll reaction.
 //
 // It is a development aid that also works on the live site, but only when asked for with
 // `?fx=debug`. It is therefore never imported statically: `mount.ts` loads this file with a dynamic
@@ -9,7 +9,7 @@
 // can reach this file, and an inline <style> would be blocked by the CSP (tech.md §13.3).
 //
 // The panel only reads. Each source is optional and live (the objects the FX code already owns), so
-// a page that has no simulation yet simply gets fewer rows. Formatting is a pure function
+// a page that has no particles yet simply gets fewer rows. Formatting is a pure function
 // (`formatSnapshot`) and is unit-tested; the DOM part builds nodes with `textContent` only.
 
 import debugStyles from '@/styles/fx-debug.css?inline';
@@ -20,7 +20,8 @@ import type { QualityGovernor } from '../core/quality';
 import type { FxRenderer } from '../core/renderer';
 import { STATE_UNIFORMS, type StateController } from '../core/state';
 import type { FaceIntroSnapshot, FaceScatterSnapshot, FaceTurnSnapshot } from '../face/hero';
-import type { VortexSimulation } from '../vortex/simulation';
+import type { VortexParticles } from '../vortex/particles';
+import type { ScrollTracker } from '../vortex/scroll';
 
 /** Class names and attributes other code (tests, CSS) relies on. */
 export const DEBUG_PANEL_CLASS = 'fx-debug';
@@ -44,10 +45,8 @@ export interface DebugSources {
   adaptive?: boolean;
   /** Tiers adaptive quality moved to, in order. Pass the owner's live array. */
   tierChanges?: readonly Quality[];
-  simulation?: Pick<
-    VortexSimulation,
-    'count' | 'size' | 'steps' | 'building' | 'disposed' | 'inputs'
-  >;
+  particles?: Pick<VortexParticles, 'count'>;
+  scroll?: Pick<ScrollTracker, 'value'>;
   state?: Pick<StateController, 'state' | 'values' | 'animating'>;
   /** The hero head (P1.FACE.07): what turns it and by how much. */
   face?: {
@@ -125,20 +124,12 @@ function rendererSection(sources: DebugSources): DebugSection | null {
   return rows.length > 0 ? { id: 'renderer', title: 'Renderer', rows } : null;
 }
 
-function vortexSection(sources: DebugSources): DebugSection | null {
-  const { simulation } = sources;
-  if (!simulation) return null;
-  const { width, height } = simulation.size;
-  return {
-    id: 'vortex',
-    title: 'Vortex',
-    rows: [
-      row('particles', 'Particles', formatCount(simulation.disposed ? 0 : simulation.count)),
-      row('texture', 'Texture', `${width}×${height}`),
-      row('sim-steps', 'Sim steps', formatCount(simulation.steps)),
-      row('building', 'Building', simulation.building ? 'yes' : 'no'),
-    ],
-  };
+function particlesSection(sources: DebugSources): DebugSection | null {
+  const { particles, scroll } = sources;
+  const rows: DebugRow[] = [];
+  if (particles) rows.push(row('particles', 'Count', formatCount(particles.count)));
+  if (scroll) rows.push(row('scroll', 'Scroll speed', scroll.value.toFixed(UNIFORM_DIGITS)));
+  return rows.length > 0 ? { id: 'particles', title: 'Particles', rows } : null;
 }
 
 function stateSection(sources: DebugSources): DebugSection | null {
@@ -152,26 +143,6 @@ function stateSection(sources: DebugSources): DebugSection | null {
       row('state', 'State', state.state),
       row('tween', 'Tween', state.animating ? 'running' : 'idle'),
       ...STATE_UNIFORMS.map((name) => row(name, name, values[name].toFixed(UNIFORM_DIGITS))),
-    ],
-  };
-}
-
-function inputSection(sources: DebugSources): DebugSection | null {
-  const inputs = sources.simulation?.inputs;
-  if (!inputs) return null;
-  const amount = inputs.uMouseAmount.value;
-  const { x, z } = inputs.uMouse.value;
-  return {
-    id: 'input',
-    title: 'Input',
-    rows: [
-      row(
-        'mouse',
-        'Mouse field',
-        amount === 0 ? 'off' : `${amount.toFixed(2)} at ${x.toFixed(2)}, ${z.toFixed(2)}`,
-      ),
-      row('mouse-radius', 'Mouse radius', inputs.uMouseRadius.value.toFixed(2)),
-      row('scroll', 'Scroll speed', inputs.uScrollVel.value.toFixed(UNIFORM_DIGITS)),
     ],
   };
 }
@@ -208,9 +179,8 @@ export function formatSnapshot(sources: DebugSources): DebugSection[] {
   return [
     performanceSection(sources),
     rendererSection(sources),
-    vortexSection(sources),
+    particlesSection(sources),
     stateSection(sources),
-    inputSection(sources),
     faceSection(sources),
   ].filter((section): section is DebugSection => section !== null);
 }

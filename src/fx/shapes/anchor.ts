@@ -13,8 +13,6 @@ export const SHAPE_ANCHOR_ATTRIBUTE = 'data-fx-shape';
  * - `bars`: columns that grow (Estimate).
  * - `calendar`: a month with one day picked (Contact).
  * - `logo`: the client's logo (case studies). Its box holds the logo as an <img>.
- * - `vortex`: no shape, the whole disk at rest. Only /_dev/shield uses it, to measure text over the
- *   brightest thing the particles can draw.
  */
 export const PAGE_SHAPES = [
   'head',
@@ -24,7 +22,6 @@ export const PAGE_SHAPES = [
   'bars',
   'calendar',
   'logo',
-  'vortex',
 ] as const;
 export type PageShapeName = (typeof PAGE_SHAPES)[number];
 

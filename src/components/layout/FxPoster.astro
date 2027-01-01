@@ -1,16 +1,12 @@
 ---
-// FxPoster (P1.FX.03): the static stand-in for the WebGL vortex, in the same fixed box as the FX
+// FxPoster (P1.FX.03): the static stand-in for the WebGL particles, in the same fixed box as the FX
 // canvas and one step under it: a plain CSS gradient. Home shows its own still of the head
 // (Hero.astro, P5.UP.18), and a page with a shape a still of that shape in its own box
-// (PageShape.astro). Only the dev page for the text shields adds a still of the vortex here. FX
-// code fades the poster out with setFxPosterVisible(false) (fx-poster.ts) once the canvas can draw;
-// because both fill the same viewport box, the swap moves nothing (no layout shift).
+// (PageShape.astro). FX code fades the poster out with setFxPosterVisible(false) (fx-poster.ts) once
+// the canvas can draw; because both fill the same viewport box, the swap moves nothing (no layout
+// shift).
 //
-// It is decoration only (aria-hidden, no pointer events). The gradient paints first and carries the
-// page on its own if the image is slow or fails; the image is a CSS background, so it never
-// competes with the H1 for LCP (a full-viewport image is not an LCP candidate, and the poster is
-// not an <img> that could be preloaded or lazy-loaded wrong). Landscape and portrait stills are
-// separate files, so a phone never downloads the desktop image.
+// It is decoration only (aria-hidden, no pointer events) and never competes with the H1 for LCP.
 import { FX_POSTER_PERSIST } from '@/lib/view-transitions';
 
 import { FX_POSTER_ATTRIBUTE } from './fx-poster';
@@ -69,33 +65,6 @@ const attributes = { [FX_POSTER_ATTRIBUTE]: '' };
   @media print, (forced-colors: active) {
     .fx-poster {
       display: none;
-    }
-  }
-
-  /* /_dev/shield measures text over the whole vortex and asks for its still by name. */
-  @media (prefers-reduced-motion: no-preference) {
-    :global(
-        html:has(#fx:is([data-fx-status='static'], [data-fx-status='failed'])):has(
-            [data-fx-shape='vortex']
-          )
-      )
-      .fx-poster {
-      background-image:
-        url('../../assets/fx/vortex-poster-landscape.avif'),
-        radial-gradient(ellipse 70% 55% at 50% 55%, var(--color-surface-1), var(--color-bg) 75%);
-    }
-  }
-
-  @media (orientation: portrait) and (prefers-reduced-motion: no-preference) {
-    :global(
-        html:has(#fx:is([data-fx-status='static'], [data-fx-status='failed'])):has(
-            [data-fx-shape='vortex']
-          )
-      )
-      .fx-poster {
-      background-image:
-        url('../../assets/fx/vortex-poster-portrait.avif'),
-        radial-gradient(ellipse 70% 55% at 50% 55%, var(--color-surface-1), var(--color-bg) 75%);
     }
   }
 </style>

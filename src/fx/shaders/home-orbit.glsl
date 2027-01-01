@@ -11,7 +11,7 @@
 // The pages other than Home draw one shape with the same pass (page-shapes.glsl, P5.UP.15). That is a
 // second program with PAGE_SHAPE defined, so each of the two compiles without the other's code.
 //
-// Uniforms: uOrbit (1 = Orbit, 0 = the simulation, only on the dev pages), uOrbitTime,
+// Uniforms: uOrbitTime,
 //           uOrbitSize (viewport, CSS px), uOrbitMouse (px, z = strength), uOrbitGain (brightness
 //           for tiers with fewer particles), uFrames (centre and size of each section's anchor,
 //           CSS px), uFrom, uTo, uMix (the two sections on screen and the way between them),
@@ -26,7 +26,6 @@
 //           uPictureShown (edge progress), uPicturePanel (plane px → page px), uPictureSize (px).
 //           With PAGE_SHAPE: uFrom is the shape's index in PAGE_SHAPES (src/fx/shapes/anchor.ts),
 //           uScatter how much of it is dust, uCalm 1 on the low tier (hardly any movement).
-uniform float uOrbit;
 uniform float uOrbitTime;
 uniform vec2 uOrbitSize;
 uniform vec3 uOrbitMouse;
@@ -638,7 +637,7 @@ float atSection(int section) {
 Grain pageShape(int shape, vec4 a, vec4 b);
 void scatterGrain(inout Grain g, vec4 a, vec4 b);
 
-void applyOrbit(vec2 id, float life, float pixelRatio, inout float white, inout float accent, inout float alpha) {
+void applyOrbit(vec2 id, float life, float pixelRatio, out float white, out float accent, out float alpha) {
   vec4 a = orbitHash(id + 3.7);
   vec4 b = orbitHash(id.yx + 71.9);
 #ifdef PAGE_SHAPE
@@ -704,11 +703,11 @@ void applyOrbit(vec2 id, float life, float pixelRatio, inout float white, inout 
   float glow = g.alpha * energy * (1.0 + 1.6 * min(blur, 1.0)) * shade;
   glow *= smoothstep(0.06, 0.25, range) * (1.0 + push);
 
-  gl_Position = mix(gl_Position, clip, uOrbit);
-  gl_PointSize = mix(gl_PointSize, max(size * pixelRatio, 1.0), uOrbit);
-  white = mix(white, g.white, uOrbit);
-  accent = mix(accent, g.blue, uOrbit);
-  alpha = mix(alpha, life * glow * uOrbitGain, uOrbit);
+  gl_Position = clip;
+  gl_PointSize = max(size * pixelRatio, 1.0);
+  white = g.white;
+  accent = g.blue;
+  alpha = life * glow * uOrbitGain;
 #ifndef PAGE_SHAPE
   // During a jump the tunnel can still be in front of the panel. Protect the centre even
   // from those nearer particles, using the final position after the pointer displacement.
@@ -718,6 +717,6 @@ void applyOrbit(vec2 id, float life, float pixelRatio, inout float white, inout 
     alpha *= smoothstep(0.39, 0.49, max(distanceToCenter.x, distanceToCenter.y));
   }
 #endif
-  vSoft = clamp(blur, 0.0, 1.0) * uOrbit;
-  vTint = g.tint * uOrbit;
+  vSoft = clamp(blur, 0.0, 1.0);
+  vTint = g.tint;
 }

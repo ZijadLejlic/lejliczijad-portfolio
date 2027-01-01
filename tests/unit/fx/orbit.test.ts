@@ -359,15 +359,15 @@ describe('Home orbit', () => {
     expect([uniforms.uSignFrom.value, uniforms.uSignTo.value]).toEqual([0, 1]);
     expect(uniforms.uSignMix.value).toBeGreaterThan(0);
     expect(uniforms.uFrames.value[2]?.toArray()).toEqual([200, 500, 200, 200]);
-    // A page transition fades the orbit; it never falls back to the plain vortex (P6.REF.27).
+    // A page transition fades the orbit where it is (P6.REF.27).
     expect(intensity()).toBeGreaterThan(0);
     update(frame, viewport, 0, 1);
-    expect(uniforms.uOrbit.value).toBe(1);
+    expect([uniforms.uFrom.value, uniforms.uTo.value]).toEqual([0, 2]);
     expect(intensity()).toBe(0);
     anchors.clear();
     doc.body = {};
     update(frame, viewport, 0, 0);
-    expect(uniforms.uOrbit.value).toBe(0);
+    expect(intensity()).toBe(0);
   });
 });
 

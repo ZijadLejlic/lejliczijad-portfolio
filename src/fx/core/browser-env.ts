@@ -45,7 +45,7 @@ function floatRenderTarget(gl: WebGL2RenderingContext): FloatRenderTarget {
 }
 
 /**
- * Reuses the boot context when available, reads what the simulation needs, and hands it to detect-gpu.
+ * Reuses the boot context when available, reads the signals of the GPU, and hands it to detect-gpu.
  * The probe canvas is never attached, so releasing it means dropping the last reference and letting
  * the browser collect the context. It is not force-lost through WEBGL_lose_context: Firefox prints
  * "WebGL context was lost" for that on every page load with FX (P1.FX.04), and two live contexts

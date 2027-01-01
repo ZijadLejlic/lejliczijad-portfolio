@@ -3,7 +3,7 @@
 // camera, so the ring shares its depth with the hero head (P1.FX.23).
 // The same pass draws the shape of any other page (P5.UP.15, src/fx/shapes): one box, one shape and
 // how much of it is dust. A page without a shape has no particles. During a page transition the old
-// shape fades out where it is and the next one fades in; the plain vortex never shows (P6.REF.27).
+// shape fades out where it is and the next one fades in (P6.REF.27).
 import { Vector2, Vector3, Vector4 } from 'three';
 
 import type { PointerSnapshot } from '../core/input';
@@ -56,7 +56,6 @@ const PAGE_SHAPE_GAIN: Readonly<Record<PageShapeName, number>> = {
   bars: 0.8,
   calendar: 0.8,
   logo: 0.8,
-  vortex: 1,
 };
 /** Shapes move this much slower on the low tier. */
 const CALM_SPEED = 0.35;
@@ -175,7 +174,6 @@ export function createOrbit(
   const sign = createPictureMorph();
   const logo = createPageLogo(onError);
   const uniforms = {
-    uOrbit: { value: 0 },
     uOrbitTime: { value: 0 },
     uOrbitSize: { value: new Vector2() },
     uOrbitMouse: { value: new Vector3() },
@@ -227,13 +225,14 @@ export function createOrbit(
   // Sections passed so far; null until the first frame on a page, which starts in place.
   let position: number | null = null;
   let flying = false;
+  // True while the particles draw a section of Home, not the shape of another page or nothing.
+  let atHome = false;
   let intensity = 1;
   let brightness = 1;
   let calm = false;
   const shapeMotion = createPageShapeMotion();
   /** No shape, or none that can be drawn yet: no particles. */
   function updateBare() {
-    uniforms.uOrbit.value = 0;
     brightness = 0;
   }
   /** The shape of a page that is not Home, if it has one. */
@@ -242,11 +241,6 @@ export function createOrbit(
     const name = parsePageShape(shapeAnchor?.getAttribute(SHAPE_ANCHOR_ATTRIBUTE));
     if (!shapeAnchor || !name) {
       updateBare();
-      return;
-    }
-    if (name === 'vortex') {
-      uniforms.uOrbit.value = 0;
-      brightness = 1;
       return;
     }
     if (name === 'logo' && !logo.read(shapeAnchor)) {
@@ -261,7 +255,6 @@ export function createOrbit(
     uniforms.uScatter.value = scatter;
     uniforms.uCalm.value = Number(calm);
     uniforms.uFrom.value = PAGE_SHAPES.indexOf(name);
-    uniforms.uOrbit.value = 1;
     brightness = scatter >= 1 ? 0 : PAGE_SHAPE_GAIN[name] * (1 - attract);
   }
   /** Reads the ring from its first logo, which CSS moves (Clients.astro), so both stay together. */
@@ -339,6 +332,7 @@ export function createOrbit(
       shapeMotion.reset();
     }
     const home = Boolean(page.anchors[0]);
+    atHome = false;
     const blend = 1 - Math.exp(-FOLLOW * delta);
     uniforms.uOrbitTime.value += delta * (1 + scroll * 2) * (calm && !home ? CALM_SPEED : 1);
     uniforms.uOrbitSize.value.set(width, height);
@@ -359,7 +353,7 @@ export function createOrbit(
       updateShape(delta, attract);
       return;
     }
-    uniforms.uOrbit.value = 1;
+    atHome = true;
     // A page without projects has no Work section; the ring then goes straight to Services.
     const present: number[] = [];
     let target = 0;
@@ -460,8 +454,8 @@ export function createOrbit(
   }
   /** True while most of the vortex is the tunnel, which stands still on the screen. */
   function inFlight(): boolean {
-    const { uOrbit, uFrom, uTo, uMix } = uniforms;
-    return uOrbit.value > 0 && (uMix.value < 0.5 ? uFrom : uTo).value === FLIGHT;
+    const { uFrom, uTo, uMix } = uniforms;
+    return atHome && (uMix.value < 0.5 ? uFrom : uTo).value === FLIGHT;
   }
   return {
     uniforms,

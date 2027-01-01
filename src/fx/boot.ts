@@ -1,7 +1,7 @@
 // Starts the WebGL FX once the page has finished loading (P1.FX.04, tech.md §7.1 steps 2–4). This
 // is the only FX code in the initial bundle: it waits for `load`, then for an idle period (at most
 // FX_IDLE_TIMEOUT_MS), and only then imports `./index`, the root of the lazy chunk that holds
-// three.js, the simulation and detect-gpu. Until then the poster (P1.FX.03) is the vortex, so the
+// three.js, the shaders and detect-gpu. Until then the poster (P1.FX.03) stands in, so the
 // FX never competes with the H1 for LCP. Visitors who get the poster anyway (`?fx=off|static`,
 // reduced motion, save-data, no WebGL2 or only software WebGL2) never download the chunk: the last
 // two are decided by a throwaway context in this file, with the same probe initFx would run.

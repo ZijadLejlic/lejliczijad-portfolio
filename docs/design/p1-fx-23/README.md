@@ -1,6 +1,6 @@
 # P1.FX.23: Orbita s dubinom
 
-Odluka: [ADR-023](../../adr/023-home-orbit-depth.md). Tehnika: [tech.md §7.3](../../../tech.md#73-vortex-simulacija), „Orbita na početnoj“.
+Odluka: [ADR-023](../../adr/023-home-orbit-depth.md). Tehnika: [tech.md §7.3](../../../tech.md#73-čestice), „Orbita na početnoj“.
 
 - `walkthrough-1280.mp4` i `walkthrough-375.mp4`: cijela početna, dolje pa brzo nazad gore (`?fx=high`).
 - `375.jpg`, `768.jpg`, `1280.jpg`, `1920.jpg`: hero po širini.

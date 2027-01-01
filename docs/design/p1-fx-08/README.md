@@ -1,5 +1,7 @@
 # P1.FX.08: vortex simulacija (screenshotovi za pregled)
 
+> **Istorijski zapis.** Stari vortex, njegova simulacija i dev scena `/_dev/fx?scene=vortex` su uklonjeni u P6.REF.28 (2027-01-01, [ADR-031](../../adr/031-page-shapes.md)).
+
 > Status: **odobreno** (Zijad, 2026-11-28, zajedno s P1.FX.09).
 > Ovo je simulacija s **baznim** crtanjem tačaka. Konačan izgled čestica (veličina po dubini, ~3 % plavih, glow) je P1.FX.09, a mjesto i nagib diska na stranici određuju P1.FX.02 i hero (P1.FACE.10).
 
