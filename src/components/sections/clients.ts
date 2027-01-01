@@ -9,6 +9,7 @@ import type { SiteLocale } from '@/lib/i18n';
 export const CLIENTS_COPY = {
   title: 'Who I build for',
   label: 'Clients',
+  pause: 'Pause logo animation',
 } as const;
 
 /**
@@ -48,6 +49,18 @@ export function clientLogoSize({ width, height }: Pick<ImageMetadata, 'width' | 
   const ratio = width / height;
   const fitted = Math.min(Math.sqrt(LOGO_AREA * ratio), LOGO_MAX_WIDTH, width);
   return { width: Math.round(fitted), height: Math.round(fitted / ratio) };
+}
+
+export type ClientLogoShape = 'square' | 'landscape' | 'wide';
+
+/** Phones cap the width by shape, which keeps every logo about equally tall on the short ring. */
+export function clientLogoShape({
+  width,
+  height,
+}: Pick<ImageMetadata, 'width' | 'height'>): ClientLogoShape {
+  const ratio = width / height;
+  if (ratio < 1.15) return 'square';
+  return ratio < 1.6 ? 'landscape' : 'wide';
 }
 
 /** Clients in ring order, each with its case study once that is published. */

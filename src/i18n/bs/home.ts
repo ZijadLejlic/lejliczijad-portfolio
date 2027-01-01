@@ -25,6 +25,7 @@ export const HOME_META_BS: Translation<typeof HOME_META> = {
 export const CLIENTS_COPY_BS: Translation<typeof CLIENTS_COPY> = {
   title: 'Za koga radim',
   label: 'Klijenti',
+  pause: 'Pauziraj animaciju logotipa',
 };
 
 export const SELECTED_WORK_COPY_BS: Translation<typeof SELECTED_WORK_COPY> = {

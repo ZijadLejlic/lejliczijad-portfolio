@@ -910,6 +910,8 @@ Svaka stranica usluge:
 
 - [x] **P6.REF.24** Mobile hero refinement · Ko: A · Zavisi: P5.UP.01, P5.UP.18, P5.UP.25 · Gotovo kad: lice, naslov, podnaslov i CTA dostupni bez nepotrebnog skrola na ciljanim mobilnim dimenzijama u EN i BS; landscape, safe-area, fallback i desktop očuvani, bez overflowa. · Sol High · (agent: Codex, 2027-01-01) · **Bilješka:** provjereno u EN i BS od 320×568 do 1024×768. Na niskom landscape ekranu (667×375) dugmad su djelimično ispod ruba i do njih se skroluje. Nije provjereno na stvarnom iPhoneu.
 
+- [x] **P6.REF.25** Client orbit optimization · Ko: A · Zavisi: P4.REF.14, P5.UP.25 · Gotovo kad: kompaktnija orbita u oba jezika, čitljivi logotipi zaštićeni od čestica, ručna pauza bez JS-a i automatska izvan viewporta; hover, fokus, reduced motion i FX veza očuvani. · Zijad odabrao varijantu A (2027-01-01). · Sol High · (agent: Codex, 2027-01-01) · **Bilješka:** pri provjeri ispravljeno preklapanje logotipa na 320–375 px; test prati puni krug.
+
 ---
 
 ## 11. Rizici

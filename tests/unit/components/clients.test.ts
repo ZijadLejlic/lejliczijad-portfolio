@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CLIENT_ORDER,
   CLIENT_PLACES,
+  clientLogoShape,
   clientLogoSize,
   ringClients,
   type ClientLogo,
@@ -42,6 +43,14 @@ describe('clientLogoSize', () => {
   it('never exceeds the place or the source', () => {
     expect(clientLogoSize({ width: 1000, height: 100 })).toEqual({ width: 160, height: 16 });
     expect(clientLogoSize({ width: 61, height: 61 })).toEqual({ width: 61, height: 61 });
+  });
+});
+
+describe('clientLogoShape', () => {
+  it('tells badges, compact logos and wordmarks apart', () => {
+    expect(clientLogoShape({ width: 76, height: 74 })).toBe('square');
+    expect(clientLogoShape({ width: 87, height: 64 })).toBe('landscape');
+    expect(clientLogoShape({ width: 115, height: 49 })).toBe('wide');
   });
 });
 

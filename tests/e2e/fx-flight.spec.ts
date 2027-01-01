@@ -114,7 +114,7 @@ test.describe('flight layout', () => {
     await expect(heading).toHaveCSS('opacity', '1');
   });
 
-  test('tabs from the last client logo straight to the first project', async ({
+  test('tabs from the last client logo past the pause control to the first project', async ({
     page,
     isMobile,
     browserName,
@@ -123,7 +123,11 @@ test.describe('flight layout', () => {
     await openStage(page);
     await page.locator('[data-orbit="clients"] a').last().focus();
     // Safari only tabs to links with Alt.
-    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+    const next = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+    await page.keyboard.press(next);
+    await expect(page.getByRole('checkbox', { name: 'Pause logo animation' })).toBeFocused();
+    // The flight itself adds no stop.
+    await page.keyboard.press(next);
     const first = page.locator('[data-selected-work] a').first();
     await expect(first).toBeFocused();
     await expect(first).toBeInViewport();
