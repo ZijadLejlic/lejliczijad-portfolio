@@ -9,6 +9,8 @@ import type { CollectionEntry } from 'astro:content';
 
 import Breadcrumbs from '@/components/layout/Breadcrumbs.astro';
 import ShapeIntro from '@/components/layout/ShapeIntro.astro';
+import { CARD_GRID_SIZES } from '@/components/media/picture';
+import PicturePreload from '@/components/media/PicturePreload.astro';
 import Button from '@/components/ui/Button.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Grid from '@/components/ui/Grid.astro';
@@ -52,6 +54,9 @@ const sorted = sortProjects(projects);
 const workVideos = listVideos(projects, videos);
 const types = [...sorted.flatMap(projectWorkTypes), ...(workVideos.length > 0 ? ['video'] : [])];
 const LIST_ID = 'work-list';
+// The first card's thumbnail is the mobile LCP; ProjectCard renders it at these widths.
+const lcpImage = sorted[0]?.thumb;
+const LCP_WIDTHS = [320, 480, 800];
 const VIDEOS_ID = 'work-videos';
 ---
 
@@ -62,6 +67,11 @@ const VIDEOS_ID = 'work-videos';
   noindex={noindex}
   jsonLd={workGraph(videos, locale)}
 >
+  {/* Without the preload the thumbnail queues behind the stylesheets and scripts and can miss the
+      first paint, and then Lighthouse counts the fonts into LCP (P3.PERF.07). */}
+  {lcpImage && (
+    <PicturePreload slot="head" src={lcpImage} sizes={CARD_GRID_SIZES} widths={LCP_WIDTHS} />
+  )}
   <Section spacing="compact">
     <ShapeIntro shape="windows">
       <Stack gap={7}>

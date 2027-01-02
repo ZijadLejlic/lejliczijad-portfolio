@@ -49,6 +49,24 @@ test.describe('work listing', () => {
     ]);
   });
 
+  // The first thumbnail is the mobile LCP. If the preload and the <picture> ever disagree, the
+  // browser downloads two files and the preload makes the page slower instead of faster.
+  test('preloads exactly the first thumbnail it shows', async ({ page }) => {
+    await page.goto(HARNESS);
+    const preload = page.locator('head link[rel="preload"][as="image"]');
+    const source = page
+      .locator('[data-work-list] > li')
+      .first()
+      .locator('source[type="image/avif"]');
+    await expect(preload).toHaveCount(1);
+    await expect(preload).toHaveAttribute('type', 'image/avif');
+    await expect(preload).toHaveAttribute(
+      'imagesrcset',
+      (await source.getAttribute('srcset')) ?? '',
+    );
+    await expect(preload).toHaveAttribute('imagesizes', (await source.getAttribute('sizes')) ?? '');
+  });
+
   test('the card is one keyboard stop on its title link', async ({ page }) => {
     await page.goto(HARNESS);
     await page.getByRole('link', { name: 'Demo Clinic: one place for every appointment' }).focus();
