@@ -1,12 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  createVideoAnalytics,
   isEventName,
+  profilePlatformFromLink,
   projectSlugFromLink,
   readTrackAttributes,
   sendEvent,
   track,
   trackAttributes,
+  trackClick,
   type EventName,
 } from '@/lib/analytics';
 
@@ -19,10 +22,13 @@ const PRD_EVENTS: EventName[] = [
   'estimate_started',
   'estimate_step',
   'estimate_completed',
+  'estimate_contact_click',
   'estimate_email_sent',
   'lead_magnet_submit',
   'resume_download',
   'video_play',
+  'video_completed',
+  'profile_link_click',
   'outbound_live_project',
   'meet_me_open',
 ];
@@ -86,6 +92,7 @@ describe('case study links (P5.UP.21)', () => {
 
   it('gives the project a link leads to', () => {
     expect(projectSlugFromLink('/work/avicena', page)).toBe('avicena');
+    expect(projectSlugFromLink('/bs/work/avicena', page)).toBe('avicena');
     expect(projectSlugFromLink('https://lejliczijad.com/work/kp-bau/', page)).toBe('kp-bau');
   });
 
@@ -94,6 +101,97 @@ describe('case study links (P5.UP.21)', () => {
     expect(projectSlugFromLink('/contact', page)).toBeNull();
     expect(projectSlugFromLink('https://example.com/work/avicena', page)).toBeNull();
     expect(projectSlugFromLink('#results', 'https://lejliczijad.com/work/avicena')).toBeNull();
+    expect(
+      projectSlugFromLink('/work/avicena/', 'https://lejliczijad.com/work/avicena'),
+    ).toBeNull();
+    expect(
+      projectSlugFromLink('/bs/work/avicena', 'https://lejliczijad.com/work/avicena'),
+    ).toBeNull();
+    expect(projectSlugFromLink('http://[', page)).toBeNull();
+  });
+});
+
+describe('public profile links', () => {
+  const profiles = {
+    github: 'https://github.com/owner',
+    linkedin: 'https://www.linkedin.com/in/owner',
+  };
+
+  it('reports the platform only for the configured profiles', () => {
+    expect(profilePlatformFromLink(profiles.github, profiles)).toBe('github');
+    expect(profilePlatformFromLink(profiles.linkedin + '/', profiles)).toBe('linkedin');
+    expect(profilePlatformFromLink('https://github.com/owner/project', profiles)).toBeNull();
+    expect(profilePlatformFromLink('https://example.com/owner', profiles)).toBeNull();
+    expect(profilePlatformFromLink(profiles.github, {})).toBeNull();
+  });
+});
+
+describe('delegated conversion clicks', () => {
+  it('keeps the earlier CTA event but makes the estimate contact intent a separate funnel step', () => {
+    const umamiTrack = vi.fn();
+    win.umami = { track: umamiTrack };
+    const marker = readTrackAttributes(
+      fakeElement(trackAttributes('cta_book_call_click', { location: 'estimate' })),
+    );
+    trackClick(
+      '/bs/contact#project-consultation',
+      'https://lejliczijad.com/bs/estimate',
+      marker,
+      {},
+    );
+    expect(umamiTrack.mock.calls).toEqual([
+      ['cta_book_call_click', { location: 'estimate' }],
+      ['estimate_contact_click', undefined],
+    ]);
+  });
+
+  it('does not double-count a link explicitly marked for project or profile tracking', () => {
+    const umamiTrack = vi.fn();
+    win.umami = { track: umamiTrack };
+    const page = 'https://lejliczijad.com/';
+    const profiles = { github: 'https://github.com/owner' };
+    trackClick('/work/avicena', page, null, profiles);
+    trackClick(
+      '/work/avicena',
+      page,
+      { event: 'project_open', props: { slug: 'avicena' } },
+      profiles,
+    );
+    trackClick(profiles.github, page, null, profiles);
+    trackClick(
+      profiles.github,
+      page,
+      { event: 'profile_link_click', props: { platform: 'github' } },
+      profiles,
+    );
+    expect(umamiTrack.mock.calls).toEqual([
+      ['project_open', { slug: 'avicena' }],
+      ['project_open', { slug: 'avicena' }],
+      ['profile_link_click', { platform: 'github' }],
+      ['profile_link_click', { platform: 'github' }],
+    ]);
+  });
+});
+
+describe('media analytics', () => {
+  it('records playback and completion once per id and never completes an unplayed video', () => {
+    const umamiTrack = vi.fn();
+    win.umami = { track: umamiTrack };
+    const media = createVideoAnalytics();
+    media.ended('project');
+    media.played('');
+    media.played('project');
+    media.played('project');
+    media.ended('project');
+    media.ended('project');
+    media.played('other-video');
+    expect(umamiTrack.mock.calls).toEqual([
+      ['video_play', { id: 'project' }],
+      ['video_completed', { id: 'project' }],
+      ['video_play', { id: 'other-video' }],
+    ]);
+    createVideoAnalytics().played('project');
+    expect(umamiTrack).toHaveBeenCalledTimes(4);
   });
 });
 

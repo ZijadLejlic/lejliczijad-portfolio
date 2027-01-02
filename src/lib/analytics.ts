@@ -33,10 +33,15 @@ export interface AnalyticsEvents {
   /** A calculator step opened with Continue; the step is a fixed label, never an answer. */
   estimate_step: { step: 'type' | 'scope' | 'features' | 'timeline' | 'result' };
   estimate_completed: Record<never, never>;
+  /** The result CTA leads to contact; it does not imply a booking. */
+  estimate_contact_click: Record<never, never>;
   estimate_email_sent: Record<never, never>;
   lead_magnet_submit: Record<never, never>;
   resume_download: Record<never, never>;
   video_play: { id: string };
+  /** A self-hosted video reached its end, not necessarily watched without seeking. */
+  video_completed: { id: string };
+  profile_link_click: { platform: 'github' | 'linkedin' };
   outbound_live_project: { slug: string };
   meet_me_open: Record<never, never>;
 }
@@ -57,10 +62,13 @@ const EVENT_NAMES: ReadonlySet<string> = new Set<EventName>([
   'estimate_started',
   'estimate_step',
   'estimate_completed',
+  'estimate_contact_click',
   'estimate_email_sent',
   'lead_magnet_submit',
   'resume_download',
   'video_play',
+  'video_completed',
+  'profile_link_click',
   'outbound_live_project',
   'meet_me_open',
 ]);
@@ -102,10 +110,46 @@ export function track<E extends EventName>(event: E, ...args: TrackArgs<E>): voi
  * is already on (anchors) do not count. Reading the address covers every place a project is linked.
  */
 export function projectSlugFromLink(href: string, pageUrl: string): string | null {
-  const page = new URL(pageUrl);
-  const url = new URL(href, page);
-  if (url.origin !== page.origin || url.pathname === page.pathname) return null;
-  return /^(?:\/bs)?\/work\/([a-z0-9-]+)\/?$/.exec(url.pathname)?.[1] ?? null;
+  try {
+    const page = new URL(pageUrl);
+    const url = new URL(href, page);
+    if (url.origin !== page.origin) return null;
+    const caseStudy = /^(?:\/bs)?\/work\/([a-z0-9-]+)\/?$/;
+    const slug = caseStudy.exec(url.pathname)?.[1] ?? null;
+    return slug === caseStudy.exec(page.pathname)?.[1] ? null : slug;
+  } catch {
+    return null;
+  }
+}
+
+/** Only the owner's configured public profiles count, not arbitrary outbound links. */
+export function profilePlatformFromLink(
+  href: string,
+  profiles: { github?: string; linkedin?: string },
+): 'github' | 'linkedin' | null {
+  for (const platform of ['github', 'linkedin'] as const) {
+    const profile = profiles[platform];
+    if (profile && href.replace(/\/$/, '') === profile.replace(/\/$/, '')) return platform;
+  }
+  return null;
+}
+
+/** One start and one end per public video id during this page view, even for repeated players. */
+export function createVideoAnalytics(): { played(id: string): void; ended(id: string): void } {
+  const started = new Set<string>();
+  const completed = new Set<string>();
+  return {
+    played(id) {
+      if (!id || started.has(id)) return;
+      started.add(id);
+      track('video_play', { id });
+    },
+    ended(id) {
+      if (!started.has(id) || completed.has(id)) return;
+      completed.add(id);
+      track('video_completed', { id });
+    },
+  };
 }
 
 /** Attribute that marks an element whose first appearance on screen is an event. */
@@ -143,4 +187,27 @@ export function readTrackAttributes(
     props[name.slice(TRACK_PROP_PREFIX.length)] = element.getAttribute(name) ?? '';
   }
   return { event, props: Object.keys(props).length > 0 ? props : undefined };
+}
+
+/** Dispatches delegated click events without sending hrefs or duplicating an explicitly marked link. */
+export function trackClick(
+  href: string | null,
+  pageUrl: string,
+  declared: ReturnType<typeof readTrackAttributes>,
+  profiles: { github?: string; linkedin?: string },
+): void {
+  if (href !== null) {
+    const slug = projectSlugFromLink(href, pageUrl);
+    if (slug && declared?.event !== 'project_open') track('project_open', { slug });
+    const platform = profilePlatformFromLink(href, profiles);
+    if (platform && declared?.event !== 'profile_link_click') {
+      track('profile_link_click', { platform });
+    }
+  }
+  if (!declared) return;
+  sendEvent(declared.event, declared.props);
+  // Preserve the existing CTA event while giving the estimate funnel its own step.
+  if (declared.event === 'cta_book_call_click' && declared.props?.['location'] === 'estimate') {
+    track('estimate_contact_click');
+  }
 }

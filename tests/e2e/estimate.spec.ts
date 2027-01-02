@@ -541,3 +541,15 @@ test('a shared result link reports nothing', async ({ page }) => {
   await expect(page.locator('[data-estimate-answer]')).toContainText('€4,500');
   expect(await events()).toEqual([]);
 });
+
+test('estimate consultation click is intent, not a completed booking', async ({ page }) => {
+  const events = await recordEvents(page);
+  await page.goto(`${PATH}#type=landing&step=result`);
+  await expect(page.locator('[data-estimate-answer]')).toContainText('€4,500');
+  await page.locator('[data-estimate-cta]').click();
+  await expect(page).toHaveURL(/\/contact#project-consultation$/);
+  expect(await events()).toEqual([
+    { event: 'cta_book_call_click', data: { location: 'estimate' } },
+    { event: 'estimate_contact_click' },
+  ]);
+});
