@@ -3,15 +3,28 @@
 // HTML, so search engines and find-in-page reach it, and it works without JavaScript. The `heading`
 // slot takes the section's `##`, which stays a real h2 and keeps its place in the outline.
 import Icon from '@/components/ui/Icon.astro';
+import { fxShieldAttributes } from '@/lib/fx-shield';
 import '@/styles/accordion.css';
+
+interface Props {
+  /** A short, sourced preview of the decision in this section. */
+  preview?: string;
+}
+
+const { preview } = Astro.props;
 
 if (!Astro.slots.has('heading'))
   throw new Error('Details needs a `heading` slot with a ## heading.');
 ---
 
 <details class="accordion__item case-study-details">
-  <summary class="accordion__summary">
+  <summary class:list={['accordion__summary', { 'case-study-details__summary--preview': preview }]}>
     <slot name="heading" />
+    {preview && (
+      <span class="case-study-details__preview" {...fxShieldAttributes('muted')}>
+        {preview}
+      </span>
+    )}
     <Icon name="chevron-down" class="accordion__icon" />
   </summary>
   <div class="case-study-details__panel">
@@ -20,6 +33,28 @@ if (!Astro.slots.has('heading'))
 </details>
 
 <style>
+  .case-study-details__summary--preview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .case-study-details__preview {
+    grid-row: 2;
+    grid-column: 1;
+    font-family: var(--font-body);
+    font-size: var(--text-small);
+    font-weight: var(--weight-regular);
+    line-height: var(--leading-small);
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .case-study-details__summary--preview :global(.accordion__icon) {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
   .case-study-details__panel {
     display: flex;
     flex-direction: column;

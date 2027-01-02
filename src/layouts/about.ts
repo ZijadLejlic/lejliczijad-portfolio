@@ -22,7 +22,7 @@ export const RESUME_PATH = '/resume';
 
 export const ABOUT_TEASER = {
   title: 'Meet the developer behind the work',
-  lead: 'I’m Zijad Lejlić, a full-stack developer. I build websites and business applications around real workflows, from patient records to fuel inventory and invoicing.',
+  lead: 'I’m Zijad Lejlić, a full-stack developer. I work directly with clients to build websites and business applications around real workflows, from patient records to fuel inventory and invoicing.',
   aboutLabel: 'More about me',
 } as const;
 
@@ -65,7 +65,7 @@ export const ABOUT_COPY = {
 export const ABOUT_STORY: readonly string[] = [
   'I’m Zijad Lejlić, a full-stack web developer based in Brčko, Bosnia and Herzegovina. I’ve worked inside a dental clinic, not just on software for one.',
   'Since 2020, I’ve worked as an IT administrator at Avicena, looking after its systems, network, and backups. I built its management system around the way doctors, reception staff, and lab technicians work: patient records, appointments, and lab orders in one place.',
-  'I bring that practical approach to other businesses: fuel orders and stock at Karamujić Petrol, invoices and delivery notes at Limont, and job sites and vehicle service reminders at KP Bau. I start with what people need to get done, then build the website or application around it.',
+  'I was the solo full-stack developer for Avicena, Karamujić Petrol, Limont, and KP Bau. My work spans patient records, fuel orders and stock, invoices and delivery notes, and job sites and vehicle service reminders. I start with what people need to get done, then build the website or application around it.',
 ];
 
 /** Splits the H1 so its last words can take the accent color. */
@@ -108,28 +108,52 @@ export const ABOUT_VALUES: readonly (AboutItem & { art: ValueArt })[] = [
 export interface StackGroup {
   name: string;
   items: readonly string[];
+  example: { label: string; href: string };
 }
 
 export const ABOUT_STACK: readonly StackGroup[] = [
-  { name: 'Web applications', items: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS'] },
-  { name: 'Websites', items: ['Astro', 'Webflow', 'JavaScript', 'HTML', 'CSS'] },
-  { name: 'Back end and data', items: ['Supabase', 'PostgreSQL', 'Java', 'PHP'] },
-  { name: 'Deployment and email', items: ['Vercel', 'Resend'] },
+  {
+    name: 'Web applications',
+    items: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS'],
+    example: { label: 'Avicena clinic management', href: '/work/avicena' },
+  },
+  {
+    name: 'Websites',
+    items: ['Astro', 'Webflow', 'JavaScript', 'HTML', 'CSS'],
+    example: { label: 'APS Aluminium website', href: '/work/aps-aluminium' },
+  },
+  {
+    name: 'Back end and data',
+    items: ['Supabase', 'PostgreSQL', 'Java', 'PHP'],
+    example: { label: 'Limont document management', href: '/work/limont' },
+  },
+  {
+    name: 'Deployment and email',
+    items: ['Vercel', 'Resend'],
+    example: { label: 'Karamujić Petrol', href: '/work/karamujic-petrol' },
+  },
 ];
 
 export interface TimelineEntry {
   when: string;
   what: string;
+  detail?: string;
   /** First and last year on the axis; no `to` means the job goes on. */
   from: number;
   to?: number;
 }
 
 export const ABOUT_TIMELINE: readonly TimelineEntry[] = [
-  { when: '2024 – present', what: 'Freelance Full-Stack Developer', from: 2024 },
+  {
+    when: '2024 – present',
+    what: 'Freelance Full-Stack Developer',
+    detail: 'Websites and business systems, working directly with clients.',
+    from: 2024,
+  },
   {
     when: '2020 – present',
     what: 'IT Administrator, Avicena dental polyclinic, Brčko',
+    detail: 'IT systems, network, backups, and the clinic management system.',
     from: 2020,
   },
   { when: '2020', what: 'Web development workshops, Youth PRONI, Brčko', from: 2020, to: 2020 },
@@ -167,15 +191,19 @@ export const ABOUT_ABROAD: readonly AboutItem[] = [
   },
 ];
 
-export function aboutGraph(): JsonLdGraph {
+export function aboutGraph(
+  path = ABOUT_PATH,
+  meta: { title: string; description: string } = ABOUT_META,
+  crumbs: readonly BreadcrumbItem[] = ABOUT_BREADCRUMBS,
+): JsonLdGraph {
   return createGraph([
     webSite(),
     person({ knowsAbout: [...KNOWS_ABOUT] }),
-    breadcrumbList(ABOUT_BREADCRUMBS),
+    breadcrumbList(crumbs),
     profilePage({
-      path: ABOUT_PATH,
-      name: ABOUT_META.title,
-      description: ABOUT_META.description,
+      path,
+      name: meta.title,
+      description: meta.description,
       breadcrumb: true,
     }),
   ]);

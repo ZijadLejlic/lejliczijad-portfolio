@@ -49,7 +49,7 @@ export const TESTIMONIALS_COPY_BS: Translation<typeof TESTIMONIALS_COPY> = {
 
 export const ABOUT_TEASER_BS: Translation<typeof ABOUT_TEASER> = {
   title: 'Upoznajte programera koji stoji iza ovih radova',
-  lead: 'Ja sam Zijad Lejlić, full-stack developer. Izrađujem web stranice i poslovne aplikacije prema načinu na koji firma zaista radi, od kartona pacijenata do zaliha goriva i fakturisanja.',
+  lead: 'Ja sam Zijad Lejlić, full-stack developer. Direktno sarađujem s klijentima i izrađujem web stranice i poslovne aplikacije prema načinu na koji firma zaista radi, od kartona pacijenata do zaliha goriva i fakturisanja.',
   aboutLabel: 'Više o meni',
 };
 

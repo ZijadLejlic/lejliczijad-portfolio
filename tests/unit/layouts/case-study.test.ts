@@ -68,9 +68,17 @@ describe('sections that open on click (P5.UP.11)', () => {
 
   it.each(full)('$slug keeps Architecture and Process in Details', ({ mdx }) => {
     const collapsed = [
-      ...mdx.matchAll(/<Details>\s*<Fragment slot="heading">\s*## (.+?)\s*<\/Fragment>/g),
+      ...mdx.matchAll(
+        /<Details(?: preview="[^"]+")?>\s*<Fragment slot="heading">\s*## (.+?)\s*<\/Fragment>/g,
+      ),
     ].map((match) => match[1]);
     expect(collapsed).toEqual(['Architecture', 'Process']);
+  });
+
+  it.each(full)('$slug provides an architecture preview in both languages', ({ slug, mdx }) => {
+    const bs = readFileSync(join(PROJECTS, slug, 'bs.mdx'), 'utf8');
+    expect(mdx).toMatch(/<Details preview="[^"]+">\s*<Fragment slot="heading">\s*## Architecture/);
+    expect(bs).toMatch(/<Details preview="[^"]+">\s*<Fragment slot="heading">\s*## Arhitektura/);
   });
 });
 
