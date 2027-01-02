@@ -19,7 +19,12 @@ import {
   metricValue,
   youtubeWatchUrl,
 } from '@/components/case-study/case-study';
-import { lightboxFit } from '@/components/case-study/lightbox';
+import {
+  adjacentImage,
+  clampZoom,
+  fittedWidth,
+  swipeDirection,
+} from '@/components/case-study/lightbox';
 
 import Example from '../../fixtures/case-study/example.mdx';
 import after from '../../fixtures/case-study/images/after.png';
@@ -155,10 +160,24 @@ describe('Feature', () => {
 });
 
 describe('Lightbox', () => {
-  it('scrolls almost square screenshots instead of shrinking them to the screen height', () => {
-    expect(lightboxFit(1440, 900)).toBe('screen');
-    expect(lightboxFit(780, 1590)).toBe('screen');
-    expect(lightboxFit(1580, 1400)).toBe('width');
+  it('fits the entire screenshot without upscaling regardless of aspect ratio', () => {
+    expect(fittedWidth(1440, 900, 1200, 600)).toBe(960);
+    expect(fittedWidth(780, 1590, 320, 650)).toBeLessThan(320);
+    expect(fittedWidth(1580, 1400, 1200, 700)).toBe(790);
+    expect(fittedWidth(200, 100, 1200, 700)).toBe(200);
+  });
+
+  it('wraps navigation, limits zoom and accepts only deliberate horizontal swipes', () => {
+    expect(adjacentImage(0, -1, 5)).toBe(4);
+    expect(adjacentImage(4, 1, 5)).toBe(0);
+    expect(adjacentImage(0, 1, 1)).toBe(0);
+    expect(clampZoom(0.5)).toBe(1);
+    expect(clampZoom(5)).toBe(4);
+    expect(clampZoom(2.5)).toBe(2.5);
+    expect(swipeDirection({ x: 150, y: 50 }, { x: 50, y: 60 })).toBe(1);
+    expect(swipeDirection({ x: 50, y: 50 }, { x: 150, y: 60 })).toBe(-1);
+    expect(swipeDirection({ x: 50, y: 50 }, { x: 40, y: 150 })).toBe(0);
+    expect(swipeDirection({ x: 50, y: 50 }, { x: 40, y: 50 })).toBe(0);
   });
 
   it('is a closed, named dialog with a close button and no image yet', async () => {
@@ -166,6 +185,10 @@ describe('Lightbox', () => {
     expect(html).toMatch(/<dialog[^>]*aria-label="Larger image"/);
     expect(html).not.toMatch(/<dialog[^>]*\sopen/);
     expect(html).toContain('aria-label="Close image"');
+    expect(html).toContain('aria-label="Previous image"');
+    expect(html).toContain('aria-label="Next image"');
+    expect(html).toContain('aria-label="Zoom in"');
+    expect(html).toContain('aria-live="polite"');
     expect(html).not.toContain('<img');
   });
 });

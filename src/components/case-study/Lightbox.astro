@@ -1,9 +1,11 @@
 ---
-// The larger view of a screenshot, over the page (P4.REF.12). CaseStudyLayout renders one per page;
-// lightbox-controller.ts puts the clicked image in it. Without JavaScript it never opens and the
-// screenshot links lead to the image file.
+// One screenshot viewer per case study. Without JavaScript the original image links still work.
 import Icon from '@/components/ui/Icon.astro';
-import { MODAL_BACKDROP_CLOSE_ATTR, MODAL_CLOSE_ATTR } from '@/components/ui/modal';
+import {
+  MODAL_AUTOFOCUS_ATTR,
+  MODAL_BACKDROP_CLOSE_ATTR,
+  MODAL_CLOSE_ATTR,
+} from '@/components/ui/modal';
 import { inLocale, pageLocale } from '@/lib/i18n';
 import '@/styles/modal.css';
 
@@ -11,8 +13,24 @@ import { LIGHTBOX_ID, LIGHTBOX_VIEW_ATTR } from './lightbox';
 
 const labels = inLocale(
   pageLocale(Astro.url.pathname),
-  { dialog: 'Larger image', close: 'Close image', image: 'Image' },
-  { dialog: 'Uvećana slika', close: 'Zatvorite sliku', image: 'Slika' },
+  {
+    dialog: 'Larger image',
+    close: 'Close image',
+    image: 'Image',
+    previous: 'Previous image',
+    next: 'Next image',
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+  },
+  {
+    dialog: 'Uvećana slika',
+    close: 'Zatvorite sliku',
+    image: 'Slika',
+    previous: 'Prethodna slika',
+    next: 'Sljedeća slika',
+    zoomIn: 'Povećajte prikaz',
+    zoomOut: 'Smanjite prikaz',
+  },
 );
 ---
 
@@ -23,23 +41,65 @@ const labels = inLocale(
   data-motion="fade"
   {...{ [MODAL_BACKDROP_CLOSE_ATTR]: '' }}
 >
-  <div class="modal__panel">
-    <button
-      type="button"
-      class="modal__close lightbox__close"
-      aria-label={labels.close}
-      {...{ [MODAL_CLOSE_ATTR]: '' }}
-    >
-      <Icon name="x" size="md" />
-    </button>
-    {/* eslint-disable astro/jsx-a11y/no-noninteractive-tabindex -- a wide image pans in this box on a phone, and a keyboard can only scroll what it can focus */}
+  <div class="modal__panel lightbox__panel">
+    <div class="lightbox__toolbar">
+      <button
+        type="button"
+        class="lightbox__control"
+        aria-label={labels.previous}
+        data-lightbox-action="previous"
+      >
+        <Icon name="chevron-left" size="md" />
+      </button>
+      <span
+        class="lightbox__position"
+        aria-live="polite"
+        aria-atomic="true"
+        data-lightbox-position
+      ></span>
+      <button
+        type="button"
+        class="lightbox__control"
+        aria-label={labels.next}
+        data-lightbox-action="next"
+      >
+        <Icon name="chevron-right" size="md" />
+      </button>
+      <button
+        type="button"
+        class="lightbox__control"
+        aria-label={labels.zoomOut}
+        data-lightbox-action="zoom-out"
+      >
+        <span aria-hidden="true">−</span>
+      </button>
+      <button
+        type="button"
+        class="lightbox__control"
+        aria-label={labels.zoomIn}
+        data-lightbox-action="zoom-in"
+      >
+        <span aria-hidden="true">+</span>
+      </button>
+      <button
+        type="button"
+        class="lightbox__control"
+        aria-label={labels.close}
+        {...{ [MODAL_CLOSE_ATTR]: '', [MODAL_AUTOFOCUS_ATTR]: '' }}
+      >
+        <Icon name="x" size="md" />
+      </button>
+    </div>
+    {/* eslint-disable astro/jsx-a11y/no-noninteractive-tabindex -- keyboard users must be able to pan the zoomed image */}
     <div
       class="lightbox__view"
       role="group"
       aria-label={labels.image}
       tabindex="0"
       {...{ [LIGHTBOX_VIEW_ATTR]: '' }}
-    ></div>
+    >
+      <div class="lightbox__canvas" data-lightbox-canvas></div>
+    </div>
     {/* eslint-enable astro/jsx-a11y/no-noninteractive-tabindex */}
   </div>
 </dialog>
@@ -52,48 +112,101 @@ const labels = inLocale(
 
 <style>
   .lightbox {
-    inline-size: fit-content;
-    max-inline-size: calc(100% - 2 * var(--gutter));
+    inline-size: min(var(--container-max), 100% - 2 * var(--gutter));
+    block-size: calc(100dvh - 2 * var(--gutter));
+    max-block-size: 100%;
   }
 
-  .lightbox__close {
-    align-self: flex-end;
-    margin: 0;
+  .lightbox__panel {
+    block-size: 100%;
+    min-block-size: 0;
+  }
+
+  .lightbox__toolbar {
+    display: grid;
+    flex: none;
+    grid-template-columns: auto minmax(0, 1fr) repeat(4, auto);
+    gap: var(--space-1);
+    align-items: center;
+    padding: var(--space-1);
+    border-block-end: var(--border-width) solid var(--color-border);
+  }
+
+  .lightbox__control {
+    display: grid;
+    place-items: center;
+    inline-size: var(--control-height-sm);
+    block-size: var(--control-height-sm);
+    padding: 0;
+    font-size: var(--text-h3);
+    color: var(--color-text);
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-radius: var(--radius-pill);
+  }
+
+  .lightbox__control:hover,
+  .lightbox__control:focus-visible {
+    background-color: var(--color-surface-2);
+  }
+
+  .lightbox__control[aria-disabled='true'] {
+    color: var(--color-text-muted);
+    cursor: default;
+  }
+
+  .lightbox__position {
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text);
+    text-align: center;
+    white-space: nowrap;
   }
 
   .lightbox__view {
+    flex: 1 1 auto;
     min-block-size: 0;
     overflow: auto;
     overscroll-behavior: contain;
+    touch-action: none;
+    scrollbar-width: none;
     border-end-start-radius: var(--radius-lg);
     border-end-end-radius: var(--radius-lg);
   }
 
-  /* The image is created by the controller. As large as the file and the screen allow; the last
-     term is the height left under the close button, turned into a width. */
-  .lightbox__view :global(.lightbox__image) {
-    --lightbox-fit-height: calc(
-      (100dvh - 2 * var(--gutter) - var(--control-height-md) - var(--space-2)) *
-        var(--lightbox-ratio)
-    );
-
-    display: block;
-    inline-size: min(var(--lightbox-width), 48rem, var(--lightbox-fit-height));
-    max-inline-size: none;
-    block-size: auto;
+  .lightbox__canvas {
+    display: grid;
+    place-items: center;
+    inline-size: max-content;
+    min-inline-size: 100%;
+    block-size: max-content;
+    min-block-size: 100%;
   }
 
-  @media (width >= 48em) {
-    .lightbox__view :global(.lightbox__image) {
-      inline-size: min(
-        var(--lightbox-width),
-        100vw - 2 * var(--gutter) - var(--space-5),
-        var(--lightbox-fit-height)
-      );
+  .lightbox__view :global(.lightbox__image) {
+    display: block;
+    max-inline-size: none;
+    block-size: auto;
+    user-select: none;
+  }
+
+  .lightbox__view[data-zoomed] {
+    cursor: grab;
+  }
+
+  .lightbox__view[data-zoomed]:active {
+    cursor: grabbing;
+  }
+
+  @media (width >= 41em) {
+    .lightbox__toolbar {
+      padding-inline: var(--space-3);
     }
 
-    .lightbox__view :global(.lightbox__image[data-lightbox-fit='width']) {
-      inline-size: min(var(--lightbox-width), 100vw - 2 * var(--gutter) - var(--space-5));
+    .lightbox__control {
+      inline-size: var(--control-height-md);
+      block-size: var(--control-height-md);
     }
   }
 </style>

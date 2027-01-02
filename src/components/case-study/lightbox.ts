@@ -1,30 +1,42 @@
-// Shared names for the larger view of case-study screenshots (P4.REF.12): Screenshot.astro renders
-// the links, Lightbox.astro the dialog, lightbox-controller.ts connects them.
+// Shared names and geometry for the case-study screenshot viewer.
 
 export const LIGHTBOX_ID = 'lightbox';
-
-/** On the screenshot link: size of the large file, so the dialog has its size before it loads. */
 export const LIGHTBOX_WIDTH_ATTR = 'data-lightbox-width';
 export const LIGHTBOX_HEIGHT_ATTR = 'data-lightbox-height';
-
-/** Inside the dialog: the element that receives the image. */
 export const LIGHTBOX_VIEW_ATTR = 'data-lightbox-view';
+export const LIGHTBOX_MAX_WIDTH = 2000;
 
-/** On the image: how it is sized on a wide screen, see lightboxFit(). */
-export const LIGHTBOX_FIT_ATTR = 'data-lightbox-fit';
+export const LIGHTBOX_MIN_ZOOM = 1;
+export const LIGHTBOX_MAX_ZOOM = 4;
+export const LIGHTBOX_ZOOM_STEP = 1.5;
 
-/** Below this width / height, a landscape screenshot fitted to the screen height gets too small. */
-const WIDE_RATIO = 1.5;
-
-/**
- * `screen`: the whole image fits on the screen (wide screenshots and phone screens). `width`: the
- * image takes the available width and scrolls; an almost square screenshot fitted to the height of
- * a laptop would be smaller than it already is on the page.
- */
-export function lightboxFit(width: number, height: number): 'screen' | 'width' {
-  const ratio = width / height;
-  return ratio >= 1 && ratio < WIDE_RATIO ? 'width' : 'screen';
+export function clampZoom(zoom: number): number {
+  return Math.max(LIGHTBOX_MIN_ZOOM, Math.min(LIGHTBOX_MAX_ZOOM, zoom));
 }
 
-/** Widest file offered; sources are at most a little larger. */
-export const LIGHTBOX_MAX_WIDTH = 2000;
+/** Fit the entire image, including portrait and nearly square screenshots, before zooming. */
+export function fittedWidth(
+  width: number,
+  height: number,
+  availableWidth: number,
+  availableHeight: number,
+): number {
+  return Math.min(width, availableWidth, (availableHeight * width) / height);
+}
+
+export function adjacentImage(index: number, direction: number, count: number): number {
+  return count > 0 ? (index + direction + count) % count : 0;
+}
+
+export interface Point {
+  x: number;
+  y: number;
+}
+
+export function swipeDirection(start: Point, end: Point): -1 | 0 | 1 {
+  const dx = end.x - start.x;
+  const dy = end.y - start.y;
+  const SWIPE_THRESHOLD = 48;
+  if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dx) <= Math.abs(dy)) return 0;
+  return dx < 0 ? 1 : -1;
+}
