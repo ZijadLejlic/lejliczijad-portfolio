@@ -4,7 +4,7 @@
 
 import type { BreadcrumbItem } from '@/components/layout/breadcrumbs';
 import { serviceLabels, type ServiceSlug } from '@/layouts/case-study';
-import { localLink, type SiteLocale } from '@/lib/i18n';
+import { localLink, localePath, type SiteLocale } from '@/lib/i18n';
 import { pageExists } from '@/lib/seo/llms-txt';
 import {
   breadcrumbList,
@@ -27,10 +27,14 @@ export function servicePath(slug: string): string {
 }
 
 /** Services › This service, the same list for the visible trail and the JSON-LD BreadcrumbList. */
-export function serviceBreadcrumbs(title: string, slug: string): BreadcrumbItem[] {
+export function serviceBreadcrumbs(
+  title: string,
+  slug: string,
+  locale: SiteLocale = 'en',
+): BreadcrumbItem[] {
   return [
-    { name: 'Services', path: SERVICES_PATH },
-    { name: title, path: servicePath(slug) },
+    { name: locale === 'bs' ? 'Usluge' : 'Services', path: localePath(SERVICES_PATH, locale) },
+    { name: title, path: localePath(servicePath(slug), locale) },
   ];
 }
 
@@ -49,10 +53,23 @@ const PRICE_SUBJECTS: Readonly<Partial<Record<string, string>>> = {
  * "Web apps from €3,000" (prd.md §7.4). `undefined` when the service has no starting price, so the
  * section shows the "ask for a quote" line instead of an invented number.
  */
-export function fromPriceLabel(fromPrice: number | undefined, slug?: string): string | undefined {
+export function fromPriceLabel(
+  fromPrice: number | undefined,
+  slug?: string,
+  locale: SiteLocale = 'en',
+): string | undefined {
   if (fromPrice === undefined) return undefined;
   if (!Number.isInteger(fromPrice) || fromPrice <= 0) {
     throw new Error(`fromPrice must be a positive whole number of euros, got ${fromPrice}.`);
+  }
+  if (locale === 'bs') {
+    const subject =
+      slug === 'web-app-development'
+        ? 'Web aplikacije'
+        : slug === 'website-development'
+          ? 'Poslovne web stranice'
+          : 'Projekti';
+    return `${subject} od ${String(fromPrice).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} €`;
   }
   const subject = (slug && PRICE_SUBJECTS[slug]) || 'Projects typically';
   return `${subject} from €${fromPrice.toLocaleString('en-US')}`;
@@ -133,8 +150,8 @@ export interface ServiceGraphInput {
  * main entity is the Service, the Service (provider is the Person) and a FAQPage with the same
  * questions that are visible on the page.
  */
-export function serviceGraph(input: ServiceGraphInput): JsonLdGraph {
-  const path = servicePath(input.slug);
+export function serviceGraph(input: ServiceGraphInput, locale: SiteLocale = 'en'): JsonLdGraph {
+  const path = localePath(servicePath(input.slug), locale);
   const serviceNode = service({
     path,
     name: input.title,
@@ -143,7 +160,7 @@ export function serviceGraph(input: ServiceGraphInput): JsonLdGraph {
   return createGraph([
     webSite(),
     person(),
-    breadcrumbList(serviceBreadcrumbs(input.title, input.slug)),
+    breadcrumbList(serviceBreadcrumbs(input.title, input.slug, locale)),
     webPage({
       path,
       name: input.title,

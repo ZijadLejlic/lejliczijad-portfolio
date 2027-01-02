@@ -14,15 +14,32 @@ import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import {
-  PHASE_LABELS,
+  PHASE_LABELS as PHASE_LABELS_EN,
   PROCESS_BREADCRUMBS,
-  PROCESS_COPY,
-  PROCESS_META,
+  PROCESS_COPY as PROCESS_COPY_EN,
+  PROCESS_META as PROCESS_META_EN,
   PROCESS_PAGE_PATH,
-  PROCESS_PHASES,
-  PROCESS_TERMS,
+  PROCESS_PHASES as PROCESS_PHASES_EN,
+  PROCESS_TERMS as PROCESS_TERMS_EN,
   processGraph,
 } from '@/layouts/process';
+
+import { inLocale, localHref, localLink, localePath, pageLocale } from '@/lib/i18n';
+import {
+  PROCESS_COPY_BS,
+  PROCESS_META_BS,
+  PROCESS_PHASES_BS,
+  PROCESS_TERMS_BS,
+  PHASE_LABELS_BS,
+} from '@/i18n/bs/process';
+const locale = pageLocale(Astro.url.pathname);
+const PROCESS_COPY = inLocale(locale, PROCESS_COPY_EN, PROCESS_COPY_BS);
+const PROCESS_META = inLocale(locale, PROCESS_META_EN, PROCESS_META_BS);
+const PROCESS_PHASES = inLocale(locale, PROCESS_PHASES_EN, PROCESS_PHASES_BS);
+const PROCESS_TERMS = inLocale(locale, PROCESS_TERMS_EN, PROCESS_TERMS_BS);
+const PHASE_LABELS = inLocale(locale, PHASE_LABELS_EN, PHASE_LABELS_BS);
+const path = localePath(PROCESS_PAGE_PATH, locale);
+const crumbs = inLocale(locale, PROCESS_BREADCRUMBS, [{ name: 'Proces', path }]);
 
 const number = (index: number): string => String(index + 1).padStart(2, '0');
 ---
@@ -30,13 +47,13 @@ const number = (index: number): string => String(index + 1).padStart(2, '0');
 <BaseLayout
   title={PROCESS_META.title}
   description={PROCESS_META.description}
-  path={PROCESS_PAGE_PATH}
-  jsonLd={processGraph()}
+  path={path}
+  jsonLd={processGraph(path, PROCESS_META, crumbs)}
 >
   <Section spacing="compact">
     <div class="process-intro" data-shape-intro>
       <Stack gap={7}>
-        <Breadcrumbs items={PROCESS_BREADCRUMBS} />
+        <Breadcrumbs items={crumbs} />
         <Stack gap={5} align="start">
           <Eyebrow tone="accent">{PROCESS_COPY.eyebrow}</Eyebrow>
           <Heading level={1}>{PROCESS_COPY.title}</Heading>
@@ -122,10 +139,14 @@ const number = (index: number): string => String(index + 1).padStart(2, '0');
         ))}
       </Grid>
       <div class="process-links">
-        <Link href="/faq" variant="inline">
-          {PROCESS_COPY.faqLabel}
+        <Link
+          href="/faq"
+          hreflang={localLink({ label: PROCESS_COPY.faqLabel, href: '/faq' }, locale).hreflang}
+          variant="inline"
+        >
+          {localLink({ label: PROCESS_COPY.faqLabel, href: '/faq' }, locale).label}
         </Link>
-        <Link href="/work" variant="inline">
+        <Link href={localHref('/work', locale)} variant="inline">
           {PROCESS_COPY.workLabel}
         </Link>
       </div>

@@ -10,6 +10,8 @@ import { navigate } from 'astro:transitions/client';
 
 import { setFieldError, setGroupError } from '@/components/forms/form-dom';
 import { FEATURES, PROJECT_TYPES, type EstimateInput } from '@/data/pricing';
+import { documentLocale, inLocale } from '@/lib/i18n';
+import { ESTIMATE_COPY_BS } from '@/i18n/bs/estimate';
 import { onPage } from '@/lib/lifecycle';
 
 import { attachEstimateEmail } from './estimate-email-controller';
@@ -47,6 +49,8 @@ let installed = false;
 function setupPage(): (() => void) | undefined {
   const form = document.querySelector<HTMLFormElement>('[data-estimator]');
   if (!form) return undefined;
+  const locale = documentLocale();
+  const copy = inLocale(locale, ESTIMATE_COPY, ESTIMATE_COPY_BS);
 
   const panels = Array.from(form.querySelectorAll<HTMLElement>('[data-estimate-step]'));
   const typeRadios = Array.from(form.querySelectorAll<HTMLInputElement>('input[name="type"]'));
@@ -107,7 +111,7 @@ function setupPage(): (() => void) | undefined {
         input.closest('[hidden]') === null && readCount(field, input.value) === null,
     );
     for (const { field, input } of rejected) {
-      setFieldError(form, errorTemplate, input, countError(field));
+      setFieldError(form, errorTemplate, input, countError(field, locale));
     }
     return rejected[0]?.input;
   }
@@ -128,7 +132,7 @@ function setupPage(): (() => void) | undefined {
       radio.checked = (radio.value === 'fast') === state.draft.fastTrack;
     }
 
-    const { text, ratio } = stepProgress(state);
+    const { text, ratio } = stepProgress(state, locale);
     if (progressText) progressText.textContent = text;
     form?.style.setProperty('--estimate-progress', String(ratio));
     if (back) back.hidden = neighborStep(state, 'previous') === null;
@@ -145,9 +149,11 @@ function setupPage(): (() => void) | undefined {
 
   /** The answer, or its error, or `null` while it is on its way. */
   function renderAnswer(outcome: EstimateOutcome | null): void {
-    let text: { price: string; detail: string } = { price: '', detail: ESTIMATE_COPY.loading };
+    let text: { price: string; detail: string } = { price: '', detail: copy.loading };
     if (outcome) {
-      text = outcome.ok ? resultText(outcome.result) : { price: '', detail: outcome.message };
+      text = outcome.ok
+        ? resultText(outcome.result, locale)
+        : { price: '', detail: outcome.message };
     }
     if (price) {
       price.hidden = text.price === '';
@@ -158,7 +164,7 @@ function setupPage(): (() => void) | undefined {
   }
 
   function renderSummary(): void {
-    const items = estimateSummary(state.draft).flatMap((text) => {
+    const items = estimateSummary(state.draft, locale).flatMap((text) => {
       const item = itemTemplate?.content.firstElementChild?.cloneNode(true);
       if (!(item instanceof HTMLElement)) return [];
       const label = item.querySelector('span');
@@ -194,9 +200,9 @@ function setupPage(): (() => void) | undefined {
         credentials: 'same-origin',
         signal: AbortSignal.any([current.signal, AbortSignal.timeout(ESTIMATE_TIMEOUT_MS)]),
       });
-      outcome = estimateOutcome(response.status, await response.json().catch(() => null));
+      outcome = estimateOutcome(response.status, await response.json().catch(() => null), locale);
     } catch {
-      outcome = { ok: false, message: ESTIMATE_COPY.failed };
+      outcome = { ok: false, message: copy.failed };
     }
     if (current.signal.aborted) return;
     inFlight = null;
@@ -229,7 +235,7 @@ function setupPage(): (() => void) | undefined {
   const onSubmit = (event: SubmitEvent): void => {
     event.preventDefault();
     if (state.draft.type === null) {
-      setTypeError(ESTIMATE_COPY.typeRequired);
+      setTypeError(copy.typeRequired);
       typeRadios[0]?.focus();
       return;
     }

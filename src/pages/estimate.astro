@@ -6,7 +6,7 @@ import ShapeIntro from '@/components/layout/ShapeIntro.astro';
 import Estimator from '@/components/sections/Estimator.astro';
 import {
   ESTIMATE_BREADCRUMBS,
-  ESTIMATE_COPY as COPY,
+  ESTIMATE_COPY,
   ESTIMATE_META,
   estimateGraph,
 } from '@/components/sections/estimator';
@@ -17,19 +17,26 @@ import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import { ESTIMATE_COPY_BS, ESTIMATE_META_BS } from '@/i18n/bs/estimate';
+import { inLocale, localePath, pageLocale } from '@/lib/i18n';
+const locale = pageLocale(Astro.url.pathname);
+const COPY = inLocale(locale, ESTIMATE_COPY, ESTIMATE_COPY_BS);
+const meta = inLocale(locale, ESTIMATE_META, ESTIMATE_META_BS);
+const path = localePath(ESTIMATE_PATH, locale);
+const crumbs = inLocale(locale, ESTIMATE_BREADCRUMBS, [{ name: 'Procjena cijene', path }]);
 ---
 
 <BaseLayout
-  title={ESTIMATE_META.title}
-  description={ESTIMATE_META.description}
-  path={ESTIMATE_PATH}
-  jsonLd={estimateGraph()}
+  title={meta.title}
+  description={meta.description}
+  path={path}
+  jsonLd={estimateGraph(path, meta, crumbs)}
 >
   <Section spacing="compact">
     <Stack gap={7}>
       <ShapeIntro shape="bars" above class="estimate-intro">
         <Stack gap={7}>
-          <Breadcrumbs items={ESTIMATE_BREADCRUMBS} />
+          <Breadcrumbs items={crumbs} />
           <Stack gap={5} align="start">
             <Eyebrow tone="accent">{COPY.eyebrow}</Eyebrow>
             <Heading level={1} class="estimate-intro__title">

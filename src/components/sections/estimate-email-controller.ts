@@ -4,6 +4,9 @@
 // until the visitor asks for it, so the result alone never loads Turnstile (ADR-028).
 import { setBusy, setFieldError, setStatus } from '@/components/forms/form-dom';
 import type { EstimateInput } from '@/data/pricing';
+import { documentLocale, inLocale } from '@/lib/i18n';
+import { ESTIMATE_EMAIL_COPY_BS } from '@/i18n/bs/estimate';
+import { contactMessageBs } from '@/i18n/bs/contact-form';
 import { track } from '@/lib/analytics';
 import { ESTIMATE_TURNSTILE_ACTION } from '@/server/schemas/estimate-email';
 
@@ -14,7 +17,7 @@ import {
   type SendOutcome,
 } from './contact-form';
 import {
-  ESTIMATE_EMAIL_COPY as COPY,
+  ESTIMATE_EMAIL_COPY,
   ESTIMATE_EMAIL_ENDPOINT,
   ESTIMATE_EMAIL_FIELDS as FIELDS,
   ESTIMATE_EMAIL_FIELD_IDS as FIELD_IDS,
@@ -36,6 +39,14 @@ export function attachEstimateEmail(calculator: HTMLFormElement): EstimateEmail 
   const found = calculator.ownerDocument.getElementById(ESTIMATE_EMAIL_FORM_ID);
   if (!toggle || !(found instanceof HTMLFormElement)) return null;
   const form = found;
+  const locale = documentLocale();
+  const COPY = inLocale(locale, ESTIMATE_EMAIL_COPY, ESTIMATE_EMAIL_COPY_BS);
+  const message = (value: string | undefined) =>
+    value && locale === 'bs'
+      ? Object.values(ESTIMATE_EMAIL_COPY_BS).includes(value)
+        ? value
+        : contactMessageBs(value)
+      : value;
 
   const template = form.querySelector<HTMLTemplateElement>('template[data-field-error-template]');
   const status = form.querySelector<HTMLElement>('[data-estimate-email-status]');
@@ -83,15 +94,15 @@ export function attachEstimateEmail(calculator: HTMLFormElement): EstimateEmail 
 
   const showProblems = (problems: FormProblems): void => {
     for (const field of FIELDS) {
-      setFieldError(form, template, control(field), problems.fields[field]);
+      setFieldError(form, template, control(field), message(problems.fields[field]));
     }
     const first = FIELDS.find((field) => problems.fields[field] !== undefined);
     setStatus(
       status,
       'error',
       first
-        ? 'Please check the highlighted fields.'
-        : (problems.form ?? COPY.securityCheckUnavailable),
+        ? inLocale(locale, 'Please check the highlighted fields.', 'Provjerite označena polja.')
+        : (message(problems.form) ?? COPY.securityCheckUnavailable),
     );
     if (first) control(first)?.focus();
   };
@@ -142,7 +153,7 @@ export function attachEstimateEmail(calculator: HTMLFormElement): EstimateEmail 
     } else if (outcome.kind === 'invalid') {
       showProblems(outcome.problems);
     } else {
-      setStatus(status, 'error', outcome.message);
+      setStatus(status, 'error', message(outcome.message) ?? COPY.networkError);
     }
   };
 
@@ -164,7 +175,7 @@ export function attachEstimateEmail(calculator: HTMLFormElement): EstimateEmail 
     const field = FIELDS.find((name) => FIELD_IDS[name] === id);
     if (!field) return;
     const problems = validateEstimateEmail(read(answers));
-    setFieldError(form, template, control(field), problems?.fields[field]);
+    setFieldError(form, template, control(field), message(problems?.fields[field]));
   };
 
   toggle.addEventListener('click', onToggle);

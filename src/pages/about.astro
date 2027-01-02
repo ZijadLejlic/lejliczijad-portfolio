@@ -22,18 +22,18 @@ import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
 import { HEADER_CTA } from '@/data/nav';
-import { BOOK_CALL_ATTRS } from '@/components/sections/cal-embed';
+import { bookCallAttrs } from '@/components/sections/cal-embed';
 import { site } from '@/data/site';
 import {
-  ABOUT_ABROAD,
+  ABOUT_ABROAD as ABOUT_ABROAD_EN,
   ABOUT_BREADCRUMBS,
-  ABOUT_COPY,
-  ABOUT_META,
+  ABOUT_COPY as ABOUT_COPY_EN,
+  ABOUT_META as ABOUT_META_EN,
   ABOUT_PATH,
-  ABOUT_STACK,
-  ABOUT_STORY,
-  ABOUT_TIMELINE,
-  ABOUT_VALUES,
+  ABOUT_STACK as ABOUT_STACK_EN,
+  ABOUT_STORY as ABOUT_STORY_EN,
+  ABOUT_TIMELINE as ABOUT_TIMELINE_EN,
+  ABOUT_VALUES as ABOUT_VALUES_EN,
   aboutGraph,
   careerLink,
   splitTitle,
@@ -44,6 +44,27 @@ import { trackAttributes } from '@/lib/analytics';
 import { fxShieldAttributes } from '@/lib/fx-shield';
 import { revealAttributes } from '@/lib/motion';
 
+import { inLocale, localHref, localLink, localePath, pageLocale } from '@/lib/i18n';
+import {
+  ABOUT_COPY_BS,
+  ABOUT_META_BS,
+  ABOUT_STORY_BS,
+  ABOUT_VALUES_BS,
+  ABOUT_STACK_BS,
+  ABOUT_TIMELINE_BS,
+  ABOUT_ABROAD_BS,
+} from '@/i18n/bs/about';
+const locale = pageLocale(Astro.url.pathname);
+const ABOUT_COPY = inLocale(locale, ABOUT_COPY_EN, ABOUT_COPY_BS);
+const ABOUT_META = inLocale(locale, ABOUT_META_EN, ABOUT_META_BS);
+const ABOUT_STORY = inLocale(locale, ABOUT_STORY_EN, ABOUT_STORY_BS);
+const ABOUT_VALUES = locale === 'bs' ? ABOUT_VALUES_BS : ABOUT_VALUES_EN;
+const ABOUT_STACK = inLocale(locale, ABOUT_STACK_EN, ABOUT_STACK_BS);
+const ABOUT_TIMELINE = inLocale(locale, ABOUT_TIMELINE_EN, ABOUT_TIMELINE_BS);
+const ABOUT_ABROAD = inLocale(locale, ABOUT_ABROAD_EN, ABOUT_ABROAD_BS);
+const path = localePath(ABOUT_PATH, locale);
+const crumbs = inLocale(locale, ABOUT_BREADCRUMBS, [{ name: 'O meni', path }]);
+
 // The crop is 672 × 840 px, so this size stays sharp at 2x (P5.UP.24). Home uses the same size, so
 // both pages share the files.
 const PORTRAIT_WIDTH = 320;
@@ -52,18 +73,29 @@ const [titleStart, titleAccent] = splitTitle(ABOUT_COPY.title, ABOUT_COPY.titleA
 const [storyLead, ...storyRest] = ABOUT_STORY;
 const [timeZone, ...facts] = ABOUT_ABROAD;
 const videoId = site.introVideoYoutubeId;
-const career = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro')));
+const careerEn = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro')));
+const career = localLink(
+  {
+    href: careerEn.href,
+    label: inLocale(
+      locale,
+      careerEn.label,
+      careerEn.href === '/resume' ? 'Pogledajte CV' : 'Pogledajte iskustvo',
+    ),
+  },
+  locale,
+);
 ---
 
 <BaseLayout
   title={ABOUT_META.title}
   description={ABOUT_META.description}
-  path={ABOUT_PATH}
-  jsonLd={aboutGraph()}
+  path={path}
+  jsonLd={aboutGraph(path, ABOUT_META, crumbs)}
 >
   <Section spacing="compact" class="about-top">
     <Stack gap={5}>
-      <Breadcrumbs items={ABOUT_BREADCRUMBS} />
+      <Breadcrumbs items={crumbs} />
       <div class="intro">
         <Stack gap={5} align="start">
           <Eyebrow tone="accent">{ABOUT_COPY.eyebrow}</Eyebrow>
@@ -72,10 +104,10 @@ const career = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro'))
             <span class="intro__accent">{titleAccent}</span>
           </Heading>
           <Text size="lead" tone="muted" shield="muted" measure>
-            {site.name} · {site.jobTitle}
+            {site.name} · {inLocale(locale, site.jobTitle, 'Full-stack programer')}
           </Text>
           <div class="links profile-links">
-            <Button href={career.href} variant="secondary">
+            <Button href={career.href} hreflang={career.hreflang} variant="secondary">
               {career.label}
             </Button>
             {site.social.github && <Link href={site.social.github}>GitHub</Link>}
@@ -115,7 +147,7 @@ const career = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro'))
           ))}
         </div>
         <div class="links">
-          <Link href="/work/avicena" variant="inline">
+          <Link href={localHref('/work/avicena', locale)} variant="inline">
             {ABOUT_COPY.avicenaLabel}
           </Link>
         </div>
@@ -123,7 +155,7 @@ const career = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro'))
     </div>
   </Section>
 
-  {videoId && meetMeEnabled(videoId) && (
+  {locale === 'en' && videoId && meetMeEnabled(videoId) && (
     <Section spacing="compact" aria-labelledby="video-title">
       <Stack gap={5}>
         <Heading level={2} id="video-title">
@@ -141,11 +173,11 @@ const career = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro'))
       </Heading>
       <WorkValues values={ABOUT_VALUES} />
       <div class="links">
-        <Link href={PROCESS_PAGE_PATH} variant="inline">
-          {PROCESS_TEASER_COPY.linkLabel}
+        <Link href={localHref(PROCESS_PAGE_PATH, locale)} variant="inline">
+          {inLocale(locale, PROCESS_TEASER_COPY.linkLabel, 'Pogledajte proces rada')}
         </Link>
-        <Link href="/work" variant="inline">
-          {PROCESS_COPY.workLabel}
+        <Link href={localHref('/work', locale)} variant="inline">
+          {inLocale(locale, PROCESS_COPY.workLabel, 'Pogledajte završene projekte')}
         </Link>
       </div>
     </Stack>
@@ -168,9 +200,27 @@ const career = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro'))
                 <li>{item}</li>
               ))}
             </ul>
+            <div class="tech__example">
+              <Link href={localHref(group.example.href, locale)}>{group.example.label}</Link>
+            </div>
           </div>
         ))}
       </div>
+      <Text tone="muted" shield="muted">
+        {inLocale(
+          locale,
+          'See how I used Blender, TypeScript, three.js and GLSL to build the particle portrait:',
+          'Pogledajte kako sam koristio Blender, TypeScript, three.js i GLSL za izradu portreta od čestica:',
+        )}
+        <Link
+          href="/lab/face-scan-explained"
+          hreflang={locale === 'bs' ? 'en' : undefined}
+          prefetch={false}
+        >
+          {inLocale(locale, 'Face scan explained', 'Objašnjenje skeniranja lica (EN)')}
+        </Link>
+        .
+      </Text>
     </Stack>
   </Section>
 
@@ -223,13 +273,13 @@ const career = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro'))
         {ABOUT_COPY.ctaText}
       </Text>
       <Button
-        href={HEADER_CTA.href}
-        {...BOOK_CALL_ATTRS}
+        href={localHref(HEADER_CTA.href, locale)}
+        {...bookCallAttrs(locale)}
         size="lg"
         magnetic
         {...trackAttributes('cta_book_call_click', { location: 'about' })}
       >
-        {HEADER_CTA.label}
+        {inLocale(locale, HEADER_CTA.label, 'Zakažite poziv')}
       </Button>
     </Stack>
   </Section>
@@ -378,6 +428,10 @@ const career = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro'))
     list-style: none;
   }
 
+  .tech__example {
+    min-inline-size: 0;
+  }
+
   .tech__items li {
     transition: color var(--dur-fast) var(--ease-out);
   }
@@ -392,6 +446,10 @@ const career = careerLink(Object.keys(import.meta.glob('/src/pages/**/*.astro'))
     .tech__row {
       grid-template-columns: 12rem minmax(0, 1fr);
       align-items: baseline;
+    }
+
+    .tech__example {
+      grid-column: 2;
     }
   }
 

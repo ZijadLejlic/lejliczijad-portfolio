@@ -50,7 +50,7 @@ test.describe('Bosnian pages', () => {
       'href',
       /\/bs\/work$/,
     );
-    await page.goto('/about');
+    await page.goto('/faq');
     await expect(page.locator('link[rel="alternate"][hreflang="bs"]')).toHaveCount(0);
   });
 });
@@ -83,7 +83,7 @@ test.describe('Language switch', () => {
   });
 
   test('a page that is only in English leads to the Bosnian home page', async ({ page }) => {
-    await page.goto('/about');
+    await page.goto('/faq');
     await expect(
       page.getByRole('contentinfo').getByRole('link', { name: 'Bosanski' }),
     ).toHaveAttribute('href', '/bs');

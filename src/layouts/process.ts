@@ -126,15 +126,19 @@ export const PROCESS_META: PageMeta = assertMeta(
   'PROCESS_META',
 );
 
-export function processGraph(): JsonLdGraph {
+export function processGraph(
+  path = PROCESS_PAGE_PATH,
+  meta: { title: string; description: string } = PROCESS_META,
+  crumbs: readonly BreadcrumbItem[] = PROCESS_BREADCRUMBS,
+): JsonLdGraph {
   return createGraph([
     webSite(),
     person(),
-    breadcrumbList(PROCESS_BREADCRUMBS),
+    breadcrumbList(crumbs),
     webPage({
-      path: PROCESS_PAGE_PATH,
-      name: PROCESS_META.title,
-      description: PROCESS_META.description,
+      path,
+      name: meta.title,
+      description: meta.description,
       breadcrumb: true,
     }),
   ]);

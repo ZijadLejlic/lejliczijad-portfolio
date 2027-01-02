@@ -1,0 +1,59 @@
+---
+import { getCollection } from 'astro:content';
+import type { GetStaticPaths } from 'astro';
+import { listedVideos, publishedProjects } from '@/i18n/projects';
+import { serviceDetailBs } from '@/i18n/bs/service-details';
+import ServiceLayout from '@/layouts/ServiceLayout.astro';
+import { pickVideos, servicePath } from '@/layouts/service';
+import { articlesLinkingTo, isPublishedPost } from '@/layouts/post';
+import { isProduction } from '@/lib/deploy-env';
+import { listVideos } from '@/layouts/work';
+import { localLink, localesFor } from '@/lib/i18n';
+import Link from '@/components/ui/Link.astro';
+
+export const getStaticPaths = (async () => {
+  const projects = await publishedProjects('bs');
+  const allVideos = listVideos(projects, await listedVideos('bs'));
+  const services = await getCollection('services');
+  const posts = await getCollection('posts', ({ data }) => isPublishedPost(data, isProduction));
+  return services
+    .filter(({ id }) => localesFor(`/services/${id}`).includes('bs'))
+    .map((entry) => {
+      const { intro, links, ...translation } = serviceDetailBs(entry.id);
+      const related = entry.data.relatedProjects.flatMap(({ id }) =>
+        projects.filter((project) => project.slug === id),
+      );
+      return {
+        params: { slug: entry.id },
+        props: {
+          service: { ...entry.data, ...translation },
+          projects: related,
+          videos: pickVideos(allVideos, entry.data.videos ?? []),
+          articles: articlesLinkingTo(posts, servicePath(entry.id)),
+          intro,
+          links,
+        },
+      };
+    });
+}) satisfies GetStaticPaths;
+const { service, projects, videos, articles, intro, links } = Astro.props;
+---
+
+<ServiceLayout service={service} projects={projects} videos={videos} articles={articles} estimate>
+  {intro.map((paragraph) => (
+    <p>{paragraph}</p>
+  ))}
+  <p>
+    {links.map((item, index) => {
+      const link = localLink(item, 'bs');
+      return (
+        <>
+          {index > 0 && ' · '}
+          <Link href={link.href} hreflang={link.hreflang}>
+            {link.label}
+          </Link>
+        </>
+      );
+    })}
+  </p>
+</ServiceLayout>

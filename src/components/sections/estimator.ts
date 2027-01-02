@@ -7,6 +7,7 @@
 // steps without fetching and swapping the page (work-filter-controller.ts has the query-string
 // problem). The fragment also never reaches the server or the page view statistics.
 
+import type { BreadcrumbItem } from '@/components/layout/breadcrumbs';
 import {
   ESTIMATE_LIMITS as LIMITS,
   FEATURES,
@@ -15,6 +16,15 @@ import {
   type Feature,
   type ProjectType,
 } from '@/data/pricing';
+import { inLocale, type SiteLocale } from '@/lib/i18n';
+import {
+  countedBs,
+  pluralBs,
+  ESTIMATE_COPY_BS,
+  TYPE_OPTIONS_BS,
+  FEATURE_OPTIONS_BS,
+  TIMELINE_OPTIONS_BS,
+} from '@/i18n/bs/estimate';
 import { site } from '@/data/site';
 import type { EstimateResult } from '@/lib/estimate';
 import { breadcrumbList, createGraph, person, webPage, webSite } from '@/lib/seo/schema';
@@ -29,15 +39,19 @@ export const ESTIMATE_META = {
 
 export const ESTIMATE_BREADCRUMBS = [{ name: 'Estimate', path: ESTIMATE_PATH }];
 
-export function estimateGraph() {
+export function estimateGraph(
+  path = ESTIMATE_PATH,
+  meta: { title: string; description: string } = ESTIMATE_META,
+  crumbs: readonly BreadcrumbItem[] = ESTIMATE_BREADCRUMBS,
+) {
   return createGraph([
     webSite(),
     person(),
-    breadcrumbList(ESTIMATE_BREADCRUMBS),
+    breadcrumbList(crumbs),
     webPage({
-      path: ESTIMATE_PATH,
-      name: ESTIMATE_META.title,
-      description: ESTIMATE_META.description,
+      path,
+      name: meta.title,
+      description: meta.description,
       breadcrumb: true,
     }),
   ]);
@@ -283,14 +297,24 @@ export function neighborStep(
   return steps[steps.indexOf(step) + (direction === 'next' ? 1 : -1)] ?? null;
 }
 
-export function stepProgress({ step, draft }: EstimateState): {
+export function stepProgress(
+  { step, draft }: EstimateState,
+  locale: SiteLocale = 'en',
+): {
   text: string;
   /** Share of the bar that is filled, 0–1. */
   ratio: number;
 } {
   const steps = stepsFor(draft.type);
   const position = steps.indexOf(step) + 1;
-  return { text: `Step ${position} of ${steps.length}`, ratio: position / steps.length };
+  return {
+    text: inLocale(
+      locale,
+      `Step ${position} of ${steps.length}`,
+      `Korak ${position} od ${steps.length}`,
+    ),
+    ratio: position / steps.length,
+  };
 }
 
 // --- URL ------------------------------------------------------------------------------------------
@@ -320,9 +344,13 @@ export function readCount(field: CountField, value: string): number | null {
   return count >= min && count <= max ? count : null;
 }
 
-export function countError(field: CountField): string {
+export function countError(field: CountField, locale: SiteLocale = 'en'): string {
   const { min, max } = countRange(field);
-  return `Enter a whole number from ${min} to ${max}.`;
+  return inLocale(
+    locale,
+    `Enter a whole number from ${min} to ${max}.`,
+    `Unesite cijeli broj od ${min} do ${max}.`,
+  );
 }
 
 /** Between features in the URL; not a comma, which URLSearchParams would escape. */
@@ -433,26 +461,49 @@ const counted = (field: CountField, count: number): string =>
  * What the price covers: exactly what the visitor picked, in the order of the steps. It promises
  * nothing else on purpose (Zijad, 2026-12-28).
  */
-export function estimateSummary(draft: EstimateDraft): string[] {
+export function estimateSummary(draft: EstimateDraft, locale: SiteLocale = 'en'): string[] {
   const { type } = draft;
   if (type === null) return [];
   const scope = scopeField(type);
   const extras = hasFeatures(type) ? EXTRA_COUNTS.filter((field) => draft[field] > 0) : [];
   return [
-    TYPE_OPTIONS[type].label,
-    ...(scope ? [counted(scope, draft[scope])] : []),
+    inLocale(locale, TYPE_OPTIONS, TYPE_OPTIONS_BS)[type].label,
+    ...(scope
+      ? [locale === 'bs' ? countedBs(scope, draft[scope]) : counted(scope, draft[scope])]
+      : []),
     ...featuresFor(type)
       .filter((feature) => draft.features.includes(feature))
-      .map((feature) => FEATURE_OPTIONS[feature].label),
-    ...extras.map((field) => counted(field, draft[field])),
-    `${TIMELINE_OPTIONS[draft.fastTrack ? 'fast' : 'standard'].label} timeline`,
+      .map((feature) => inLocale(locale, FEATURE_OPTIONS, FEATURE_OPTIONS_BS)[feature].label),
+    ...extras.map((field) =>
+      locale === 'bs' ? countedBs(field, draft[field]) : counted(field, draft[field]),
+    ),
+    inLocale(
+      locale,
+      `${TIMELINE_OPTIONS[draft.fastTrack ? 'fast' : 'standard'].label} timeline`,
+      `${TIMELINE_OPTIONS_BS[draft.fastTrack ? 'fast' : 'standard'].label} rok`,
+    ),
   ];
 }
 
 const euros = (amount: number): string => `€${amount.toLocaleString('en-US')}`;
 
 /** The two lines of the result, e.g. `€4,500 – €7,000` and `4–7 weeks`. */
-export function resultText(result: EstimateResult): { price: string; detail: string } {
+export function resultText(
+  result: EstimateResult,
+  locale: SiteLocale = 'en',
+): { price: string; detail: string } {
+  if (locale === 'bs') {
+    const amount = (value: number) => `${String(value).replace(/\B(?=(\d{3})+(?!\d))/g, '.')} €`;
+    if (result.kind === 'scope')
+      return { price: `Od ${amount(result.priceFrom)}`, detail: 'Definišimo obim zajedno.' };
+    const { priceLow, priceHigh, weeksLow, weeksHigh } = result;
+    const weeks = weeksLow === weeksHigh ? String(weeksLow) : `${weeksLow}–${weeksHigh}`;
+    return {
+      price:
+        priceLow === priceHigh ? amount(priceLow) : `${amount(priceLow)} – ${amount(priceHigh)}`,
+      detail: `${weeks} ${pluralBs(weeksHigh, ['sedmica', 'sedmice', 'sedmica'])}`,
+    };
+  }
   if (result.kind === 'scope') {
     return { price: `From ${euros(result.priceFrom)}`, detail: 'Let’s scope it together.' };
   }
@@ -480,11 +531,16 @@ function isEstimateResult(value: unknown): value is EstimateResult {
 export type EstimateOutcome = { ok: true; result: EstimateResult } | { ok: false; message: string };
 
 /** Reads the server's answer. Anything unexpected is a failure the visitor can retry. */
-export function estimateOutcome(status: number, body: unknown): EstimateOutcome {
-  if (status === 429) return { ok: false, message: ESTIMATE_COPY.rateLimited };
+export function estimateOutcome(
+  status: number,
+  body: unknown,
+  locale: SiteLocale = 'en',
+): EstimateOutcome {
+  if (status === 429)
+    return { ok: false, message: inLocale(locale, ESTIMATE_COPY, ESTIMATE_COPY_BS).rateLimited };
   const result =
     typeof body === 'object' && body !== null && 'estimate' in body ? body.estimate : null;
   return status === 200 && isEstimateResult(result)
     ? { ok: true, result }
-    : { ok: false, message: ESTIMATE_COPY.failed };
+    : { ok: false, message: inLocale(locale, ESTIMATE_COPY, ESTIMATE_COPY_BS).failed };
 }

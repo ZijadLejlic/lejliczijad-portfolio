@@ -19,29 +19,57 @@ import { trackAttributes } from '@/lib/analytics';
 import { fxShieldAttributes } from '@/lib/fx-shield';
 import { CONTACT_PATH } from '@/lib/seo/contact-graph';
 
-import { ESTIMATE_EMAIL_COPY, ESTIMATE_EMAIL_FORM_ID } from './estimate-email-form';
+import {
+  ESTIMATE_EMAIL_COPY as ESTIMATE_EMAIL_COPY_EN,
+  ESTIMATE_EMAIL_FORM_ID,
+} from './estimate-email-form';
 import EstimateEmailForm from './EstimateEmailForm.astro';
 import GuideTeaser from './GuideTeaser.astro';
 import {
   CONSULTATION_PATH,
-  COUNT_OPTIONS,
+  COUNT_OPTIONS as COUNT_OPTIONS_EN,
   EMPTY_DRAFT,
-  ESTIMATE_COPY as COPY,
+  ESTIMATE_COPY,
   ESTIMATE_STEPS,
   EXTRA_COUNTS,
-  FEATURE_OPTIONS,
+  FEATURE_OPTIONS as FEATURE_OPTIONS_EN,
   SCOPE_COUNTS,
-  STEP_TITLES,
-  TIMELINE_OPTIONS,
-  TYPE_OPTIONS,
+  STEP_TITLES as STEP_TITLES_EN,
+  TIMELINE_OPTIONS as TIMELINE_OPTIONS_EN,
+  TYPE_OPTIONS as TYPE_OPTIONS_EN,
   countRange,
   stepProgress,
   type CountField,
   type EstimateStep,
 } from './estimator';
 
+import {
+  ESTIMATE_COPY_BS,
+  ESTIMATE_EMAIL_COPY_BS,
+  COUNT_OPTIONS_BS,
+  FEATURE_OPTIONS_BS,
+  STEP_TITLES_BS,
+  TIMELINE_OPTIONS_BS,
+  TYPE_OPTIONS_BS,
+} from '@/i18n/bs/estimate';
+import { inLocale, localHref, pageLocale } from '@/lib/i18n';
+const locale = pageLocale(Astro.url.pathname);
+const COPY = inLocale(locale, ESTIMATE_COPY, ESTIMATE_COPY_BS);
+const ESTIMATE_EMAIL_COPY = inLocale(locale, ESTIMATE_EMAIL_COPY_EN, ESTIMATE_EMAIL_COPY_BS);
+const COUNT_OPTIONS = inLocale(locale, COUNT_OPTIONS_EN, COUNT_OPTIONS_BS);
+const FEATURE_OPTIONS = inLocale(locale, FEATURE_OPTIONS_EN, FEATURE_OPTIONS_BS);
+const STEP_TITLES = inLocale(locale, STEP_TITLES_EN, STEP_TITLES_BS);
+const TIMELINE_OPTIONS = inLocale(locale, TIMELINE_OPTIONS_EN, TIMELINE_OPTIONS_BS);
+const TYPE_OPTIONS = inLocale(locale, TYPE_OPTIONS_EN, TYPE_OPTIONS_BS);
+const guide = inLocale(locale, POST_COPY.leadMagnet, {
+  eyebrow: 'Besplatni vodič (EN)',
+  title: 'Koliko košta web aplikacija po mjeri u 2027?',
+  text: COPY.guideText,
+  button: 'Preuzmite vodič (EN)',
+  href: POST_COPY.leadMagnet.href,
+});
 const PROGRESS_ID = 'estimate-progress';
-const initial = stepProgress({ step: 'type', draft: EMPTY_DRAFT });
+const initial = stepProgress({ step: 'type', draft: EMPTY_DRAFT }, locale);
 
 // One plate behind the whole result: its lines sit so close that plates of their own would overlap
 // and darken the line above (fx-shield.css).
@@ -62,7 +90,7 @@ const countProps = (field: CountField) => ({
 
 <noscript>
   <p class="estimator__noscript" {...fxShieldAttributes('accent')}>
-    {COPY.noscriptBefore} <a href={CONTACT_PATH}>{COPY.noscriptLink}</a>
+    {COPY.noscriptBefore} <a href={localHref(CONTACT_PATH, locale)}>{COPY.noscriptLink}</a>
   </p>
 </noscript>
 
@@ -197,7 +225,7 @@ const countProps = (field: CountField) => ({
       <Icon name="arrow-right" slot="icon-end" />
     </Button>
     <Button
-      href={CONSULTATION_PATH}
+      href={localHref(CONSULTATION_PATH, locale)}
       size="lg"
       data-estimate-cta
       hidden
@@ -236,7 +264,12 @@ const countProps = (field: CountField) => ({
 
 {/* Outside the form and below its buttons, so it does not compete with the consultation CTA. */}
 <div data-estimate-guide hidden>
-  <GuideTeaser titleId="estimate-guide-title" {...POST_COPY.leadMagnet} text={COPY.guideText} />
+  <GuideTeaser
+    titleId="estimate-guide-title"
+    {...guide}
+    text={COPY.guideText}
+    hreflang={locale === 'bs' ? 'en' : undefined}
+  />
 </div>
 
 <script>

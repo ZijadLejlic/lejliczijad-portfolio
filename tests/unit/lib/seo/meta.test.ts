@@ -60,8 +60,8 @@ describe('buildSeoMeta: locales (P1.SEO.07)', () => {
     seo.links.filter((link) => link.rel === 'alternate').map((l) => [l.hreflang, l.href]);
 
   it('emits only x-default for a page that is only in English', () => {
-    expect(hreflangs(buildSeoMeta({ ...base, path: '/about' }))).toEqual([
-      ['x-default', 'https://lejliczijad.com/about'],
+    expect(hreflangs(buildSeoMeta({ ...base, path: '/faq' }))).toEqual([
+      ['x-default', 'https://lejliczijad.com/faq'],
     ]);
   });
 
