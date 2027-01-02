@@ -358,3 +358,24 @@ describe('stream uniforms (P1.FACE.16)', () => {
     );
   });
 });
+
+it('adapts both passes in place and restores fine mobile dots without re-uploading the head', () => {
+  const face = createFacePoints({ face: fakeFace(35000), fine: true });
+  const { geometry, material } = face.points;
+  const shell = occluderOf(face);
+  const position = geometry.getAttribute('position');
+  face.setBudget(10000, false);
+  expect(geometry.drawRange.count).toBe(10000);
+  expect(shell.geometry).toBe(geometry);
+  expect(material.uniforms.uDensityScale?.value).toBe(faceDensityScale(10000));
+  expect(material.uniforms.uDotSize?.value).toBe(FACE_LOOK.DOT_SIZE);
+  expect(shell.material.uniforms.uSplatSize?.value).toBeCloseTo(
+    FACE_LOOK.OCCLUDER_SPLAT * occluderDensityScale(10000),
+  );
+  face.setBudget(35000, true);
+  expect(geometry.drawRange.count).toBe(35000);
+  expect(material.uniforms.uLightGain?.value).toBe(FACE_FINE.GAIN);
+  expect(material.uniforms.uDotSize?.value).toBe(FACE_FINE.DOT_SIZE);
+  expect(geometry.getAttribute('position')).toBe(position);
+  face.dispose();
+});

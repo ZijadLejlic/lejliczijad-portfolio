@@ -5,7 +5,7 @@
 // What it owns: the three.js WebGLRenderer, the pixel ratio cap per quality tier (tech.md §7.2),
 // canvas resizing (ResizeObserver + screen changes) and the WebGL context lifecycle. What it does
 // not own: the render loop (P1.FX.06) and the GPU resources of the effects. On `restored` the
-// owners rebuild whatever lived only on the GPU (render targets, simulation state); three.js itself
+// owners rebuild whatever lived only on the GPU (render targets); three.js itself
 // re-uploads geometries, materials and textures on the next render.
 //
 // Context policy (tech.md §7.6): a lost context gets one restore. A second loss, or a restore that
@@ -110,7 +110,7 @@ export interface RendererEventMap {
   resize: RendererSize;
   /** The context is gone; stop drawing until `restored`. */
   lost: undefined;
-  /** The context is back; rebuild GPU-only resources (render targets, simulation state). */
+  /** The context is back; rebuild GPU-only resources (render targets). */
   restored: undefined;
   /** No context and none coming back: show the static poster and dispose. */
   failed: undefined;
@@ -119,7 +119,7 @@ export interface RendererEventMap {
 type Listener<T> = (payload: T) => void;
 
 /** The parts of three's WebGLRenderer this module drives, so tests can pass a fake. */
-export type WebGLRendererLike = Pick<WebGLRenderer, 'setPixelRatio' | 'setSize' | 'dispose'>;
+export type WebGLRendererLike = Pick<WebGLRenderer, 'setDrawingBufferSize' | 'dispose'>;
 
 export interface RendererDeps<R extends WebGLRendererLike = WebGLRenderer> {
   createRenderer: (canvas: HTMLCanvasElement) => R;
@@ -259,9 +259,8 @@ export function createRenderer<R extends WebGLRendererLike = WebGLRenderer>(
     if (!changed && !force) return;
 
     size = { width, height, margin: margin * height, pixelRatio };
-    three.setPixelRatio(pixelRatio);
-    // `false`: CSS owns the canvas' layout size; three only sets the drawing buffer.
-    three.setSize(width, canvasHeight, false);
+    // setPixelRatio alone resizes the previous buffer. Apply size and DPR in one pass.
+    three.setDrawingBufferSize(width, canvasHeight, pixelRatio);
     if (changed) emit('resize', size);
   }
 

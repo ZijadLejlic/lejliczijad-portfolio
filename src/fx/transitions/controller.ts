@@ -1,8 +1,8 @@
 // The particle page transition (P1.FX.14, prd.md §6.4, tech.md §7.1 step 6). On a client-side
-// navigation the vortex speeds up and pulls to the centre (`transition-out`) while the old page
-// shrinks into it and fades; the new page is swapped in without the browser's View Transition
-// (which would freeze the canvas inside a snapshot), then the vortex lets go (`transition-in`) and
-// the new page grows back out of it. Afterwards the vortex settles into the page's own state
+// navigation the particles fade out where they are (`transition-out`, src/fx/vortex/orbit.ts) while
+// the old page shrinks and fades; the new page is swapped in without the browser's View Transition
+// (which would freeze the canvas inside a snapshot), then the particles of the new page fade in
+// (`transition-in`) while it grows back. Afterwards the FX settles into the page's own state
 // (`data-fx-state` on <main>, `idle` by default).
 //
 // Timing: out 300 ms + in 350 ms = 650 ms (TRANSITION_TWEENS, within the 700 ms of prd.md §6.4).
@@ -20,11 +20,14 @@ import { EASINGS, TRANSITION_TWEENS, parseFxState } from '../core/state';
 /** The longest navigation ever waits on the out animation (prd.md P1.FX.14). */
 export const OUT_WAIT_MAX_MS = 350;
 
-/** Out and in durations of the page content, the same as the vortex tweens so both end together. */
+/** Out and in durations of the page content, the same as the particle tweens so both end together. */
 export const CONTENT_OUT_MS = TRANSITION_TWEENS['transition-out'].duration * 1000;
 export const CONTENT_IN_MS = TRANSITION_TWEENS['transition-in'].duration * 1000;
 
-/** How far the old page shrinks into the vortex, and how big the new one starts. */
+/** An exit can outlast its tween on a slow connection. Keep the page in view until the swap. */
+export const CONTENT_SWAP_OPACITY = 0.6;
+
+/** How far the old page shrinks towards the middle of the screen, and how big the new one starts. */
 export const CONTENT_OUT_SCALE = 0.94;
 export const CONTENT_IN_SCALE = 1.03;
 
@@ -41,6 +44,7 @@ const AFTER_SWAP = 'astro:after-swap';
 
 /** The parts of Astro's `astro:before-preparation` event this module uses. */
 export interface PreparationEvent extends Event {
+  signal?: AbortSignal;
   loader: () => Promise<void>;
 }
 
@@ -102,30 +106,65 @@ export function attachPageTransitions(deps: PageTransitionDeps): PageTransitions
   // A newer navigation or the page state tween makes an older chain's `then` stale.
   let generation = 0;
 
+  let unwatch: (() => void) | undefined;
+
+  const restore = (): void => {
+    if (!active && !entering) return;
+    unwatch?.();
+    unwatch = undefined;
+    generation += 1;
+    active = entering = false;
+    deps.content.cancel();
+    deps.setPhase(null);
+    void deps.setState(deps.pageState(), { immediate: true });
+  };
+
   const onPreparation = (event: Event): void => {
-    if (!deps.enabled()) {
-      if (active || entering) {
-        generation += 1;
-        entering = false;
-        deps.content.cancel();
-        deps.setPhase(null);
-      }
-      active = false;
+    const prep = event as PreparationEvent;
+    if (!deps.enabled() || prep.defaultPrevented || prep.signal?.aborted) {
+      restore();
       return;
     }
+    unwatch?.();
     entering = false;
     active = true;
-    generation += 1;
+    const mine = ++generation;
     deps.setPhase('out');
     deps.content.leave();
     const out = deps.setState('transition-out');
-    const prep = event as PreparationEvent;
-    prep.loader = withOutWait(prep.loader, out, deps.wait);
+
+    // Astro never dispatches a swap for a cancelled preparation. Only this navigation
+    // can undo its exit, even if a previous loader rejects after a second click.
+    const recover = (): void => {
+      if (!disposed && mine === generation) restore();
+    };
+    // The router aborts this navigation right before it announces the next one, in the same task.
+    // Waiting a microtask lets that one take over from the current look instead of a full page.
+    const onAbort = (): void => queueMicrotask(recover);
+    prep.signal?.addEventListener('abort', onAbort, { once: true });
+    unwatch = () => prep.signal?.removeEventListener('abort', onAbort);
+    queueMicrotask(() => {
+      if (prep.defaultPrevented) recover();
+    });
+    const load = withOutWait(prep.loader, out, deps.wait);
+    prep.loader = async () => {
+      try {
+        await load();
+        if (prep.defaultPrevented || !deps.enabled()) recover();
+      } catch (error) {
+        recover();
+        throw error;
+      }
+    };
   };
 
   const onBeforeSwap = (event: Event): void => {
     if (!active) return;
-    // The browser's View Transition would show a frozen snapshot of the canvas; the vortex and the
+    if (!deps.enabled()) {
+      restore();
+      return;
+    }
+    // The browser's View Transition would show a frozen snapshot of the canvas; the particles and the
     // content animator carry the transition instead. Skipping rejects `ready` with an AbortError,
     // which is expected, so it is silenced first (as Astro does).
     const transition = (event as SwapEvent).viewTransition;
@@ -136,6 +175,8 @@ export function attachPageTransitions(deps: PageTransitionDeps): PageTransitions
 
   const onAfterSwap = (): void => {
     if (!active) return;
+    unwatch?.();
+    unwatch = undefined;
     active = false;
     const mine = (generation += 1);
     entering = true;
@@ -164,6 +205,8 @@ export function attachPageTransitions(deps: PageTransitionDeps): PageTransitions
     dispose() {
       if (disposed) return;
       disposed = true;
+      unwatch?.();
+      unwatch = undefined;
       deps.content.cancel();
       active = false;
       deps.setPhase(null);
@@ -183,7 +226,7 @@ function contentElements(doc: Document): HTMLElement[] {
   );
 }
 
-/** The viewport centre in the element's own box, so it scales toward the vortex's eye. */
+/** The viewport centre in the element's own box, so the page scales around it. */
 function viewportOrigin(element: HTMLElement, view: Window): string {
   const box = element.getBoundingClientRect();
   const x = view.innerWidth / 2 - box.left;
@@ -219,7 +262,7 @@ export function createContentAnimator(doc: Document = document): ContentAnimator
             [
               { ...from, transformOrigin: origin },
               {
-                opacity: 0,
+                opacity: CONTENT_SWAP_OPACITY,
                 transform: `scale(${CONTENT_OUT_SCALE})`,
                 transformOrigin: origin,
               },
@@ -238,7 +281,11 @@ export function createContentAnimator(doc: Document = document): ContentAnimator
           element,
           element.animate(
             [
-              { opacity: 0, transform: `scale(${CONTENT_IN_SCALE})`, transformOrigin: origin },
+              {
+                opacity: CONTENT_SWAP_OPACITY,
+                transform: `scale(${CONTENT_IN_SCALE})`,
+                transformOrigin: origin,
+              },
               { opacity: 1, transform: 'none', transformOrigin: origin },
             ],
             { duration: CONTENT_IN_MS, easing: cssEase('out') },

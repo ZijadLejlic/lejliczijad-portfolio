@@ -19,7 +19,6 @@ export function installScrollMotion(): void {
   installed = true;
 
   onPage(() => {
-    if (!window.matchMedia(MOTION_ALLOWED_QUERY).matches) return undefined;
     if (!document.querySelector(`[${REVEAL_ATTRIBUTE}], [${SCROLL_OUT_ATTRIBUTE}]`)) {
       return undefined;
     }
@@ -27,15 +26,22 @@ export function installScrollMotion(): void {
     let stop: (() => void) | null = null;
     let disposed = false;
 
-    import('./motion-gsap')
-      .then(({ startScrollMotion }) => {
-        // The page may already be gone (a fast navigation) by the time the chunk arrives.
-        if (!disposed) stop = startScrollMotion();
-      })
-      // A failed chunk only means no animation: nothing was hidden yet, so the page is complete.
-      .catch(report);
+    // After the first opt-in GSAP's own matchMedia handles subsequent changes.
+    const motion = window.matchMedia(MOTION_ALLOWED_QUERY);
+    const load = (): void => {
+      import('./motion-gsap')
+        .then(({ startScrollMotion }) => {
+          // The page may already be gone (a fast navigation) by the time the chunk arrives.
+          if (!disposed) stop = startScrollMotion();
+        })
+        // A failed chunk only means no animation: nothing was hidden yet, so the page is complete.
+        .catch(report);
+    };
+    if (motion.matches) load();
+    else motion.addEventListener('change', load, { once: true });
 
     return () => {
+      motion.removeEventListener('change', load);
       disposed = true;
       stop?.();
       stop = null;

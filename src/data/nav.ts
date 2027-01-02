@@ -75,7 +75,7 @@ const NAV_LABELS_BS: Readonly<Record<string, string>> = {
   '/terms': 'Uslovi korištenja',
 };
 
-const PRIMARY_PATHS_BS = ['/work', '/services', '/contact'];
+const PRIMARY_PATHS_BS = ['/work', '/services', '/about', '/process', '/estimate'];
 
 function localNav(links: readonly NavLink[], locale: SiteLocale): readonly NavLink[] {
   if (locale === 'en') return links;

@@ -129,3 +129,21 @@ describe('shield shaders', () => {
     expect(fragmentShader).toContain('uFeather');
   });
 });
+
+it('does not flag stationary shield buffers for upload and tracks changes separately', () => {
+  const layer = createShieldLayer();
+  const block = { ...box(0.1, 2, 30, 45), ceiling: 0.1 };
+  layer.update([block], VIEWPORT);
+  const position = layer.mesh.geometry.getAttribute('aRect') as InstancedBufferAttribute;
+  const tone = layer.mesh.geometry.getAttribute('aCeiling') as InstancedBufferAttribute;
+  const versions = [position.version, tone.version];
+  for (let frame = 0; frame < 60; frame++) layer.update([{ ...block }], VIEWPORT);
+  expect([position.version, tone.version]).toEqual(versions);
+  const before = position.version;
+  layer.update([{ ...block, top: 3 }], VIEWPORT);
+  expect([position.version, tone.version]).toEqual([before + 1, versions[1]]);
+  const ceiling = tone.version;
+  layer.update([{ ...block, top: 3, ceiling: 0.2 }], VIEWPORT);
+  expect([position.version, tone.version]).toEqual([before + 1, ceiling + 1]);
+  layer.dispose();
+});

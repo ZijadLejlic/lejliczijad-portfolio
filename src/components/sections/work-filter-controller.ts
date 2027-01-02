@@ -9,6 +9,7 @@
 // Chromium. Replacing the entry keeps the filter in the URL, so Back from a case study (or any page)
 // returns to /work with the same filter, and the router's history state (index, scroll) is kept.
 
+import { keepStateOnLanguageSwitch } from '@/components/layout/language-switch';
 import { pauseVideoPlayers } from '@/components/media/video-player-controller';
 import { documentLocale } from '@/lib/i18n';
 import { onPage } from '@/lib/lifecycle';
@@ -22,6 +23,7 @@ import {
   WORK_ITEM_HIDDEN_ATTR,
   WORK_TYPES,
   WORK_VIDEO_COUNT_ATTR,
+  filterSearch,
   filterUrl,
   matchesFilter,
   parseFilter,
@@ -54,7 +56,7 @@ function setupPage(): (() => void) | undefined {
   const videos = controlled[1];
   if (!bar || !list || buttons.length === 0) return undefined;
 
-  const cards = Array.from(list.querySelectorAll<HTMLElement>(':scope > [data-project-type]'));
+  const cards = Array.from(list.querySelectorAll<HTMLElement>(':scope > [data-work-types]'));
   const videoCount = Number(videos?.getAttribute(WORK_VIDEO_COUNT_ATTR) ?? 0);
   // The Videos section leaves and returns as one item.
   const items = videos ? [...cards, videos] : cards;
@@ -68,7 +70,7 @@ function setupPage(): (() => void) | undefined {
 
   function toggle(filter: WorkFilter): void {
     for (const item of items) {
-      const shown = matchesFilter(filter, item.dataset.projectType);
+      const shown = matchesFilter(filter, item.dataset.workTypes);
       item.toggleAttribute(WORK_ITEM_HIDDEN_ATTR, !shown);
     }
     for (const button of buttons) {
@@ -80,7 +82,7 @@ function setupPage(): (() => void) | undefined {
   function announce(filter: WorkFilter): void {
     if (!status) return;
     const count = {
-      projects: cards.filter((card) => matchesFilter(filter, card.dataset.projectType)).length,
+      projects: cards.filter((card) => matchesFilter(filter, card.dataset.workTypes)).length,
       videos: matchesFilter(filter, 'video') ? videoCount : 0,
     };
     status.textContent = resultText(filter, count, documentLocale());
@@ -130,11 +132,13 @@ function setupPage(): (() => void) | undefined {
   bar.setAttribute(WORK_FILTER_READY_ATTR, '');
 
   bar.addEventListener('click', onClick);
+  const stopKeepingState = keepStateOnLanguageSwitch(() => filterSearch(current));
 
   return () => {
     disposed = true;
     finishFlip?.();
     bar.removeEventListener('click', onClick);
+    stopKeepingState();
   };
 }
 

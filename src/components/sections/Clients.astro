@@ -8,8 +8,8 @@
 // The circle is two back-and-forth movements a quarter lap apart: sideways on the <li>, up and down
 // (with the size) on its content. Both only move `transform`. The front of the ring is at the bottom.
 //
-// Movement stops while the ring is hovered or a logo has focus. With reduced motion and in print the logos
-// stand in plain centred rows.
+// Manual, hover and focus pauses work in CSS alone. The observer also pauses an offscreen ring.
+// With reduced motion and in print the logos stand in plain centred rows.
 import { getCollection } from 'astro:content';
 
 import Picture from '@/components/media/Picture.astro';
@@ -19,7 +19,7 @@ import { CLIENTS_COPY_BS } from '@/i18n/bs/home';
 import { inLocale, pageLocale } from '@/lib/i18n';
 import { revealAttributes } from '@/lib/motion';
 
-import { CLIENTS_COPY, clientLogoSize, ringClients } from './clients';
+import { CLIENTS_COPY, clientLogoShape, clientLogoSize, ringClients } from './clients';
 
 interface Props {
   /** Slugs of the published case studies; only those logos are links. */
@@ -35,35 +35,78 @@ const clients = ringClients(
 );
 ---
 
-<Section aria-labelledby="clients-title" spacing="compact">
-  <div class="ring" data-orbit="clients">
-    <div class="copy">
-      <Heading level={2} id="clients-title" {...revealAttributes('words')}>
-        {copy.title}
-      </Heading>
+<Section aria-labelledby="clients-title" spacing="none">
+  <div class="clients">
+    <div class="ring" id="client-orbit" data-orbit="clients">
+      <div class="copy">
+        <Heading level={2} id="clients-title" {...revealAttributes('words')}>
+          {copy.title}
+        </Heading>
+      </div>
+      {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list" (see Stack). */}
+      <ul role="list" aria-label={copy.label}>
+        {clients.map(({ name, logo, href }) => {
+          const Tag = href ? 'a' : 'span';
+          return (
+            <li data-client data-logo-shape={clientLogoShape(logo)}>
+              <Tag class="place" href={href} data-cursor={href ? 'view' : undefined}>
+                <Picture src={logo} alt={name} {...clientLogoSize(logo)} placeholder={false} />
+              </Tag>
+            </li>
+          );
+        })}
+      </ul>
     </div>
-    {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list" (see Stack). */}
-    <ul role="list" aria-label={copy.label}>
-      {clients.map(({ name, logo, href }) => {
-        const Tag = href ? 'a' : 'span';
-        return (
-          <li data-client>
-            <Tag class="place" href={href} data-cursor={href ? 'view' : undefined}>
-              <Picture src={logo} alt={name} {...clientLogoSize(logo)} placeholder={false} />
-            </Tag>
-          </li>
-        );
-      })}
-    </ul>
+    <label class="orbit-pause">
+      <input type="checkbox" aria-controls="client-orbit" />
+      {copy.pause}
+    </label>
   </div>
 </Section>
 
+<script>
+  import { onPage } from '@/lib/lifecycle';
+
+  import { observeClientOrbit } from './client-orbit-controller';
+
+  onPage(() => {
+    const ring = document.querySelector<HTMLElement>('[data-orbit="clients"]');
+    return ring ? observeClientOrbit(ring) : undefined;
+  });
+</script>
+
 <style>
+  .clients {
+    display: grid;
+    padding-block: var(--space-5);
+  }
+
+  .orbit-pause {
+    display: flex;
+    gap: var(--space-2);
+    align-items: center;
+    justify-self: center;
+    min-block-size: 2.75rem;
+    padding-inline: var(--space-3);
+    font-size: var(--text-small);
+    color: var(--color-text);
+    cursor: pointer;
+    background-color: var(--color-bg);
+    border-radius: var(--radius-sm);
+  }
+
+  .orbit-pause input {
+    inline-size: 1rem;
+    block-size: 1rem;
+    margin: 0;
+    accent-color: var(--color-accent);
+  }
+
   .ring {
     --place-width: 10rem;
     --place-height: 6rem;
-    --logo-far: 0.78;
-    --logo-near: 1.3;
+    --logo-far: 0.92;
+    --logo-near: 1.15;
     --radius-x: calc(50cqw - var(--place-width) / 2);
     --radius-y: calc(50cqh - var(--place-height) / 2);
 
@@ -73,10 +116,11 @@ const clients = ringClients(
     position: relative;
     display: grid;
     place-items: center;
+    inline-size: 100%;
     max-inline-size: 84rem;
 
     /* Keep the live ring anchor, but leave more of the scroll journey for the work itself. */
-    block-size: clamp(25rem, 58svh, 42rem);
+    block-size: clamp(22rem, 52svh, 38rem);
     margin-inline: auto;
     container-type: size;
   }
@@ -136,12 +180,15 @@ const clients = ringClients(
     place-items: center;
     min-inline-size: 0;
     max-inline-size: 100%;
+
+    /* The glyphs stay readable even when a bright particle passes behind a transparent logo.
+       A local plate avoids adding eight moving rectangles to the WebGL shield pass. */
+    background-color: var(--color-bg);
+    border-radius: var(--radius-sm);
   }
 
   .place :global(img) {
     max-inline-size: 100%;
-    animation: client-light calc(var(--dur-orbit) / 2) var(--ease-circle)
-      calc(var(--lap) - var(--dur-orbit) / 4) infinite alternate;
   }
 
   li:nth-child(1) {
@@ -196,46 +243,59 @@ const clients = ringClients(
     }
   }
 
-  @keyframes client-light {
-    from {
-      opacity: 0.85;
-    }
-
-    to {
-      opacity: 1;
-    }
-  }
-
-  /* Pause the whole ring, without dimming the other clients. */
-  .ring:focus-within :is(li, .place),
-  .ring:focus-within :global(img) {
+  /* Any one pause reason wins. Keep the phase rather than restarting the orbit on resume. */
+  .clients:has(.orbit-pause input:checked) .ring :is(li, .place),
+  .ring[data-client-auto-paused] :is(li, .place),
+  .ring:focus-within :is(li, .place) {
     animation-play-state: paused;
   }
 
   @media (hover: hover) {
-    .ring:hover :is(li, .place),
-    .ring:hover :global(img) {
+    .ring:hover :is(li, .place) {
       animation-play-state: paused;
     }
   }
 
   /* Keep the FX anchor on narrow screens, with a shorter ring and less depth scaling. */
   @media (width < 48em) {
+    .clients {
+      padding-block: var(--space-3);
+    }
+
     .ring {
-      --place-width: 5rem;
+      --place-width: clamp(5rem, 22vw, 6rem);
       --place-height: 4.5rem;
-      --logo-far: 0.85;
+      --logo-far: 0.94;
       --logo-near: 1;
 
-      block-size: clamp(20rem, 47svh, 25rem);
+      block-size: clamp(19rem, 42svh, 23rem);
+    }
+
+    /* Neighbours on the short sides of the ring stay apart through the whole lap, down to 320 px:
+       no logo is taller than 17% of the ring's width. Wide ones are far below that already. */
+    [data-logo-shape='square'] :global(img) {
+      max-inline-size: 17cqw;
+    }
+
+    [data-logo-shape='landscape'] :global(img) {
+      max-inline-size: 21cqw;
     }
 
     .copy {
       max-inline-size: 44cqw;
     }
+
+    .copy :global(h2) {
+      font-size: var(--text-h3);
+      line-height: var(--leading-h3);
+    }
   }
 
   @media (prefers-reduced-motion: reduce), print {
+    .orbit-pause {
+      display: none;
+    }
+
     .ring {
       gap: var(--space-5);
       block-size: auto;
@@ -262,9 +322,13 @@ const clients = ringClients(
       position: static;
     }
 
+    /* The rows wrap, so the logos keep their full size. */
+    [data-logo-shape] :global(img) {
+      max-inline-size: 100%;
+    }
+
     li,
-    .place,
-    .place :global(img) {
+    .place {
       animation: none;
     }
   }

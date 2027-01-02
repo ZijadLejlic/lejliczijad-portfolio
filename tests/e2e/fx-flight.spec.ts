@@ -74,6 +74,15 @@ test.describe('flight layout', () => {
     });
   }
 
+  test('puts the title in its place for print', async ({ page }) => {
+    await openStage(page);
+    await scrollStage(page, 0.7);
+    await expect.poll(() => titleOffset(page)).toBeGreaterThan(5);
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    expect(await titleOffset(page)).toBeLessThan(0.5);
+    await expect(page.locator(TITLE)).toHaveAttribute('data-reveal-state', 'done');
+  });
+
   test('brings the title out of the depth, to its place and back', async ({ page }) => {
     await openStage(page);
     const heading = page.locator(TITLE);
@@ -114,7 +123,7 @@ test.describe('flight layout', () => {
     await expect(heading).toHaveCSS('opacity', '1');
   });
 
-  test('tabs from the last client logo straight to the first project', async ({
+  test('tabs from the last client logo past the pause control to the first project', async ({
     page,
     isMobile,
     browserName,
@@ -123,7 +132,11 @@ test.describe('flight layout', () => {
     await openStage(page);
     await page.locator('[data-orbit="clients"] a').last().focus();
     // Safari only tabs to links with Alt.
-    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+    const next = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
+    await page.keyboard.press(next);
+    await expect(page.getByRole('checkbox', { name: 'Pause logo animation' })).toBeFocused();
+    // The flight itself adds no stop.
+    await page.keyboard.press(next);
     const first = page.locator('[data-selected-work] a').first();
     await expect(first).toBeFocused();
     await expect(first).toBeInViewport();

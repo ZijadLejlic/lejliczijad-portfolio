@@ -112,15 +112,11 @@ class FakeThree implements WebGLRendererLike {
   height = 0;
   disposed = false;
 
-  setPixelRatio(value: number): void {
-    this.pixelRatio = value;
-    this.calls.push(`ratio:${value}`);
-  }
-
-  setSize(width: number, height: number, updateStyle?: boolean): void {
+  setDrawingBufferSize(width: number, height: number, ratio: number): void {
+    this.pixelRatio = ratio;
     this.width = width;
     this.height = height;
-    this.calls.push(`size:${width}x${height}:${String(updateStyle)}`);
+    this.calls.push(`size:${width}x${height}:${ratio}`);
   }
 
   dispose(): void {
@@ -201,8 +197,7 @@ describe('createRenderer', () => {
 
     expect(fx.size).toEqual({ width: 1280, height: 720, margin: 0, pixelRatio: 1.5 });
     expect(h.three.pixelRatio).toBe(1.5);
-    // updateStyle = false: CSS keeps owning the canvas layout.
-    expect(h.three.calls).toContain('size:1280x720:false');
+    expect(h.three.calls).toEqual(['size:1280x720:1.5']);
   });
 
   it('reports the screen, not the taller canvas of a touch screen', () => {
@@ -215,11 +210,11 @@ describe('createRenderer', () => {
       deps: h.deps,
     });
     expect(fx.size).toEqual({ width: 400, height: 800, margin: 200, pixelRatio: 3 });
-    expect(h.three.calls).toContain('size:400x1200:false');
+    expect(h.three.calls).toEqual(['size:400x1200:3']);
     // A slower device keeps the size and loses only the extra pixels.
     fx.soften();
     expect(fx.size).toEqual({ width: 400, height: 800, margin: 200, pixelRatio: 1.5 });
-    expect(h.three.calls).toContain('size:400x1200:false');
+    expect(h.three.calls).toEqual(['size:400x1200:3', 'size:400x1200:1.5']);
   });
 
   it('follows resizes and skips no-op or zero sizes', () => {
@@ -264,7 +259,7 @@ describe('createRenderer', () => {
     expect(fx.restores).toBe(1);
     expect(events).toEqual(['lost', 'restored']);
     // The drawing buffer is set again on top of three's own re-initialization.
-    expect(h.three.calls).toEqual(['ratio:2', 'size:800x600:false']);
+    expect(h.three.calls).toEqual(['size:800x600:2']);
 
     // The restore deadline was cleared: nothing fails later.
     vi.advanceTimersByTime(CONTEXT_RESTORE_TIMEOUT_MS * 2);

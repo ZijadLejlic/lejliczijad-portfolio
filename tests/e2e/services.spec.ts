@@ -20,6 +20,7 @@ test.describe('Home services', () => {
     const web = section.locator('[data-service="web-app-development"]');
     await expect(web).toContainText('From €3,000');
     await expect(web.locator('a[href="/work/avicena"]')).toBeVisible();
+    await expect(web.getByRole('img', { name: /Avicena lab board/ })).toBeVisible();
     const sites = section.locator('[data-service="website-development"]');
     await expect(sites).toContainText('From €1,250');
     await expect(sites.locator('a[href="/work/promax-home"]')).toBeVisible();

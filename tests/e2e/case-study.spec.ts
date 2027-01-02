@@ -250,12 +250,17 @@ test.describe('larger screenshots', () => {
       const link = page.getByRole('link', { name: /^View larger image:/ }).first();
       const dialog = page.getByRole('dialog', { name: 'Larger image' });
       await expect(dialog).toBeHidden();
+      await expect(dialog.locator('img')).toHaveCount(0);
 
       await link.click();
       await expect(dialog).toBeVisible();
       expect(new URL(page.url()).pathname).toBe(PROJECT);
       const image = dialog.getByRole('img');
       await expect(image).toHaveAttribute('alt', /.+/);
+      await expect(dialog.getByRole('button', { name: 'Next image' })).toHaveAttribute(
+        'aria-disabled',
+        'true',
+      );
       await expect(image).toHaveJSProperty('complete', true);
       expect(await image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
       const box = await dialog.boundingBox();
@@ -265,29 +270,146 @@ test.describe('larger screenshots', () => {
 
       await page.keyboard.press('Escape');
       await expect(dialog).toBeHidden();
+      await expect(dialog.locator('img')).toHaveCount(0);
       await expect(link).toBeFocused();
       await expect(page.locator('html')).not.toHaveAttribute('data-scroll-lock', /.*/);
     });
   }
 
-  test('are larger than on the page for every screenshot of a project', async ({ page }) => {
+  test('fits complete screenshots, navigates and zooms without moving the opener', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/work/avicena');
-    // One screenshot sits in Architecture, which is closed until it is opened.
-    await page.locator('summary', { hasText: 'Architecture' }).click();
+    const links = page.locator('a[data-lightbox-width]');
+    const opener = links.first();
+    // Read at the click itself: Playwright may scroll the page while it retries the click.
+    const scrollAtClick = page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          const options = { capture: true, once: true };
+          document.addEventListener('click', () => resolve(window.scrollY), options);
+        }),
+    );
+    await opener.click();
+    const originalScroll = await scrollAtClick;
     const dialog = page.getByRole('dialog', { name: 'Larger image' });
-    const links = await page.getByRole('link', { name: /^View larger image:/ }).all();
-    expect(links.length).toBeGreaterThan(0);
-    for (const link of links) {
-      const inline = await link.evaluate((element) => element.getBoundingClientRect().width);
-      await link.click();
-      const large = await dialog
-        .getByRole('img')
-        .evaluate((element) => element.getBoundingClientRect().width);
-      expect(large).toBeGreaterThan(inline);
-      await page.keyboard.press('Escape');
-      await expect(dialog).toBeHidden();
-    }
+    const view = dialog.locator('[data-lightbox-view]');
+    const image = dialog.getByRole('img');
+    const counter = dialog.locator('[data-lightbox-position]');
+    const count = await links.count();
+    expect(count).toBeGreaterThan(1);
+    await expect(counter).toHaveText(`1 / ${count}`);
+    const fitted = async () =>
+      image.evaluate((img) => {
+        const viewport = img.closest('[data-lightbox-view]');
+        if (!viewport) return false;
+        const bounds = img.getBoundingClientRect();
+        return (
+          bounds.width <= viewport.clientWidth + 1 && bounds.height <= viewport.clientHeight + 1
+        );
+      });
+    await expect.poll(fitted).toBe(true);
+    await expect(page.locator('html')).toHaveAttribute('data-scroll-lock', /.+/);
+
+    await dialog.getByRole('button', { name: 'Next image' }).click();
+    await expect(counter).toHaveText(`2 / ${count}`);
+    await expect(image).toHaveAttribute(
+      'alt',
+      (await links.nth(1).locator('img').getAttribute('alt')) ?? '',
+    );
+    await page.keyboard.press('ArrowLeft');
+    await expect(counter).toHaveText(`1 / ${count}`);
+    await page.keyboard.press('ArrowLeft');
+    await expect(counter).toHaveText(`${count} / ${count}`);
+    await expect.poll(fitted).toBe(true);
+
+    const before = await image.evaluate((img) => img.getBoundingClientRect().width);
+    await dialog.getByRole('button', { name: 'Zoom in' }).click();
+    await expect(view).toHaveAttribute('data-zoomed', '');
+    await expect
+      .poll(() => image.evaluate((img) => img.getBoundingClientRect().width))
+      .toBeGreaterThan(before);
+    await dialog.getByRole('button', { name: 'Zoom out' }).click();
+    await expect(view).not.toHaveAttribute('data-zoomed');
+    await expect.poll(fitted).toBe(true);
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(opener).toBeFocused();
+    await expect
+      .poll(() => page.evaluate((top) => Math.abs(window.scrollY - top), originalScroll))
+      .toBeLessThan(3);
+    await expect(page.locator('html')).not.toHaveAttribute('data-scroll-lock');
+  });
+
+  test('swipes between screenshots and pinches to zoom in the mobile viewport', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto('/work/avicena');
+    await page
+      .getByRole('link', { name: /^View larger image:/ })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Larger image' });
+    const view = dialog.locator('[data-lightbox-view]');
+    const counter = dialog.locator('[data-lightbox-position]');
+    const count = await page.locator('a[data-lightbox-width]').count();
+    expect(count).toBeGreaterThan(1);
+    const bounds = await view.boundingBox();
+    if (!bounds) throw new Error('Missing gallery viewport');
+    const x = bounds.x + bounds.width / 2;
+    const y = bounds.y + bounds.height / 2;
+    await page.mouse.move(x + 60, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 60, y, { steps: 5 });
+    await page.mouse.up();
+    await expect(counter).toHaveText(`2 / ${count}`);
+
+    // Multiple synthetic touch pointers exercise the pinch math without requiring a physical phone.
+    await view.evaluate((element) => {
+      // A synthetic pointer is not active in the browser's capture system.
+      element.setPointerCapture = () => {};
+      const rect = element.getBoundingClientRect();
+      const cx = rect.x + rect.width / 2;
+      const cy = rect.y + rect.height / 2;
+      const send = (type: string, pointerId: number, clientX: number) =>
+        element.dispatchEvent(
+          new PointerEvent(type, {
+            pointerId,
+            pointerType: 'touch',
+            clientX,
+            clientY: cy,
+            button: 0,
+            bubbles: true,
+          }),
+        );
+      send('pointerdown', 11, cx - 30);
+      send('pointerdown', 12, cx + 30);
+      send('pointermove', 12, cx + 90);
+      send('pointerup', 11, cx - 30);
+      send('pointerup', 12, cx + 90);
+    });
+    await expect(view).toHaveAttribute('data-zoomed', '');
+    await expect(counter).toHaveText(`2 / ${count}`);
+    await dialog.getByRole('button', { name: 'Next image' }).click();
+    await expect(view).not.toHaveAttribute('data-zoomed');
+    await expect(counter).toHaveText(`${count > 2 ? 3 : 1} / ${count}`);
+  });
+
+  test('localizes the viewer controls in Bosnian and fits a tablet viewport', async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.goto('/bs/work/aps-aluminium');
+    await page
+      .getByRole('link', { name: /^Povećajte sliku:/ })
+      .first()
+      .click();
+    const dialog = page.getByRole('dialog', { name: 'Uvećana slika' });
+    await expect(dialog.getByRole('button', { name: 'Sljedeća slika' })).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Povećajte prikaz' })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Zatvorite sliku' }).click();
+    await expect(dialog).toBeHidden();
   });
 
   test('open from the keyboard and close with the button', async ({ page }) => {

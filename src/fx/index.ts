@@ -1,17 +1,16 @@
 // Public FX API (AGENTS.md §6.4, tech.md §7.1): pages reach WebGL only through initFx(),
 // fx.setState() and fx.dispose(). This module is the root of the lazily loaded FX chunk: the boot
 // script (./boot.ts) imports it dynamically after `load` and idle (P1.FX.04), so it and everything
-// it pulls in (three.js, the simulation, detect-gpu) stay out of the initial bundle. Nothing outside
+// it pulls in (three.js, the shaders, detect-gpu) stay out of the initial bundle. Nothing outside
 // src/fx may import it statically (scripts/checks/initial-js.ts fails the build check if three.js
 // shows up in a page's initial scripts).
 //
-// initFx decides the tier (capabilities), and for a live tier builds the vortex on the site canvas:
-// renderer, render loop, FX state, simulation, particles, text shields, mouse field, scroll reaction,
-// adaptive quality, the hero head (drawn only on a page with a face anchor: Home and About), the
-// particle glyphs (only on a page with a glyph anchor, the 404 page, P1.FX.20) and the particle page
-// transition (P1.FX.14). The poster stays until the first frame with particles is drawn; it comes
-// back when the context is lost, when adaptive quality falls to `static`, and when FX fails or is
-// disposed.
+// initFx decides the tier (capabilities), and for a live tier builds the FX on the site canvas:
+// renderer, render loop, FX state, particles, text shields, scroll reaction, adaptive quality, the
+// hero head (drawn only on a page with a face anchor: Home and About), the particle glyphs (only on
+// a page with a glyph anchor, the 404 page, P1.FX.20) and the particle page transition (P1.FX.14).
+// The poster stays until the first frame with particles is drawn; it comes back when the context is
+// lost, when adaptive quality falls to `static`, and when FX fails or is disposed.
 
 import { Scene, type Object3D } from 'three';
 
@@ -49,17 +48,15 @@ import type { DebugPanel, DebugSources } from './debug/panel';
 import { attachHeroFace } from './face/hero';
 import { parseIntroOverride } from './face/intro';
 import { attachGlyphs } from './glyphs/glyphs';
-import { attachMouseField } from './vortex/mouse';
 import { createProjectPictures } from './pictures/pictures';
 import { createOrbit } from './vortex/orbit';
 import { createVortexParticles } from './vortex/particles';
 import { attachScrollReaction } from './vortex/scroll';
 import { browserPageTransitions } from './transitions/controller';
 import { createShieldLayer, createShieldTracker } from './vortex/shields';
-import { createVortexSimulation } from './vortex/simulation';
-import { createVortexCamera, fitVortexCamera, poseVortex } from './vortex/view';
+import { createVortexCamera, fitVortexCamera } from './vortex/view';
 
-/** Loop order of the FX state tween: before the mouse field (−150) and the simulation (−100). */
+/** Loop order of the FX state tween: before everything that reads it. */
 const STATE_UPDATE_ORDER = -200;
 /** Seconds of running after which the other particle program compiles too; the intro is over then. */
 const PREPARE_AFTER_S = 5;
@@ -84,15 +81,14 @@ export interface Fx {
 }
 
 export interface InitFxOptions {
+  /** Reuse boot's hardware probe. Direct callers and the debug panel can omit it. */
+  probeContext?: WebGL2RenderingContext;
   canvas: HTMLCanvasElement;
   /** Browser probes for the capability check; tests may inject fakes. */
   env?: CapabilityEnv;
 }
 
-type LiveCapabilities = FxCapabilities & {
-  quality: RenderQuality;
-  floatRenderTarget: 'float' | 'half';
-};
+type LiveCapabilities = FxCapabilities & { quality: RenderQuality };
 
 let current: Promise<Fx> | null = null;
 
@@ -110,7 +106,7 @@ function report(error: unknown): void {
 }
 
 function isLive(capability: FxCapabilities): capability is LiveCapabilities {
-  return capability.quality !== 'static' && capability.floatRenderTarget !== 'none';
+  return capability.quality !== 'static';
 }
 
 async function mountDebug(sources: DebugSources): Promise<DebugPanel | null> {
@@ -141,7 +137,11 @@ function staticFx(
   };
 }
 
-async function start({ canvas, env = browserEnv() }: InitFxOptions): Promise<Fx> {
+async function start({
+  canvas,
+  probeContext,
+  env = browserEnv(probeContext),
+}: InitFxOptions): Promise<Fx> {
   let capability: FxCapabilities;
   try {
     capability = await detectCapabilities(env);
@@ -166,7 +166,7 @@ async function start({ canvas, env = browserEnv() }: InitFxOptions): Promise<Fx>
 }
 
 function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx {
-  const { quality, floatRenderTarget } = capability;
+  const { quality } = capability;
   // A forced `?fx=high|medium|low` measures FPS but never changes the tier (tech.md §7.2).
   const adaptiveOn = capability.reason !== 'override';
 
@@ -190,14 +190,6 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
   const pointer = createPointerInput();
   const flight = createFlightStage();
   const orbit = createOrbit(pointer, flight.box, report);
-  const simulation = createVortexSimulation({
-    renderer,
-    loop,
-    quality,
-    floatRenderTarget,
-    state,
-    idle: () => orbit.intensity() === 0,
-  });
   const pictures = createProjectPictures({
     three: renderer.three,
     camera,
@@ -213,15 +205,14 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     return renderer.three.compileAsync(object, camera, scene);
   };
   const particles = createVortexParticles({
-    simulation,
+    quality,
     state,
     orbit: orbit.uniforms,
     pictures: pictures.uniforms,
     compile,
   });
-  poseVortex(particles.points);
   scene.add(particles.points);
-  // Text shields (P1.FX.12): drawn after the particles, they cap the vortex behind text.
+  // Text shields (P1.FX.12): drawn after the particles, they cap the particles behind text.
   const shields = createShieldLayer();
   const shieldTracker = createShieldTracker();
   scene.add(shields.mesh);
@@ -250,20 +241,11 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     quality,
     mobile: isMobile,
     viewport: () => renderer.size,
-    vortex: particles.points,
     introOverride: parseIntroOverride(location.search),
     onError: report,
   });
 
-  const mouse = attachMouseField({
-    pointer,
-    loop,
-    camera,
-    object: particles.points,
-    inputs: simulation.inputs,
-    viewportHeight: () => renderer.size.height,
-  });
-  const scroll = attachScrollReaction({ loop, target: simulation.inputs.uScrollVel });
+  const scroll = attachScrollReaction({ loop });
   const stopState = loop.subscribe(({ delta }) => state.update(delta), {
     order: STATE_UPDATE_ORDER,
   });
@@ -300,7 +282,11 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     pageLock.update(orbit.inFlight());
     pictures.update(frame, renderer.size);
     particles.setBehindPicture(pictures.mesh.visible);
-    particles.update(renderer.size.pixelRatio, orbit.intensity());
+    particles.update({
+      pixelRatio: renderer.size.pixelRatio,
+      time: loop.time,
+      intensity: orbit.intensity(),
+    });
     heroFace.update({
       pixelRatio: renderer.size.pixelRatio,
       time: loop.time,
@@ -330,7 +316,10 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     onChange: (change: QualityChange) => {
       tierChanges.push(change.to);
       if (change.to === 'static') stop('static');
-      else simulation.setQuality(change.to);
+      else {
+        particles.setQuality(change.to);
+        heroFace.setQuality(change.to);
+      }
       syncFullTier();
     },
   });
@@ -344,7 +333,7 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
       loop.pause('context');
       setStatus('loading');
     }),
-    // The simulation rebuilds on `restored`; the poster hides again with the first drawn frame.
+    // three uploads everything again; the poster hides with the first drawn frame.
     renderer.on('restored', () => loop.resume('context')),
     renderer.on('failed', () => stop('failed')),
   ];
@@ -357,7 +346,8 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     governor: adaptive.governor,
     adaptive: adaptiveOn,
     tierChanges,
-    simulation,
+    particles,
+    scroll: scroll.tracker,
     state,
     face: heroFace,
   });
@@ -374,7 +364,6 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     stopState();
     adaptive.dispose();
     scroll.dispose();
-    mouse.dispose();
     heroFace.dispose();
     canvas.removeAttribute(FX_HEAD_ATTRIBUTE);
     glyphs.dispose();
@@ -383,19 +372,12 @@ function runVortex(canvas: HTMLCanvasElement, capability: LiveCapabilities): Fx 
     shields.dispose();
     particles.dispose();
     orbit.dispose();
-    simulation.dispose();
     state.dispose();
     disposeLoop();
     disposeRenderer();
     setFxPosterVisible(true);
     setStatus(next);
   }
-
-  simulation.ready.catch((error: unknown) => {
-    // No vertex texture units, a shader that does not compile: the poster stays.
-    report(error);
-    stop('failed');
-  });
 
   return {
     get status() {

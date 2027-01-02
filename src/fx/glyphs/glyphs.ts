@@ -1,4 +1,4 @@
-// Particle glyphs (P1.FX.20, tech.md §7.4): vortex particles that fly out of the disk and spell
+// Particle glyphs (P1.FX.20, tech.md §7.4): particles that fly out of a tilted disk and spell
 // the text of the page's glyph anchor (`[data-fx-glyphs]`, only the 404 page has one). The text is
 // rasterised and sampled the first time an anchor is on a page (after the vortex runs, so after
 // LCP) and stays in memory for the visit; on pages without an anchor the points are hidden.
@@ -10,7 +10,7 @@
 // (the fallback) as soon as it is marked. During a page transition the dots fade with <main>, as
 // the head does (P1.FX.14).
 
-import { Matrix4, type Object3D, type PerspectiveCamera, type Scene } from 'three';
+import type { PerspectiveCamera, Scene } from 'three';
 
 import type { Quality } from '../core/capabilities';
 import type { RenderLoop } from '../core/loop';
@@ -27,7 +27,7 @@ const GLYPH_ANCHOR_SELECTOR = `[${GLYPH_ANCHOR_ATTRIBUTE}]`;
 export const GLYPH_RENDER_ORDER = 5;
 /** Share of the anchor box the text fills (contain). */
 export const GLYPH_ANCHOR_FILL = 1;
-/** Loop order: after the simulation (−100), before drawing (0). */
+/** Loop order: before drawing (0). */
 const GLYPHS_ORDER = -50;
 
 export interface GlyphPlacement {
@@ -86,8 +86,6 @@ export interface GlyphsOptions {
   quality: Exclude<Quality, 'static'>;
   mobile: boolean;
   viewport: () => { width: number; height: number; margin?: number };
-  /** The posed vortex particles: every flight starts in this disk. */
-  vortex?: Object3D;
   /** `?intro=on|off` (dev and tests); `off` shows the text formed at once. */
   introOverride?: IntroOverride;
   /** Raster of the text; tests may inject one. */
@@ -110,7 +108,7 @@ export interface Glyphs {
 }
 
 export function attachGlyphs(options: GlyphsOptions): Glyphs {
-  const { loop, scene, camera, quality, mobile, viewport, vortex, onError } = options;
+  const { loop, scene, camera, quality, mobile, viewport, onError } = options;
   const root: GlyphRoot = options.root ?? document;
   const rasterize = options.rasterize ?? ((text: string) => rasterizeText(text));
   const override = options.introOverride ?? null;
@@ -137,10 +135,6 @@ export function attachGlyphs(options: GlyphsOptions): Glyphs {
         glyphs = createGlyphPoints(next);
         glyphs.points.renderOrder = GLYPH_RENDER_ORDER;
         glyphs.points.visible = false;
-        if (vortex) {
-          vortex.updateMatrixWorld();
-          glyphs.setVortexFrame(new Matrix4().copy(vortex.matrixWorld));
-        }
         scene.add(glyphs.points);
       },
       // No glyphs is fine: the anchor keeps its plain text.

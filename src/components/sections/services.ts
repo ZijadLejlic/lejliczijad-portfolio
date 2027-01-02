@@ -33,6 +33,8 @@ export interface HomeService {
   fromPrice?: number;
   /** The published project shown on a main card. */
   example?: { slug: string; label: string };
+  /** A different published project on the full services overview. */
+  overviewExample?: { slug: string; label: string };
 }
 
 export const SERVICES_COPY = {
@@ -54,6 +56,7 @@ export const HOME_SERVICES: readonly HomeService[] = [
     icon: 'panels-top-left',
     fromPrice: 3000,
     example: { slug: 'avicena', label: 'Avicena clinic system' },
+    overviewExample: { slug: 'limont', label: 'Limont invoicing system' },
   },
   {
     slug: 'website-development',
@@ -63,6 +66,7 @@ export const HOME_SERVICES: readonly HomeService[] = [
     icon: 'globe',
     fromPrice: 1250,
     example: { slug: 'promax-home', label: 'Promax Home website' },
+    overviewExample: { slug: 'aligner', label: 'Avicena Aligner website' },
   },
   {
     slug: 'promo-videos',
@@ -108,13 +112,19 @@ export function fromPriceLabel(fromPrice: number, locale: SiteLocale = 'en'): st
 export function homeServices(locale: SiteLocale): readonly HomeService[] {
   if (locale === 'en') return HOME_SERVICES;
   return HOME_SERVICES.map((service) => {
-    const { name, description, example } = SERVICE_TEXTS_BS[service.slug];
+    const { name, description, example, overviewExample } = SERVICE_TEXTS_BS[service.slug];
     return {
       ...service,
       name,
       description,
       ...(service.example && {
         example: { ...service.example, label: example ?? service.example.label },
+      }),
+      ...(service.overviewExample && {
+        overviewExample: {
+          ...service.overviewExample,
+          label: overviewExample ?? service.overviewExample.label,
+        },
       }),
     };
   });

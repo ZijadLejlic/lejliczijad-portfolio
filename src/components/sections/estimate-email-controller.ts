@@ -4,6 +4,9 @@
 // until the visitor asks for it, so the result alone never loads Turnstile (ADR-028).
 import { setBusy, setFieldError, setStatus } from '@/components/forms/form-dom';
 import type { EstimateInput } from '@/data/pricing';
+import { documentLocale, inLocale } from '@/lib/i18n';
+import { ESTIMATE_EMAIL_COPY_BS } from '@/i18n/bs/estimate';
+import { contactMessageBs } from '@/i18n/bs/contact-form';
 import { track } from '@/lib/analytics';
 import { ESTIMATE_TURNSTILE_ACTION } from '@/server/schemas/estimate-email';
 
@@ -14,7 +17,7 @@ import {
   type SendOutcome,
 } from './contact-form';
 import {
-  ESTIMATE_EMAIL_COPY as COPY,
+  ESTIMATE_EMAIL_COPY,
   ESTIMATE_EMAIL_ENDPOINT,
   ESTIMATE_EMAIL_FIELDS as FIELDS,
   ESTIMATE_EMAIL_FIELD_IDS as FIELD_IDS,
@@ -31,11 +34,24 @@ export interface EstimateEmail {
   dispose(): void;
 }
 
+/** The same answers, also when the calculator made a new object for them. */
+function sameEstimate(a: EstimateInput | null, b: EstimateInput | null): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
 export function attachEstimateEmail(calculator: HTMLFormElement): EstimateEmail | null {
   const toggle = calculator.querySelector<HTMLButtonElement>('[data-estimate-email-toggle]');
   const found = calculator.ownerDocument.getElementById(ESTIMATE_EMAIL_FORM_ID);
   if (!toggle || !(found instanceof HTMLFormElement)) return null;
   const form = found;
+  const locale = documentLocale();
+  const COPY = inLocale(locale, ESTIMATE_EMAIL_COPY, ESTIMATE_EMAIL_COPY_BS);
+  const message = (value: string | undefined) =>
+    value && locale === 'bs'
+      ? Object.values(ESTIMATE_EMAIL_COPY_BS).includes(value)
+        ? value
+        : contactMessageBs(value)
+      : value;
 
   const template = form.querySelector<HTMLTemplateElement>('template[data-field-error-template]');
   const status = form.querySelector<HTMLElement>('[data-estimate-email-status]');
@@ -44,6 +60,10 @@ export function attachEstimateEmail(calculator: HTMLFormElement): EstimateEmail 
   const startedAt = performance.now();
   const abort = new AbortController();
   let answers: EstimateInput | null = null;
+  /** The last estimate that was on the page; stays while the visitor is on an earlier step. */
+  let shown: EstimateInput | null = null;
+  /** The estimate being sent, or `null`. */
+  let sentFor: EstimateInput | null = null;
   let open = false;
   let attempted = false;
   let sending = false;
@@ -83,15 +103,15 @@ export function attachEstimateEmail(calculator: HTMLFormElement): EstimateEmail 
 
   const showProblems = (problems: FormProblems): void => {
     for (const field of FIELDS) {
-      setFieldError(form, template, control(field), problems.fields[field]);
+      setFieldError(form, template, control(field), message(problems.fields[field]));
     }
     const first = FIELDS.find((field) => problems.fields[field] !== undefined);
     setStatus(
       status,
       'error',
       first
-        ? 'Please check the highlighted fields.'
-        : (problems.form ?? COPY.securityCheckUnavailable),
+        ? inLocale(locale, 'Please check the highlighted fields.', 'Provjerite označena polja.')
+        : (message(problems.form) ?? COPY.securityCheckUnavailable),
     );
     if (first) control(first)?.focus();
   };
@@ -111,6 +131,8 @@ export function attachEstimateEmail(calculator: HTMLFormElement): EstimateEmail 
     }
 
     sending = true;
+    const requested = answers;
+    sentFor = requested;
     setBusy(form, button, true, COPY.sending);
     setStatus(status, 'sending', COPY.sendingStatus);
     let outcome: SendOutcome;
@@ -128,12 +150,17 @@ export function attachEstimateEmail(calculator: HTMLFormElement): EstimateEmail 
     }
     if (abort.signal.aborted) return;
     sending = false;
+    sentFor = null;
     setBusy(form, button, false, COPY.sending);
     // A 422 is answered before the token is spent (tech.md §9.1, step 9).
     if (outcome.kind !== 'invalid') turnstile?.reset();
 
+    if (outcome.kind === 'success') track('estimate_email_sent');
+    // The answer is about the estimate that was sent. With another one on the page by now, saying
+    // "on its way" (or an error) would be about the wrong estimate (P6.REF.38, A1).
+    if (!sameEstimate(shown, requested)) return;
+
     if (outcome.kind === 'success') {
-      track('estimate_email_sent');
       form.reset();
       attempted = false;
       for (const field of FIELDS) setFieldError(form, template, control(field), undefined);
@@ -142,7 +169,7 @@ export function attachEstimateEmail(calculator: HTMLFormElement): EstimateEmail 
     } else if (outcome.kind === 'invalid') {
       showProblems(outcome.problems);
     } else {
-      setStatus(status, 'error', outcome.message);
+      setStatus(status, 'error', message(outcome.message) ?? COPY.networkError);
     }
   };
 
@@ -164,7 +191,7 @@ export function attachEstimateEmail(calculator: HTMLFormElement): EstimateEmail 
     const field = FIELDS.find((name) => FIELD_IDS[name] === id);
     if (!field) return;
     const problems = validateEstimateEmail(read(answers));
-    setFieldError(form, template, control(field), problems?.fields[field]);
+    setFieldError(form, template, control(field), message(problems?.fields[field]));
   };
 
   toggle.addEventListener('click', onToggle);
@@ -175,8 +202,11 @@ export function attachEstimateEmail(calculator: HTMLFormElement): EstimateEmail 
   return {
     update: (next) => {
       // Coming back to the result starts clean: "on its way" was about the estimate sent before.
-      if (next !== null && next !== answers && !sending) setStatus(status, 'idle');
+      // While one is being sent, only another estimate clears its "sending" line.
+      const stillSending = sending && sameEstimate(next, sentFor);
+      if (next !== null && next !== answers && !stillSending) setStatus(status, 'idle');
       answers = next;
+      if (next !== null) shown = next;
       render();
     },
     dispose: () => {

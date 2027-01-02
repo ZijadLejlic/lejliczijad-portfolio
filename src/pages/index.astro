@@ -45,11 +45,19 @@ const projects = await publishedProjects(locale);
 </BaseLayout>
 
 <script>
-  import { PROCESS_COLUMNS_QUERY } from '@/components/sections/process-columns';
+  import { MOTION_ALLOWED_QUERY } from '@/lib/motion';
+  import {
+    PROCESS_COLUMNS_QUERY,
+    PROCESS_STEP_MS,
+    processStepAtScroll,
+    nextProcessStep,
+  } from '@/components/sections/process-columns';
   import { followWorkPreview } from '@/components/sections/work-preview';
   import { onPage } from '@/lib/lifecycle';
   onPage(() => {
-    const steps = [...document.querySelectorAll<HTMLButtonElement>('[data-process-steps] button')];
+    const list = document.querySelector<HTMLElement>('[data-process-steps]');
+    if (!list) return;
+    const steps = [...list.querySelectorAll<HTMLButtonElement>('button')];
     if (!steps.length) return;
     const controller = new AbortController();
     const { signal } = controller;
@@ -80,28 +88,63 @@ const projects = await publishedProjects(locale);
       // Closing a step above moves this one, and its text may start below the screen.
       step.closest('li')?.scrollIntoView({ block: 'nearest' });
     };
+    const motion = window.matchMedia(MOTION_ALLOWED_QUERY);
+    let timer: number | undefined;
+    let frame: number | undefined;
+    const cancel = () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      if (timer !== undefined) clearTimeout(timer);
+      frame = timer = undefined;
+    };
+    const choose = (step: HTMLButtonElement) => {
+      cancel();
+      activate(step);
+    };
     for (const step of steps) {
       step.disabled = false;
       step.addEventListener(
         'click',
         () => {
-          activate(step);
+          choose(step);
           if (!columns.matches) toggle(step);
         },
         { signal },
       );
-      step.addEventListener('focus', () => columns.matches && activate(step), { signal });
+      step.addEventListener('focus', () => columns.matches && choose(step), { signal });
     }
-    const follow = () => {
-      if (!columns.matches || steps.some((step) => step === document.activeElement)) return;
-      const distance = (step: HTMLButtonElement) =>
-        Math.abs(step.getBoundingClientRect().top - window.innerHeight / 2);
-      activate(steps.reduce((a, b) => (distance(a) < distance(b) ? a : b)));
+
+    // Read the latest position on each beat instead of queueing steps from an old direction.
+    // A restored page or an offscreen section needs the correct state immediately.
+    const follow = (immediate = false) => {
+      if (!columns.matches || list.contains(document.activeElement)) return;
+      const { top, height, bottom } = list.getBoundingClientRect();
+      const target = processStepAtScroll(top, height, window.innerHeight, steps.length);
+      const current = steps.findIndex((step) => step.hasAttribute('aria-current'));
+      const sync = immediate || !motion.matches || top >= window.innerHeight || bottom <= 0;
+      if (current === target) return;
+      const step = steps[sync ? target : nextProcessStep(current, target)];
+      if (step) activate(step);
+      if (!sync) {
+        timer = window.setTimeout(() => {
+          timer = undefined;
+          follow();
+        }, PROCESS_STEP_MS);
+      }
+    };
+    const schedule = () => {
+      if (!columns.matches || timer !== undefined || frame !== undefined) return;
+      frame = requestAnimationFrame(() => {
+        frame = undefined;
+        follow();
+      });
     };
     const applyLayout = () => {
+      cancel();
       if (columns.matches) {
         for (const step of steps) step.removeAttribute('aria-expanded');
-        follow();
+        const focused = steps.find((step) => step === document.activeElement);
+        if (focused) activate(focused);
+        else follow(true);
         return;
       }
       const current = steps.find((step) => step.hasAttribute('aria-current')) ?? steps[0];
@@ -110,7 +153,16 @@ const projects = await publishedProjects(locale);
     };
     applyLayout();
     columns.addEventListener('change', applyLayout, { signal });
-    window.addEventListener('scroll', follow, { signal, passive: true });
+    motion.addEventListener(
+      'change',
+      () => {
+        if (columns.matches) applyLayout();
+      },
+      { signal },
+    );
+    window.addEventListener('scroll', schedule, { signal, passive: true });
+    window.addEventListener('resize', schedule, { signal });
+    signal.addEventListener('abort', cancel, { once: true });
     return () => controller.abort();
   });
 </script>

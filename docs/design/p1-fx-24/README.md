@@ -1,6 +1,6 @@
 # P1.FX.24: Let kroz vortex do projekata
 
-Odluka: [ADR-023](../../adr/023-home-orbit-depth.md). Tehnika: [tech.md §7.3](../../../tech.md#73-vortex-simulacija), „Let do projekata“, i §8, „Naslov leta“.
+Odluka: [ADR-023](../../adr/023-home-orbit-depth.md). Tehnika: [tech.md §7.3](../../../tech.md#73-čestice), „Let do projekata“, i §8, „Naslov leta“.
 
 - `flight-1280.mp4` i `flight-375.mp4`: hero → projekti → nazad gore, snimljeno u stvarnom vremenu na produkcijskom buildu (točkić miša na 1280, dodir na 375).
 - `375.jpg`, `768.jpg`, `1280.jpg`, `1920.jpg`: četiri trenutka leta po širini (skrol 0,35 · 0,6 · 0,8 · 1,05 ekrana).

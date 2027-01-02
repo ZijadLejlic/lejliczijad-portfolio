@@ -75,7 +75,7 @@ function instrumentWebGl(): void {
   const activeUnit = new WeakMap<WebGL2RenderingContext, number>();
   let draws = 0;
 
-  // Bytes per texel of the internal formats three.js and the simulation use; 4 for the rest.
+  // Bytes per texel of the internal formats three.js uses; 4 for the rest.
   const BYTES: Record<number, number> = {
     0x8814: 16, // RGBA32F
     0x881a: 8, // RGBA16F
@@ -373,3 +373,93 @@ test('visits to the project pictures leave no textures behind', async ({ page })
   expect(growth(before.gpu.bytes, after.gpu.bytes)).toBeLessThanOrEqual(0.01);
   expect(growth(before.heapBytes, after.heapBytes)).toBeLessThanOrEqual(MAX_GROWTH);
 });
+
+// P6.REF.22: opt in to the same measurements on two revisions, outside the normal memory run.
+// GPU figures describe commands and live resources, not driver utilization or GPU time.
+if (process.env.FX_PROFILE === '1') {
+  for (const tier of ['high', 'medium', 'low', 'static']) {
+    test(`FX profile by section on ${tier}`, async ({ page }, info) => {
+      test.setTimeout(120_000);
+      if (info.project.name === 'pixel-7') await page.setViewportSize({ width: 375, height: 812 });
+      await page.addInitScript(instrumentWebGl);
+      await page.goto('/?fx=' + tier + '&intro=off');
+      const live = tier !== 'static';
+      await expect(page.locator('#fx')).toHaveAttribute(
+        'data-fx-status',
+        live ? 'running' : 'static',
+        { timeout: 20000 },
+      );
+      if (live) await waitForHead(page);
+
+      const session = await page.context().newCDPSession(page);
+      await session.send('Performance.enable');
+      const metrics = async () => {
+        const { metrics } = await session.send('Performance.getMetrics');
+        const duration = metrics.find((m) => m.name === 'TaskDuration')?.value;
+        if (duration === undefined) throw new Error('Missing Chromium TaskDuration');
+        return duration;
+      };
+      const screen = await page.locator('canvas#fx').evaluate((canvas: HTMLCanvasElement) => ({
+        dpr: window.devicePixelRatio,
+        width: canvas.width,
+        height: canvas.height,
+      }));
+      const rows = [];
+      const sections = [
+        '[data-orbit="hero"]',
+        '[data-orbit="clients"]',
+        '[data-flight="on"]',
+        '[data-orbit="work"]',
+        '#services-title',
+        '#estimate-teaser-title',
+        '#testimonials-title',
+        '#about-teaser-title',
+        '#process-title',
+        '#final-cta-title',
+      ];
+      try {
+        for (const selector of sections) {
+          const anchor = page.locator(selector);
+          if (selector.startsWith('[data-flight') && !(await anchor.count())) continue;
+          await anchor.evaluate((el) =>
+            el.scrollIntoView({ block: 'center', behavior: 'instant' }),
+          );
+          await page.waitForTimeout(SETTLE_MS);
+          const gpu = await gpuMemory(page);
+          const start = await metrics();
+          const { frames, ms } = await page.evaluate(async () => {
+            const frame = () => new Promise<number>((resolve) => requestAnimationFrame(resolve));
+            const first = await frame();
+            let frames = 0,
+              ms = 0;
+            while (ms < 2000) {
+              ms = (await frame()) - first;
+              frames++;
+            }
+            return { frames, ms };
+          });
+          const taskMs = 1000 * ((await metrics()) - start);
+          const after = await gpuMemory(page);
+          const draws = after.draws - gpu.draws;
+          rows.push({
+            selector,
+            ms,
+            frames,
+            rafFps: (1000 * frames) / ms,
+            taskMs,
+            draws,
+            glBytes: after.bytes,
+            heapBytes: await heapBytes(page),
+          });
+          expect(draws > 0, selector).toBe(live);
+        }
+      } finally {
+        await session.detach();
+        await info.attach('fx-profile-' + tier, {
+          body: JSON.stringify({ tier, viewport: page.viewportSize(), screen, rows }, null, 2),
+          contentType: 'application/json',
+        });
+      }
+    });
+  }
+}

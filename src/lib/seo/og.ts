@@ -43,7 +43,7 @@ export function ogEyebrow(template: OgTemplate, path = '/'): string {
       return 'Insights';
     case 'home':
     case 'page':
-      return site.jobTitle;
+      return pageLocale(path) === 'bs' ? 'Full-stack programer' : site.jobTitle;
   }
 }
 
@@ -70,7 +70,7 @@ export function ogHeadline(title: string, template: OgTemplate): string {
 /** The og:image SEO.astro uses when a page does not pass its own. */
 export function defaultOgImage(path: string, title: string): SeoImage {
   const template = ogTemplate(path);
-  const byline = `${site.name}, ${site.jobTitle}`;
+  const byline = `${site.name}, ${pageLocale(path) === 'bs' ? 'full-stack programer' : site.jobTitle}`;
   return {
     src: ogImagePath(path),
     alt: template === 'home' ? byline : `${ogHeadline(title, template)} · ${byline}`,

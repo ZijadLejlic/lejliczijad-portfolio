@@ -58,7 +58,18 @@ export function sourceCandidates(pathname: string): string[] {
   const { locale, path } = splitLocale(pathname);
   // A Bosnian page renders the English page file with the texts of src/i18n/bs (P5.UP.25); a case
   // study keeps both languages in the folder of its project.
-  if (locale !== DEFAULT_LOCALE) return [...sourceCandidates(path), `src/i18n/${locale}`];
+  if (locale !== DEFAULT_LOCALE) {
+    const route = path === '/' ? 'index' : path.slice(1);
+    return [
+      ...new Set([
+        ...sourceCandidates(path),
+        `src/i18n/${locale}`,
+        `src/pages/${locale}/${route}.astro`,
+        `src/pages/${locale}/${route}/index.astro`,
+        `src/pages/${locale}/${route.split('/')[0]}/[slug].astro`,
+      ]),
+    ];
+  }
   if (pathname === '/') return ['src/pages/index.astro'];
   const [section = '', slug] = pathname.slice(1).split('/');
   const candidates = [
@@ -73,6 +84,7 @@ export function sourceCandidates(pathname: string): string[] {
       `src/pages/${section}/[slug].astro`,
       `src/pages/${section}/[...page].astro`,
       `src/content/${collection}/${slug}`,
+      `src/content/${collection}/${slug}.mdx`,
     );
   } else if (collection) {
     candidates.push(`src/content/${collection}`);

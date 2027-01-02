@@ -55,3 +55,32 @@ Ostaju kako jesu (odobreni copy ili već bez sudara): Home (title i description 
 - ❓ **Home:** da li ostaje `hire freelance web app developer` (prd.md §7.1)? Preporuka: da; sudar je riješen na strani usluge.
 - ❓ **About:** stranica postoji od P1.ABOUT.02, a odobreni H1 i description sadrže "web developer from Bosnia and Herzegovina". Da li iko to traži, još nije provjereno u alatu.
 - TODO(verify): sve nove riječi provjeriti u Ahrefsu ili Keyword Planneru čim bude pristupa (isto kao keywords.md §5).
+
+## 6. Proširenje BS konverzijskih stranica (P6.REF.36)
+
+Prijedlog ključnih riječi prema namjeri upita, bez izmišljenih volumena,
+pozicija ili podataka iz Search Consolea. Engleski URL i njegova BS verzija
+ostaju isti entitet u hreflang paru, ali ciljaju upite na svom jeziku.
+
+| BS ruta | Primarni upit | Sekundarni upiti | Namjera / sljedeći korak |
+|---|---|---|---|
+| /bs/about | full-stack programer iz Bosne i Hercegovine | web programer Brčko, Zijad Lejlić programer | upoznavanje / Kontakt |
+| /bs/process | proces izrade web projekta | faze razvoja web aplikacije, saradnja s programerom | povjerenje / Kontakt |
+| /bs/estimate | kalkulator cijene web projekta | cijena izrade web stranice, procjena cijene web aplikacije | procjena / Kontakt |
+| /bs/services/web-app-development | izrada web aplikacija po mjeri | poslovne web aplikacije, razvoj MVP aplikacija | usluga / Procjena |
+| /bs/services/website-development | izrada web stranica za firme | web dizajn po mjeri, poslovne web stranice | usluga / Procjena |
+| /bs/services/promo-videos | izrada promo videa | promotivni video za firme, video za društvene mreže | usluga / Procjena |
+| /bs/services/educational-videos | izrada edukativnih videa | animirani edukativni video, video obuka zaposlenih | usluga / Procjena |
+| /bs/services/seo | tehnički SEO | SEO audit web stranice, optimizacija Core Web Vitals | usluga / Kontakt |
+
+Home ostaje lični brend; Services je pregled ponude; stranice usluga
+odgovaraju na konkretnu namjeru. Estimate cilja procjenu cijene, ne opću ponudu
+izrade. Case studyji zadržavaju upite vezane za industriju i poslovni problem.
+Volumen i stvarne pozicije provjeriti tek kada Zijad omogući pristup
+Search Consoleu / Keyword Planneru.
+
+**Blog:** zadržati odobreni kalendar januar–juni 2027 iz
+[blog-calendar.md](blog-calendar.md). Prvi prioriteti su Avicena, cijena web
+aplikacije i rezervacije; svaki članak povezuje stvarni case study i relevantnu
+uslugu. Blog ostaje EN prema ADR-036; BS stranice označavaju poveznice na
+engleske članke. Ne objavljivati sadržaj ni slati IndexNow ping u ovom tasku.

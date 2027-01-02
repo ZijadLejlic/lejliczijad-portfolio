@@ -1,6 +1,6 @@
 // Contract between a page and the FX canvas (P5.UP.15): the element with this attribute is the box
 // in which the vortex particles draw the page's shape, and the value names the shape. A page without
-// it has no particles at rest. Kept in its own tiny module so pages can import it without touching
+// it has no particles. Kept in its own tiny module so pages can import it without touching
 // the lazy FX chunk.
 export const SHAPE_ANCHOR_ATTRIBUTE = 'data-fx-shape';
 
@@ -13,8 +13,6 @@ export const SHAPE_ANCHOR_ATTRIBUTE = 'data-fx-shape';
  * - `bars`: columns that grow (Estimate).
  * - `calendar`: a month with one day picked (Contact).
  * - `logo`: the client's logo (case studies). Its box holds the logo as an <img>.
- * - `vortex`: no shape, the whole disk at rest. Only /_dev/shield uses it, to measure text over the
- *   brightest thing the particles can draw.
  */
 export const PAGE_SHAPES = [
   'head',
@@ -24,7 +22,6 @@ export const PAGE_SHAPES = [
   'bars',
   'calendar',
   'logo',
-  'vortex',
 ] as const;
 export type PageShapeName = (typeof PAGE_SHAPES)[number];
 

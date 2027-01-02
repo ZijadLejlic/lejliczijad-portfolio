@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 // `?fx=off`. Headless browsers render WebGL on the CPU, so this checks that it draws, not how it
 // looks or how fast; the look is reviewed on screenshots from a headed browser (see the PR).
 
-// Warnings the browser itself prints in this harness, not the site code (see fx-vortex.spec.ts).
+// Warnings the browser itself prints in this harness, not the site code.
 const EXPECTED_WARNINGS = [
   /WebGL context was lost\./,
   /GPU stall due to ReadPixels/,

@@ -63,6 +63,13 @@ describe('about page data', () => {
     expect(ABOUT_TEASER.lead).not.toMatch(/\d|python|ankora/i);
   });
 
+  it('makes the solo role explicit and links skill groups to distinct projects', () => {
+    expect(ABOUT_STORY.join(' ')).toContain('solo full-stack developer');
+    const links = ABOUT_STACK.map((group) => group.example.href);
+    expect(new Set(links).size).toBe(ABOUT_STACK.length);
+    for (const link of links) expect(link).toMatch(/^\/work\/[a-z-]+$/);
+  });
+
   it('lists every technology once', () => {
     const items = ABOUT_STACK.flatMap((group) => group.items);
     expect(new Set(items).size).toBe(items.length);
@@ -85,6 +92,7 @@ describe('about page data', () => {
     expect(ABOUT_TIMELINE[0]).toEqual({
       when: '2024 – present',
       what: 'Freelance Full-Stack Developer',
+      detail: 'Websites and business systems, working directly with clients.',
       from: 2024,
     });
     expect(ABOUT_TIMELINE[1]?.what).toContain('IT Administrator, Avicena');

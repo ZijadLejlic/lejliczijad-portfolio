@@ -10,7 +10,10 @@ export const FX_PARAM = 'fx';
 const FX_OFF = 'off';
 const FX_DEBUG = 'debug';
 
-/** Precision the GPU can render into. GPGPU needs at least half floats (tech.md §7.3). */
+/**
+ * Precision the GPU can render into. Nothing renders to floats since the simulation went
+ * (P6.REF.28); a WebGL2 GPU that cannot do it at all is too old for the FX and keeps the poster.
+ */
 export type FloatRenderTarget = 'float' | 'half' | 'none';
 
 /** detect-gpu tier, or `null` when it could not tell (unknown GPU, benchmark data failed to load). */

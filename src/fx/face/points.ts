@@ -202,6 +202,8 @@ export interface FacePoints {
    * in CSS px.
    */
   update: (frame: FacePointsFrame) => void;
+  /** Both passes share a prefix of the original buffers, including on recovery. */
+  setBudget: (count: number, fine: boolean) => void;
   /** The hover scatter field (P1.FACE.08); `amount` 0 turns it off. */
   setScatter: (scatter: FaceScatterUniforms) => void;
   /** Dim and bottom fade for the current placement (P1.FACE.10). */
@@ -347,6 +349,17 @@ export function createFacePoints(options: FacePointsOptions): FacePoints {
 
   return {
     points,
+    setBudget(count, fine) {
+      geometry.setDrawRange(0, count);
+      const dots = fine ? FACE_FINE : FACE_LOOK;
+      const light = fine ? FACE_FINE : FACE_LIGHT;
+      uniforms.uDotSize.value = dots.DOT_SIZE;
+      uniforms.uDotSizeLuma.value = dots.DOT_SIZE_LUMA;
+      uniforms.uLightGain.value = light.GAIN;
+      uniforms.uAmbient.value = light.AMBIENT;
+      uniforms.uDensityScale.value = faceDensityScale(count);
+      occluderUniforms.uSplatSize.value = FACE_LOOK.OCCLUDER_SPLAT * occluderDensityScale(count);
+    },
     update({ pixelRatio, time, viewportWidth, viewportHeight }) {
       uniforms.uPixelRatio.value = pixelRatio;
       uniforms.uTime.value = time;

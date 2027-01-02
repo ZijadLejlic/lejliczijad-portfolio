@@ -49,6 +49,24 @@ test.describe('work listing', () => {
     ]);
   });
 
+  // The first thumbnail is the mobile LCP. If the preload and the <picture> ever disagree, the
+  // browser downloads two files and the preload makes the page slower instead of faster.
+  test('preloads exactly the first thumbnail it shows', async ({ page }) => {
+    await page.goto(HARNESS);
+    const preload = page.locator('head link[rel="preload"][as="image"]');
+    const source = page
+      .locator('[data-work-list] > li')
+      .first()
+      .locator('source[type="image/avif"]');
+    await expect(preload).toHaveCount(1);
+    await expect(preload).toHaveAttribute('type', 'image/avif');
+    await expect(preload).toHaveAttribute(
+      'imagesrcset',
+      (await source.getAttribute('srcset')) ?? '',
+    );
+    await expect(preload).toHaveAttribute('imagesizes', (await source.getAttribute('sizes')) ?? '');
+  });
+
   test('the card is one keyboard stop on its title link', async ({ page }) => {
     await page.goto(HARNESS);
     await page.getByRole('link', { name: 'Demo Clinic: one place for every appointment' }).focus();
@@ -101,8 +119,8 @@ test.describe('work listing', () => {
   });
 });
 
-// Filter tabs (P1.WORK.02). A project is listed under its main type only: clinic has a website too
-// but is a web app, like booking; shop and studio are websites, reel a video.
+// Filter tabs (P1.WORK.02). Clinic belongs to both web categories; booking is app-only,
+// shop and studio are websites, and reel is a video.
 async function shownSlugs(page: Page): Promise<string[]> {
   return page
     .locator('[data-work-item]:visible')
@@ -140,9 +158,9 @@ test.describe('work filter', () => {
 
     await tab(page, 'Websites').click();
     await expect(tab(page, 'Websites')).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(() => shownSlugs(page)).toEqual(['demo-shop', 'demo-studio']);
+    await expect.poll(() => shownSlugs(page)).toEqual(['demo-clinic', 'demo-shop', 'demo-studio']);
     await expect(page.getByRole('status').filter({ hasText: 'Showing' })).toHaveText(
-      'Showing 2 websites.',
+      'Showing 3 websites.',
     );
 
     await tab(page, 'All').click();
@@ -176,27 +194,57 @@ test.describe('work filter', () => {
     expect(await shownSlugs(page)).toEqual(['demo-reel']);
   });
 
-  test('published combined projects appear under Web apps only', async ({ page }) => {
-    const combined = ['avicena', 'karamujic-petrol', 'kp-bau', 'limont', 'rezervacija'];
-    await page.goto('/work?type=app');
-    await expect(tab(page, 'Web apps')).toHaveAttribute('aria-pressed', 'true');
-    const apps = await shownSlugs(page);
-    expect(apps).toEqual(expect.arrayContaining(combined));
+  for (const locale of ['en', 'bs'] as const) {
+    test(`published projects match both web categories and count uniquely (${locale})`, async ({
+      page,
+    }) => {
+      const path = locale === 'en' ? '/work' : '/bs/work';
+      const labels =
+        locale === 'en'
+          ? (['All', 'Web apps', 'Websites', 'Videos'] as const)
+          : (['Sve', 'Web aplikacije', 'Web stranice', 'Videi'] as const);
+      const [all, apps, websites, videos] = labels;
+      const combined = ['avicena', 'karamujic-petrol', 'kp-bau', 'limont', 'rezervacija'].sort();
+      const allProjects = [...combined, 'aligner', 'aps-aluminium', 'promax-home'].sort();
+      const button = (name: string) =>
+        page.locator('[data-work-filter]').getByRole('button', { name });
+      const status = page.locator('[data-work-filter-status]');
 
-    await tab(page, 'Websites').click();
-    await expect(tab(page, 'Websites')).toHaveAttribute('aria-pressed', 'true');
-    const websites = await shownSlugs(page);
-    expect(websites.length).toBeGreaterThan(0);
-    expect(websites.filter((slug) => apps.includes(slug))).toEqual([]);
+      await page.goto(`${path}?type=app`);
+      await expect(button(apps)).toHaveAttribute('aria-pressed', 'true');
+      expect((await shownSlugs(page)).sort()).toEqual(combined);
 
-    await tab(page, 'Videos').click();
-    await expect(tab(page, 'Videos')).toHaveAttribute('aria-pressed', 'true');
-    // Videos stand in their own section, not as project cards.
-    await expect(page.getByRole('region', { name: 'Videos' })).toBeVisible();
-    await expect(page.getByRole('status').filter({ hasText: 'Showing' })).toHaveText(
-      /^Showing \d+ videos\.$/,
-    );
-  });
+      await button(websites).click();
+      await expect(button(websites)).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(async () => (await shownSlugs(page)).sort()).toEqual(allProjects);
+      await expect(status).toHaveText(
+        locale === 'en' ? 'Showing 8 websites.' : 'Prikazano: 8 web stranica.',
+      );
+
+      await button(videos).click();
+      await expect(button(videos)).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(() => shownSlugs(page)).toEqual([]);
+      await expect(page.locator('[data-work-video]')).toHaveCount(10);
+      await expect(page.locator('#work-videos')).toBeVisible();
+      await expect(status).toHaveText(
+        locale === 'en' ? 'Showing 10 videos.' : 'Prikazano: 10 videa.',
+      );
+
+      await button(all).click();
+      await expect.poll(async () => (await shownSlugs(page)).sort()).toEqual(allProjects);
+      await expect(status).toHaveText(
+        locale === 'en'
+          ? 'Showing all 8 projects and 10 videos.'
+          : 'Prikazano sve: 8 projekata i 10 videa.',
+      );
+
+      await button(apps).click();
+      await expect.poll(async () => (await shownSlugs(page)).sort()).toEqual(combined);
+      await expect(status).toHaveText(
+        locale === 'en' ? 'Showing 5 web apps.' : 'Prikazano: 5 web aplikacija.',
+      );
+    });
+  }
 
   test('an unknown type shows everything', async ({ page }) => {
     await page.goto(`${HARNESS}?type=nope`);
@@ -225,7 +273,12 @@ test.describe('work filter', () => {
     await page.goBack();
     await expect.poll(() => typeParam(page)).toBe('website');
     await expect(tab(page, 'Websites')).toHaveAttribute('aria-pressed', 'true');
-    await expect.poll(() => shownSlugs(page)).toEqual(['demo-shop', 'demo-studio']);
+    await expect.poll(() => shownSlugs(page)).toEqual(['demo-clinic', 'demo-shop', 'demo-studio']);
+    await page.goForward();
+    await expect(page).toHaveURL(/\/(\?|$)/);
+    await page.goBack();
+    await expect(tab(page, 'Websites')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => shownSlugs(page)).toEqual(['demo-clinic', 'demo-shop', 'demo-studio']);
   });
 
   test('Videos shows the video cards with a link to their project', async ({ page }) => {
@@ -283,7 +336,9 @@ test.describe('work filter', () => {
       await page.goto(HARNESS);
       await expect(tab(page, 'All')).toBeVisible();
       await tab(page, 'Websites').click();
-      await expect.poll(() => shownSlugs(page)).toEqual(['demo-shop', 'demo-studio']);
+      await expect
+        .poll(() => shownSlugs(page))
+        .toEqual(['demo-clinic', 'demo-shop', 'demo-studio']);
       // The FLIP run ends within 500 ms; afterwards every card is at rest.
       await expect
         .poll(() =>

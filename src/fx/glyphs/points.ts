@@ -8,6 +8,7 @@ import {
   AdditiveBlending,
   BufferAttribute,
   BufferGeometry,
+  Euler,
   Matrix4,
   Points,
   ShaderMaterial,
@@ -17,7 +18,6 @@ import {
 import fragmentShader from '../shaders/glyph-points.frag.glsl?raw';
 import vertexShader from '../shaders/glyph-points.vert.glsl?raw';
 import { PARTICLE_COLORS, PARTICLE_LOOK, hexToRgb } from '../vortex/particles';
-import { VORTEX } from '../vortex/simulation';
 import type { GlyphCloud } from './sample';
 
 /** Look and intro of the glyph points. The shader reads the same values as uniforms. */
@@ -45,7 +45,7 @@ export const GLYPH_LOOK = {
   INTRO_STAGGER: 0.5,
   /** Share of a start time that is random instead of set by the dot's x. */
   INTRO_JITTER: 0.2,
-  /** Radians the start spots turn with the vortex over the intro, and the arc towards the camera. */
+  /** Radians the start spots turn in the disk over the intro, and the arc towards the camera. */
   INTRO_SPIN: 1.2,
   INTRO_ARC: 0.25,
   /** Alpha and size of a dot at take-off, like a vortex grain, and the fade-in of the first dots. */
@@ -53,6 +53,23 @@ export const GLYPH_LOOK = {
   INTRO_FLIGHT_SIZE: 0.45,
   INTRO_FADE_IN: 0.15,
 } as const;
+
+/**
+ * The disk every flight starts in, in the middle of the screen (world units, radians): the one the
+ * vortex was approved with (P1.FX.08).
+ */
+export const GLYPH_DISK = {
+  INNER_RADIUS: 0.35,
+  OUTER_RADIUS: 2.6,
+  THICKNESS: 0.14,
+  TILT_X: 0.32,
+  TURN_Z: -0.42,
+} as const;
+
+/** Disk → world. */
+export function glyphDiskMatrix(): Matrix4 {
+  return new Matrix4().makeRotationFromEuler(new Euler(GLYPH_DISK.TILT_X, 0, GLYPH_DISK.TURN_Z));
+}
 
 const clamp01 = (value: number): number => Math.min(Math.max(value, 0), 1);
 
@@ -88,12 +105,10 @@ export interface GlyphPoints {
   update: (frame: { pixelRatio: number; time: number }) => void;
   /** Dot size in CSS px (glyphPointPx). */
   setPointPx: (px: number) => void;
-  /** Intro progress: 0 = every dot in the vortex, 1 = the text is formed. */
+  /** Intro progress: 0 = every dot in the disk, 1 = the text is formed. */
   setForm: (form: number) => void;
   /** 0..1, darkens all dots (the page transition fades the text with the content). */
   setDim: (dim: number) => void;
-  /** Where the vortex disk is (its world matrix), the start of every flight. */
-  setVortexFrame: (matrix: Matrix4) => void;
   dispose: () => void;
 }
 
@@ -129,10 +144,10 @@ export function createGlyphPoints(cloud: GlyphCloud): GlyphPoints {
     uIntroFlightAlpha: { value: GLYPH_LOOK.INTRO_FLIGHT_ALPHA },
     uIntroFlightSize: { value: GLYPH_LOOK.INTRO_FLIGHT_SIZE },
     uIntroFadeIn: { value: GLYPH_LOOK.INTRO_FADE_IN },
-    uVortexMatrix: { value: new Matrix4() },
-    uDiskInner: { value: VORTEX.INNER_RADIUS },
-    uDiskOuter: { value: VORTEX.OUTER_RADIUS },
-    uDiskThickness: { value: VORTEX.THICKNESS },
+    uDiskMatrix: { value: glyphDiskMatrix() },
+    uDiskInner: { value: GLYPH_DISK.INNER_RADIUS },
+    uDiskOuter: { value: GLYPH_DISK.OUTER_RADIUS },
+    uDiskThickness: { value: GLYPH_DISK.THICKNESS },
     // Vector3, not three's Color: Color converts hex to linear, but this material writes sRGB.
     uColorWhite: { value: new Vector3(...hexToRgb(PARTICLE_COLORS.white)) },
     uColorGrey: { value: new Vector3(...hexToRgb(PARTICLE_COLORS.grey)) },
@@ -163,9 +178,6 @@ export function createGlyphPoints(cloud: GlyphCloud): GlyphPoints {
     },
     setDim(dim) {
       uniforms.uDim.value = clamp01(dim);
-    },
-    setVortexFrame(matrix) {
-      uniforms.uVortexMatrix.value.copy(matrix);
     },
     dispose() {
       geometry.dispose();

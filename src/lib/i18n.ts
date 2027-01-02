@@ -1,7 +1,8 @@
 // i18n structure (P1.SEO.07, P5.UP.25, tech.md §12.1): the one place that knows which locales exist
 // and which pages each has. English is the whole site; Bosnian (`/bs`) is Home, Services, Work, the
-// case studies and Contact (ADR-034). Pure and free of `@/` imports because astro.config.ts imports
-// it too. The Bosnian texts are in src/i18n/bs and in `bs.mdx` next to each project.
+// case studies, Contact, About, Process, Estimate and five service details (ADR-034/036).
+// Pure and free of `@/` imports because astro.config.ts imports it too. The Bosnian texts are in
+// src/i18n/bs and in `bs.mdx` next to each project.
 //
 // To translate one more page: add its path to TRANSLATED_PAGES and its file under `src/pages/bs/`.
 // hreflang, the language switch, `og:locale`, `<html lang>` and links to the page follow.
@@ -24,7 +25,20 @@ export const ENABLED_LOCALES = ['en', 'bs'] as const satisfies readonly Locale[]
 export type SiteLocale = (typeof ENABLED_LOCALES)[number];
 
 /** Pages that exist in every enabled locale, as locale-free paths. */
-export const TRANSLATED_PAGES: readonly string[] = ['/', '/work', '/services', '/contact'];
+export const TRANSLATED_PAGES: readonly string[] = [
+  '/',
+  '/work',
+  '/services',
+  '/contact',
+  '/about',
+  '/process',
+  '/estimate',
+  '/services/web-app-development',
+  '/services/website-development',
+  '/services/promo-videos',
+  '/services/educational-videos',
+  '/services/seo',
+];
 /** Every case study is translated: a project without its `bs.mdx` fails the build. */
 const TRANSLATED_CASE_STUDY = /^\/work\/[^/]+$/;
 

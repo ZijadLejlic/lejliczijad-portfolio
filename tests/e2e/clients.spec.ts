@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { withFxOff } from '../fixtures/fx-off';
+import { NO_TAB_TO_LINKS, tabKey, tabReachesLinks } from '../fixtures/keyboard';
 
 // Home Clients (P1.HOME.04): logos on a ring, moved by CSS only.
 const RING = '[data-orbit="clients"]';
@@ -51,6 +52,7 @@ test('stands still in rows with reduced motion', async ({ page }) => {
     .locator(RING)
     .evaluate((ring) => ring.getAnimations({ subtree: true }).length);
   expect(running).toBe(0);
+  await expect(page.getByRole('checkbox', { name: 'Pause logo animation' })).toBeHidden();
   const copy = await page.locator('#clients-title').boundingBox();
   const list = await page.getByRole('list', { name: 'Clients' }).boundingBox();
   if (!copy || !list) throw new Error('Missing clients layout');
@@ -73,7 +75,8 @@ test.describe('ring', () => {
     }
   });
 
-  test('stops while a logo has keyboard focus', async ({ page }) => {
+  test('stops while a logo has keyboard focus', async ({ page, browserName }) => {
+    test.skip(!tabReachesLinks(browserName), NO_TAB_TO_LINKS);
     await page.goto(withFxOff('/'));
     const link = page.getByRole('list', { name: 'Clients' }).getByRole('link').first();
     await page.locator('#hero-title').evaluate((title) => {
@@ -81,7 +84,7 @@ test.describe('ring', () => {
       links?.[links.length - 1]?.focus();
     });
     await expect(async () => {
-      await page.keyboard.press('Tab');
+      await page.keyboard.press(tabKey(browserName));
       await expect(link).toBeFocused({ timeout: 100 });
     }).toPass();
     const states = await page.locator(RING).evaluate((ring) =>
@@ -119,13 +122,74 @@ test.describe('ring', () => {
     await expect.poll(async () => [...new Set(await states())]).toEqual(['running']);
   });
 
-  for (const { width, height, limit } of [
-    { width: 375, height: 812, limit: 400 },
-    { width: 1280, height: 800, limit: 480 },
+  for (const { path, label } of [
+    { path: '/', label: 'Pause logo animation' },
+    { path: '/bs', label: 'Pauziraj animaciju logotipa' },
   ]) {
-    test(`keeps the ring compact and logos visible at ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height });
+    test(`keeps manual pause independent of visibility on ${path}`, async ({ page }) => {
+      await page.goto(withFxOff(path));
+      const ring = page.locator(RING);
+      const pause = page.getByRole('checkbox', { name: label });
+      const states = () =>
+        ring.evaluate((element) =>
+          element
+            .getAnimations({ subtree: true })
+            .filter((animation) => animation instanceof CSSAnimation)
+            .map((animation) => animation.playState),
+        );
+      await page.locator('footer').scrollIntoViewIfNeeded();
+      await expect(ring).toHaveAttribute('data-client-auto-paused', '');
+      await ring.scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      await expect(ring).not.toHaveAttribute('data-client-auto-paused', '');
+      await expect.poll(async () => [...new Set(await states())]).toEqual(['running']);
+
+      await pause.focus();
+      await page.keyboard.press('Space');
+      await expect(pause).toBeChecked();
+      await expect.poll(async () => [...new Set(await states())]).toEqual(['paused']);
+      await page.locator('footer').scrollIntoViewIfNeeded();
+      await expect(ring).toHaveAttribute('data-client-auto-paused', '');
+      await ring.scrollIntoViewIfNeeded();
+      await expect(ring).not.toHaveAttribute('data-client-auto-paused', '');
+      await expect(pause).toBeChecked();
+      await expect.poll(async () => [...new Set(await states())]).toEqual(['paused']);
+      await pause.focus();
+      await page.keyboard.press('Space');
+      await expect(pause).not.toBeChecked();
+      await page.mouse.move(0, 0);
+      await expect.poll(async () => [...new Set(await states())]).toEqual(['running']);
+    });
+  }
+
+  test.describe('no JavaScript', () => {
+    test.use({ javaScriptEnabled: false });
+
+    test('the native checkbox pauses and resumes the CSS orbit', async ({ page }) => {
       await page.goto(withFxOff('/'));
+      const ring = page.locator(RING);
+      const pause = page.getByRole('checkbox', { name: 'Pause logo animation' });
+      await pause.check();
+      await page.mouse.move(0, 0);
+      await expect(ring.locator('li').first()).toHaveCSS('animation-play-state', 'paused');
+      await pause.uncheck();
+      await page.mouse.move(0, 0);
+      await expect(ring.locator('li').first()).toHaveCSS('animation-play-state', 'running');
+    });
+  });
+
+  for (const { width, height, limit, path } of [
+    { width: 320, height: 568, limit: 308, path: '/' },
+    { width: 320, height: 568, limit: 308, path: '/bs' },
+    { width: 360, height: 640, limit: 308, path: '/' },
+    { width: 375, height: 812, limit: 345, path: '/' },
+    { width: 375, height: 812, limit: 345, path: '/bs' },
+    { width: 768, height: 1024, limit: 535, path: '/' },
+    { width: 1280, height: 800, limit: 420, path: '/' },
+  ]) {
+    test(`keeps the ring compact and logos visible at ${width}px on ${path}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(withFxOff(path));
       const ring = page.locator(RING);
       await ring.scrollIntoViewIfNeeded();
       const box = await ring.boundingBox();
@@ -134,16 +198,46 @@ test.describe('ring', () => {
         logos.map((logo) => ({
           opacity: Number(getComputedStyle(logo).opacity),
           width: logo.getBoundingClientRect().width,
+          plate: getComputedStyle(logo.parentElement ?? logo).backgroundColor,
         })),
       );
       expect(images).toHaveLength(NAMES.length);
       for (const image of images) {
-        expect(image.opacity).toBeGreaterThanOrEqual(0.85);
-        expect(image.width).toBeGreaterThan(0);
+        expect(image.opacity).toBe(1);
+        expect(image.width).toBeGreaterThanOrEqual(45);
+        expect(image.plate).toBe('rgb(5, 5, 7)');
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         width,
       );
+      // Each logo sits on an opaque plate, so an overlap would hide part of its neighbour.
+      const overlaps = await ring.evaluate((element) => {
+        const animations = element
+          .getAnimations({ subtree: true })
+          .filter((animation) => animation instanceof CSSAnimation);
+        const starts = animations.map((animation) => Number(animation.currentTime));
+        const lap = 2 * Number(animations[0]?.effect?.getTiming().duration);
+        const positions = 64;
+        const found = new Set<string>();
+        for (let step = 0; step < positions; step++) {
+          animations.forEach((animation, i) => {
+            animation.currentTime = (starts[i] ?? 0) + (step * lap) / positions;
+          });
+          const logos = [...element.querySelectorAll('img')].map((logo) => ({
+            name: logo.alt,
+            box: logo.getBoundingClientRect(),
+          }));
+          logos.forEach((a, i) => {
+            for (const b of logos.slice(i + 1)) {
+              const x = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+              const y = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+              if (x > 1 && y > 1) found.add(`${a.name} / ${b.name}`);
+            }
+          });
+        }
+        return { lap, pairs: [...found] };
+      });
+      expect(overlaps).toEqual({ lap: 64_000, pairs: [] });
     });
   }
 });

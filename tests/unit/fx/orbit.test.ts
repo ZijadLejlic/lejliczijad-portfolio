@@ -1,3 +1,4 @@
+import { DataTexture } from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -350,7 +351,7 @@ describe('Home orbit', () => {
         selector === '[data-services] [data-service]' ? [service(false), service(true)] : [],
     };
     vi.stubGlobal('document', doc);
-    const { uniforms, update } = createOrbit(pointer);
+    const { uniforms, update, intensity } = createOrbit(pointer);
     update(frame, viewport, 0, 0);
     expect([uniforms.uFrom.value, uniforms.uTo.value]).toEqual([0, 2]);
     expect(uniforms.uMix.value).toBeCloseTo(0.5, 12);
@@ -358,12 +359,15 @@ describe('Home orbit', () => {
     expect([uniforms.uSignFrom.value, uniforms.uSignTo.value]).toEqual([0, 1]);
     expect(uniforms.uSignMix.value).toBeGreaterThan(0);
     expect(uniforms.uFrames.value[2]?.toArray()).toEqual([200, 500, 200, 200]);
+    // A page transition fades the orbit where it is (P6.REF.27).
+    expect(intensity()).toBeGreaterThan(0);
     update(frame, viewport, 0, 1);
-    expect(uniforms.uOrbit.value).toBe(0);
+    expect([uniforms.uFrom.value, uniforms.uTo.value]).toEqual([0, 2]);
+    expect(intensity()).toBe(0);
     anchors.clear();
     doc.body = {};
     update(frame, viewport, 0, 0);
-    expect(uniforms.uOrbit.value).toBe(0);
+    expect(intensity()).toBe(0);
   });
 });
 
@@ -529,5 +533,68 @@ describe('Home background intensity', () => {
     // Any other page: no particles at rest (P5.UP.15).
     vi.stubGlobal('document', { body: {}, querySelector: () => null, querySelectorAll: () => [] });
     expect(sample(0)).toBe(0);
+  });
+});
+
+describe('orbit frame cost and navigation', () => {
+  it('reads moving logos and process markers only when their shape needs them', () => {
+    let y = 0;
+    const box = (top: number) => () => ({ left: 0, top: top - y, width: 100, height: 100 });
+    const logo = vi.fn(box(1000));
+    const marker = vi.fn(box(3000));
+    const offsets: Record<string, number> = {
+      hero: 0,
+      clients: 1000,
+      services: 2000,
+      process: 3000,
+    };
+    vi.stubGlobal('document', {
+      body: {},
+      querySelector(selector: string) {
+        const top = offsets[/data-orbit="(\w+)"/.exec(selector)?.[1] ?? ''];
+        if (top === undefined) return null;
+        return {
+          closest: () => ({ getBoundingClientRect: box(top) }),
+          getBoundingClientRect: box(top),
+          querySelectorAll: () => [
+            { getBoundingClientRect: logo, firstElementChild: { getBoundingClientRect: box(top) } },
+          ],
+        };
+      },
+      querySelectorAll: (selector: string) =>
+        selector.includes('process')
+          ? Array.from({ length: 5 }, () => ({ getBoundingClientRect: marker }))
+          : [],
+    });
+    const orbit = createOrbit(pointer);
+    const draw = () => orbit.update(frame, viewport, 0, 0);
+    draw();
+    expect(logo).not.toHaveBeenCalled();
+    expect(marker).not.toHaveBeenCalled();
+    y = 1000;
+    draw();
+    expect(logo).toHaveBeenCalledOnce();
+    y = 3000;
+    draw();
+    expect(marker).toHaveBeenCalledTimes(5);
+    y = 0;
+    draw();
+    expect(logo).toHaveBeenCalledOnce();
+    expect(marker).toHaveBeenCalledTimes(5);
+  });
+
+  it('releases the logo texture when leaving a case study for a page without a logo', () => {
+    const doc = { body: {}, querySelector: () => null, querySelectorAll: () => [] };
+    vi.stubGlobal('document', doc);
+    const orbit = createOrbit(pointer);
+    const texture = new DataTexture();
+    const dispose = vi.spyOn(texture, 'dispose');
+    orbit.uniforms.uLogo.value = texture;
+    doc.body = {};
+    orbit.update(frame, viewport, 0, 0);
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(orbit.uniforms.uLogo.value).toBeNull();
+    orbit.dispose();
+    expect(dispose).toHaveBeenCalledOnce();
   });
 });

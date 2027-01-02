@@ -125,7 +125,6 @@ describe('orbit on the other pages', () => {
   it('draws the shape in its box and nothing once it is scrolled away', () => {
     const { uniforms, intensity, run, view } = page('windows');
     run(2);
-    expect(uniforms.uOrbit.value).toBe(1);
     expect(uniforms.uFrom.value).toBe(PAGE_SHAPES.indexOf('windows'));
     expect(uniforms.uFrames.value[0]?.toArray()).toEqual([950, 300, 500, 400]);
     expect(uniforms.uScatter.value).toBe(0);
@@ -137,28 +136,36 @@ describe('orbit on the other pages', () => {
   });
 
   it.each([null, 'cube'])('has no particles at rest without a shape (%s)', (shape) => {
-    const { uniforms, intensity, run } = page(shape);
+    const { intensity, run } = page(shape);
     run(0.1);
-    expect(uniforms.uOrbit.value).toBe(0);
     expect(intensity()).toBe(0);
-    // The page transition still pulls the vortex together at full brightness.
-    run(0.1, 0.25);
-    expect(intensity()).toBeCloseTo(0.5, 10);
-    run(0.1, 1);
-    expect(intensity()).toBe(1);
+    // Nor during a page transition (P6.REF.27).
+    for (const attract of [0.25, 0.5, 1]) {
+      run(0.1, attract);
+      expect(intensity()).toBe(0);
+    }
   });
 
-  it('keeps the whole vortex where the text shields are measured', () => {
-    const { uniforms, intensity, run } = page('vortex');
-    run(0.1);
-    expect(uniforms.uOrbit.value).toBe(0);
-    expect(intensity()).toBe(1);
+  it('fades where it is during a page transition', () => {
+    const { intensity, run } = page('windows');
+    run(2);
+    const rest = intensity();
+    run(0.1, 0.5);
+    expect(intensity()).toBeCloseTo(rest / 2, 10);
+    run(0.1, 1);
+    expect(intensity()).toBe(0);
+  });
+
+  it('is never the flight of Home, which would unlock the canvas from the page', () => {
+    // The calendar has the same index among the page shapes as the flight has on Home.
+    const { inFlight, run } = page('calendar');
+    run(1);
+    expect(inFlight()).toBe(false);
   });
 
   it('does not draw a logo before it has been read', () => {
-    const { uniforms, intensity, run } = page('logo');
+    const { intensity, run } = page('logo');
     run(1);
-    expect(uniforms.uOrbit.value).toBe(0);
     expect(intensity()).toBe(0);
   });
 
@@ -176,10 +183,8 @@ describe('orbit on the other pages', () => {
   it('waits in the dark for its program, then forms from the start', () => {
     const { uniforms, intensity, run } = page('windows');
     run(3, 0, () => false);
-    expect(uniforms.uOrbit.value).toBe(0);
     expect(intensity()).toBe(0);
     run(FRAME_S);
-    expect(uniforms.uOrbit.value).toBe(1);
     expect(uniforms.uScatter.value).toBeGreaterThan(0.9);
   });
 });

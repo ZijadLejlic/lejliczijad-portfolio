@@ -1,7 +1,7 @@
 // Starts the WebGL FX once the page has finished loading (P1.FX.04, tech.md §7.1 steps 2–4). This
 // is the only FX code in the initial bundle: it waits for `load`, then for an idle period (at most
 // FX_IDLE_TIMEOUT_MS), and only then imports `./index`, the root of the lazy chunk that holds
-// three.js, the simulation and detect-gpu. Until then the poster (P1.FX.03) is the vortex, so the
+// three.js, the shaders and detect-gpu. Until then the poster (P1.FX.03) stands in, so the
 // FX never competes with the H1 for LCP. Visitors who get the poster anyway (`?fx=off|static`,
 // reduced motion, save-data, no WebGL2 or only software WebGL2) never download the chunk: the last
 // two are decided by a throwaway context in this file, with the same probe initFx would run.
@@ -34,7 +34,10 @@ export interface BootSignals {
 
 /** What the lazy chunk exports; kept structural so tests can hand in a fake module. */
 export interface FxModule {
-  initFx: (options: { canvas: HTMLCanvasElement }) => Promise<unknown>;
+  initFx: (options: {
+    canvas: HTMLCanvasElement;
+    probeContext?: WebGL2RenderingContext;
+  }) => Promise<unknown>;
 }
 
 export interface BootDeps {
@@ -44,8 +47,8 @@ export interface BootDeps {
   canvas: () => HTMLCanvasElement | null;
   signals: () => BootSignals;
   load: () => Promise<FxModule>;
-  /** Whether a throwaway WebGL2 context on real hardware can be created (no software rasterizer). */
-  hasHardwareWebgl2: () => boolean;
+  /** Passed to capability detection so it does not allocate a second temporary context. */
+  probeContext: () => WebGL2RenderingContext | null;
   mark: (name: string) => void;
   report: (error: unknown) => void;
 }
@@ -72,7 +75,8 @@ export async function startFx(deps: BootDeps): Promise<FxStatus | 'skipped'> {
   const canvas = deps.canvas();
   if (!canvas || isFxManual(canvas)) return 'skipped';
 
-  if (bootStaticReason(deps.signals()) !== null) {
+  const signals = deps.signals();
+  if (bootStaticReason(signals) !== null) {
     setFxStatus(canvas, 'static');
     return 'static';
   }
@@ -80,7 +84,9 @@ export async function startFx(deps: BootDeps): Promise<FxStatus | 'skipped'> {
   // Same call as probeGpu() in core/browser-env.ts: null means no WebGL2 or a software rasterizer
   // (SwiftShader, llvmpipe), which initFx would turn into `static` after the 600 KB download.
   // `?fx=debug` still loads, so the debug panel can say why the tier is static.
-  if (!parseFxOverride(deps.signals().search).debug && !deps.hasHardwareWebgl2()) {
+  const debug = parseFxOverride(signals.search).debug;
+  const probeContext = debug ? null : deps.probeContext();
+  if (!debug && !probeContext) {
     setFxStatus(canvas, 'static');
     return 'static';
   }
@@ -89,7 +95,7 @@ export async function startFx(deps: BootDeps): Promise<FxStatus | 'skipped'> {
   deps.mark(FX_IMPORT_MARK);
   try {
     const { initFx } = await deps.load();
-    await initFx({ canvas });
+    await initFx({ canvas, probeContext: probeContext ?? undefined });
     return getFxStatus(canvas) ?? 'loading';
   } catch (error) {
     // The chunk failed to download or initFx threw before it could report: keep the poster.
@@ -122,10 +128,10 @@ export function browserBootDeps(): BootDeps {
     }),
     // The one dynamic import of the FX chunk. Nothing outside src/fx imports './index' statically.
     load: () => import('./index'),
-    hasHardwareWebgl2: () =>
+    probeContext: () =>
       document.createElement('canvas').getContext('webgl2', {
         failIfMajorPerformanceCaveat: true,
-      }) !== null,
+      }),
     mark: (name) => performance.mark(name),
     // tech.md §7.6: FX errors reach the console in dev only; production keeps the poster quietly.
     report: (error) => {

@@ -7,7 +7,7 @@
 //   the canvas take over; until then, and whenever the FX stops, the HTML picture is there.
 // - Which picture is on screen is the page's decision (`data-detail`, work-preview.ts); how it gets
 //   there is createPictureMorph()'s.
-// - The particles that build the picture are part of the Home Orbit (pictureGrain, home-orbit.glsl)
+// - The particles that trace the picture are part of the Home Orbit (pictureGrain, home-orbit.glsl)
 //   and read the uniforms below.
 import {
   CanvasTexture,
@@ -16,7 +16,6 @@ import {
   PlaneGeometry,
   ShaderMaterial,
   Vector2,
-  Vector3,
   type IUniform,
   type PerspectiveCamera,
   type Texture,
@@ -25,10 +24,11 @@ import {
 
 import type { FrameInfo } from '../core/loop';
 import type { RendererSize } from '../core/renderer';
+import { contentOpacityOf } from '../face/hero';
 import fragmentShader from '../shaders/project-picture.frag.glsl?raw';
 import vertexShader from '../shaders/project-picture.vert.glsl?raw';
+import { TRANSITION_ATTRIBUTE } from '../transitions/controller';
 import type { createOrbit } from '../vortex/orbit';
-import { PARTICLE_COLORS, hexToRgb } from '../vortex/particles';
 import { PICTURE_ATTRIBUTE, PICTURE_LIVE, PICTURE_SETTLED_ATTRIBUTE } from './anchor';
 import { createPictureMorph } from './morph';
 import { createPanel, placePanel } from './panel';
@@ -37,15 +37,13 @@ import { createPanel, placePanel } from './panel';
 const PICTURE_RENDER_ORDER = -1;
 /** The section counts as near this many screens before it is on screen. */
 const NEAR_SCREENS = 1;
-/** The picture forms once the vortex has nearly arrived at the work, and lets go as it leaves. */
-const ARRIVED = 0.8;
-const LEFT = 0.7;
+/** Only the turn and edge particles form. The screenshot itself is opaque from frame one. */
+const REVEAL_S = 0.36;
+const DETAIL_S = 0.3;
 /** Texture width in px; the project images are at most 1200 px wide. */
 const MIN_TEXTURE = 480;
 const MAX_TEXTURE = 1200;
 const MAX_ANISOTROPY = 8;
-/** How fast a picture that took over on screen turns out of the page (1/s). */
-const TURN_FOLLOW = 3;
 
 /** Width of a picture's texture: sharp at its size on screen, never larger than its source. */
 export function pictureTextureWidth(cssWidth: number, pixelRatio: number): number {
@@ -106,10 +104,10 @@ function readPage(): PicturePage {
 }
 
 export function createProjectPictures({ three, camera, orbit, onError }: ProjectPicturesOptions) {
-  const morph = createPictureMorph();
+  const morph = createPictureMorph(REVEAL_S, DETAIL_S);
   const panel = createPanel();
   const uniforms = {
-    /** 1 while the canvas draws the pictures. */
+    /** Keep the same ring geometry until the orbit has left Work, even past the fold. */
     uPictures: { value: 0 },
     uPictureShown: { value: 0 },
     uPictureChange: { value: 0 },
@@ -118,12 +116,13 @@ export function createProjectPictures({ three, camera, orbit, onError }: Project
     uPictureA: { value: null } as IUniform<Texture | null>,
     uPictureB: { value: null } as IUniform<Texture | null>,
   };
+  // A page transition fades <main>; the picture on the canvas fades with it (P6.REF.26).
+  const opacity = { value: 1 };
   const material = new ShaderMaterial({
     uniforms: {
       ...uniforms,
-      uOrbit: orbit.uniforms.uOrbit,
       uOrbitSize: orbit.uniforms.uOrbitSize,
-      uColorAccent: { value: new Vector3(...hexToRgb(PARTICLE_COLORS.accent)) },
+      uPictureOpacity: opacity,
     },
     vertexShader,
     fragmentShader,
@@ -141,29 +140,28 @@ export function createProjectPictures({ three, camera, orbit, onError }: Project
 
   let page = readPage();
   let live = false;
-  let drawing = false;
-  let present = false;
-  let turned = 0;
   /** One image at a time is turned into a texture; a release makes the pending one stale. */
   let busy = false;
   let round = 0;
 
+  function showHtml(): void {
+    mesh.visible = false;
+    page.anchor?.setAttribute(PICTURE_ATTRIBUTE, '');
+    page.anchor?.removeAttribute(PICTURE_SETTLED_ATTRIBUTE);
+  }
+
   function release(): void {
     round += 1;
     busy = false;
-    drawing = false;
-    present = false;
-    page.anchor?.setAttribute(PICTURE_ATTRIBUTE, '');
-    page.anchor?.removeAttribute(PICTURE_SETTLED_ATTRIBUTE);
+    showHtml();
+    uniforms.uPictures.value = 0;
     for (const slot of page.slots) {
       slot.texture?.dispose();
       slot.texture = null;
       slot.source = '';
     }
-    uniforms.uPictures.value = 0;
     uniforms.uPictureA.value = null;
     uniforms.uPictureB.value = null;
-    mesh.visible = false;
   }
 
   async function take(slot: Slot, width: number, height: number): Promise<void> {
@@ -218,33 +216,25 @@ export function createProjectPictures({ three, camera, orbit, onError }: Project
     if (!live || !anchor || slots.length === 0) return;
     const box = anchor.getBoundingClientRect();
     const reach = NEAR_SCREENS * size.height;
-    if (box.width > 0 && box.top < size.height + reach && box.bottom > -reach)
+    const sized = box.width > 0 && box.height > 0;
+    if (sized && box.top < size.height + reach && box.bottom > -reach)
       loadNext(box, size.pixelRatio);
     if (!slots.every(({ texture }) => texture)) return;
 
-    // The orbit follows all projects, but the panel stays inside the first card.
-    const wanted = card?.hasAttribute('data-detail') && slots.length > 1 ? 1 : 0;
-    const share = orbit.workShare();
-    if (!drawing) {
-      drawing = true;
-      // In front of the visitor the canvas takes over with the same flat picture, then turns it.
-      const seen = box.top < size.height && box.bottom > 0;
-      morph.reset(wanted, seen ? 1 : 0);
-      present = seen;
-      turned = seen ? 0 : 1;
-      uniforms.uPictures.value = 1;
-      anchor.setAttribute(PICTURE_ATTRIBUTE, PICTURE_LIVE);
+    // The orbit lags behind jumps and reversals. Only the actual card can tell us when to draw.
+    const visible = sized && box.top < size.height && box.bottom > 0;
+    if (!visible) {
+      if (mesh.visible) showHtml();
+      // Switching to the fallback ring while Work is still active would move the whole ring.
+      if (!sized || orbit.workShare() === 0) {
+        uniforms.uPictures.value = 0;
+        return;
+      }
     }
-    if (share >= ARRIVED) present = true;
-    else if (share < LEFT) present = false;
-    morph.update(delta, wanted, present);
-    turned += (1 - turned) * (1 - Math.exp(-TURN_FOLLOW * delta));
 
-    const settled = morph.settled ? String(morph.from) : null;
-    if (anchor.getAttribute(PICTURE_SETTLED_ATTRIBUTE) !== settled) {
-      if (settled === null) anchor.removeAttribute(PICTURE_SETTLED_ATTRIBUTE);
-      else anchor.setAttribute(PICTURE_SETTLED_ATTRIBUTE, settled);
-    }
+    const wanted = card?.hasAttribute('data-detail') && slots.length > 1 ? 1 : 0;
+    if (!mesh.visible) morph.reset(wanted, visible ? 0 : 1);
+    if (visible) morph.update(delta, wanted, true);
 
     const cameraPx = 0.5 * size.height * (camera.projectionMatrix.elements[5] ?? 1);
     placePanel(
@@ -257,14 +247,28 @@ export function createProjectPictures({ three, camera, orbit, onError }: Project
       },
       cameraPx,
       time,
-      turned,
+      1 - (1 - morph.shown) ** 3,
     );
     uniforms.uPictureSize.value.set(panel.width, panel.height);
     uniforms.uPictureShown.value = morph.shown;
     uniforms.uPictureChange.value = morph.change;
     uniforms.uPictureA.value = slots[morph.from]?.texture ?? null;
     uniforms.uPictureB.value = slots[morph.to]?.texture ?? null;
-    mesh.visible = morph.shown > 0;
+    uniforms.uPictures.value = 1;
+    if (!visible) return;
+
+    opacity.value = document.documentElement.hasAttribute(TRANSITION_ATTRIBUTE)
+      ? contentOpacityOf(anchor)
+      : 1;
+    if (!mesh.visible) {
+      mesh.visible = true;
+      anchor.setAttribute(PICTURE_ATTRIBUTE, PICTURE_LIVE);
+    }
+    const settled = morph.settled ? String(morph.from) : null;
+    if (anchor.getAttribute(PICTURE_SETTLED_ATTRIBUTE) !== settled) {
+      if (settled === null) anchor.removeAttribute(PICTURE_SETTLED_ATTRIBUTE);
+      else anchor.setAttribute(PICTURE_SETTLED_ATTRIBUTE, settled);
+    }
   }
 
   return {

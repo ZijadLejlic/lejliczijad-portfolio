@@ -13,12 +13,13 @@ import {
   type Clip,
 } from '../fixtures/contrast';
 
-// P1.FX.12: text over the vortex keeps WCAG AA contrast where the vortex is brightest. The glyphs
+// P1.FX.12: text over the particles keeps WCAG AA contrast where they are brightest. The glyphs
 // are made transparent, then the screenshot behind each block's text (the box of its content, the
 // area the shield covers) is searched for the brightest pixel over several frames, and that
-// pixel's contrast with the block's text colour is checked. An unshielded probe on the core must
-// get brighter than any shield allows, or the live test proves nothing. Headless browsers often have no hardware WebGL; then the live
-// test is skipped and only the poster (static tier) is measured. Results: docs/design/p1-fx-12.
+// pixel's contrast with the block's text colour is checked. An unshielded probe must get brighter
+// than any shield allows, or the test proves nothing. Headless browsers often have no hardware
+// WebGL; then the live test is skipped and only the static page, whose backdrop is plain white, is
+// measured. Results: docs/design/p1-fx-12.
 
 const SAMPLES = 6;
 const SAMPLE_GAP_MS = 400;
@@ -92,7 +93,7 @@ function expectRatios(blocks: Measured[]): void {
   }
 }
 
-/** Without a shield the core breaks even large text; otherwise the vortex was not measured. */
+/** Without a shield the backdrop breaks even large text; otherwise it was not measured. */
 function expectBrightProbe(probe: Rgb): void {
   expect(contrastRatio(parseHex(SHIELD_TEXT.large.color), probe)).toBeLessThan(
     SHIELD_TEXT.large.ratio,
@@ -107,12 +108,14 @@ function plateContent(page: Page): Promise<string> {
     .evaluate((el) => getComputedStyle(el, '::before').content);
 }
 
-test('text keeps its contrast over the live vortex core', async ({ page }) => {
-  // CI has only software WebGL: the vortex runs, but too slowly to screenshot, so it times out.
+test('text keeps its contrast over live particles', async ({ page }) => {
+  // CI has only software WebGL: the FX runs, but too slowly to screenshot, so it times out.
   test.skip(
     Boolean(process.env.CI),
     'Needs a hardware GPU; measured locally (docs/design/p1-fx-12)',
   );
+  // With reduced motion the page shows the white image itself, and `?fx=high` would still run.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/_dev/shield?fx=high');
   const canvas = page.locator('#fx');
   await expect(canvas).toHaveAttribute('data-fx-status', /^(running|static|failed)$/, {
@@ -125,7 +128,7 @@ test('text keeps its contrast over the live vortex core', async ({ page }) => {
   // Once the poster has faded, the poster plates lift and the canvas shields alone hold contrast.
   await expect(page.locator('[data-fx-poster]')).toHaveAttribute('data-fx-poster-faded', '');
   await expect.poll(() => plateContent(page)).toBe('none');
-  // Let the disk fill in before measuring.
+  // Let the shape form before measuring.
   await page.waitForTimeout(3000);
   const result = await measure(page);
   report('live', result);
@@ -133,14 +136,14 @@ test('text keeps its contrast over the live vortex core', async ({ page }) => {
   expectBrightProbe(result.probe);
 });
 
-test('text keeps its contrast over the static poster', async ({ page }) => {
+test('text keeps its contrast over a white still', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/_dev/shield?fx=off');
   await expect(page.locator('[data-fx-poster]')).toHaveAttribute('data-state', 'visible');
   // Over the poster, every shielded block lays a plate (src/styles/fx-shield.css).
   await expect.poll(() => plateContent(page)).not.toBe('none');
-  // The poster image is a CSS background; wait until it has decoded.
-  await page.waitForLoadState('networkidle');
+  // The white backdrop fades in once the FX is known not to run.
+  await expect(page.locator('.shield-page__backdrop img')).toHaveCSS('opacity', '1');
   const result = await measure(page);
   report('poster', result);
   expectRatios(result.blocks);

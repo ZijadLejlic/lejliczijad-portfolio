@@ -5,6 +5,7 @@ import Grid from '@/components/ui/Grid.astro';
 import Heading from '@/components/ui/Heading.astro';
 import Section from '@/components/ui/Section.astro';
 import Stack from '@/components/ui/Stack.astro';
+import { inLocale, pageLocale } from '@/lib/i18n';
 
 import type { ListedPost } from './listing';
 import PostCard from './PostCard.astro';
@@ -14,17 +15,18 @@ interface Props {
 }
 
 const { articles } = Astro.props;
+const locale = pageLocale(Astro.url.pathname);
 ---
 
 {articles.length > 0 && (
   <Section spacing="compact" aria-labelledby="related-articles-title">
     <Stack gap={5}>
       <Heading level={2} size="h2" id="related-articles-title">
-        Related articles
+        {inLocale(locale, 'Related articles', 'Povezani članci (EN)')}
       </Heading>
       <Grid as="div" min="lg" gap={5}>
         {articles.map((post) => (
-          <PostCard post={post} headingLevel={3} />
+          <PostCard post={post} headingLevel={3} englishFallback={locale === 'bs'} />
         ))}
       </Grid>
     </Stack>

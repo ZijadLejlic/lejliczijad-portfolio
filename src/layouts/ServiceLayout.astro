@@ -14,7 +14,7 @@
 //    CTA: Book a call + Estimate
 // The page resolves the project references and passes plain data, so the dev harness
 // (/_dev/service) renders the same layout from fixtures. JSON-LD: Service + FAQPage + breadcrumbs.
-import { BOOK_CALL_ATTRS } from '@/components/sections/cal-embed';
+import { bookCallAttrs } from '@/components/sections/cal-embed';
 import type { CollectionEntry } from 'astro:content';
 
 import RelatedArticles from '@/components/blog/RelatedArticles.astro';
@@ -38,7 +38,7 @@ import VideoCards from '@/components/media/VideoCards.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { caseStudyPath } from '@/layouts/case-study';
 import {
-  SERVICE_COPY,
+  SERVICE_COPY as SERVICE_COPY_EN,
   fromPriceLabel,
   serviceBreadcrumbs,
   serviceGraph,
@@ -66,17 +66,25 @@ interface Props {
 
 const { service, projects, videos = [], articles = [], estimate = false, noindex } = Astro.props;
 
-const path = servicePath(service.slug);
-const crumbs = serviceBreadcrumbs(service.title, service.slug);
-const price = fromPriceLabel(service.fromPrice, service.slug);
-const estimateHref = serviceEstimateHref(service.slug);
+import { inLocale, localHref, localePath, pageLocale } from '@/lib/i18n';
+import { SERVICE_COPY_BS } from '@/i18n/bs/service-details';
+const locale = pageLocale(Astro.url.pathname);
+const SERVICE_COPY = inLocale(locale, SERVICE_COPY_EN, SERVICE_COPY_BS);
+const path = localePath(servicePath(service.slug), locale);
+const crumbs = serviceBreadcrumbs(service.title, service.slug, locale);
+const price = fromPriceLabel(service.fromPrice, service.slug, locale);
+const estimateTarget = serviceEstimateHref(service.slug);
+const estimateHref = estimateTarget ? localHref(estimateTarget, locale) : null;
 const hasIntro = Astro.slots.has('default');
-const jsonLd = serviceGraph({
-  slug: service.slug,
-  title: service.title,
-  summary: service.summary,
-  faq: service.faq,
-});
+const jsonLd = serviceGraph(
+  {
+    slug: service.slug,
+    title: service.title,
+    summary: service.summary,
+    faq: service.faq,
+  },
+  locale,
+);
 ---
 
 <BaseLayout
@@ -179,7 +187,7 @@ const jsonLd = serviceGraph({
       <Grid as="div" min="lg" gap={5}>
         {projects.map((project) => (
           <ProjectCard
-            href={caseStudyPath(project.slug)}
+            href={caseStudyPath(project.slug, locale)}
             title={project.title}
             description={project.cardDescription}
             type={project.type}
@@ -254,11 +262,14 @@ const jsonLd = serviceGraph({
           {SERVICE_COPY.cta.text}
         </Text>
         <Cluster gap={3}>
-          <Button href={SERVICE_COPY.cta.book.href} {...BOOK_CALL_ATTRS}>
+          <Button href={localHref(SERVICE_COPY.cta.book.href, locale)} {...bookCallAttrs(locale)}>
             {SERVICE_COPY.cta.book.label}
           </Button>
           {estimate && (
-            <Button href={estimateHref ?? SERVICE_COPY.cta.estimate.href} variant="secondary">
+            <Button
+              href={estimateHref ?? localHref(SERVICE_COPY.cta.estimate.href, locale)}
+              variant="secondary"
+            >
               {SERVICE_COPY.cta.estimate.label}
             </Button>
           )}

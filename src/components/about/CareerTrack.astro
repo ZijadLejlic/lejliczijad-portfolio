@@ -10,14 +10,18 @@ interface Props {
   entries: readonly TimelineEntry[];
 }
 
+import { inLocale, pageLocale } from '@/lib/i18n';
+
 const { entries } = Astro.props;
 ---
 
 <div class="track" {...fxShieldAttributes('muted')}>
   <div class="track__axis" aria-hidden="true">
-    {[...TIMELINE_YEARS, TIMELINE_PRESENT].map((label) => (
-      <span>{label}</span>
-    ))}
+    {[...TIMELINE_YEARS, inLocale(pageLocale(Astro.url.pathname), TIMELINE_PRESENT, 'Danas')].map(
+      (label) => (
+        <span>{label}</span>
+      ),
+    )}
   </div>
   {/* eslint-disable-next-line astro/jsx-a11y/no-redundant-roles -- Safari drops list semantics under list-style: none; reset.css keys on role="list". */}
   <ol class="track__list" role="list">
@@ -26,6 +30,7 @@ const { entries } = Astro.props;
         <span class="track__bar" aria-hidden="true" />
         <span class="track__when">{entry.when}</span>
         <span class="track__what">{entry.what}</span>
+        {entry.detail && <span class="track__detail">{entry.detail}</span>}
       </li>
     ))}
   </ol>
@@ -99,6 +104,12 @@ const { entries } = Astro.props;
     text-wrap: balance;
   }
 
+  .track__detail {
+    font-size: var(--text-small);
+    line-height: var(--leading-small);
+    color: var(--color-text-muted);
+  }
+
   @media (width >= 64rem) {
     .track {
       --track-columns: repeat(9, minmax(0, 1fr)) minmax(0, 2fr);
@@ -151,7 +162,8 @@ const { entries } = Astro.props;
     }
 
     .track__when,
-    .track__what {
+    .track__what,
+    .track__detail {
       grid-column: var(--from) / -1;
       padding-inline-start: var(--space-3);
     }

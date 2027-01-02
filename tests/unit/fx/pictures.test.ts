@@ -129,8 +129,11 @@ describe('project pictures', () => {
       removeAttribute: (name: string) => attributes.delete(name),
     };
     let active = 0;
+    const page = { moving: false, opacity: '1' };
+    vi.stubGlobal('getComputedStyle', () => page);
     vi.stubGlobal('document', {
       body: {},
+      documentElement: { hasAttribute: () => page.moving },
       querySelector: () => anchor,
       createElement: () => ({ getContext: () => ({ drawImage: () => undefined }) }),
     });
@@ -148,7 +151,7 @@ describe('project pictures', () => {
       } as never,
       camera: new PerspectiveCamera(40, 1.6, 0.1, 50),
       orbit: {
-        uniforms: { uOrbit: { value: 1 }, uOrbitSize: { value: new Vector4() } },
+        uniforms: { uOrbitSize: { value: new Vector4() } },
         workShare: () => share,
       } as never,
       onError: (error) => errors.push(error),
@@ -165,7 +168,9 @@ describe('project pictures', () => {
       }
     };
     return {
+      page,
       pictures,
+      images,
       attributes,
       box,
       frames,
@@ -179,8 +184,28 @@ describe('project pictures', () => {
     };
   }
 
+  it('fades with the page during a transition, and only then', async () => {
+    const { page, pictures, box, frames, set } = setup();
+    const opacity = () => pictures.mesh.material.uniforms.uPictureOpacity?.value;
+    pictures.setLive(true);
+    box.top = 200;
+    box.bottom = 500;
+    set({ share: 1 });
+    await frames(8);
+    expect(pictures.mesh.visible).toBe(true);
+    page.opacity = '0.7';
+    await frames(1);
+    expect(opacity()).toBe(1);
+    page.moving = true;
+    await frames(1);
+    expect(opacity()).toBe(0.7);
+    page.moving = false;
+    await frames(1);
+    expect(opacity()).toBe(1);
+  });
+
   it('takes over only once every picture is ready, and shows the selected one', async () => {
-    const { pictures, attributes, frames, uploaded, set } = setup();
+    const { pictures, attributes, box, frames, uploaded, set } = setup();
     await frames(5);
     expect(uploaded).toHaveLength(0);
     pictures.setLive(true);
@@ -188,15 +213,99 @@ describe('project pictures', () => {
     expect(attributes.get('data-picture')).toBe('');
     await frames(5);
     expect(uploaded).toHaveLength(2);
-    expect(attributes.get('data-picture')).toBe('webgl');
-    // Still below the screen: loose particles, no plane.
+    // Loading off screen must not hide the fallback ahead of a jump.
+    expect(attributes.get('data-picture')).toBe('');
     expect(pictures.mesh.visible).toBe(false);
     set({ active: 1, share: 1 });
-    await frames(200);
+    box.top = 200;
+    box.bottom = 500;
+    await frames(24);
     expect(attributes.get('data-picture-settled')).toBe('1');
     expect(pictures.uniforms.uPictureA.value).toBe(uploaded[1]);
-    set({ share: 0.5 });
-    await frames(80);
+    Object.assign(box, { top: -400, bottom: -100 });
+    await frames(1);
+    expect(pictures.mesh.visible).toBe(false);
+    expect(pictures.uniforms.uPictures.value).toBe(1);
+    set({ share: 0 });
+    await frames(1);
+    expect(pictures.uniforms.uPictures.value).toBe(0);
+  });
+
+  it('draws on the first visible frame even when the orbit is still in the tunnel', async () => {
+    const { pictures, attributes, box, frames, set } = setup();
+    pictures.setLive(true);
+    await frames(5);
+    for (const [top, share] of [
+      [680, 0],
+      [180, 1],
+      [-260, 0.3],
+      [320, 0],
+    ] as const) {
+      Object.assign(box, { top, bottom: top + box.height });
+      set({ share });
+      await frames(1);
+      expect(pictures.mesh.visible).toBe(true);
+      expect(attributes.get('data-picture')).toBe('webgl');
+      expect(pictures.uniforms.uPictureA.value).not.toBeNull();
+    }
+    await frames(20);
+    expect(attributes.get('data-picture-settled')).toBe('0');
+    set({ active: 1 });
+    await frames(8);
+    expect(pictures.uniforms.uPictureChange.value).toBeGreaterThan(0.4);
+    set({ active: 0 });
+    await frames(9);
+    expect(attributes.get('data-picture-settled')).toBe('0');
+    set({ active: 1 });
+    await frames(20);
+    expect(attributes.get('data-picture-settled')).toBe('1');
+  });
+
+  it('keeps HTML while the detail loads and restores it outside the viewport', async () => {
+    const { pictures, attributes, images, box, frames, uploaded } = setup();
+    const detail = images[1];
+    if (!detail) throw new Error('Missing detail');
+    detail.complete = false;
+    Object.assign(box, { top: 100, bottom: 400 });
+    pictures.setLive(true);
+    await frames(30);
+    expect(uploaded).toHaveLength(1);
+    expect(attributes.get('data-picture')).toBe('');
+    detail.complete = true;
+    await frames(3);
+    expect(pictures.mesh.visible).toBe(true);
+    Object.assign(box, { top: -400, bottom: -100 });
+    await frames(1);
+    expect(attributes.get('data-picture')).toBe('');
+    expect(pictures.mesh.visible).toBe(false);
+    Object.assign(box, { top: 0, bottom: 300 });
+    await frames(1);
+    expect(pictures.mesh.visible).toBe(true);
+    expect(uploaded).toHaveLength(2);
+  });
+
+  it('ignores a decode finishing after navigation and rebuilds on return', async () => {
+    const pending = Promise.withResolvers<undefined>();
+    const { pictures, attributes, box, frames, uploaded, disposed } = setup(() => pending.promise);
+    Object.assign(box, { top: 150, bottom: 450 });
+    pictures.setLive(true);
+    await frames(1);
+    const home = document.body;
+    const query = document.querySelector;
+    Object.assign(document, { body: {}, querySelector: () => null });
+    await frames(1);
+    pending.resolve(undefined);
+    await frames(2);
+    expect(uploaded).toHaveLength(0);
+    expect(attributes.get('data-picture')).toBe('');
+    Object.assign(document, { body: home, querySelector: query });
+    await frames(25);
+    expect(attributes.get('data-picture-settled')).toBe('0');
+    expect(uploaded).toHaveLength(2);
+    Object.assign(document, { body: {}, querySelector: () => null });
+    await frames(1);
+    expect(disposed).toEqual(uploaded);
+    expect(attributes.get('data-picture')).toBe('');
     expect(pictures.mesh.visible).toBe(false);
   });
 

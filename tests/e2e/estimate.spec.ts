@@ -347,6 +347,44 @@ test('emails the estimate with the answers, never a price', async ({ page }) => 
   await expect(form.getByText('your estimate is on its way')).toBeHidden();
 });
 
+for (const { outcome, status, json } of [
+  { outcome: 'success', status: 200, json: { ok: true } },
+  { outcome: 'error', status: 500, json: { ok: false } },
+]) {
+  test(`a late ${outcome} is not shown next to another estimate`, async ({ page }) => {
+    await stubTurnstile(page);
+    let answer = (): void => undefined;
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    await page.route('**/api/estimate/email', async (route) => {
+      await held;
+      await route.fulfill({ status, json });
+    });
+    await page.goto(`${PATH}#type=promo-video&videos=3&step=result`);
+    await page.getByRole('button', { name: 'Email me this estimate' }).click();
+    const form = page.getByRole('form', { name: 'Email me this estimate' });
+    const name = form.getByLabel(/^Name/);
+    await name.fill('Ada Lovelace');
+    await form.getByLabel(/^Email/).fill('ada@example.com');
+    await form.locator('input[name="consent"]').setChecked(true, { force: true });
+    await expect(form.locator('input[name="cf-turnstile-response"]')).toHaveValue(/^test-token/);
+    await form.getByRole('button', { name: 'Send the estimate' }).click();
+    await expect(form.getByRole('status')).toContainText('Sending');
+
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('radio', { name: 'Fast-track' }).check();
+    await next(page).click();
+    await expect(form).toBeVisible();
+    const received = page.waitForResponse('**/api/estimate/email');
+    answer();
+    await received;
+
+    // The form is free again for the new estimate, with what was typed and no message.
+    await expect(form.getByRole('button', { name: 'Send the estimate' })).toBeEnabled();
+    await expect(form.locator('[data-estimate-email-status]')).toHaveText('');
+    await expect(name).toHaveValue('Ada Lovelace');
+  });
+}
+
 test('a failed estimate cannot be emailed', async ({ page }) => {
   await page.route(API, (route) => route.fulfill({ status: 503, json: { ok: false } }));
   await page.goto(`${PATH}#type=landing&step=result`);
@@ -540,4 +578,16 @@ test('a shared result link reports nothing', async ({ page }) => {
   await page.goto(`${PATH}#type=landing&step=result`);
   await expect(page.locator('[data-estimate-answer]')).toContainText('€4,500');
   expect(await events()).toEqual([]);
+});
+
+test('estimate consultation click is intent, not a completed booking', async ({ page }) => {
+  const events = await recordEvents(page);
+  await page.goto(`${PATH}#type=landing&step=result`);
+  await expect(page.locator('[data-estimate-answer]')).toContainText('€4,500');
+  await page.locator('[data-estimate-cta]').click();
+  await expect(page).toHaveURL(/\/contact#project-consultation$/);
+  expect(await events()).toEqual([
+    { event: 'cta_book_call_click', data: { location: 'estimate' } },
+    { event: 'estimate_contact_click' },
+  ]);
 });

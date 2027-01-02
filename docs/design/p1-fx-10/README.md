@@ -1,5 +1,7 @@
 # P1.FX.10: mouse field
 
+> **Historical record.** The old vortex, its simulation and the dev scene `/_dev/fx?scene=vortex` were removed in P6.REF.28 (2027-01-01, [ADR-031](../../adr/031-page-shapes.md)).
+
 Vortex on `/_dev/fx?scene=vortex&fx=high&panel=off` (headed Chromium, Apple M4, 1280×800 @2, minified
 preview build). The particle look is the P1.FX.08 baseline on `main`; P1.FX.09 (PR #23) changes the
 look, not the field.

@@ -25,6 +25,7 @@ export const HOME_META_BS: Translation<typeof HOME_META> = {
 export const CLIENTS_COPY_BS: Translation<typeof CLIENTS_COPY> = {
   title: 'Za koga radim',
   label: 'Klijenti',
+  pause: 'Pauziraj animaciju logotipa',
 };
 
 export const SELECTED_WORK_COPY_BS: Translation<typeof SELECTED_WORK_COPY> = {
@@ -48,7 +49,7 @@ export const TESTIMONIALS_COPY_BS: Translation<typeof TESTIMONIALS_COPY> = {
 
 export const ABOUT_TEASER_BS: Translation<typeof ABOUT_TEASER> = {
   title: 'Upoznajte programera koji stoji iza ovih radova',
-  lead: 'Ja sam Zijad Lejlić, full-stack developer. Izrađujem web stranice i poslovne aplikacije prema načinu na koji firma zaista radi, od kartona pacijenata do zaliha goriva i fakturisanja.',
+  lead: 'Ja sam Zijad Lejlić, full-stack developer. Direktno sarađujem s klijentima i izrađujem web stranice i poslovne aplikacije prema načinu na koji firma zaista radi, od kartona pacijenata do zaliha goriva i fakturisanja.',
   aboutLabel: 'Više o meni',
 };
 

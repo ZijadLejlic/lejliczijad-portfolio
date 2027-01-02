@@ -73,8 +73,7 @@ Provjereno: **2026-11-28** (šest ikona usluga za P1.HOME.14 dodano 2026-12-24 i
 
 | Gdje | Šta | Izvor | Licenca | Izmijenjen? |
 |---|---|---|---|---|
-| `src/fx/shaders/curl-noise.glsl` (`snoise`, `mod289`, `permute`, `taylorInvSqrt`) | 3D simplex noise s analitičkim gradijentom | [webgl-noise](https://github.com/stegu/webgl-noise) (Ian McEwan, Stefan Gustavson, Ashima Arts), verzija iz 2022. | MIT | Da: samo formatiranje i komentari; `curlNoise()` je naš |
-| `src/fx/shaders/vortex-common.glsl` (`hash33`), `vortex-points.vert.glsl` (`hash12`) | Hash without sine | Dave Hoskins, [Shadertoy 4djSRW](https://www.shadertoy.com/view/4djSRW) | MIT | Ne |
+| `src/fx/shaders/vortex-points.vert.glsl` (`hash12`) | Hash without sine | Dave Hoskins, [Shadertoy 4djSRW](https://www.shadertoy.com/view/4djSRW) | MIT | Ne |
 
 Provjereno: **2026-11-28**. Obje licence dozvoljavaju upotrebu i izmjenu uz navođenje autora; napomena je u komentaru na vrhu shadera.
 

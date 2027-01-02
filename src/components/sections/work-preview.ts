@@ -24,6 +24,25 @@ export function followWorkPreview(signal: AbortSignal): void {
   if (!list || !preview) return;
   const links = [...list.querySelectorAll('a')];
 
+  // The hero link can jump past the browser's lazy-load threshold in a single frame.
+  const jump = document.querySelector(`a[href="#${list.id}"]`);
+  const warmCovers = () => {
+    for (const image of list.querySelectorAll<HTMLImageElement>('.featured img.current')) {
+      if (!image.complete) image.loading = 'eager';
+    }
+  };
+  for (const event of ['pointerdown', 'focus', 'click']) {
+    jump?.addEventListener(event, warmCovers, { signal, once: true });
+  }
+
+  for (const image of list.querySelectorAll<HTMLImageElement>('.featured img')) {
+    const ready = () =>
+      image.toggleAttribute('data-ready', image.complete && image.naturalWidth > 0);
+    image.addEventListener('load', ready, { signal });
+    image.addEventListener('error', ready, { signal });
+    ready();
+  }
+
   const select = (index: number): void => {
     links.forEach((link, i) => link.toggleAttribute('data-active', i === index));
   };

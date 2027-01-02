@@ -9,12 +9,58 @@ test.describe('services overview', () => {
     await expect(page.locator('[data-service]')).toHaveCount(6);
     await expect(page.locator('[data-service-tier="main"]')).toHaveCount(2);
     await expect(page.locator('[data-service-tier="additional"]')).toHaveCount(4);
-    await expect(page.locator('#web-app-development a[href="/work/avicena"]')).toBeVisible();
+    await expect(page.locator('#web-app-development a[href="/work/limont"]')).toBeVisible();
     await expect(page.locator('#web-app-development')).toContainText('From €3,000');
-    await expect(page.locator('#website-development a[href="/work/promax-home"]')).toBeVisible();
+    await expect(page.locator('#website-development a[href="/work/aligner"]')).toBeVisible();
+    await expect(page.locator('#website-development')).toContainText('From €1,250');
     await expect(page.getByRole('heading', { name: 'Also available' })).toBeVisible();
     await expect(page.locator('#seo')).toContainText('Search engine optimization');
     await expect(page.getByRole('link', { name: 'Book a call' }).first()).toBeVisible();
+  });
+
+  test('shows different images and localized examples on the Bosnian overview without JS', async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto('/bs/services?fx=off');
+    await expect(page.locator('#web-app-development')).toContainText('Od 3.000 €');
+    await expect(page.locator('#website-development')).toContainText('Od 1.250 €');
+    await expect(page.locator('#web-app-development a[href="/bs/work/limont"]')).toBeVisible();
+    await expect(page.locator('#website-development a[href="/bs/work/aligner"]')).toBeVisible();
+    const overviewImages = await page
+      .locator('[data-service-tier="main"] img')
+      .evaluateAll((images) => images.map((image) => image.getAttribute('src')));
+    await page.goto('/bs?fx=off');
+    const homeImages = await page
+      .locator('[data-service-tier="main"] img')
+      .evaluateAll((images) => images.map((image) => image.getAttribute('src')));
+    expect(overviewImages).toHaveLength(2);
+    expect(homeImages).toHaveLength(2);
+    expect(new Set([...overviewImages, ...homeImages]).size).toBe(4);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      375,
+    );
+    await context.close();
+  });
+
+  test('keeps the price above the full image and highlights keyboard focus', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto('/services');
+    const card = page.locator('#web-app-development');
+    const price = card.getByText('From €3,000');
+    const preview = card.getByRole('img');
+    await expect(preview).toHaveCSS('object-fit', 'contain');
+    const priceBox = await price.boundingBox();
+    const previewBox = await preview.boundingBox();
+    expect(priceBox).not.toBeNull();
+    expect(previewBox).not.toBeNull();
+    expect((priceBox?.y ?? 0) + (priceBox?.height ?? 0)).toBeLessThan(previewBox?.y ?? 0);
+    const restBorder = await card.evaluate((element) => getComputedStyle(element).borderTopColor);
+    await card.getByRole('link', { name: 'Example: Limont invoicing system' }).focus();
+    await expect(card).not.toHaveCSS('border-top-color', restBorder);
   });
 
   test('links supported services to the matching calculator type', async ({ page }) => {

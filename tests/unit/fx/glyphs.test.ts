@@ -1,4 +1,4 @@
-import { AdditiveBlending, PerspectiveCamera, Scene } from 'three';
+import { AdditiveBlending, Object3D, PerspectiveCamera, Scene } from 'three';
 import { describe, expect, it } from 'vitest';
 
 import type { FrameCallback, SubscribeOptions } from '@/fx/core/loop';
@@ -10,7 +10,14 @@ import {
   placeGlyphs,
   type GlyphRoot,
 } from '@/fx/glyphs/glyphs';
-import { GLYPH_LOOK, createGlyphPoints, glyphPointForm, glyphPointPx } from '@/fx/glyphs/points';
+import {
+  GLYPH_DISK,
+  GLYPH_LOOK,
+  createGlyphPoints,
+  glyphDiskMatrix,
+  glyphPointForm,
+  glyphPointPx,
+} from '@/fx/glyphs/points';
 import {
   GLYPH_MOBILE_MAX_POINTS,
   GLYPH_TIER_POINTS,
@@ -167,7 +174,16 @@ describe('createGlyphPoints', () => {
     expect(uniforms.uPointPx?.value).toBe(2.5);
   });
 
-  it('keeps the accent share of the vortex', () => {
+  it('starts every flight in the tilted disk', () => {
+    const disk = new Object3D();
+    disk.rotation.set(GLYPH_DISK.TILT_X, 0, GLYPH_DISK.TURN_Z);
+    disk.updateMatrixWorld();
+    glyphDiskMatrix().elements.forEach((value, i) => {
+      expect(value).toBeCloseTo(disk.matrixWorld.elements[i] ?? NaN, 12);
+    });
+  });
+
+  it('keeps the accent share of the particles', () => {
     expect(GLYPH_LOOK.ACCENT_RATIO).toBe(PARTICLE_LOOK.ACCENT_RATIO);
   });
 
@@ -301,7 +317,7 @@ describe('attachGlyphs', () => {
 
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-  it('runs after the simulation and before drawing', () => {
+  it('runs before drawing', () => {
     const { order } = setup();
     expect(order()).toBeLessThan(0);
     expect(order()).toBeGreaterThan(-100);

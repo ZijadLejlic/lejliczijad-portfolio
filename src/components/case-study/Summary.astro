@@ -61,6 +61,10 @@ const LIST_ROLE = 'list';
 
 <section class="summary" aria-label={labels.section}>
   <dl class="summary__list">
+    <div class="summary__item summary__item--role">
+      <dt>{labels.role}</dt>
+      <dd>{role}</dd>
+    </div>
     <div class="summary__item">
       <dt>{labels.client}</dt>
       <dd>{client}</dd>
@@ -90,10 +94,6 @@ const LIST_ROLE = 'list';
     <div class="summary__item">
       <dt>{labels.timeline}</dt>
       <dd>{timeline}</dd>
-    </div>
-    <div class="summary__item">
-      <dt>{labels.role}</dt>
-      <dd>{role}</dd>
     </div>
     {liveUrl && (
       <div class="summary__item">
@@ -153,6 +153,10 @@ const LIST_ROLE = 'list';
     min-width: 0;
   }
 
+  .summary__item--role {
+    grid-column: 1 / -1;
+  }
+
   .summary__item--stack {
     grid-column: 1 / -1;
     color: var(--color-text-muted);
@@ -178,6 +182,12 @@ const LIST_ROLE = 'list';
     font-size: var(--text-small);
     line-height: var(--leading-small);
     overflow-wrap: anywhere;
+  }
+
+  .summary__item--role dd {
+    font-size: var(--text-lead);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-lead);
   }
 
   .summary__item--result dd {

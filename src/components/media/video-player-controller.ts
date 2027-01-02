@@ -2,7 +2,7 @@
 // a large play button stands over the poster until the first play, then the native controls take over.
 // The video has no `src` before that, so no browser can ask for the file early.
 
-import { track } from '@/lib/analytics';
+import { createVideoAnalytics } from '@/lib/analytics';
 import { onPage, type PageCleanup } from '@/lib/lifecycle';
 
 import {
@@ -20,6 +20,7 @@ export function startVideoPlayers(doc: Document): PageCleanup | undefined {
   const listeners = new AbortController();
   const { signal } = listeners;
   const videos: HTMLVideoElement[] = [];
+  const analytics = createVideoAnalytics();
 
   for (const root of roots) {
     const video = root.querySelector('video');
@@ -27,6 +28,7 @@ export function startVideoPlayers(doc: Document): PageCleanup | undefined {
     const src = video?.getAttribute(VIDEO_PLAYER_SRC_ATTR);
     if (!video || !button || !src) continue;
     videos.push(video);
+    const id = root.getAttribute(VIDEO_PLAYER_ATTR) ?? '';
     button.hidden = false;
     root.setAttribute(VIDEO_PLAYER_STATE_ATTR, 'idle');
 
@@ -40,12 +42,14 @@ export function startVideoPlayers(doc: Document): PageCleanup | undefined {
         // Move focus before the focused button disappears, so the keyboard stays on the player.
         video.focus({ preventScroll: true });
         button.hidden = true;
-        track('video_play', { id: root.getAttribute(VIDEO_PLAYER_ATTR) ?? '' });
         // A refused or failed play leaves the native controls, which say what happened.
         video.play().catch(() => undefined);
       },
       { signal },
     );
+    // A click can fail to start playback (e.g. an unsupported codec); only a media signal counts.
+    video.addEventListener('playing', () => analytics.played(id), { signal });
+    video.addEventListener('ended', () => analytics.ended(id), { signal });
     // One video at a time: two soundtracks at once help nobody.
     video.addEventListener(
       'play',
@@ -69,6 +73,10 @@ export function pauseVideoPlayers(root: ParentNode): void {
   }
 }
 
+let installed = false;
+
 export function installVideoPlayers(): void {
+  if (installed) return;
+  installed = true;
   onPage(() => startVideoPlayers(document));
 }

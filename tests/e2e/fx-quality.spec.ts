@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 // P1.FX.07 "Gotovo kad": with a 6× CPU throttle, quality drops automatically.
 //
 // The dev page's triangle costs almost nothing, so `?work=4` adds 4 ms of busy CPU per frame, a
-// stand-in for the vortex simulation: ~60 FPS at full speed, ~24 ms per frame (< 50 FPS) when the
+// stand-in for a busy page: ~60 FPS at full speed, ~24 ms per frame (< 50 FPS) when the
 // CPU is throttled 6×. The throttle is Chromium's DevTools `Emulation.setCPUThrottlingRate`, so the
 // test runs in the Chromium project only.
 

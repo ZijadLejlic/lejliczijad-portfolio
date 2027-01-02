@@ -2,7 +2,8 @@
 // shader (home-orbit.glsl) places the particles around them in CSS px and projects them with the FX
 // camera, so the ring shares its depth with the hero head (P1.FX.23).
 // The same pass draws the shape of any other page (P5.UP.15, src/fx/shapes): one box, one shape and
-// how much of it is dust. A page without a shape has no particles, except during a page transition.
+// how much of it is dust. A page without a shape has no particles. During a page transition the old
+// shape fades out where it is and the next one fades in (P6.REF.27).
 import { Vector2, Vector3, Vector4 } from 'three';
 
 import type { PointerSnapshot } from '../core/input';
@@ -55,10 +56,7 @@ const PAGE_SHAPE_GAIN: Readonly<Record<PageShapeName, number>> = {
   bars: 0.8,
   calendar: 0.8,
   logo: 0.8,
-  vortex: 1,
 };
-/** On a page without a shape the vortex of a page transition is at full brightness from here on. */
-const TRANSITION_FULL = 0.5;
 /** Shapes move this much slower on the low tier. */
 const CALM_SPEED = 0.35;
 const MOBILE_WIDTH = 375;
@@ -176,7 +174,6 @@ export function createOrbit(
   const sign = createPictureMorph();
   const logo = createPageLogo(onError);
   const uniforms = {
-    uOrbit: { value: 0 },
     uOrbitTime: { value: 0 },
     uOrbitSize: { value: new Vector2() },
     uOrbitMouse: { value: new Vector3() },
@@ -228,31 +225,27 @@ export function createOrbit(
   // Sections passed so far; null until the first frame on a page, which starts in place.
   let position: number | null = null;
   let flying = false;
+  // True while the particles draw a section of Home, not the shape of another page or nothing.
+  let atHome = false;
   let intensity = 1;
   let brightness = 1;
   let calm = false;
   const shapeMotion = createPageShapeMotion();
-  /** No shape: the particles only show as the vortex of a page transition. */
-  function updateBare(attract: number) {
-    uniforms.uOrbit.value = 0;
-    brightness = Math.min(attract / TRANSITION_FULL, 1);
+  /** No shape, or none that can be drawn yet: no particles. */
+  function updateBare() {
+    brightness = 0;
   }
   /** The shape of a page that is not Home, if it has one. */
   function updateShape(delta: number, attract: number) {
     const { shapeAnchor } = page;
     const name = parsePageShape(shapeAnchor?.getAttribute(SHAPE_ANCHOR_ATTRIBUTE));
     if (!shapeAnchor || !name) {
-      updateBare(attract);
-      return;
-    }
-    if (name === 'vortex') {
-      uniforms.uOrbit.value = 0;
-      brightness = 1;
+      updateBare();
       return;
     }
     if (name === 'logo' && !logo.read(shapeAnchor)) {
       // It forms from the start once it has been read.
-      updateBare(attract);
+      updateBare();
       return;
     }
     const box = shapeAnchor.getBoundingClientRect();
@@ -262,9 +255,7 @@ export function createOrbit(
     uniforms.uScatter.value = scatter;
     uniforms.uCalm.value = Number(calm);
     uniforms.uFrom.value = PAGE_SHAPES.indexOf(name);
-    uniforms.uOrbit.value = 1 - attract;
-    const gone = scatter >= 1 && attract <= 0;
-    brightness = gone ? 0 : 1 + (PAGE_SHAPE_GAIN[name] - 1) * (1 - attract);
+    brightness = scatter >= 1 ? 0 : PAGE_SHAPE_GAIN[name] * (1 - attract);
   }
   /** Reads the ring from its first logo, which CSS moves (Clients.astro), so both stay together. */
   function updateClients(ring: Element) {
@@ -288,6 +279,7 @@ export function createOrbit(
   /** Reads the way from the sign of the services, down the page margin, to the first process step. */
   function updateTrail(steps: DOMRect, sectionTop: number, signBottom: number, width: number) {
     const first = page.steps[0]?.getBoundingClientRect() ?? steps;
+    nodes[0]?.set(first.left + first.width / 2, first.top + first.height / 2);
     const lane = trailLane({ left: steps.left, right: steps.left + steps.width }, width);
     const y = first.top + first.height / 2;
     uniforms.uTrail.value.set(
@@ -298,7 +290,7 @@ export function createOrbit(
       trailBend(lane - first.left - first.width / 2, y - sectionTop),
     );
   }
-  /** Reads the last button every frame: it moves with the scroll and leans towards the mouse. */
+  /** Follow the magnetic label while the contact ring is in use. */
   function updateButton(delta: number, height: number, arrived: boolean) {
     const { button, label } = page;
     let near = false;
@@ -318,19 +310,29 @@ export function createOrbit(
     const gather = uniforms.uGather.value + ((near ? 1 : -1) * delta) / GATHER_S;
     uniforms.uGather.value = Math.min(1, Math.max(0, gather));
   }
+  function readFrame(i: number, anchor: Element) {
+    const box = anchor.getBoundingClientRect();
+    frames[i]?.set(box.left + box.width / 2, box.top + box.height / 2, box.width, box.height);
+    return box;
+  }
+
   function update(
     { delta }: FrameInfo,
     { width, height }: ViewportSize,
     scroll: number,
+    /** Progress of a page transition (`uAttract`): 0 = at rest, 1 = the pages are swapped. */
     attract: number,
     use: VortexParticles['use'] = () => true,
   ) {
     if (page.body !== document.body) {
+      // A case study can be followed by a page that never calls logo.read().
+      logo.dispose();
       page = readPage();
       position = null;
       shapeMotion.reset();
     }
     const home = Boolean(page.anchors[0]);
+    atHome = false;
     const blend = 1 - Math.exp(-FOLLOW * delta);
     uniforms.uOrbitTime.value += delta * (1 + scroll * 2) * (calm && !home ? CALM_SPEED : 1);
     uniforms.uOrbitSize.value.set(width, height);
@@ -343,7 +345,7 @@ export function createOrbit(
     mouse.z += (Number(pointer.present) - mouse.z) * blend;
     if (!use(home ? 'home' : 'page')) {
       // The shapes of this page still compile; they come in from the dark once they can be drawn.
-      updateBare(attract);
+      updateBare();
       intensity = 0;
       return;
     }
@@ -351,25 +353,25 @@ export function createOrbit(
       updateShape(delta, attract);
       return;
     }
-    uniforms.uOrbit.value = 1 - attract;
+    atHome = true;
     // A page without projects has no Work section; the ring then goes straight to Services.
     const present: number[] = [];
     let target = 0;
     let signBottom: number | null = null;
+    let processTop = 0;
     let reading = 0;
     const stage = flightBox();
-    frames.forEach((frame, i) => {
-      const section = page.sections[i];
+    page.sections.forEach((section, i) => {
       const anchor = page.anchors[i];
       if (!section || !anchor) return;
-      const box = anchor.getBoundingClientRect();
-      frame.set(box.left + box.width / 2, box.top + box.height / 2, box.width, box.height);
-      const { top } = section.getBoundingClientRect();
-      // The sign's place has no height until the FX runs (Services.astro).
-      if (i === SERVICES) signBottom = box.height > 0 ? box.top + box.height : top;
+      const top = i === 0 ? 0 : section.getBoundingClientRect().top;
+      // Only the service anchor itself affects scroll progress, even when off screen.
+      if (i === SERVICES) {
+        const box = readFrame(i, anchor);
+        signBottom = box.height > 0 ? box.top + box.height : top;
+      }
       if (i === PROCESS && signBottom !== null) {
-        // Estimate, Testimonials and About have no shape of their own; the trail passes them.
-        updateTrail(box, top, signBottom, width);
+        processTop = top;
         const started = 1 - between(signBottom / height, TRAIL_TO, TRAIL_FROM);
         reading = started - sectionProgress(top, height);
         target += started;
@@ -385,7 +387,6 @@ export function createOrbit(
       } else if (present.length > 0) target += sectionProgress(top, height);
       present.push(i);
       if (i === 0 && page.clients && page.clientSection) {
-        updateClients(page.clients);
         target += sectionProgress(page.clientSection.getBoundingClientRect().top, height);
         present.push(CLIENTS);
       }
@@ -408,14 +409,28 @@ export function createOrbit(
     // From where the page is, not from where the particles are: a jump to text dims them at once.
     const goal = (shape + (INTENSITY.trail - shape) * reading) * scale;
     intensity = initial && intensity > 0 ? goal : follow(intensity, goal, FOLLOW, delta);
-    // Give the shared page transition its normal brightness as the orbit collapses.
-    brightness = 1 + (intensity - 1) * uniforms.uOrbit.value;
+    brightness = intensity * (1 - attract);
     uniforms.uFrom.value = leg.from;
     uniforms.uTo.value = leg.to;
     uniforms.uMix.value = leg.mix;
+    // Match orbitShape in home-orbit.glsl: the second shape is sampled only during a mix.
+    // Use the eased leg so a jump and a reversal still measure every intermediate shape.
+    const active = (id: number) => leg.from === id || (leg.mix > 0 && leg.to === id);
+    if (active(CLIENTS) && page.clients) updateClients(page.clients);
+    const process = active(PROCESS);
+    const trail = process || active(TRAIL);
+    page.anchors.forEach((anchor, i) => {
+      if (!anchor || i === SERVICES) return;
+      if (i === PROCESS && trail && signBottom !== null) {
+        updateTrail(readFrame(i, anchor), processTop, signBottom, width);
+      } else if (active(i)) readFrame(i, anchor);
+    });
     page.steps.forEach((marker, i) => {
-      const box = marker.getBoundingClientRect();
-      nodes[i]?.set(box.left + box.width / 2, box.top + box.height / 2);
+      // The trail already measured the first node. Keep the light's easing alive off screen.
+      if (process && (i > 0 || signBottom === null)) {
+        const box = marker.getBoundingClientRect();
+        nodes[i]?.set(box.left + box.width / 2, box.top + box.height / 2);
+      }
       if (marker.parentElement?.hasAttribute('aria-current'))
         uniforms.uProgress.value = follow(uniforms.uProgress.value, i, LIGHT_FOLLOW, delta);
     });
@@ -426,7 +441,8 @@ export function createOrbit(
     uniforms.uSignTo.value = sign.to;
     uniforms.uSignMix.value = sign.change;
     const last = present.indexOf(CONTACT);
-    updateButton(delta, height, last > 0 && position > last - 1 + GATHER_FROM);
+    if (active(CONTACT) || uniforms.uGather.value > 0)
+      updateButton(delta, height, last > 0 && position > last - 1 + GATHER_FROM);
     const selected = page.projects.findIndex((a) => a.hasAttribute('data-active'));
     uniforms.uProject.value += (selected - uniforms.uProject.value) * blend;
   }
@@ -438,8 +454,8 @@ export function createOrbit(
   }
   /** True while most of the vortex is the tunnel, which stands still on the screen. */
   function inFlight(): boolean {
-    const { uOrbit, uFrom, uTo, uMix } = uniforms;
-    return uOrbit.value > 0 && (uMix.value < 0.5 ? uFrom : uTo).value === FLIGHT;
+    const { uFrom, uTo, uMix } = uniforms;
+    return atHome && (uMix.value < 0.5 ? uFrom : uTo).value === FLIGHT;
   }
   return {
     uniforms,

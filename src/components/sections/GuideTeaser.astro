@@ -14,9 +14,10 @@ interface Props {
   text: string;
   button: string;
   href: string;
+  hreflang?: 'en';
 }
 
-const { titleId, eyebrow, title, text, button, href } = Astro.props;
+const { titleId, eyebrow, title, text, button, href, hreflang } = Astro.props;
 ---
 
 <aside class="guide-teaser" aria-labelledby={titleId}>
@@ -28,7 +29,7 @@ const { titleId, eyebrow, title, text, button, href } = Astro.props;
     <Text tone="muted" shield="muted" measure>
       {text}
     </Text>
-    <Button href={href} variant="secondary">
+    <Button href={href} hreflang={hreflang} variant="secondary">
       {button}
     </Button>
   </Stack>

@@ -1,6 +1,6 @@
 # P1.HOME.04: prsten s logotipima klijenata
 
-Umjesto ravne trake, 8 logotipa kruži po prstenu od čestica oko naslova. Zijad je 2026-12-28 tražio traku „u stilu novog vortexa i animacija“ i ostavio smjer agentu. Tehnika: [tech.md §7.3](../../../tech.md#73-vortex-simulacija), „Prsten klijenata“.
+Umjesto ravne trake, 8 logotipa kruži po prstenu od čestica oko naslova. Zijad je 2026-12-28 tražio traku „u stilu novog vortexa i animacija“ i ostavio smjer agentu. Tehnika: [tech.md §7.3](../../../tech.md#73-čestice), „Prsten klijenata“.
 
 - `ring-1280.webm` i `ring-375.webm`: od heroja do tunela prema projektima, snimljeno na dev serveru.
 - `ring-375.jpg`, `ring-768.jpg`, `ring-1280.jpg`, `ring-1920.jpg`: prsten u mirovanju stranice.

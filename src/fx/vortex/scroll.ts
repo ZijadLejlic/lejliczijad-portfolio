@@ -1,6 +1,6 @@
-// Scroll reaction of the vortex (P1.FX.11, tech.md §7.3). Scroll speed becomes `uScrollVel`
-// (0 at rest, towards 1 on a fast scroll), which the position pass turns into a faster swirl and a
-// faster time scale. Direction does not matter: scrolling up or down both stir the dust.
+// Scroll reaction of the particles (P1.FX.11, tech.md §7.3). Scroll speed becomes a value from 0 at
+// rest towards 1 on a fast scroll, and orbit.ts runs the time of the shapes faster with it.
+// Direction does not matter: scrolling up or down both stir the dust.
 //
 // Why it does not jerk:
 // - The scroll position is read once per frame (`window.scrollY`, no layout), not per event, so a
@@ -13,11 +13,11 @@
 //   the value does not.
 // - The first frame after a start or a pause (delta 0) and a page swap (`reset()`) only take a new
 //   baseline.
-// - Only the rate of rotation changes, never a position, so even a fast change of the value turns
-//   the particles a little faster rather than moving them.
+// - Only the rate of time changes, never a position, so even a fast change of the value turns the
+//   particles a little faster rather than moving them.
 //
 // The tracker is pure (tests feed it positions); `attachScrollReaction()` connects it to the loop,
-// the window and Astro's page swaps, and writes the simulation input.
+// the window and Astro's page swaps.
 
 import type { FrameInfo, RenderLoop } from '../core/loop';
 
@@ -36,20 +36,8 @@ export const SCROLL = {
   REST: 1e-4,
 } as const;
 
-/**
- * How much the position pass speeds up at uScrollVel = 1 (also GLSL defines through VORTEX):
- * time scale × (1 + SCROLL_SPEED_BOOST · v), swirl × (1 + SCROLL_SWIRL_BOOST · v).
- */
-export const SCROLL_SPEED_BOOST = 0.5;
-export const SCROLL_SWIRL_BOOST = 1;
-
-/** Loop order: after the FX state tween (−200), before the simulation step (−100). */
+/** Loop order: after the FX state tween (−200), before drawing (0). */
 export const SCROLL_REACTION_ORDER = -150;
-
-/** Rotation rate relative to rest for a given uScrollVel; same formula as vortex-position.glsl. */
-export function scrollRotationFactor(scrollVel: number): number {
-  return (1 + SCROLL_SPEED_BOOST * scrollVel) * (1 + SCROLL_SWIRL_BOOST * scrollVel);
-}
 
 export interface ScrollSample {
   /** Scroll position in px (`window.scrollY`). */
@@ -61,7 +49,7 @@ export interface ScrollSample {
 }
 
 export interface ScrollTracker {
-  /** Current uScrollVel in [0, 1). */
+  /** Current scroll reaction in [0, 1). */
   readonly value: number;
   /** Smoothed scroll speed in viewport heights per second, for the debug panel. */
   readonly speed: number;
@@ -124,8 +112,6 @@ export interface ScrollWindow {
 
 export interface ScrollReactionOptions {
   loop: Pick<RenderLoop, 'subscribe'>;
-  /** The simulation input to write (`simulation.inputs.uScrollVel`); kept across rebuilds. */
-  target: { value: number };
   /** Where the scroll position comes from; defaults to `window`. */
   source?: ScrollWindow;
   /** Where page swaps are announced; defaults to `document` (`astro:after-swap`). */
@@ -140,16 +126,16 @@ export interface ScrollReaction {
 /** Astro's event after the new page is in place and its scroll position set (P1.LAY.07). */
 export const PAGE_SWAP_EVENT = 'astro:after-swap';
 
-/** Updates `target` from the scroll speed once per frame until `dispose()`. */
+/** Feeds the tracker with the scroll position once per frame until `dispose()`. */
 export function attachScrollReaction(options: ScrollReactionOptions): ScrollReaction {
-  const { loop, target } = options;
+  const { loop } = options;
   const source = options.source ?? window;
   const events = options.events ?? document;
   const tracker = createScrollTracker();
 
   const unsubscribe = loop.subscribe(
     ({ delta }: FrameInfo) => {
-      target.value = tracker.update({ y: source.scrollY, viewport: source.innerHeight, delta });
+      tracker.update({ y: source.scrollY, viewport: source.innerHeight, delta });
     },
     { order: SCROLL_REACTION_ORDER },
   );
@@ -164,7 +150,6 @@ export function attachScrollReaction(options: ScrollReactionOptions): ScrollReac
       disposed = true;
       unsubscribe();
       events.removeEventListener(PAGE_SWAP_EVENT, onSwap);
-      target.value = 0;
     },
   };
 }

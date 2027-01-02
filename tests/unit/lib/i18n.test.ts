@@ -58,16 +58,18 @@ describe('pages in two languages (P5.UP.25)', () => {
   it('keeps a visitor in their language where the page exists in it', () => {
     expect(localHref('/work/avicena', 'bs')).toBe('/bs/work/avicena');
     expect(localHref('/work#videos', 'bs')).toBe('/bs/work#videos');
-    expect(localHref('/about', 'bs')).toBe('/about');
+    expect(localHref('/about', 'bs')).toBe('/bs/about');
+    expect(localHref('/faq', 'bs')).toBe('/faq');
+    expect(localHref('/estimate#type=business', 'bs')).toBe('/bs/estimate#type=business');
     expect(localHref('/work', 'en')).toBe('/work');
     expect(localHref('https://cal.com/x', 'bs')).toBe('https://cal.com/x');
     expect(localHref('#selected-work', 'bs')).toBe('#selected-work');
   });
 
   it('marks links that lead to an English page, and only those', () => {
-    expect(localLink({ label: 'O meni', href: '/about' }, 'bs')).toEqual({
-      label: 'O meni (EN)',
-      href: '/about',
+    expect(localLink({ label: 'Česta pitanja', href: '/faq' }, 'bs')).toEqual({
+      label: 'Česta pitanja (EN)',
+      href: '/faq',
       hreflang: 'en',
     });
     expect(localLink({ label: 'Radovi', href: '/work' }, 'bs')).toEqual({
@@ -84,7 +86,8 @@ describe('pages in two languages (P5.UP.25)', () => {
     expect(switchPath('/work/avicena', 'bs')).toBe('/bs/work/avicena');
     expect(switchPath('/bs/work/avicena', 'en')).toBe('/work/avicena');
     expect(switchPath('/bs', 'en')).toBe('/');
-    expect(switchPath('/about', 'bs')).toBe('/bs');
+    expect(switchPath('/about', 'bs')).toBe('/bs/about');
+    expect(switchPath('/faq', 'bs')).toBe('/bs');
   });
 
   it('picks the text of the locale', () => {
@@ -95,7 +98,7 @@ describe('pages in two languages (P5.UP.25)', () => {
 
 describe('hreflangAlternates', () => {
   it('emits only x-default for a page that is only in English', () => {
-    expect(hreflangAlternates('/about')).toEqual([{ hreflang: 'x-default', path: '/about' }]);
+    expect(hreflangAlternates('/faq')).toEqual([{ hreflang: 'x-default', path: '/faq' }]);
   });
 
   it('follows the translated pages by default, case studies included', () => {

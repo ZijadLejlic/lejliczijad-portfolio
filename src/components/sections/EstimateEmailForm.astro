@@ -17,13 +17,17 @@ import { fxShieldAttributes } from '@/lib/fx-shield';
 import { CONTACT_LIMITS } from '@/server/schemas/contact';
 
 import {
-  ESTIMATE_EMAIL_COPY as COPY,
+  ESTIMATE_EMAIL_COPY,
   ESTIMATE_EMAIL_ENDPOINT,
   ESTIMATE_EMAIL_FIELD_IDS as IDS,
   ESTIMATE_EMAIL_FORM_ID,
 } from './estimate-email-form';
 import { checkSiteKey } from './turnstile';
 
+import { inLocale, pageLocale } from '@/lib/i18n';
+import { ESTIMATE_EMAIL_COPY_BS } from '@/i18n/bs/estimate';
+const locale = pageLocale(Astro.url.pathname);
+const COPY = inLocale(locale, ESTIMATE_EMAIL_COPY, ESTIMATE_EMAIL_COPY_BS);
 const TITLE_ID = 'estimate-email-title';
 const turnstileSiteKey = checkSiteKey(PUBLIC_TURNSTILE_SITE_KEY, isProduction);
 ---
@@ -70,7 +74,7 @@ const turnstileSiteKey = checkSiteKey(PUBLIC_TURNSTILE_SITE_KEY, isProduction);
 
   <Checkbox id={IDS.consent} name="consent" required>
     {`${COPY.consentBefore} `}
-    <Link href={COPY.privacyHref} variant="inline">
+    <Link href={COPY.privacyHref} hreflang={locale === 'bs' ? 'en' : undefined} variant="inline">
       {COPY.consentLink}
     </Link>
   </Checkbox>

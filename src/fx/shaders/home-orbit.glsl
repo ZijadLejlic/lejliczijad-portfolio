@@ -11,7 +11,7 @@
 // The pages other than Home draw one shape with the same pass (page-shapes.glsl, P5.UP.15). That is a
 // second program with PAGE_SHAPE defined, so each of the two compiles without the other's code.
 //
-// Uniforms: uOrbit (1 = Orbit, 0 = the simulation, for a route transition), uOrbitTime,
+// Uniforms: uOrbitTime,
 //           uOrbitSize (viewport, CSS px), uOrbitMouse (px, z = strength), uOrbitGain (brightness
 //           for tiers with fewer particles), uFrames (centre and size of each section's anchor,
 //           CSS px), uFrom, uTo, uMix (the two sections on screen and the way between them),
@@ -22,11 +22,10 @@
 //           the tunnel of the flight), uClients (centre and radii of the ring of client logos,
 //           CSS px), uClientWay (angle of the first logo, number of logos, half width of one),
 //           uTrail (x of the trail's lane, y where it starts, heights of its first and last bend,
-//           CSS px). The project pictures (P1.FX.25, src/fx/pictures): uPictures (1 = drawn on the canvas), uPictureA, uPictureB, uPictureChange, uPictureShown (see
-//           project-picture.frag.glsl), uPicturePanel (plane px → page px), uPictureSize (px).
+//           CSS px). The project pictures (P1.FX.25, src/fx/pictures): uPictures (1 = panel ring), uPictureA, uPictureB, uPictureChange (wipe),
+//           uPictureShown (edge progress), uPicturePanel (plane px → page px), uPictureSize (px).
 //           With PAGE_SHAPE: uFrom is the shape's index in PAGE_SHAPES (src/fx/shapes/anchor.ts),
 //           uScatter how much of it is dust, uCalm 1 on the low tier (hardly any movement).
-uniform float uOrbit;
 uniform float uOrbitTime;
 uniform vec2 uOrbitSize;
 uniform vec3 uOrbitMouse;
@@ -72,7 +71,7 @@ const float LANE_DELAY = 0.3;
 const float GRAIN_DELAY = 0.1;
 // Most a particle may grow on its way past the viewer (only the flight comes that close).
 const float NEAREST = 5.0;
-// Share of the particles that build the project picture; the others stay in the ring around it.
+// Share of the particles reserved for the picture edges; the others stay in the ring around it.
 const float PICTURE_SHARE = 0.5;
 // The points are a few px wide, so they read a smaller copy of the picture (its third mip level).
 const float PICTURE_LOD = 2.0;
@@ -206,32 +205,28 @@ Grain flightTunnel(vec4 a, vec4 b) {
   return g;
 }
 
-// One point of the project picture (P1.FX.25). A front from left to right (the same one as in
-// project-picture.frag.glsl) lifts the points off the old picture, lets them swirl and sets them down
-// in the colours of the next one. Where the sharp picture stands, its points are dark.
+// Keep the original picture colours and left-to-right motion, but form only the perimeter.
+// Sample the same wipe as project-picture.frag.glsl and drift outwards, away from the copy.
 Grain pictureGrain(vec4 a, vec4 b) {
   vec2 uv = a.xy;
-  float front = 0.62 * uv.x + 0.38 * b.z;
-  float e = smoothstep(0.0, 1.0, clamp((uPictureChange - 0.5 * front) / 0.5, 0.0, 1.0));
-  float burst = sin(0.5 * TURN * e);
-  float unit = uPictureSize.x / 608.0;
-  vec3 q = vec3((uv - 0.5) * uPictureSize, 3.0);
-  q.xy = orbitTurn(burst * (0.35 + 0.75 * b.w)) * q.xy * (1.0 + 0.22 * burst * a.w);
-  q.z += burst * unit * (40.0 + 330.0 * a.z * a.z +
-    70.0 * sin((q.x * 0.016 + q.y * 0.012) / unit + 2.0 * uOrbitTime));
-  q.xy += 30.0 * unit * burst * vec2(sin(q.y * 0.022 / unit + 2.0 * uOrbitTime),
-    cos(q.x * 0.018 / unit + uOrbitTime));
-  float covered = smoothstep(0.05, 0.2, 1.1 * uPictureShown - 0.9 * front) *
-    (1.0 - smoothstep(0.0, 0.25, burst));
-  vec3 color = mix(textureLod(uPictureA, uv, PICTURE_LOD).rgb,
-    textureLod(uPictureB, uv, PICTURE_LOD).rgb, step(0.5, e));
+  vec2 edge = min(uv, 1.0 - uv);
+  float rimWeight = 1.0 - smoothstep(0.0, 0.055, min(edge.x, edge.y));
+  float next = smoothstep(uv.x - 0.08, uv.x + 0.08, 1.16 * uPictureChange - 0.08);
+  float burst = max(1.0 - uPictureShown, 4.0 * next * (1.0 - next));
+  vec2 offset = (uv - 0.5) * uPictureSize;
+  vec3 q = vec3(offset * (1.0 + burst * (0.04 + 0.16 * a.z)), 3.0);
   Grain g;
   g.pos = (uPicturePanel * vec4(q, 1.0)).xyz;
   g.white = 1.0;
   g.blue = step(0.6, b.w);
-  g.alpha = 1.6 * (1.0 - covered);
-  g.size = (2.5 - 0.35 * burst) * sqrt(uPictureSize.x * uPictureSize.y / 231000.0);
-  g.tint = vec4(color, 1.0) * (1.0 - 0.55 * burst);
+  g.alpha = rimWeight * burst;
+  g.size = 2.5 * sqrt(uPictureSize.x * uPictureSize.y / 231000.0);
+  g.tint = vec4(0.0);
+  if (g.alpha > 0.0) {
+    vec3 color = mix(textureLod(uPictureA, uv, PICTURE_LOD).rgb,
+      textureLod(uPictureB, uv, PICTURE_LOD).rgb, next);
+    g.tint = vec4(color, 1.0);
+  }
   return g;
 }
 
@@ -642,7 +637,7 @@ float atSection(int section) {
 Grain pageShape(int shape, vec4 a, vec4 b);
 void scatterGrain(inout Grain g, vec4 a, vec4 b);
 
-void applyOrbit(vec2 id, float life, float pixelRatio, inout float white, inout float accent, inout float alpha) {
+void applyOrbit(vec2 id, float life, float pixelRatio, out float white, out float accent, out float alpha) {
   vec4 a = orbitHash(id + 3.7);
   vec4 b = orbitHash(id.yx + 71.9);
 #ifdef PAGE_SHAPE
@@ -708,11 +703,20 @@ void applyOrbit(vec2 id, float life, float pixelRatio, inout float white, inout 
   float glow = g.alpha * energy * (1.0 + 1.6 * min(blur, 1.0)) * shade;
   glow *= smoothstep(0.06, 0.25, range) * (1.0 + push);
 
-  gl_Position = mix(gl_Position, clip, uOrbit);
-  gl_PointSize = mix(gl_PointSize, max(size * pixelRatio, 1.0), uOrbit);
-  white = mix(white, g.white, uOrbit);
-  accent = mix(accent, g.blue, uOrbit);
-  alpha = mix(alpha, life * glow * uOrbitGain, uOrbit);
-  vSoft = clamp(blur, 0.0, 1.0) * uOrbit;
-  vTint = g.tint * uOrbit;
+  gl_Position = clip;
+  gl_PointSize = max(size * pixelRatio, 1.0);
+  white = g.white;
+  accent = g.blue;
+  alpha = life * glow * uOrbitGain;
+#ifndef PAGE_SHAPE
+  // During a jump the tunnel can still be in front of the panel. Protect the centre even
+  // from those nearer particles, using the final position after the pointer displacement.
+  if (uPictures > 0.5) {
+    vec2 screen = 0.5 * uOrbitSize * gl_Position.xy / max(gl_Position.w, 0.001);
+    vec2 distanceToCenter = abs(screen - uPicturePanel[3].xy) / uPictureSize;
+    alpha *= smoothstep(0.39, 0.49, max(distanceToCenter.x, distanceToCenter.y));
+  }
+#endif
+  vSoft = clamp(blur, 0.0, 1.0);
+  vTint = g.tint;
 }

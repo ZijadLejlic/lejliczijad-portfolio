@@ -5,6 +5,8 @@
 - **Task:** P5.UP.25
 - **Odobrio:** Zijad (2026-12-31, u chatu, zajedno s tekstovima)
 
+> Opseg objavljenih BS stranica proširen je odlukom [ADR-036](036-bosnian-conversion-pages.md). Ostala pravila ostaju na snazi.
+
 ## Kontekst
 Sajt je od početka bio samo na engleskom (odluka 2026-11-23), a struktura spremna za `/bs/` (P1.SEO.07). Dosadašnji klijenti su iz Bosne i Hercegovine, a njihove izjave su na bosanskom.
 

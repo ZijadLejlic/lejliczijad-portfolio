@@ -54,21 +54,15 @@ describe('createPointerInput', () => {
   it('starts absent', () => {
     const { input } = setup();
     expect(input.present).toBe(false);
-    expect(input.takeTravel()).toBe(0);
   });
 
-  it('tracks a mouse in NDC and sums the distance it travels', () => {
+  it('tracks a mouse in NDC', () => {
     const { input, fire } = setup();
     fire('pointermove', mouse(500, 250));
     expect(input.present).toBe(true);
     expect([input.ndcX, input.ndcY]).toEqual([0, 0]);
-    // The first move only places the pointer; it is not travel.
-    expect(input.takeTravel()).toBe(0);
-
-    fire('pointermove', mouse(530, 290));
-    fire('pointermove', mouse(530, 300));
-    expect(input.takeTravel()).toBe(60);
-    expect(input.takeTravel()).toBe(0);
+    fire('pointermove', mouse(1000, 500));
+    expect([input.ndcX, input.ndcY]).toEqual([1, -1]);
   });
 
   it('accepts a pen, ignores touch and treats a touch as the mouse leaving', () => {
@@ -95,14 +89,6 @@ describe('createPointerInput', () => {
     fire('pointermove', mouse(100, 100));
     fire('blur');
     expect(input.present).toBe(false);
-  });
-
-  it('does not count the jump back in after leaving as travel', () => {
-    const { input, fire } = setup();
-    fire('pointermove', mouse(0, 0));
-    fire('pointerout', { relatedTarget: null });
-    fire('pointermove', mouse(900, 400));
-    expect(input.takeTravel()).toBe(0);
   });
 
   it('removes every listener on dispose', () => {

@@ -17,12 +17,13 @@ interface Props {
   headingLevel: 2 | 3;
   /** First card above the fold: its cover is the LCP, so it loads eagerly. */
   priority?: boolean;
+  englishFallback?: boolean;
 }
 
-const { post, headingLevel, priority = false } = Astro.props;
+const { post, headingLevel, priority = false, englishFallback = false } = Astro.props;
 ---
 
-<article class="post-card" data-cursor="view">
+<article class="post-card" data-cursor="view" lang={englishFallback ? 'en' : undefined}>
   <Picture
     class="post-card__cover"
     src={post.cover}
@@ -37,8 +38,14 @@ const { post, headingLevel, priority = false } = Astro.props;
       <span>{readingTimeLabel(post.minutes)}</span>
     </Text>
     <Heading level={headingLevel} size="h3" shield={false}>
-      <a class="post-card__link" href={postPath(post.slug)} data-astro-prefetch="hover">
+      <a
+        class="post-card__link"
+        href={postPath(post.slug)}
+        hreflang={englishFallback ? 'en' : undefined}
+        data-astro-prefetch="hover"
+      >
         {post.title}
+        {englishFallback && ' (EN)'}
       </a>
     </Heading>
     <Text tone="muted" shield={false}>
