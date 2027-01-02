@@ -88,6 +88,11 @@ export function filterUrl(filter: WorkFilter, current: URL | string): string {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
+/** Only the filter as a query string, for the same page in another language; `''` for "all". */
+export function filterSearch(filter: WorkFilter): string {
+  return filter === 'all' ? '' : `?${WORK_FILTER_PARAM}=${filter}`;
+}
+
 /**
  * A project's primary type still describes the case study. Web categories also reflect the
  * services delivered; attached videos have their own cards in the Videos section.

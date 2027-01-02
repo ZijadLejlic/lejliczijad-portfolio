@@ -930,7 +930,7 @@ Svaka stranica usluge:
 
 - [~] **P6.REF.37** Analytics & conversion tracking · Ko: A+Z · Zavisi: P5.UP.21, P2.EST.11, P2.WORK.07 · Gotovo kad: događaji i konverzijski koraci odvojeni i bez dupliranja; EN/BS, client-side navigacija i nedostajući video/CV signali provjereni. · Sol High · (agent: Codex, 2027-01-02) · **Bilješka:** Zijad odobrio djelimičnu implementaciju prije video/CTA integracija (opcija A); About/video testimonijali i CV ostaju content-pending. Lokalno dopunjena analitika, nije još potvrđena u Umamiju. [Handoff](docs/handoff/p6-ref-37.md).
 
-- [~] **P6.REF.38** Final independent audit · Ko: A · (agent: Codex, 2027-01-02) · [Izvještaj](docs/handoff/p6-ref-38.md) pripremljen bez izmjena aplikacije. Statičke provjere i izolovani unit testovi završeni. Otvorene su provjere Workera, browsera, pristupačnosti, Lighthousea, GPU-a i CI-a. Popravke idu u zasebne taskove.
+- [~] **P6.REF.38** Final independent audit · Ko: A · (agent: Codex, 2027-01-02) · [Izvještaj](docs/handoff/p6-ref-38.md) pripremljen bez izmjena aplikacije. Statičke provjere i izolovani unit testovi završeni. Otvorene su provjere Workera, browsera, pristupačnosti, Lighthousea, GPU-a i CI-a. Popravke idu u zasebne taskove. · **Bilješka (claude, 2027-01-02):** A1 (potvrda uz pogrešnu procjenu) i A2 (promjena jezika briše odabire) popravljeni uz testove; A3 djelimično: po jedna BS stranica svakog predloška dodana u axe i overflow. A5–A8 ostaju otvoreni.
 
 ---
 

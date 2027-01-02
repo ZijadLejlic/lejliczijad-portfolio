@@ -25,6 +25,10 @@ const PAGES = [
   { name: 'services in Bosnian', path: '/bs/services' },
   { name: 'work in Bosnian', path: '/bs/work' },
   { name: 'avicena in Bosnian', path: '/bs/work/avicena' },
+  { name: 'about in Bosnian', path: '/bs/about' },
+  { name: 'process in Bosnian', path: '/bs/process' },
+  { name: 'estimate in Bosnian', path: '/bs/estimate' },
+  { name: 'web app service in Bosnian', path: '/bs/services/web-app-development' },
   { name: '404', path: '/this-page-does-not-exist' },
 ] as const;
 

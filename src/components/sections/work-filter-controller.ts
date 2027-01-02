@@ -9,6 +9,7 @@
 // Chromium. Replacing the entry keeps the filter in the URL, so Back from a case study (or any page)
 // returns to /work with the same filter, and the router's history state (index, scroll) is kept.
 
+import { keepStateOnLanguageSwitch } from '@/components/layout/language-switch';
 import { pauseVideoPlayers } from '@/components/media/video-player-controller';
 import { documentLocale } from '@/lib/i18n';
 import { onPage } from '@/lib/lifecycle';
@@ -22,6 +23,7 @@ import {
   WORK_ITEM_HIDDEN_ATTR,
   WORK_TYPES,
   WORK_VIDEO_COUNT_ATTR,
+  filterSearch,
   filterUrl,
   matchesFilter,
   parseFilter,
@@ -130,11 +132,13 @@ function setupPage(): (() => void) | undefined {
   bar.setAttribute(WORK_FILTER_READY_ATTR, '');
 
   bar.addEventListener('click', onClick);
+  const stopKeepingState = keepStateOnLanguageSwitch(() => filterSearch(current));
 
   return () => {
     disposed = true;
     finishFlip?.();
     bar.removeEventListener('click', onClick);
+    stopKeepingState();
   };
 }
 

@@ -9,6 +9,7 @@
 import { navigate } from 'astro:transitions/client';
 
 import { setFieldError, setGroupError } from '@/components/forms/form-dom';
+import { keepStateOnLanguageSwitch } from '@/components/layout/language-switch';
 import { FEATURES, PROJECT_TYPES, type EstimateInput } from '@/data/pricing';
 import { documentLocale, inLocale } from '@/lib/i18n';
 import { ESTIMATE_COPY_BS } from '@/i18n/bs/estimate';
@@ -314,6 +315,7 @@ function setupPage(): (() => void) | undefined {
   back?.addEventListener('click', onBack);
   retry?.addEventListener('click', onRetry);
   window.addEventListener('hashchange', onHashChange);
+  const stopKeepingState = keepStateOnLanguageSwitch(() => estimateHash(state));
 
   render();
   renderCounts();
@@ -323,6 +325,7 @@ function setupPage(): (() => void) | undefined {
     inFlight?.abort();
     email?.dispose();
     window.removeEventListener('hashchange', onHashChange);
+    stopKeepingState();
   };
 }
 

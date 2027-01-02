@@ -82,6 +82,35 @@ test.describe('Language switch', () => {
     );
   });
 
+  test('keeps the answers of the calculator, both ways and on Back', async ({ page }) => {
+    await page.setViewportSize(DESKTOP);
+    const answers = '#type=web-app&roles=3&step=features';
+    await page.goto(`/estimate${answers}`);
+    const header = page.getByRole('banner');
+
+    await header.getByRole('link', { name: 'BS, Bosanski' }).click();
+    await expect(page).toHaveURL(`/bs/estimate${answers}`);
+    await expect(page.locator('[data-estimate-step="features"]')).toBeVisible();
+
+    await header.getByRole('link', { name: 'EN, English' }).click();
+    await expect(page).toHaveURL(`/estimate${answers}`);
+    await expect(page.locator('[data-estimate-step="features"]')).toBeVisible();
+
+    await page.goBack();
+    await expect(page).toHaveURL(`/bs/estimate${answers}`);
+    await expect(page.locator('[data-estimate-step="features"]')).toBeVisible();
+  });
+
+  test('keeps the project filter, and nothing else from the address', async ({ page }) => {
+    await page.goto('/work?type=video&utm_source=test');
+    await page.getByRole('contentinfo').getByRole('link', { name: 'Bosanski' }).click();
+    await expect(page).toHaveURL('/bs/work?type=video');
+    await expect(page.getByRole('button', { name: 'Videi' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
   test('a page that is only in English leads to the Bosnian home page', async ({ page }) => {
     await page.goto('/faq');
     await expect(

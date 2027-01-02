@@ -34,6 +34,11 @@ export interface EstimateEmail {
   dispose(): void;
 }
 
+/** The same answers, also when the calculator made a new object for them. */
+function sameEstimate(a: EstimateInput | null, b: EstimateInput | null): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
 export function attachEstimateEmail(calculator: HTMLFormElement): EstimateEmail | null {
   const toggle = calculator.querySelector<HTMLButtonElement>('[data-estimate-email-toggle]');
   const found = calculator.ownerDocument.getElementById(ESTIMATE_EMAIL_FORM_ID);
@@ -55,6 +60,10 @@ export function attachEstimateEmail(calculator: HTMLFormElement): EstimateEmail 
   const startedAt = performance.now();
   const abort = new AbortController();
   let answers: EstimateInput | null = null;
+  /** The last estimate that was on the page; stays while the visitor is on an earlier step. */
+  let shown: EstimateInput | null = null;
+  /** The estimate being sent, or `null`. */
+  let sentFor: EstimateInput | null = null;
   let open = false;
   let attempted = false;
   let sending = false;
@@ -122,6 +131,8 @@ export function attachEstimateEmail(calculator: HTMLFormElement): EstimateEmail 
     }
 
     sending = true;
+    const requested = answers;
+    sentFor = requested;
     setBusy(form, button, true, COPY.sending);
     setStatus(status, 'sending', COPY.sendingStatus);
     let outcome: SendOutcome;
@@ -139,12 +150,17 @@ export function attachEstimateEmail(calculator: HTMLFormElement): EstimateEmail 
     }
     if (abort.signal.aborted) return;
     sending = false;
+    sentFor = null;
     setBusy(form, button, false, COPY.sending);
     // A 422 is answered before the token is spent (tech.md §9.1, step 9).
     if (outcome.kind !== 'invalid') turnstile?.reset();
 
+    if (outcome.kind === 'success') track('estimate_email_sent');
+    // The answer is about the estimate that was sent. With another one on the page by now, saying
+    // "on its way" (or an error) would be about the wrong estimate (P6.REF.38, A1).
+    if (!sameEstimate(shown, requested)) return;
+
     if (outcome.kind === 'success') {
-      track('estimate_email_sent');
       form.reset();
       attempted = false;
       for (const field of FIELDS) setFieldError(form, template, control(field), undefined);
@@ -186,8 +202,11 @@ export function attachEstimateEmail(calculator: HTMLFormElement): EstimateEmail 
   return {
     update: (next) => {
       // Coming back to the result starts clean: "on its way" was about the estimate sent before.
-      if (next !== null && next !== answers && !sending) setStatus(status, 'idle');
+      // While one is being sent, only another estimate clears its "sending" line.
+      const stillSending = sending && sameEstimate(next, sentFor);
+      if (next !== null && next !== answers && !stillSending) setStatus(status, 'idle');
       answers = next;
+      if (next !== null) shown = next;
       render();
     },
     dispose: () => {
