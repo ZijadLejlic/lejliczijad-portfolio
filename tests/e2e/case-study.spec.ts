@@ -283,9 +283,16 @@ test.describe('larger screenshots', () => {
     await page.goto('/work/avicena');
     const links = page.locator('a[data-lightbox-width]');
     const opener = links.first();
-    await opener.scrollIntoViewIfNeeded();
-    const originalScroll = await page.evaluate(() => window.scrollY);
+    // Read at the click itself: Playwright may scroll the page while it retries the click.
+    const scrollAtClick = page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          const options = { capture: true, once: true };
+          document.addEventListener('click', () => resolve(window.scrollY), options);
+        }),
+    );
     await opener.click();
+    const originalScroll = await scrollAtClick;
     const dialog = page.getByRole('dialog', { name: 'Larger image' });
     const view = dialog.locator('[data-lightbox-view]');
     const image = dialog.getByRole('img');
@@ -331,7 +338,7 @@ test.describe('larger screenshots', () => {
     await expect(dialog).toBeHidden();
     await expect(opener).toBeFocused();
     await expect
-      .poll(() => page.evaluate(() => Math.abs(window.scrollY - originalScroll)))
+      .poll(() => page.evaluate((top) => Math.abs(window.scrollY - top), originalScroll))
       .toBeLessThan(3);
     await expect(page.locator('html')).not.toHaveAttribute('data-scroll-lock');
   });
