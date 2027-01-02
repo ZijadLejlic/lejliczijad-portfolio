@@ -196,7 +196,7 @@ Hero → dugme "Meet me" → modal s intro videom (60–90 s) → CTA u modalu "
 - Intro video se otvara u modalu (fokus trap, `Esc`, vraćanje fokusa). Titlovi su uvijek uključeni; transkript je na About stranici.
 
 ### 6.10 Analitika događaja
-Prate se događaji: `cta_book_call_click`, `project_open` (slug), `testimonial_view` (page), `cal_booking_opened` (call), `contact_submit_success`, `estimate_started`, `estimate_step` (step), `estimate_completed`, `estimate_email_sent`, `lead_magnet_submit`, `resume_download`, `video_play` (id), `outbound_live_project` (slug), `meet_me_open`.
+Prate se događaji: `cta_book_call_click`, `project_open` (slug), `testimonial_view` (page), `cal_booking_opened` (call), `contact_submit_success`, `estimate_started`, `estimate_step` (step), `estimate_completed`, `estimate_contact_click`, `estimate_email_sent`, `lead_magnet_submit`, `resume_download`, `video_play` (id), `video_completed` (id), `profile_link_click` (platform: github, linkedin), `outbound_live_project` (slug), `meet_me_open`.
 
 ---
 
@@ -918,6 +918,20 @@ Svaka stranica usluge:
 
 - [x] **P6.REF.28** Ukloni simulaciju vortexa · Ko: A · Zavisi: P6.REF.27 · Gotovo kad: životni vijek čestice se računa u shaderu, a simulacija, njeni shaderi, polje miša, dev stranice i testovi koji služe samo njoj su obrisani; Home, oblici i 404 izgledaju isto prije i poslije. · Težina: teška · Opus 5.6, high · (agent: claude, 2027-01-01) · **Bilješka:** 14 mjesta (Home po sekcijama, oblici, case study, 404) snimljeno prije i poslije na pravom GPU-u (Chromium) na 375 i 1280 px: isti izgled, prosječna svjetlina unutar 2,5 %. Memorija ravna kroz 50 navigacija (P1.FX.21, mirovanje skraćeno na 1 min). `/_dev/shield` sada mjeri kontrast na čisto bijeloj podlozi. Usput popravljeno: na `/contact` na telefonu canvas nije bio vezan za stranicu. Uslov za float teksture je namjerno ostao. [ADR-031](docs/adr/031-page-shapes.md) dopunjen. Nije provjereno: Firefox, WebKit i pravi telefon (e2e ide u CI).
 
+- [~] **P6.REF.29** Services visual refinement · Ko: A · Zavisi: P5.UP.07, P5.UP.25, P5.UP.27 · Gotovo kad: dvije glavne usluge jasno se razlikuju, primjeri ne ponavljaju slike s Homea, početne cijene ostaju prema ADR-033, hover/fokus, mobilni raspored, particle simbol i EN/BS fallbackovi provjereni. · Sol High · (agent: Codex, 2027-01-02) · **Bilješka:** implementirano lokalno; provjere u browseru, build, unit testovi i commit blokirani okruženjem. [Handoff](docs/handoff/p6-ref-29.md).
+
+- [~] **P6.REF.30** Case study gallery improvement · Ko: A · Zavisi: P4.REF.12, P5.UP.11, P5.UP.25 · Gotovo kad: cijela slika, zoom/pinch, swipe, prethodna/sljedeća, indikator, lazy loading, Escape, tastatura, scroll lock i vraćanje fokusa i pozicije provjereni na telefonu, tabletu i desktopu. · Sol High · (agent: Codex, 2027-01-02) · **Bilješka:** implementirano lokalno; ciljane statičke provjere i geometrija prolaze, browser/build/unit/commit blokirani okruženjem. [Handoff](docs/handoff/p6-ref-30.md).
+
+- [~] **P6.REF.32** Particle face storytelling · Ko: A · Zavisi: P2.PAGES.09, P6.REF.24, P5.UP.25 · Gotovo kad: diskretan link i tooltip vode na postojeći Lab eksperiment, About povezuje tehnologije s eksperimentom, hover, touch, tastatura i EN/BS fallback provjereni bez ometanja glavnih CTA. · Sol Medium · (agent: Codex, 2027-01-02) · **Bilješka:** lokalno implementirano; ciljane statičke provjere prolaze; browser, build i commit blokirani okruženjem. [Handoff](docs/handoff/p6-ref-32.md).
+
+- [~] **P6.REF.33** Personal branding & recruiter experience · Ko: A+Z · Zavisi: P4.REF.16, P4.REF.11, P5.UP.25 · Gotovo kad: uloge, iskustvo, GitHub, LinkedIn, stack i tehničke odluke su lako dostupni; CV tek kad je odobren javni dokument (P0.CNT.16, P2.PAGES.03–05). · Sol Medium · (agent: Codex, 2027-01-02) · **Bilješka:** lokalno implementirano, javni CV content-pending. 40 ciljanih unit testova u izolovanoj Node konfiguraciji i statičke provjere prolaze; build, E2E i commit blokirani okruženjem. [Handoff](docs/handoff/p6-ref-33.md).
+
+- [~] **P6.REF.36** SEO expansion & localization · Ko: A+Z · Zavisi: P5.UP.25, P2.SRV.02, P2.EST.08, P1.ABOUT.02, P2.PAGES.01 · Gotovo kad: Estimate, About, Process i pet postojećih detaljnih usluga dostupni na BS, sa lokalizovanim konverzijskim putem i provjerenim SEO-om. · Sol High · (agent: Codex, 2027-01-02) · Opcija B odobrena u chatu (ADR-036). Lokalno implementirano; ciljani testovi prolaze, build/E2E/commit blokirani okruženjem. [Handoff](docs/handoff/p6-ref-36.md).
+
+- [~] **P6.REF.37** Analytics & conversion tracking · Ko: A+Z · Zavisi: P5.UP.21, P2.EST.11, P2.WORK.07 · Gotovo kad: događaji i konverzijski koraci odvojeni i bez dupliranja; EN/BS, client-side navigacija i nedostajući video/CV signali provjereni. · Sol High · (agent: Codex, 2027-01-02) · **Bilješka:** Zijad odobrio djelimičnu implementaciju prije video/CTA integracija (opcija A); About/video testimonijali i CV ostaju content-pending. Lokalno dopunjena analitika, nije još potvrđena u Umamiju. [Handoff](docs/handoff/p6-ref-37.md).
+
+- [~] **P6.REF.38** Final independent audit · Ko: A · (agent: Codex, 2027-01-02) · [Izvještaj](docs/handoff/p6-ref-38.md) pripremljen bez izmjena aplikacije. Statičke provjere i izolovani unit testovi završeni. Otvorene su provjere Workera, browsera, pristupačnosti, Lighthousea, GPU-a i CI-a. Popravke idu u zasebne taskove.
+
 ---
 
 ## 11. Rizici
@@ -1013,5 +1027,6 @@ Riješiti prije taska koji je naveden.
 | 2026-12-31 | Home od prvog prikaza ima mirni portret, koji se pretopi u živu glavu; zato na Home nema intra glave, a bez WebGL-a stoji portret umjesto vortexa ([ADR-032](docs/adr/032-hero-still-portrait.md)) | Provođenje plana od 2026-12-30 (P5.UP.18) |
 | 2026-12-31 | Niže javne početne cijene: web aplikacije od €3,000 (bilo €6,000), poslovne web stranice od €1,250 (bilo €2,000), održavanje od €100 mjesečno ([ADR-033](docs/adr/033-lower-starting-prices.md)) | Zijad želi nekoliko manjih projekata uz posao; ulazna cijena aplikacije je bila visoka za prve klijente (P5.UP.27) |
 | 2026-12-31 | Početna, Work sa svim case studies, Services i Contact postoje i na bosanskom pod `/bs`; ostalo je samo na engleskom, bez automatskog preusmjeravanja ([ADR-034](docs/adr/034-bosnian-version.md)). Mijenja odluku "Samo EN" od 2026-11-23 | Provođenje plana od 2026-12-30 (P5.UP.25) |
+| 2027-01-02 | Opcija B: BS verzija uključuje Estimate, About, Process i pet postojećih detaljnih usluga (ADR-036); engleski ostaje izvor. | Ključni konverzijski put u oba jezika. |
 | 2027-01-01 | Work filter pripada svim isporučenim web kategorijama (P6.REF.21, [ADR-035](docs/adr/035-work-multi-category.md)); zamjenjuje pravilo primarnog tipa iz P4.REF.06 | Zijad odobrio rad na Tasku 21 u chatu; All bez duplikata, videi zasebno |
 | 2027-01-01 | Stari vortex se ne vidi ni u prelazu između stranica (P6.REF.27, dopuna [ADR-031](docs/adr/031-page-shapes.md)); zatim se uklanja i simulacija (P6.REF.28) | Zijad ga je vidio kao bag i odobrio uklanjanje u dva koraka |
