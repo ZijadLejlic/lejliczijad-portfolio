@@ -51,7 +51,7 @@ export function servicesIndexMeta(locale: SiteLocale): PageMeta {
 }
 
 // What each service includes on the overview; Home only introduces the offer. The project shown
-// with a main service comes from HOME_SERVICES, so both pages show the same one.
+// with a main service comes from HOME_SERVICES; the overview uses a different published example.
 export const SERVICE_OVERVIEWS: Record<ServiceSlug, string> = {
   'web-app-development':
     'I build internal business systems and customer-facing apps with user accounts, shared records and PDF exports.',

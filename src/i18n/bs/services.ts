@@ -20,6 +20,7 @@ export interface ServiceTextBs {
   description: string;
   /** Names the project behind the "Primjer:" link. */
   example?: string;
+  overviewExample?: string;
 }
 
 export const SERVICE_TEXTS_BS: Readonly<Record<ServiceSlug, ServiceTextBs>> = {
@@ -27,11 +28,13 @@ export const SERVICE_TEXTS_BS: Readonly<Record<ServiceSlug, ServiceTextBs>> = {
     name: 'Izrada web aplikacija',
     description: 'Narudžbe, zalihe, fakture i termini na jednom mjestu.',
     example: 'sistem za polikliniku Avicena',
+    overviewExample: 'sistem za fakture firme Limont',
   },
   'website-development': {
     name: 'Izrada web stranica',
     description: 'Pokažite svoje proizvode i usluge i dajte kupcima način da vam se jave.',
     example: 'web stranica firme Promax Home',
+    overviewExample: 'web stranica Avicena Aligner',
   },
   'promo-videos': {
     name: 'Promo videi',

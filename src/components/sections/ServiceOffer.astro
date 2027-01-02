@@ -10,6 +10,7 @@ import Icon from '@/components/ui/Icon.astro';
 import Link from '@/components/ui/Link.astro';
 import Stack from '@/components/ui/Stack.astro';
 import Text from '@/components/ui/Text.astro';
+import clinicLabBoard from '@/content/projects/avicena/images/lab-board.webp';
 import { caseStudyPath } from '@/layouts/case-study';
 import { SERVICES_COPY_BS } from '@/i18n/bs/services';
 import { inLocale, localLink, pageLocale } from '@/lib/i18n';
@@ -46,10 +47,24 @@ const linkTo = (label: string, href: string) => localLink({ label, href }, local
 const overview = variant === 'overview';
 const main = entries
   .filter(({ service }) => service.tier === 'main')
-  .map((entry) => ({
-    ...entry,
-    project: projects.find((project) => project.slug === entry.service.example?.slug),
-  }));
+  .map((entry) => {
+    const example = overview ? entry.service.overviewExample : entry.service.example;
+    const project = projects.find((project) => project.slug === example?.slug);
+    // Home already shows the clinic's cover in Selected Work. This published demo screen
+    // illustrates a different workflow without repeating the same image.
+    const clinicExample = !overview && project?.slug === 'avicena';
+    const preview = project && {
+      src: clinicExample ? clinicLabBoard : project.cover,
+      alt: clinicExample
+        ? inLocale(
+            locale,
+            'Avicena lab board with demo orders, due dates and urgent order alerts.',
+            'Laboratorijska tabla poliklinike Avicena s demo nalozima, rokovima i upozorenjima.',
+          )
+        : project.coverAlt,
+    };
+    return { ...entry, example, project, preview };
+  });
 const additional = entries
   .filter(({ service }) => service.tier === 'additional')
   .map(({ service, description, href }) => ({
@@ -62,21 +77,13 @@ const draw = { [DRAW_ICON_ATTRIBUTE]: '' };
 
 <div class="offer" data-services>
   <ul class="main" {...revealAttributes('stagger')}>
-    {main.map(({ service, description, href, estimateHref, project }) => (
+    {main.map(({ service, description, href, estimateHref, example, project, preview }) => (
       <li
         class="card"
         id={overview ? service.slug : undefined}
         data-service={service.slug}
         data-service-tier="main"
       >
-        {project && (
-          <Picture
-            src={project.cover}
-            alt={project.coverAlt}
-            sizes="(min-width: 48em) 45vw, 92vw"
-            class="card__shot"
-          />
-        )}
         <div class="card__body">
           <Heading level={overview ? 2 : 3} size="h3" shield={false}>
             <Icon name={service.icon} size="lg" class="service-icon" {...draw} />
@@ -90,10 +97,22 @@ const draw = { [DRAW_ICON_ATTRIBUTE]: '' };
               {fromPriceLabel(service.fromPrice, locale)}
             </Text>
           )}
+        </div>
+        {preview && (
+          <div class="card__media">
+            <Picture
+              src={preview.src}
+              alt={preview.alt}
+              sizes="(min-width: 90em) 40rem, (min-width: 48em) 45vw, 92vw"
+              class="card__shot"
+            />
+          </div>
+        )}
+        <div class="card__links">
           <Stack gap={2} align="start">
-            {project && service.example && (
+            {project && example && (
               <Link href={caseStudyPath(project.slug, locale)} variant="inline" shield={false}>
-                {`${copy.exampleLabel} ${service.example.label}`}
+                {`${copy.exampleLabel} ${example.label}`}
               </Link>
             )}
             {[
@@ -167,7 +186,7 @@ const draw = { [DRAW_ICON_ATTRIBUTE]: '' };
 <style>
   .offer {
     display: grid;
-    gap: var(--space-7);
+    gap: var(--space-6);
   }
 
   .main,
@@ -191,22 +210,35 @@ const draw = { [DRAW_ICON_ATTRIBUTE]: '' };
     flex-direction: column;
     overflow: hidden;
     background-color: var(--color-surface-1);
-    border: var(--border-width) solid var(--color-accent);
+    border: var(--border-width) solid var(--color-border-strong);
     border-radius: var(--radius-lg);
   }
 
-  .card :global(.card__shot img) {
+  .card:is(:hover, :focus-within, [data-active]) {
+    border-color: var(--color-accent);
+  }
+
+  .card__media {
+    margin-inline: var(--space-5);
+    overflow: hidden;
+    background-color: var(--color-bg);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+  }
+
+  .card__media :global(img) {
+    display: block;
     inline-size: 100%;
     block-size: auto;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
+    aspect-ratio: 16 / 10;
+    object-fit: contain;
   }
 
   .card__body {
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: var(--space-4);
+    gap: var(--space-3);
     align-items: flex-start;
     padding: var(--space-5);
   }
@@ -216,7 +248,17 @@ const draw = { [DRAW_ICON_ATTRIBUTE]: '' };
   }
 
   .card__body :global(.card__price) {
+    font-weight: var(--weight-semibold);
     color: var(--color-accent-hover);
+  }
+
+  .card__links {
+    padding: var(--space-4) var(--space-5) var(--space-5);
+  }
+
+  .card__links :global(a) {
+    display: inline-block;
+    min-block-size: var(--space-5);
   }
 
   .also__item {
@@ -227,7 +269,7 @@ const draw = { [DRAW_ICON_ATTRIBUTE]: '' };
     border-block-start: var(--border-width) solid var(--color-border-strong);
   }
 
-  .also__item:global([data-active]) {
+  .also__item:is(:hover, :focus-within, :global([data-active])) {
     border-color: var(--color-accent);
   }
 
@@ -273,6 +315,16 @@ const draw = { [DRAW_ICON_ATTRIBUTE]: '' };
 
     .card__body {
       padding: var(--space-6);
+      padding-block-end: var(--space-5);
+    }
+
+    .card__media {
+      margin-inline: var(--space-6);
+    }
+
+    .card__links {
+      padding-block-end: var(--space-6);
+      padding-inline: var(--space-6);
     }
   }
 

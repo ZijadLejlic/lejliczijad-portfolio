@@ -4,7 +4,12 @@ import type { CollectionEntry } from 'astro:content';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import Services from '@/components/sections/Services.astro';
-import { HOME_SERVICES, serviceHref, servicesPageExists } from '@/components/sections/services';
+import {
+  HOME_SERVICES,
+  homeServices,
+  serviceHref,
+  servicesPageExists,
+} from '@/components/sections/services';
 import { KNOWS_ABOUT } from '@/lib/seo/home-graph';
 
 // Home Services section (P1.HOME.06, P5.UP.07): two main cards, four more, no dead links.
@@ -29,6 +34,21 @@ describe('HOME_SERVICES', () => {
       'website-development',
     ]);
     expect(new Set(HOME_SERVICES.map((s) => s.slug)).size).toBe(6);
+  });
+
+  it('uses different project examples on Home and the services overview in both languages', () => {
+    const en = homeServices('en').filter((service) => service.tier === 'main');
+    const bs = homeServices('bs').filter((service) => service.tier === 'main');
+    const slugs = en.flatMap((service) => [service.example?.slug, service.overviewExample?.slug]);
+    expect(slugs).toEqual(['avicena', 'limont', 'promax-home', 'aligner']);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    expect(bs.map((service) => service.overviewExample?.slug)).toEqual(
+      en.map((service) => service.overviewExample?.slug),
+    );
+    expect(bs.map((service) => service.overviewExample?.label)).toEqual([
+      'sistem za fakture firme Limont',
+      'web stranica Avicena Aligner',
+    ]);
   });
 
   it('uses the same names as the Home JSON-LD knowsAbout', () => {
@@ -90,7 +110,11 @@ describe('Services', () => {
     const html = await container.renderToString(Services, { props: { projects } });
     expect(html).toContain('href="/work/avicena"');
     expect(html).toContain('href="/work/promax-home"');
-    expect(html).toContain('alt="avicena cover"');
+    expect(html).toContain(
+      'alt="Avicena lab board with demo orders, due dates and urgent order alerts."',
+    );
+    expect(html).not.toContain('alt="avicena cover"');
+    expect(html).toContain('alt="promax-home cover"');
   });
 
   it('gives each service its own decorative icon', async () => {
