@@ -17,6 +17,7 @@ import AvailabilityBadge from '@/components/ui/AvailabilityBadge.astro';
 import Button from '@/components/ui/Button.astro';
 import Eyebrow from '@/components/ui/Eyebrow.astro';
 import Heading from '@/components/ui/Heading.astro';
+import Link from '@/components/ui/Link.astro';
 import Text from '@/components/ui/Text.astro';
 import { headerCta } from '@/data/nav';
 import { bookCallAttrs } from '@/components/sections/cal-embed';
@@ -25,7 +26,7 @@ import { FACE_ANCHOR_ATTRIBUTE, FACE_STILL_ATTRIBUTE } from '@/fx/face/hero-anch
 import { trackAttributes } from '@/lib/analytics';
 import { fxShieldAttributes } from '@/lib/fx-shield';
 import { HERO_COPY_BS } from '@/i18n/bs/home';
-import { inLocale, pageLocale } from '@/lib/i18n';
+import { inLocale, localLink, pageLocale } from '@/lib/i18n';
 import { scrollOutAttributes } from '@/lib/motion';
 
 import { HERO_COPY } from './hero';
@@ -37,6 +38,13 @@ const headerHero = HEADER_HERO_ATTRIBUTES;
 const locale = pageLocale(Astro.url.pathname);
 const cta = headerCta(locale);
 const copy = inLocale(locale, HERO_COPY, HERO_COPY_BS);
+const faceStory = localLink(
+  {
+    href: '/lab/face-scan-explained',
+    label: inLocale(locale, 'How I built this', 'Kako sam ovo napravio'),
+  },
+  locale,
+);
 ---
 
 <section class="hero" aria-labelledby="hero-title" {...headerHero}>
@@ -50,6 +58,18 @@ const copy = inLocale(locale, HERO_COPY, HERO_COPY_BS);
       <span data-local-zone></span>
     </p>
   </div>
+
+  <Link
+    class="hero__face-story"
+    href={faceStory.href}
+    hreflang={faceStory.hreflang}
+    title={inLocale(locale, 'From a 3D scan to a point cloud', 'Od 3D skena do oblaka tačaka')}
+    variant="quiet"
+    shield={false}
+    prefetch={false}
+  >
+    {faceStory.label}
+  </Link>
 
   <div class="hero__copy" {...scrollOutAttributes()}>
     <Heading level={1} size="h1" id="hero-title" class="hero__title">
@@ -114,6 +134,7 @@ const copy = inLocale(locale, HERO_COPY, HERO_COPY_BS);
     position: relative;
     z-index: var(--z-fx);
     grid-row: 2;
+    grid-column: 1;
     min-block-size: 23.5svh;
 
     /* Into the gaps of the grid: the head keeps its own distance inside the box. */
@@ -125,6 +146,30 @@ const copy = inLocale(locale, HERO_COPY, HERO_COPY_BS);
        into the page color. */
     background: url('../../assets/fx/head-poster.avif') center / auto 100% no-repeat;
     mask-image: radial-gradient(circle closest-side, var(--color-text) 75%, transparent);
+  }
+
+  /* Share the portrait's grid cell, not its aria-hidden anchor. This keeps the link out of the
+     CTA row and does not change the space reserved for either the portrait or the copy. */
+  .hero :global(.hero__face-story) {
+    position: relative;
+    z-index: var(--z-base);
+    display: inline-flex;
+    grid-row: 2;
+    grid-column: 1;
+    place-self: start end;
+    align-items: center;
+    max-inline-size: 100%;
+    min-block-size: var(--control-height-sm);
+    padding-inline: var(--space-2);
+    font-size: var(--text-mono);
+    color: var(--color-text-muted);
+    text-align: end;
+    background: var(--color-bg);
+    border-radius: var(--radius-sm);
+  }
+
+  .hero :global(.hero__face-story:is(:hover, :focus-visible)) {
+    color: var(--color-text);
   }
 
   /* The live head is drawn: the still, which lies over the canvas, fades into it. It comes back at
@@ -210,6 +255,13 @@ const copy = inLocale(locale, HERO_COPY, HERO_COPY_BS);
   }
 
   @media (width >= 48em) {
+    .hero :global(.hero__face-story) {
+      position: absolute;
+      inset-block-start: var(--space-7);
+      inset-inline-end: var(--gutter);
+      grid-area: auto;
+    }
+
     .hero__top {
       display: flex;
     }
@@ -218,7 +270,7 @@ const copy = inLocale(locale, HERO_COPY, HERO_COPY_BS);
       position: absolute;
       inset-block-start: var(--space-7);
       inset-inline-end: 2%;
-      grid-row: auto;
+      grid-area: auto;
       inline-size: 52%;
       block-size: min(44svh, 46vw);
       min-block-size: 0;
@@ -282,6 +334,10 @@ const copy = inLocale(locale, HERO_COPY, HERO_COPY_BS);
       margin-block: 0;
     }
 
+    .hero :global(.hero__face-story) {
+      grid-row: 1;
+    }
+
     .hero__copy {
       grid-row: 2;
       gap: var(--space-3);
@@ -335,6 +391,13 @@ const copy = inLocale(locale, HERO_COPY, HERO_COPY_BS);
       inline-size: 100%;
       block-size: min(55svh, 36vw);
       min-block-size: 0;
+    }
+
+    .hero :global(.hero__face-story) {
+      position: relative;
+      inset: auto;
+      grid-row: 1;
+      grid-column: 2;
     }
 
     .hero__copy {
